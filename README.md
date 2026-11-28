@@ -500,6 +500,23 @@ source, which this one is. It never will be on Play.
 </details>
 
 <details>
+<summary><b>Will JemRec use Shizuku?</b></summary>
+
+<br>
+
+No, by design. JemRec gets the shell's rights the way Shizuku does without
+root - from the phone's own Wireless debugging - but by itself, with no second
+app to keep running. When the recorder goes down, JemRec starts it again with
+its own pairing; it would need that pairing alongside Shizuku too, so Shizuku
+would be a second way in, with its own ways to fail, not a replacement. And
+JemRec switches Wireless debugging on only for the few seconds it takes to
+start the recorder. For a recorder built on Shizuku, there is
+[ShizuCallRecorder](https://f-droid.org/packages/com.kitsumed.shizucallrecorder/).
+More in [discussion #155](https://github.com/jemcik/JemRec/discussions/155).
+
+</details>
+
+<details>
 <summary><b>How do I get a new version before F-Droid has it?</b></summary>
 
 <br>

@@ -3694,6 +3694,19 @@ FAQ = [
      "needed Play, and F-Droid asks only that a build be free software and "
      "reproducible from its source, which this one is. It never will be on "
      "Play."),
+    ("Will JemRec use Shizuku?",
+     "No, by design. JemRec gets the shell&rsquo;s rights the way Shizuku does "
+     "without root &mdash; from the phone&rsquo;s own Wireless debugging "
+     "&mdash; but by itself, with no second app to keep running. When the "
+     "recorder goes down, JemRec starts it again with its own pairing; it "
+     "would need that pairing alongside Shizuku too, so Shizuku would be a "
+     "second way in, with its own ways to fail, not a replacement. And "
+     "JemRec switches Wireless debugging on only for the few seconds it takes "
+     "to start the recorder. For a recorder built on Shizuku, there is "
+     "<a href=\"https://f-droid.org/packages/com.kitsumed.shizucallrecorder/\">"
+     "ShizuCallRecorder</a>. More in "
+     "<a href=\"https://github.com/jemcik/JemRec/discussions/155\">discussion "
+     "#155</a>."),
     ("How do I get a new version before F-Droid has it?",
      "From <a href=\"https://github.com/jemcik/JemRec/releases\">Releases</a> "
      "on GitHub. F-Droid builds each release on its own machines and checks it "
