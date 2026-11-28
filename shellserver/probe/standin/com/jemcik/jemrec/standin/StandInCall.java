@@ -25,6 +25,13 @@ import android.util.Log;
  * for a messenger killed mid-call (AudioService's mode death handler).
  *
  *   am start -n org.telegram.messenger.web/com.jemcik.jemrec.standin.StandInCall --ei seconds 90
+ *
+ * Built under another messenger's name too (new_messengers, 1.12). Two
+ * extras make it a call the recorder does not take, as some apps' are
+ * (NotTaken): `--es usage media` plays the call as media - imo on a
+ * Bluetooth route, imo Lite when its engine asks - and `--ez mode false`
+ * never sets the audio mode, as Zoom with Original sound and CallVault's
+ * LINE on HyperOS.
  */
 public final class StandInCall extends Activity {
 
@@ -37,7 +44,9 @@ public final class StandInCall extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         int seconds = getIntent().getIntExtra("seconds", 60);
-        new Thread(() -> call(seconds), "standin-call").start();
+        boolean media = "media".equals(getIntent().getStringExtra("usage"));
+        boolean mode = getIntent().getBooleanExtra("mode", true);
+        new Thread(() -> call(seconds, media, mode), "standin-call").start();
     }
 
     @Override
@@ -46,11 +55,11 @@ public final class StandInCall extends Activity {
         super.onDestroy();
     }
 
-    private void call(int seconds) {
+    private void call(int seconds, boolean media, boolean setMode) {
         AudioManager audio = getSystemService(AudioManager.class);
         AudioTrack track = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setUsage(media ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_VOICE_COMMUNICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build())
                 .setAudioFormat(new AudioFormat.Builder()
@@ -77,10 +86,12 @@ public final class StandInCall extends Activity {
             runOnUiThread(this::finish);
             return;
         }
-        audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        if (setMode) {
+            audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        }
         track.play();
         mic.startRecording();
-        Log.i(TAG, "standin: call up, mode=" + audio.getMode());
+        Log.i(TAG, "standin: call up, mode=" + audio.getMode() + (media ? ", played as media" : ""));
 
         // A tenth of a second: 44 whole cycles of 440 Hz, so it loops clean.
         byte[] tone = new byte[RATE / 10 * 2];
@@ -99,7 +110,9 @@ public final class StandInCall extends Activity {
         mic.release();
         track.stop();
         track.release();
-        audio.setMode(AudioManager.MODE_NORMAL);
+        if (setMode) {
+            audio.setMode(AudioManager.MODE_NORMAL);
+        }
         Log.i(TAG, "standin: call down");
         runOnUiThread(this::finish);
     }

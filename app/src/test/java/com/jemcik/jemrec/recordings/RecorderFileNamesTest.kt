@@ -61,7 +61,7 @@ class RecorderFileNamesTest {
                 Read(at, false, null, null, "com.google.android.apps.tachyon", "Google Meet", false),
             // A package not on the list is still a messenger's.
             "jemrec_rec_${at}_voip-org.example.chat.dat" to
-                Read(at, false, null, null, "org.example.chat", "Messenger", null),
+                Read(at, false, null, null, "org.example.chat", "Other app", null),
         )
         rows.forEach { (name, expected) -> assertEquals(name, expected, read(name)) }
     }

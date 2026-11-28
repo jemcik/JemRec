@@ -74,7 +74,7 @@ object RecordPrompt {
      *  its app: the daemon cannot tell which way one went, so incoming is
      *  always false for those and would say "outgoing" of every one. */
     internal fun callText(incoming: Boolean, app: String?): String =
-        app?.let { "${VoipApps.byPackage(it)?.label ?: "Messenger"} call in progress." }
+        app?.let { "${VoipApps.forPackage(it).label} call in progress." }
             ?: if (incoming) "Incoming call in progress." else "Outgoing call in progress."
 
     /** Its channel, made at the app's start too (JemRecApp), so it is there

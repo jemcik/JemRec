@@ -389,6 +389,17 @@ final class Voip {
         /** The app last reported as calling but not switched on, so it is
          *  said once per call, not twice a second. */
         private @Nullable String noted;
+        /** Since when a switched-on app has looked to be in a call this is
+         *  not taking (NotTaken.callLike), 0 while none does; and whether
+         *  that stretch has been looked at for Copy a report. */
+        private long callLikeSince;
+        private boolean callLikeSeen;
+        /** Android's word that a player or a capture came or went: what
+         *  wakes the watch outside communication mode, where an app that
+         *  never sets the mode would otherwise never be looked at. Null when
+         *  Android would not take them. */
+        private @Nullable AudioManager.AudioPlaybackCallback playbackChanges;
+        private @Nullable AudioManager.AudioRecordingCallback recordingChanges;
 
         Watch(Handler handler, AudioManager audio, Listener listener) {
             this.handler = handler;
@@ -408,6 +419,26 @@ final class Voip {
             } catch (Throwable t) {
                 Ln.w("voip: no audio mode callback; polling the mode instead: " + t);
             }
+            try {
+                AudioManager.AudioPlaybackCallback players = new AudioManager.AudioPlaybackCallback() {
+                    @Override
+                    public void onPlaybackConfigChanged(java.util.List<AudioPlaybackConfiguration> configs) {
+                        wake();
+                    }
+                };
+                AudioManager.AudioRecordingCallback captures = new AudioManager.AudioRecordingCallback() {
+                    @Override
+                    public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> configs) {
+                        wake();
+                    }
+                };
+                audio.registerAudioPlaybackCallback(players, handler);
+                playbackChanges = players;
+                audio.registerAudioRecordingCallback(captures, handler);
+                recordingChanges = captures;
+            } catch (Throwable t) {
+                Ln.w("voip: no player or capture callbacks; a call not taken is seen only in communication mode: " + t);
+            }
             // After registering, not before: a change in between would
             // otherwise never be heard, and nothing would poll for it.
             mode = audio.getMode();
@@ -424,6 +455,20 @@ final class Voip {
                 }
                 modeChanges = null;
             }
+            try {
+                if (playbackChanges != null) {
+                    audio.unregisterAudioPlaybackCallback(playbackChanges);
+                }
+                if (recordingChanges != null) {
+                    audio.unregisterAudioRecordingCallback(recordingChanges);
+                }
+            } catch (Throwable t) {
+                Ln.w("voip: could not drop the player and capture callbacks: " + t);
+            }
+            playbackChanges = null;
+            recordingChanges = null;
+            callLikeSince = 0;
+            callLikeSeen = false;
             endNow();
         }
 
@@ -453,7 +498,8 @@ final class Voip {
             } catch (Throwable t) {
                 Ln.w("voip: watch tick failed: " + t);
             }
-            boolean callPossible = active != null || mode == AudioManager.MODE_IN_COMMUNICATION;
+            boolean callPossible = active != null || mode == AudioManager.MODE_IN_COMMUNICATION
+                    || (callLikeSince != 0 && !callLikeSeen);
             if (watch == this && (modeChanges == null || callPossible)) {
                 ticking = true;
                 handler.postDelayed(this, POLL_MS);
@@ -466,17 +512,26 @@ final class Voip {
             }
             boolean inCommunication = mode == AudioManager.MODE_IN_COMMUNICATION;
             if (active == null) {
-                if (!inCommunication) {
+                if (inCommunication) {
+                    String app = callingApp();
+                    if (app != null) {
+                        active = app;
+                        leftAt = 0;
+                        if (callLikeSeen) {
+                            // Taken after all, in the same stretch: what was
+                            // seen was the call's start, not a call missed.
+                            Reports.dropNotTaken(callLikeSince);
+                        }
+                        callLikeSince = 0;
+                        callLikeSeen = false;
+                        Ln.i("voip: call in " + app);
+                        listener.onVoipCallStart(app);
+                        return;
+                    }
+                } else {
                     noted = null;
-                    return;
                 }
-                String app = callingApp();
-                if (app != null) {
-                    active = app;
-                    leftAt = 0;
-                    Ln.i("voip: call in " + app);
-                    listener.onVoipCallStart(app);
-                }
+                watchNotTaken();
                 return;
             }
             if (inCommunication) {
@@ -507,6 +562,38 @@ final class Voip {
                 heldOver = false;
                 leftAt = 0;
                 listener.onVoipCallEnd();
+            }
+        }
+
+        /**
+         * A switched-on app that looks to be in a call this is not taking
+         * (NotTaken): once it has for NotTaken.AFTER_MS, what plays and
+         * captures goes to Copy a report, once a stretch.
+         */
+        private void watchNotTaken() {
+            java.util.List<NotTaken.Player> players = new java.util.ArrayList<>();
+            for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+                Integer uid = uidOf(p);
+                players.add(new NotTaken.Player(uid == null ? -1 : uid, p.getAudioAttributes().getUsage(), started(p), ""));
+            }
+            java.util.List<NotTaken.Capture> captures = new java.util.ArrayList<>();
+            for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations()) {
+                Integer uid = uidOf(r);
+                if (uid != null && uid != android.os.Process.myUid()) {
+                    captures.add(new NotTaken.Capture(uid, ""));
+                }
+            }
+            if (!NotTaken.callLike(players, captures, Voip::switchedOnApp)) {
+                callLikeSince = 0;
+                callLikeSeen = false;
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (callLikeSince == 0) {
+                callLikeSince = now;
+            } else if (!callLikeSeen && now - callLikeSince >= NotTaken.AFTER_MS) {
+                callLikeSeen = true;
+                Reports.lookNotTaken(audio, Voip::switchedOnApp, callLikeSince);
             }
         }
 
@@ -613,6 +700,40 @@ final class Voip {
             if (uid != null && uid != android.os.Process.myUid() && r.isClientSilenced() && which.test(uid)) {
                 return uid;
             }
+        }
+        return null;
+    }
+
+    /** Whether Android says [player] is playing: started, not idle, paused
+     *  or stopped (AudioPlaybackConfiguration.PLAYER_STATE_STARTED, 2, a
+     *  hidden getter). Where Android does not say, it counts as playing, as
+     *  every listed player did before 1.12. */
+    static boolean started(AudioPlaybackConfiguration player) {
+        try {
+            Object state = player.getClass().getMethod("getPlayerState").invoke(player);
+            return !(state instanceof Integer) || (Integer) state == 2;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** The switched-on package under [uid], or null: for NotTaken, which
+     *  asks only of the apps here, never of the rest of the phone. */
+    static @Nullable String switchedOnApp(int uid) {
+        if (uid < android.os.Process.FIRST_APPLICATION_UID) {
+            return null;
+        }
+        try {
+            String[] packages = FakeContext.get().getPackageManager().getPackagesForUid(uid);
+            if (packages != null) {
+                for (String pkg : packages) {
+                    if (apps.contains(pkg)) {
+                        return pkg;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Not known: not one of ours, as far as this goes.
         }
         return null;
     }

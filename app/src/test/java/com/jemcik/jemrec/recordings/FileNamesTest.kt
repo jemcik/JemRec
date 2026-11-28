@@ -222,6 +222,27 @@ class FileNamesTest {
         assertNull(FileNames.parse("20261020_165705_in_Priya Raman.ogg")?.app)
     }
 
+    /** Every tag, the ones of 1.12 among them, reads back from the name it
+     *  writes, each way and bare. */
+    @Test fun everyTagReadsBack() {
+        for (tag in com.jemcik.jemrec.calls.VoipApps.TAGS) {
+            for (incoming in listOf(true, false, null)) {
+                val name = FileNames.buildVoip(Format.DATE_AND_CALLER, at, incoming, tag, "Simona Imo")
+                val read = FileNames.parse(name)!!
+                assertEquals(name, Triple(tag, incoming, "Simona Imo"), Triple(read.app, read.incoming, read.caller))
+                val bare = FileNames.parse(FileNames.buildVoip(Format.DATE, at, incoming, tag, null))!!
+                assertEquals(name, tag to null, bare.app to bare.caller)
+            }
+        }
+        // #95's own builds of 1.2.1 wrote Google Voice's calls this way.
+        assertEquals("gvoice", FileNames.parse("20261020_165705_in_gvoice_Priya Raman.ogg")?.app)
+        // A phone call whose contact is a tag, in its own case, reads as that
+        // app's call, as "viber" always has: tags are lower case, and the
+        // contacts that match one whole are rare. Pinned, not fixed.
+        assertEquals("zoom", FileNames.parse("20261020_165705_in_zoom.ogg")?.app)
+        assertNull(FileNames.parse("20261020_165705_in_Zoom.ogg")?.app)
+    }
+
     @Test fun nothingInANameCanBreakAFolderOrTheFormat() {
         assertEquals("a b c d", FileNames.clean("a/b:c*d"))
         // @ is what Honor's format splits on; % is what the trash escapes with.

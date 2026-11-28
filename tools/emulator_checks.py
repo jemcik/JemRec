@@ -181,6 +181,13 @@ through the real app and daemon, checking what each one leaves behind:
               (Android's own list of what each app may see: the manifest's
               <queries>, issue #93), and from Android 14 Settings' Messenger
               calls lists them as Telegram (telegram.org) and Telegram Beta
+  new-messengers  imo, imo HD, imo Lite, Messenger, Google Voice, Zoom and
+              WeChat - stand-ins of their package names, built here - are
+              visible to JemRec and, from Android 14, listed in Settings by
+              name, Zoom with its line on why a recording may fail; a
+              stand-in call as imo is recorded and tagged imo, and one played
+              as media and one that never sets the audio mode are not, with
+              Copy a report saying why
   newest-version  Settings' About shows the installed version, as the
               package says it, and Newest version hands GitHub's newest
               release to the browser (discussion #91)
@@ -3992,10 +3999,10 @@ STANDIN_DIR = os.path.join(PROBE_DIR, "standin")
 STANDIN_CALL = "com.jemcik.jemrec.standin.StandInCall"
 
 
-def standin_apk(into):
+def standin_apk(into, package=STANDIN):
     """The stand-in messenger (shellserver/probe/standin): an app named as
-    Telegram's telegram.org build, whose one activity holds a call as a
-    messenger's does - compiled here with javac and the SDK's d8."""
+    Telegram's telegram.org build - or [package] - whose one activity holds a
+    call as a messenger's does - compiled here with javac and the SDK's d8."""
     sdk = os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk"))
     tools = os.path.join(sdk, "build-tools", os.environ.get("BUILD_TOOLS", "36.0.0"))
     platform = os.path.join(sdk, "platforms", "android-36", "android.jar")
@@ -4010,7 +4017,7 @@ def standin_apk(into):
     subprocess.run([os.path.join(tools, "d8"), "--min-api", "31", "--lib", platform, "--output", into, *compiled],
                    check=True, capture_output=True, timeout=120)
     return stub_apk(
-        STANDIN, into,
+        package, into,
         application='<application android:label="Stand-in call">'
                     f'<activity android:name="{STANDIN_CALL}" android:exported="true"/></application>',
         permissions=("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"),
@@ -4060,6 +4067,98 @@ def telegram_builds():
     finally:
         for package in installed:
             adb("uninstall", package)
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+# The messengers of 1.12, read from their APKs and never installed for real
+# (ARCHITECTURE, Messenger calls): package -> its name in Settings.
+NEW_MESSENGERS = {"com.imo.android.imoim": "imo", "com.imo.android.imoimhd": "imo HD",
+                  "com.imo.android.imoimlite": "imo Lite", "com.facebook.orca": "Messenger",
+                  "com.google.android.apps.googlevoice": "Google Voice", "us.zoom.videomeetings": "Zoom",
+                  "com.tencent.mm": "WeChat"}
+IMO = "com.imo.android.imoim"
+
+
+def new_messengers():
+    """1.12: imo, its HD and Lite builds, Messenger, Google Voice, Zoom and
+    WeChat. Stand-ins of each package name are visible to JemRec (the
+    manifest's <queries>); from Android 14, Settings' Messenger calls lists
+    each by its name, Zoom with its line on why a recording may fail. Then,
+    as imo: a stand-in call is recorded and tagged imo; one played as media
+    (imo on a Bluetooth route) and one that never sets the audio mode (Zoom
+    with Original sound) are not recorded, and Copy a report says why - the
+    call not taken, and which part of the rule it missed (NotTaken).
+    Removed after."""
+    sdk = int(sh("getprop ro.build.version.sdk").strip())
+    installed = []
+    workdir = tempfile.mkdtemp(prefix="jemrec-new-messengers-")
+    calls = sdk >= 34
+    try:
+        adb("install", "-r", "-g", standin_apk(workdir, IMO), check=True)
+        installed.append(IMO)
+        for package in NEW_MESSENGERS:
+            if package != IMO:
+                adb("install", "-r", stub_apk(package, workdir), check=True)
+                installed.append(package)
+        missing = set(NEW_MESSENGERS) - visible_to_jemrec()
+        assert not missing, f"hidden from JemRec: {sorted(missing)}"
+        if not calls:
+            return "visible to JemRec; messenger calls need Android 14, so Settings lists none here"
+        open_settings_row("Messenger calls", "Record calls in", "Messenger calls")
+        for name in NEW_MESSENGERS.values():
+            scroll_to(name)
+            assert on_screen(name), f"{name} not listed"
+        # A node's whole text, as Settings draws it (VoipApps' note for Zoom).
+        zoom_line = "May not be recorded with Original sound for musicians on"
+        scroll_to(zoom_line)
+        assert on_screen(zoom_line), "Zoom's line not under its switch"
+        said = "visible to JemRec, listed by name, Zoom's line shown"
+
+        set_prefs(voip_apps={IMO})
+        start_recorder()
+        sh("logcat -c")
+        sh(f"am start -n {IMO}/{STANDIN_CALL} --ei seconds 20")
+        wait_log(rf"voip: call in {IMO}(?! ended)", 20, "the stand-in's call taken as imo's")
+        wait_log(rf"voip: call in {IMO} ended", 40, "the stand-in's call to end")
+        _, _, name = saved()
+        assert re.search(r"_imo(?:_|\.| \()", name), f"saved as {name}, not tagged imo"
+        said += f"; a call recorded as {name}"
+
+        for media in (True, False):
+            what = "a call played as media" if media else "a call that never set the mode"
+            time.sleep(3)
+            sh("logcat -c")
+            sh(f"am start -n {IMO}/{STANDIN_CALL} --ei seconds 30 "
+               + ("--es usage media" if media else "--ez mode false"))
+            if media:
+                seen = wait_log(r"voip: a call not taken: (\S+) captured and played only (media)", 20,
+                                f"{what} said as not taken")
+            else:
+                seen = wait_log(r"voip: a call not taken: (\S+) played call audio and captured, "
+                                r"but the phone was not in a call's audio mode", 20, f"{what} said as not taken")
+            assert seen.group(1) == IMO, f"{what}: said of {seen.group(1)}"
+            assert not re.search(rf"voip: call in {IMO}", log()), f"{what} taken for a call"
+            report = diag("callreport")
+            assert "Last call not recorded: " in report, f"{what}: not in Copy a report:\n{report}"
+            if media:
+                why = re.search(r"(\S+) captured and played only (media)", report)
+            else:
+                why = re.search(r"(\S+) played call audio and captured, but the phone was not in a call's audio mode",
+                                report)
+            assert why and why.group(1) == IMO, f"{what}: Copy a report does not say why:\n{report}"
+            sh(f"am force-stop {IMO}")
+            said += f"; {what} not recorded, and Copy a report says why"
+        return said
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}") from e
+    finally:
+        quietly(sh, f"am force-stop {IMO}")
+        if calls:
+            quietly(set_prefs, voip_apps=None)
+        for package in installed:
+            quietly(adb, "uninstall", package)
+        if calls:
+            start_recorder_after()
         shutil.rmtree(workdir, ignore_errors=True)
 
 
@@ -6856,7 +6955,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_
           usb_default_lock, ask_button,
           refused_grant,
           listener_grant, keep_paired, pairing_card,
-          telegram_builds, newest_version, opus_valid, notifications_off, folder_lost,
+          telegram_builds, new_messengers, newest_version, opus_valid, notifications_off, folder_lost,
           killed_mid_save, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check

@@ -29,6 +29,7 @@ this one is - or to check that it does what it says.
   [exact call tracking](#exact-call-tracking) ·
   [whose calls to keep](#whose-calls-to-keep) · [file names](#file-names) ·
   [messenger calls](#messenger-calls) ·
+  [messenger apps read from their code](#messenger-apps-read-from-their-code) ·
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
@@ -2065,7 +2066,8 @@ database of its own, and nothing in it is open to another app.
 
 ## Messenger calls
 
-WhatsApp, Telegram, Signal and Viber calls can be recorded too, both sides,
+WhatsApp, Telegram, Signal, Viber, imo, Messenger, Google Voice, Zoom and
+WeChat calls can be recorded too, both sides,
 each app switched on separately in Settings - and Google Meet's calls and
 meetings, though Meet reaches the recorder another way (below). Nothing is
 recorded from any of them until you do.
@@ -2117,7 +2119,10 @@ the other.
 
 - **An app can refuse.** Android lets an app mark its audio as not capturable,
   and honours that whatever the recorder holds. JemRec does not try to get
-  round it.
+  round it. AOSP checks it for every copy that leaves the call playing
+  (`AudioPolicyMix`, loopback-render mixes), the kind a call recorder needs;
+  only a copy that takes the sound away from the phone skips it.
+  CallVault, ShizuCallRecorder and scrcpy all leave it so (read 2026-11-28).
 - **Not phone calls.** Android's call log has no messenger calls - Google
   Meet's are in it, and JemRec leaves them out (below) - so their recordings
   are in Recordings, marked with the app's icon, and not in the Calls tab.
@@ -2136,7 +2141,99 @@ the other.
 Tested on an Honor (MagicOS 11, Android 17) with Viber, Telegram and WhatsApp,
 both directions: both sides recorded, the caller named, and the other person
 heard the call throughout; and with Google Meet, calls both ways and a meeting
-(below). Signal takes the same path and has not been tested yet.
+(below). Signal takes the same path and has not been tested yet; nor have imo,
+Messenger, Zoom and WeChat, read from their code (below). Google Voice was
+tested by a user on a Pixel (#95).
+
+## Messenger apps read from their code
+
+imo, Messenger, Google Voice, Zoom and WeChat came in 1.12, asked for by their
+users ([#151](https://github.com/jemcik/JemRec/discussions/151),
+[#135](https://github.com/jemcik/JemRec/discussions/135),
+[#95](https://github.com/jemcik/JemRec/discussions/95),
+[#99](https://github.com/jemcik/JemRec/discussions/99); WeChat outside GitHub).
+None was installed on the Honor or the release AVDs: each was read from its own
+APK on 2026-11-28 - imo, imo HD, imo Lite, Zoom and WeChat from the developers'
+own downloads, Messenger and Google Voice from APKMirror, each signature checked
+and the two from APKMirror matched to its SHA-256 - with the SDK's `aapt2`,
+`dexdump` and `apksigner`, jadx 1.5.7 and `llvm-nm`. Looked for: what the
+recorder's rule needs - communication mode, the app playing
+`USAGE_VOICE_COMMUNICATION` and capturing - and any `ALLOW_CAPTURE_BY_NONE`.
+
+- **imo** 2026.10, and **imo HD**, the same build: a self-managed
+  `ConnectionService` and Jetpack's core-telecom, so a call may go through
+  Telecom as Meet's do; communication mode during calls, except on one model
+  on its list ("Pixel 3"); the call on the voice-call stream - but on the media
+  stream with a Bluetooth media device connected and not the headset's call
+  channel (`ji7.c`, `kd3`); capture policy never NONE; Android's call
+  notification with the caller.
+- **imo Lite** 9.8: communication mode for calls; its native engine asks for
+  the voice-call or the music stream (`MacawAudioStreamThread`), and when it
+  asks for music is not in its Java.
+- **Messenger** 588.1: Telecom's self-managed path, a fallback that sets the
+  mode itself ("telecom fallback path"), and WebRTC's own
+  `enableCommunicationMode`; both of its WebRTC players at voice-communication usage,
+  which nothing in its dex changes; capture policy ALL. Its native code is
+  packed (Superpack) and was not read. Another recorder's user said Messenger
+  calls were recorded on a POCO with HyperOS (CallVault #80).
+- **Google Voice** 2026.11.08: a self-managed `VoipConnectionService`;
+  communication mode for calls; WebRTC at voice-communication usage; capture
+  policy ALL. A user's own build (#95: a Pixel 11 Pro XL, Android 17) recorded
+  incoming calls over Wi-Fi, both sides, with the caller's name; its tag,
+  `gvoice`, is kept so those files read back.
+- **Zoom** 7.2.5: a meeting plays on the voice-call stream in communication
+  mode; *Original sound for musicians* keeps the phone in normal mode, so the
+  call is never seen - where Zoom sets the mode itself: with its own Telecom
+  path on, which its settings decide (`isEnableConnectionServce`), Android's
+  call service sets the mode instead. Hence "may" in Settings. In a meeting it sets the whole app to
+  `ALLOW_CAPTURE_BY_SYSTEM`, which the copy takes (`AudioPolicyMix` refuses
+  only NONE for voice communication); its NONEs are on audio-focus requests,
+  which play nothing.
+- **WeChat** 8.0.80: communication mode for VoIP; the call's stream type comes
+  from its native engine (Tencent's liteav). Its capture of the phone's own
+  sound (`SystemLoopbackRecorder2`) sets the whole app to NONE and never back,
+  and AOSP keeps an app's policy by uid until the app sets ALL again
+  (`PlaybackActivityMonitor.setAllowedCapturePolicy`, read on main
+  2026-11-28) - so afterwards its calls are recorded one-sided until the phone
+  restarts. Only Tencent's streaming SDK starts it, from native code: which
+  feature does was not read. Its call notification titles the contact, and a
+  group call "Voice Call", which the name rule keeps as the caller.
+
+Settings says, under an app's switch, where its code shows a way a recording
+can fail (`VoipApps.App.note`): imo's and imo HD's Bluetooth route, imo Lite's
+music stream, Zoom's Original sound and WeChat's shared sound - reasons, not
+"not tested" (the user's choice, 2026-11-28), as Material 3's list items carry
+supporting text under the label (m3.material.io, Lists, read 2026-11-28).
+
+**The app's own name in a notification.** A text naming the app is the app
+talking about itself, not the caller. Up to 1.12 that was any text containing
+the label, and imo's three letters would have dropped Simona, Timofey or
+Dimon. Now (`VoipCallNotes.namesApp`) only a letter or digit of the label's own
+script right against it makes it part of another word; punctuation and another
+script still name the app ("WhatsApp-call", "Telegram's", "WeChat语音通话").
+Not `BreakIterator`: the JVM's, which the tests run on, keeps "WhatsApp-call"
+one word where Unicode's word rules split it (jshell, JDK 21, 2026-11-28).
+A file from an app not on the list was labelled "Messenger" until 1.12, then
+"Other app", so Meta's Messenger keeps its name; and a tag never leaves the
+list, or its files would lose their app (`VoipTest.noTagEverLeaves`).
+
+**A call not taken** (`NotTaken`, 1.12). The rule takes a call only as above,
+and until 1.12 a call it missed left a line in the recorder's log alone, out
+of any user's reach - CallVault's LINE on HyperOS 3 (#80) was answered the
+same way, with a report of who played and who captured. Now a switched-on app
+both capturing and playing anything, in any audio mode, for 3 s with no call
+taken, is looked at once: what plays and captures, the mode, and which part of
+the rule it missed - kept in memory and in `jemrec-nottaken.txt`, and added
+to Copy a report after the last call. Not a voice message played at the ear
+(nothing captured), one being recorded (nothing played), or an app dialling in
+silence; and if the call is taken after all in the same stretch - a ringback
+played as media, then the call - the look is dropped. The watch hears of
+players and captures from Android (`registerAudioPlaybackCallback`,
+`registerAudioRecordingCallback`), so an app that never sets the mode is seen
+too; it polls only while a stretch waits out its 3 s. Measured on the Android
+17 AVD with a stand-in under imo's name (2026-11-28): a call recorded as imo,
+and one played as media and one that never set the mode each said in the
+recorder's log and the report 3.0 s after its call came up.
 
 ## Phone calls that play through the mixer
 

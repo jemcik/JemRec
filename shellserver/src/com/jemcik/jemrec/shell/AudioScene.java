@@ -26,25 +26,54 @@ final class AudioScene {
     private AudioScene() {
     }
 
+    /** What plays and captures now, each with CallReport's words for it,
+     *  and the audio mode read after them. */
+    static final class Look {
+        final List<NotTaken.Player> players;
+        final List<NotTaken.Capture> captures;
+        final int mode;
+
+        Look(List<NotTaken.Player> players, List<NotTaken.Capture> captures, int mode) {
+            this.players = players;
+            this.captures = captures;
+            this.mode = mode;
+        }
+    }
+
+    /** The one reading of the phone, for a call's report (lookInto) and for
+     *  a call not taken (Reports.lookNotTaken). Throws what Android throws. */
+    static Look look(AudioManager audio) {
+        int me = android.os.Process.myUid();
+        List<NotTaken.Player> players = new ArrayList<>();
+        for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+            AudioAttributes a = p.getAudioAttributes();
+            int uid = orMinusOne(Voip.uidOf(p));
+            players.add(new NotTaken.Player(uid, a.getUsage(), Voip.started(p), CallReport.player(uid, who(uid, me), a.getUsage(),
+                    a.getContentType(), a.getAllowedCapturePolicy(), hiddenInt(p, "getPlayerType"),
+                    hiddenInt(a, "getAllFlags"), deviceOf(p))));
+        }
+        List<NotTaken.Capture> captures = new ArrayList<>();
+        for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations()) {
+            int uid = orMinusOne(Voip.uidOf(r));
+            AudioDeviceInfo device = r.getAudioDevice();
+            captures.add(new NotTaken.Capture(uid, CallReport.capture(uid, who(uid, me), r.getClientAudioSource(),
+                    r.isClientSilenced(), device == null ? -1 : device.getType())));
+        }
+        return new Look(players, captures, audio.getMode());
+    }
+
     static void lookInto(CallReport report, AudioManager audio) {
         try {
-            int me = android.os.Process.myUid();
+            Look look = look(audio);
             List<String> playing = new ArrayList<>();
-            for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
-                AudioAttributes a = p.getAudioAttributes();
-                int uid = orMinusOne(Voip.uidOf(p));
-                playing.add(CallReport.player(uid, who(uid, me), a.getUsage(), a.getContentType(),
-                        a.getAllowedCapturePolicy(), hiddenInt(p, "getPlayerType"), hiddenInt(a, "getAllFlags"),
-                        deviceOf(p)));
+            for (NotTaken.Player p : look.players) {
+                playing.add(p.line);
             }
             List<String> capturing = new ArrayList<>();
-            for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations()) {
-                int uid = orMinusOne(Voip.uidOf(r));
-                AudioDeviceInfo device = r.getAudioDevice();
-                capturing.add(CallReport.capture(uid, who(uid, me), r.getClientAudioSource(), r.isClientSilenced(),
-                        device == null ? -1 : device.getType()));
+            for (NotTaken.Capture c : look.captures) {
+                capturing.add(c.line);
             }
-            report.scene(audio.getMode(), Voip.armed(), playing, capturing);
+            report.scene(look.mode, Voip.armed(), playing, capturing);
         } catch (Throwable t) {
             // A look that fails must not cost the recording; the report says so.
             report.note("could not look at what was playing: " + t);

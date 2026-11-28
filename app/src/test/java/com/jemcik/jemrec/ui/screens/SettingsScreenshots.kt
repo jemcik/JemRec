@@ -237,6 +237,38 @@ class SettingsScreenshots : ScreenTest() {
         snap("messenger-calls-two-telegrams")
     }
 
+    /** Apps whose code shows why a recording may fail (1.12): a line under
+     *  each one's switch, and none under an app without one. */
+    @Test fun messengerCallsWithReasons() {
+        settings(
+            Fixtures.ready().copy(
+                screen = Screen.MESSENGER_CALLS,
+                voipInstalled = com.jemcik.jemrec.calls.VoipApps.KNOWN.filter {
+                    it.pkg in setOf(
+                        "com.whatsapp", "com.imo.android.imoim", "com.imo.android.imoimlite",
+                        "us.zoom.videomeetings", "com.tencent.mm",
+                    )
+                },
+                voipEnabled = setOf("us.zoom.videomeetings"),
+            ),
+        )
+        snap("messenger-calls-reasons")
+    }
+
+    /** The same at twice the text size: each line wraps under its own app. */
+    @Test fun messengerCallsWithReasonsLargeText() {
+        settings(
+            Fixtures.ready().copy(
+                screen = Screen.MESSENGER_CALLS,
+                voipInstalled = com.jemcik.jemrec.calls.VoipApps.KNOWN.filter {
+                    it.pkg in setOf("com.imo.android.imoim", "com.tencent.mm")
+                },
+            ),
+            fontScale = 2f,
+        )
+        snap("messenger-calls-reasons-large-text")
+    }
+
     // When JemRec is off (issue #37): three choices, each with the same two
     // lines so they read across - the user could not tell the second from the
     // third in an earlier draft. In each look, with JemRec off (a new choice

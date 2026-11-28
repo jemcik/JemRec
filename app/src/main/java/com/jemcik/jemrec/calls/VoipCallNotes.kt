@@ -126,7 +126,42 @@ internal object VoipCallNotes {
      *  Telegram call" - which is the app talking about itself. */
     internal fun clean(text: String?, appLabel: String?): String? {
         val t = text?.trim()?.ifEmpty { null } ?: return null
-        return if (appLabel != null && t.contains(appLabel, ignoreCase = true)) null else t
+        return if (appLabel != null && namesApp(t, appLabel)) null else t
+    }
+
+    /**
+     * Whether [text] has the app's label in it, in any case, and not inside a
+     * longer word: "imo call" names imo, but Simona, Timofey and Dimon do not.
+     * A plain contains() took those for the app until 1.12, when imo's
+     * three-letter label came. Only a letter or digit of the label's own
+     * script, right against it, makes it part of another word: punctuation
+     * ("WhatsApp-call", "Telegram's") and another script ("WeChat语音通话")
+     * still name the app, as before. Not BreakIterator: the JVM's, which the
+     * tests run on, keeps "WhatsApp-call" one word, where Unicode's word rules
+     * - Android's - split it (jshell, JDK 21, 2026-11-28).
+     */
+    internal fun namesApp(text: String, appLabel: String): Boolean {
+        if (appLabel.isEmpty()) return false
+        var from = 0
+        while (true) {
+            val at = text.indexOf(appLabel, from, ignoreCase = true)
+            if (at < 0) return false
+            val end = at + appLabel.length
+            if (apart(text.getOrNull(at - 1), appLabel.first()) && apart(text.getOrNull(end), appLabel.last())) return true
+            from = at + 1
+        }
+    }
+
+    /** Whether [next], beside the label's [edge], leaves the label a word of
+     *  its own: nothing there, no letter, digit or accent mark (a decomposed
+     *  "imó" is a name, review round 1), or a letter of another script. */
+    private fun apart(next: Char?, edge: Char): Boolean = next == null ||
+        (!next.isLetterOrDigit() && !isMark(next)) ||
+        (next.isLetter() && Character.UnicodeScript.of(next.code) != Character.UnicodeScript.of(edge.code))
+
+    private fun isMark(c: Char): Boolean = when (Character.getType(c).toByte()) {
+        Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+        else -> false
     }
 
     /** The flags of the notification a calling app keeps up for the call. */

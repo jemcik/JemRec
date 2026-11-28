@@ -25,6 +25,9 @@ final class Paths {
 
     static final File REPORT_FILE = new File(REC_DIR, "jemrec-lastcall.txt");
 
+    /** The last call not taken (NotTaken): when, then what was seen. */
+    static final File NOT_TAKEN_FILE = new File(REC_DIR, "jemrec-nottaken.txt");
+
     /** Android's pairing timeout as it was before this process turned it
      *  off for the app's Keep JemRec paired (PairingTimeout): what is put
      *  back when the app asks, and when it is uninstalled. */

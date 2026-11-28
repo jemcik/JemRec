@@ -1917,14 +1917,25 @@ SETUP = [
           "can add one to its call history."),
 
     ("h2", "Messenger calls"),
-    ("p", "**Messenger calls**, in Settings, records WhatsApp, Telegram, Signal "
-          "and Viber calls too, and Google Meet calls and meetings — both sides, "
+    ("p", "**Messenger calls**, in Settings, records WhatsApp, Telegram, Signal, "
+          "Viber, imo, Messenger, Google Voice, Zoom and WeChat calls too, and "
+          "Google Meet calls and meetings — both sides, "
           "you on the left channel and the other person on the right (up to "
           "JemRec 0.24, the other way round). Each app "
           "has its own switch, and all are off until you turn one on. The ones "
           "installed on your phone are listed. Telegram from telegram.org and "
           "Telegram Beta are apps of their own, each with its own switch: "
-          "*Telegram (telegram.org)* and *Telegram Beta*."),
+          "*Telegram (telegram.org)* and *Telegram Beta*; so are *imo HD* and "
+          "*imo Lite*."),
+    ("p", "Where an app's own code shows a way a recording can fail, a line under "
+          "its switch says so: imo may play a call over Bluetooth headphones as "
+          "media sound, which is not recorded, and imo Lite may play one so too; "
+          "Zoom may not be recorded with *Original sound for musicians* on; and after "
+          "WeChat shares the phone's sound, in a live stream or a screen share, "
+          "only your side is recorded until the phone restarts. If a call in an "
+          "app you switched on is not recorded at all, **Copy a report** in "
+          "Diagnostics says why: what the app played and captured, and which part "
+          "of a call it missed."),
     ("p", "It needs **Android 14 or newer**. Before it, Android does not let the "
           "recorder copy another app's call audio, and Settings says so instead "
           "of offering switches that would record nothing."),
@@ -1953,8 +1964,11 @@ SETUP = [
           "on - the last 60, deleted when you turn it off. JemRec's recorder grants it, so turning "
           "it on needs JemRec ready to record."),
     ("p", "Tested on an Honor with Viber, Telegram and WhatsApp, both directions, "
-          "and with Google Meet: calls both ways and a meeting. Signal takes the "
-          "same path and has not been tested yet."),
+          "and with Google Meet: calls both ways and a meeting. Signal, imo, "
+          "Messenger, Zoom and WeChat take the same path and have not been tested "
+          "by us: the apps of JemRec 1.12 were read from their own code, never "
+          "installed. Google Voice was tested by a user on a Pixel: incoming calls "
+          "over Wi-Fi, both sides, with the caller's name."),
 
     ("h2", "The answering machine"),
     ("p", "**Answering machine**, in Settings, answers the phone calls you do not "
@@ -2579,7 +2593,8 @@ SETUP = [
         "**Answering machine** — off until you turn it on; see The answering "
         "machine.",
         "**Messenger calls** — a switch for each supported messenger installed, "
-        "Google Meet included, and whether to show who called from their call "
+        "Google Meet included, with a line under one whose code shows how a "
+        "recording can fail, and whether to show who called from their call "
         "notifications.",
         "**Exact call tracking** — recordings start at the answer, and calls "
         "nobody answered are not kept. The answering machine needs it: with the "
@@ -2662,7 +2677,9 @@ SETUP = [
         "proves a call would be recorded, a way to start the recorder by "
         "hand, and **Copy a report**: this phone and how its last call was "
         "recorded — which way, how loud each side came out, what was playing "
-        "— with no numbers or names in it. It is what a bug report wants.",
+        "— and, if the last call in a messenger you switched on was not "
+        "recorded, why, with no numbers or names in it. It is what a bug report "
+        "wants.",
         "**Start fresh** — hands back the permissions you allowed (Android 13 "
         "and later; on 12 Android lets no app do that, and says where to), turns "
         "Wireless debugging off, forgets the pairing and stops the recorder, so "
@@ -3590,6 +3607,22 @@ FAQ = [
      "Android&rsquo;s own call service, and up to 0.21 JemRec took them for "
      "phone calls and recorded every one, meetings included. Now a call is a "
      "phone call only when Android says the phone itself is in one."),
+    ("Does it record imo, Messenger, Google Voice, Zoom or WeChat?",
+     "On Android 14 or newer each has a switch under <em>Messenger calls</em>, off "
+     "until you turn it on &mdash; imo with its HD and Lite builds too. They came "
+     "in 1.12, asked for by their users, and we have not run them: each was read "
+     "from its own APK, never installed. What we could read of their code plays "
+     "and captures a call the way the recorder takes one; imo Lite and WeChat "
+     "leave the kind of call audio to parts we could not read. Google Voice was "
+     "tested by a user on a Pixel: incoming calls over Wi-Fi, both sides, with "
+     "the caller&rsquo;s name. Where an app&rsquo;s code shows a way a recording "
+     "can fail, Settings says so under its switch: imo may play a call over "
+     "Bluetooth headphones as media sound, which is not recorded; Zoom may not "
+     "be recorded with <em>Original sound for musicians</em> on; and after WeChat "
+     "shares the phone&rsquo;s sound, in a live stream or a screen share, only "
+     "your side is recorded until the phone restarts. If a call in an app you "
+     "switched on is not recorded, <em>Copy a report</em> in Diagnostics says "
+     "why &mdash; paste it into an issue on GitHub."),
     ("Will callers hear my greeting?",
      "On the two phones it has been tried on, yes. No app can play sound into a "
      "call, so the recorder does it as the shell: on the Honor, and on a Galaxy "
@@ -3965,8 +3998,9 @@ INDEX_BODY = f"""
     </ul>
   </div>
   <p class="muted works-note">Google Meet was tested on the Honor: calls both ways
-     and a meeting. Signal takes the same path as the other messengers and has
-     not been tested yet.</p>
+     and a meeting. Signal, imo, Messenger, Zoom and WeChat take the same path
+     as the other messengers and have not been tested by us; Google Voice was
+     tested by a user on a Pixel (see the FAQ).</p>
   <div class="note info">
     <p><strong>Six is not a compatibility list.</strong> The one thing nobody
        can promise for a phone they have not held is its audio hardware: some
@@ -4133,9 +4167,10 @@ HOW_BODY = f"""
   <h3>WhatsApp, Telegram, Viber and Google Meet calls too</h3>
   <p>Messenger calls and Google Meet, both sides, each app switched on separately &mdash; and
      the caller&rsquo;s name, if you let JemRec read the app&rsquo;s call
-     notification. Tested with WhatsApp, Telegram, Viber and Google Meet; Signal takes the
-     same path and is not tested yet. Android allows this from version 14; on
-     an older one, Settings says so.</p>
+     notification. Tested with WhatsApp, Telegram, Viber and Google Meet; Signal,
+     imo, Messenger, Zoom and WeChat take the same path and are not tested by
+     us, and Google Voice was tested by a user on a Pixel. Android allows this
+     from version 14; on an older one, Settings says so.</p>
 
   <h3>An answering machine, if you want one</h3>
   <p>Off until you switch it on. It answers a call you have not taken, plays
@@ -4343,6 +4378,13 @@ PRIVACY_DATA = [
      "no names, no sound. Kept by the recorder until the next call replaces it, "
      "and deleted with it when you uninstall. <em>Copy a report</em> in "
      "Diagnostics puts it on the clipboard, only when you tap it."),
+    ("A messenger call not recorded", "the recorder", "until the next one", "only with messenger calls on",
+     "When an app you switched on under <em>Messenger calls</em> looked to be in "
+     "a call that was not recorded: when, which apps were playing or capturing "
+     "sound then and how, and why it was not taken. No numbers, no names, no "
+     "sound. Kept by the recorder until the next such call replaces it, and "
+     "deleted with it when you uninstall. <em>Copy a report</em> in Diagnostics "
+     "puts it on the clipboard, only when you tap it."),
     ("Setup&rsquo;s connects", "the app&rsquo;s memory", "until the app&rsquo;s process ends", "each connect to Wireless debugging",
      "How JemRec&rsquo;s last five connects to the phone&rsquo;s own Wireless "
      "debugging went: the ports it tried and what Android answered. No numbers, "
