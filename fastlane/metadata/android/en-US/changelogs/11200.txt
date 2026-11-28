@@ -1,0 +1,1 @@
+1.12: imo (with imo HD and imo Lite), Messenger, Google Voice, Zoom and WeChat calls can be switched on under Messenger calls, Android 14+. Where an app's own code shows a way its recording can fail, Settings says so under its switch. Copy a report now says why a call in an app you switched on was not recorded. A caller whose name holds the app's (Simona with imo) keeps it.

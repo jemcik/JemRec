@@ -154,7 +154,7 @@ class RecordPromptTest {
         // A messenger call by its app, whichever way the daemon said it went.
         assertEquals("Telegram call in progress.", RecordPrompt.callText(false, "org.telegram.messenger"))
         assertEquals("Telegram call in progress.", RecordPrompt.callText(true, "org.telegram.messenger"))
-        assertEquals("Messenger call in progress.", RecordPrompt.callText(false, "com.example.unknown"))
+        assertEquals("Other app call in progress.", RecordPrompt.callText(false, "com.example.unknown"))
     }
 
     /** What reaches Android's vibrator service: each vibration, and what for. */

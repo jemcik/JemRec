@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallRules
+import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.RecordingQuality
@@ -1138,7 +1139,8 @@ fun WhoseCallsScreen(
 
 /**
  * Messenger calls (see VoipApps): one switch per supported app that is
- * installed, all off until turned on, and caller names from their call
+ * installed, all off until turned on - with a line under it where the app's
+ * own code shows why a recording may fail - and caller names from their call
  * notifications - which needs notification access, said plainly.
  */
 @Composable
@@ -1146,7 +1148,7 @@ fun MessengerCallsScreen(state: UiState, vm: MainViewModel, modifier: Modifier =
     Column(modifier) {
         if (!state.voipSupported) {
             Text(
-                "WhatsApp, Telegram, Signal, Viber and Google Meet calls cannot be recorded " +
+                "${VoipApps.names("and")} calls cannot be recorded " +
                     "on this phone: its Android does not let the recorder copy another app's " +
                     "call audio. Android allows it from version 14.",
                 style = MaterialTheme.typography.bodyLarge,
@@ -1156,7 +1158,7 @@ fun MessengerCallsScreen(state: UiState, vm: MainViewModel, modifier: Modifier =
         }
         if (state.voipInstalled.isEmpty()) {
             Text(
-                "None of WhatsApp, Telegram, Signal, Viber or Google Meet is on this phone.",
+                "None of ${VoipApps.names("or")} is on this phone.",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -1168,6 +1170,7 @@ fun MessengerCallsScreen(state: UiState, vm: MainViewModel, modifier: Modifier =
                 row {
                     SwitchRow(
                         title = app.settingsName,
+                        summary = app.note,
                         checked = app.pkg in state.voipEnabled,
                         onCheckedChange = { vm.setVoipApp(app.pkg, it) },
                         leading = { AppIcon(app.pkg) },

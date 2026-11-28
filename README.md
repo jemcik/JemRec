@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-2981-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3000-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -233,8 +233,10 @@ record. **[The full design, and the measurements behind each decision →](docs/
 | **Android 12 and 13** | ✓ | — Android does not allow it |
 | **Android 14 and newer** | ✓ | ✓ WhatsApp, Telegram, Viber, Google Meet |
 
-Google Meet was tested on the Honor: calls both ways and a meeting. Signal
-takes the same path as the other messengers and has not been tested yet.
+Google Meet was tested on the Honor: calls both ways and a meeting. Signal,
+imo, Messenger, Zoom and WeChat take the same path as the other messengers and
+have not been tested by us; Google Voice was tested by a user on a Pixel (see
+the FAQ).
 Developer options and Wireless debugging are on every Android phone, though the
 menu they live in differs by make; JemRec names the right path for yours.
 OPPO, OnePlus and realme phones on their own systems (ColorOS, OxygenOS,
@@ -366,6 +368,29 @@ Google Meet on under *Messenger calls*. Like the messengers, it is off until
 you do. Meet puts its calls through Android's own call service, and up to 0.21
 JemRec took them for phone calls and recorded every one, meetings included.
 Now a call is a phone call only when Android says the phone itself is in one.
+
+</details>
+
+<details>
+<summary><b>Does it record imo, Messenger, Google Voice, Zoom or WeChat?</b></summary>
+
+<br>
+
+On Android 14 or newer each has a switch under *Messenger calls*, off until
+you turn it on - imo with its HD and Lite builds too. They came in 1.12, asked
+for by their users, and we have not run them: each was read from its own APK,
+never installed. What we could read of their code plays and captures a call
+the way the recorder takes one; imo Lite and WeChat leave the kind of call
+audio to parts we could not read. Google Voice was tested by a user on a Pixel: incoming
+calls over Wi-Fi, both sides, with the caller's name.
+
+Where an app's code shows a way a recording can fail, Settings says so under
+its switch: imo may play a call over Bluetooth headphones as media sound,
+which is not recorded; Zoom may not be recorded with *Original sound for
+musicians* on; and after WeChat shares the phone's sound, in a live stream or
+a screen share, only your side is recorded until the phone restarts. If a call
+in an app you switched on is not recorded, *Copy a report* in Diagnostics says
+why - paste it into an issue on GitHub.
 
 </details>
 
@@ -652,7 +677,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 2981 tests, screenshots of the screens included
+    ./gradlew test              # 3000 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

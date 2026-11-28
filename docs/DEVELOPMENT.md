@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-2981 JVM tests, no device needed - 2555 for the app and 426 for the daemon:
+3000 JVM tests, no device needed - 2565 for the app and 435 for the daemon:
 
     ./gradlew test
 
@@ -563,6 +563,13 @@ Then Telegram's other builds (issue #93): stand-ins named
 script with the SDK's aapt2 and signed with the debug key - visible to JemRec
 in Android's own list (`dumpsys package queries`) and, from Android 14,
 listed in Messenger calls as *Telegram (telegram.org)* and *Telegram Beta*;
+removed after. Then the messengers of 1.12 (`new_messengers`): stand-ins named
+as imo, imo HD, imo Lite, Messenger, Google Voice, Zoom and WeChat, visible to
+JemRec and, from Android 14, listed by name, Zoom with its line under its
+switch; then, as imo, the stand-in call from `shellserver/probe/standin`
+recorded and tagged imo, and two it plays the rule's wrong way - its call as
+media (`--es usage media`) and the audio mode never set (`--ez mode false`) -
+not recorded, with Copy a report saying which part of the rule each missed;
 removed after. Then Settings' About: the installed version shown as the
 package has it, and *Newest version* handing GitHub's newest release to the
 browser (Android's record of the start). Then Wi-Fi coming back: with a kick of the keep-alive failed twice off Wi-Fi

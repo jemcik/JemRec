@@ -154,8 +154,10 @@ final class Custodian {
         leftovers.add(Greeting.FILE);
         leftovers.add(Greeting.TAKE);
         leftovers.add(Paths.MUTE_MARKER);
-        // The last call's report (Copy a report).
+        // The last call's report, and the last messenger call not taken
+        // (Copy a report).
         leftovers.add(Paths.REPORT_FILE);
+        leftovers.add(Paths.NOT_TAKEN_FILE);
         // A record of the pairing timeout that could not be put back above:
         // nothing will try again.
         leftovers.add(Paths.PAIRING_TIMEOUT);

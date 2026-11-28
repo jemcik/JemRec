@@ -20,7 +20,7 @@ class VoipTest {
         assertEquals("viber", VoipApps.forRecfile("jemrec_rec_1_voip-com.viber.voip.dat")?.tag)
         assertNull(VoipApps.forRecfile("jemrec_rec_1795000000000_in.dat"))
         // Not on the list, and still saved as a messenger call.
-        assertEquals("Messenger", VoipApps.forRecfile("jemrec_rec_1_voip-org.example.chat.dat")?.label)
+        assertEquals("Other app", VoipApps.forRecfile("jemrec_rec_1_voip-org.example.chat.dat")?.label)
         // Google Meet: its package is its old name, from Duo.
         val meet = VoipApps.forRecfile("jemrec_rec_1_voip-com.google.android.apps.tachyon.dat")
         assertEquals("Google Meet", meet?.label)
@@ -122,6 +122,38 @@ class VoipTest {
         assertEquals("Priya Raman", VoipCallNotes.clean(" Priya Raman ", "Viber"))
     }
 
+    /** imo's label is three letters, inside many names: only the label as
+     *  whole words is the app talking about itself. */
+    @Test fun aLabelInsideANameIsStillTheName() {
+        for (name in listOf("Simona", "Timofey", "Dimon", "Imogen", "Maximo", "Primo Levi")) {
+            assertEquals(name, VoipCallNotes.clean(name, "imo"))
+        }
+        assertNull(VoipCallNotes.clean("imo", "imo"))
+        assertNull(VoipCallNotes.clean("imo call", "imo"))
+        assertNull(VoipCallNotes.clean("Ongoing IMO call", "imo"))
+        assertNull(VoipCallNotes.clean("Calling via imo...", "imo"))
+        // Two words, as Google Meet's and WhatsApp Business's labels are.
+        assertNull(VoipCallNotes.clean("Google Meet call", "Google Meet"))
+        assertEquals("Google Meetings Team", VoipCallNotes.clean("Google Meetings Team", "Google Meet"))
+        // A later whole-word match counts after an earlier one inside a word.
+        assertNull(VoipCallNotes.clean("Simona on imo", "imo"))
+        // Messenger's label is a common word, and as a word it is the app.
+        assertNull(VoipCallNotes.clean("Messenger call", "Messenger"))
+        assertEquals("Messengers Guild", VoipCallNotes.clean("Messengers Guild", "Messenger"))
+        // Punctuation, or another script, against the label leaves it the
+        // app's, as the old rule had it; a letter or digit of its own script
+        // makes it another word.
+        assertNull(VoipCallNotes.clean("WhatsApp-call", "WhatsApp"))
+        assertNull(VoipCallNotes.clean("Telegram's call", "Telegram"))
+        assertNull(VoipCallNotes.clean("imo_call", "imo"))
+        assertNull(VoipCallNotes.clean("WeChat语音通话", "WeChat"))
+        assertEquals("ViberOut", VoipCallNotes.clean("ViberOut", "Viber"))
+        assertEquals("imo2", VoipCallNotes.clean("imo2", "imo"))
+        // An accent written as its own mark belongs to the word (review round 1).
+        assertEquals("Imo\u0301", VoipCallNotes.clean("Imo\u0301", "imo"))
+        assertEquals("Imo\u0301 call", VoipCallNotes.clean("Imo\u0301 call", "imo"))
+    }
+
     /** Issue #93: Telegram from telegram.org, and its beta, are known; only
      *  Settings tells them apart from the Play Store's. */
     @Test fun telegramsOtherBuildsAreTelegramButInSettings() {
@@ -142,11 +174,90 @@ class VoipTest {
             "Telegram, Telegram (telegram.org)",
             com.jemcik.jemrec.recorder.messengerNames(linkedSetOf("org.telegram.messenger", "org.telegram.messenger.web")),
         )
-        // Every other app is named the same in Settings as anywhere.
+        // An app is named in Settings as anywhere, unless another build shares
+        // its label: then Settings tells them apart, and no two rows match.
+        for (app in VoipApps.KNOWN) {
+            val sibling = VoipApps.KNOWN.any { it.pkg != app.pkg && it.label == app.label }
+            if (!sibling) assertEquals(app.pkg, app.label, app.settingsName)
+        }
+        assertEquals(VoipApps.KNOWN.size, VoipApps.KNOWN.map { it.settingsName }.toSet().size)
+    }
+
+    /** imo's three builds (1.12): one app, three rows in Settings. */
+    @Test fun imosBuildsAreImoButInSettings() {
+        val builds = listOf("com.imo.android.imoim", "com.imo.android.imoimhd", "com.imo.android.imoimlite")
+            .map { VoipApps.byPackage(it)!! }
+        assertEquals(listOf("imo", "imo HD", "imo Lite"), builds.map { it.settingsName })
+        for (app in builds) {
+            assertEquals("imo", app.label)
+            assertEquals("imo", app.tag)
+            assertEquals("imo call in progress.", RecordPrompt.callText(true, app.pkg))
+            assertNull(VoipCallNotes.clean("imo call", app.label))
+        }
+    }
+
+    /** A tag is in file names on people's phones: one that leaves the list
+     *  leaves its files without an app, and their caller misread
+     *  (FileNames.parse). Every tag ever shipped stays; a new one is added
+     *  here. */
+    @Test fun noTagEverLeaves() {
         assertEquals(
-            VoipApps.KNOWN.filter { "telegram.messenger." !in it.pkg }.map { it.label },
-            VoipApps.KNOWN.filter { "telegram.messenger." !in it.pkg }.map { it.settingsName },
+            setOf(
+                "whatsapp", "telegram", "signal", "viber", "meet", "voip",
+                // 1.12
+                "imo", "messenger", "gvoice", "zoom", "wechat",
+            ),
+            VoipApps.TAGS,
         )
+    }
+
+    /** One name per tag: a chip, a row and a search say which app, so two
+     *  apps of different tags never share a label - Meta's Messenger and the
+     *  label for an app not on the list did, until 1.12. */
+    @Test fun noTwoTagsShareALabel() {
+        val labels = VoipApps.TAGS.map { VoipApps.labelForTag(it) }
+        assertEquals(labels.size, labels.toSet().size)
+        assertEquals("Messenger", VoipApps.labelForTag("messenger"))
+        assertEquals("Other app", VoipApps.labelForTag("voip"))
+    }
+
+    /** The line under a switch in Settings: only where the app's code shows
+     *  why a recording may fail (1.12), and none for any other app. */
+    @Test fun onlyAppsWithAKnownFailureHaveANote() {
+        val bluetooth = "With Bluetooth headphones, imo may play the call as media sound, which isn't recorded"
+        assertEquals(
+            mapOf(
+                "com.imo.android.imoim" to bluetooth,
+                "com.imo.android.imoimhd" to bluetooth,
+                "com.imo.android.imoimlite" to "imo Lite may play a call as media sound, which isn't recorded",
+                "us.zoom.videomeetings" to "May not be recorded with Original sound for musicians on",
+                "com.tencent.mm" to "After WeChat shares the phone's sound, in a live stream or a screen share, " +
+                    "only your side is recorded until the phone restarts",
+            ),
+            VoipApps.KNOWN.filter { it.note != null }.associate { it.pkg to it.note },
+        )
+    }
+
+    /** The sentences that say which apps there are name every one, once. */
+    @Test fun theAppsByName() {
+        assertEquals(
+            "WhatsApp, Telegram, Signal, Viber, Google Meet, imo, Messenger, Google Voice, Zoom and WeChat",
+            VoipApps.names("and"),
+        )
+        assertEquals(VoipApps.TAGS.size - 1, VoipApps.names("or").split(", ", " or ").size)
+    }
+
+    /** The apps of 1.12, each found by its package, named and tagged. */
+    @Test fun theNewAppsAreKnown() {
+        mapOf(
+            "com.facebook.orca" to ("Messenger" to "messenger"),
+            "com.google.android.apps.googlevoice" to ("Google Voice" to "gvoice"),
+            "us.zoom.videomeetings" to ("Zoom" to "zoom"),
+            "com.tencent.mm" to ("WeChat" to "wechat"),
+        ).forEach { (pkg, named) ->
+            val app = VoipApps.forRecfile("jemrec_rec_1_voip-$pkg.dat")!!
+            assertEquals(pkg, named, app.label to app.tag)
+        }
     }
 
     @Test fun notesRoundTrip() {

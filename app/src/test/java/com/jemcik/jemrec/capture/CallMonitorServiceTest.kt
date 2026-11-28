@@ -1785,7 +1785,7 @@ class CallMonitorServiceTest {
         wake("CALL_STARTED", "", incoming = false) { putExtra("app", "org.telegram.messenger") }
         assertEquals("Telegram call in progress.", prompt()!!.text())
         wake("CALL_STARTED", "", incoming = false) { putExtra("app", "com.example.unknown") }
-        assertEquals("Messenger call in progress.", prompt()!!.text())
+        assertEquals("Other app call in progress.", prompt()!!.text())
     }
 
     @Test fun aCallTheRecorderIsRecordingSaysSo() {

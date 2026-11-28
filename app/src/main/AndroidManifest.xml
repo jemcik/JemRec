@@ -226,6 +226,13 @@
         <package android:name="org.thoughtcrime.securesms" />
         <package android:name="com.viber.voip" />
         <package android:name="com.google.android.apps.tachyon" />
+        <package android:name="com.imo.android.imoim" />
+        <package android:name="com.imo.android.imoimhd" />
+        <package android:name="com.imo.android.imoimlite" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.google.android.apps.googlevoice" />
+        <package android:name="us.zoom.videomeetings" />
+        <package android:name="com.tencent.mm" />
         <!--
           The shell, whose permissions decide whether messenger calls can be
           recorded at all: see VoipApps.supported.
