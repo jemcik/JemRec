@@ -107,9 +107,12 @@ class RecordControlClosedTest {
 
         vm.viewModelScope.cancel()
 
-        until("Developer options and Wireless debugging back on") {
-            listOf(TestPhone.DEV, TestPhone.WIFI).all { TestPhone.get(context, it) == 1 }
-        }
+        // Waits for the On's last step, its note: it writes the switches
+        // first and clears the record after (switchBackOn), so a wait on the
+        // switches alone read the record in between on a CI runner (PR #158,
+        // 2026-11-28).
+        until("debugging back on") { TestPhone.reviveLog(context).any { it.startsWith("debugging back on:") } }
+        assertEquals(listOf(1, 1), listOf(TestPhone.DEV, TestPhone.WIFI).map { TestPhone.get(context, it) })
         assertEquals(emptySet<DebugSwitch>(), DebugSwitchesOff.switchedOff(context))
     }
 }
