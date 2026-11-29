@@ -37,17 +37,26 @@ final class CallReport {
     /** The ways a call is recorded, and whose voice each channel holds. */
     enum Route {
         CALL_CAPTURE("the call capture (VOICE_CALL)", "left", "right"),
+        /** The call capture asked for in mono (CallForm.MONO), put in both
+         *  channels by the recorder: one level says it. */
+        CALL_CAPTURE_MONO("the call capture in mono (VOICE_CALL, 16 kHz)", "both channels (mono)", null),
         PHONE_MIXER("the mixer: a copy of the call's audio, and the microphone", COPY_LEFT, COPY_RIGHT),
         MESSENGER("the messenger capture: a copy of the call's audio, and the microphone", COPY_LEFT, COPY_RIGHT);
 
         final String words;
         final String left;
-        final String right;
+        /** Null: one signal in both channels, said once. */
+        final @Nullable String right;
 
-        Route(String words, String left, String right) {
+        Route(String words, String left, @Nullable String right) {
             this.words = words;
             this.left = left;
             this.right = right;
+        }
+
+        /** The call capture's route for [form]. */
+        static Route callCapture(CallForm form) {
+            return form == CallForm.MONO ? CALL_CAPTURE_MONO : CALL_CAPTURE;
         }
     }
 
@@ -60,6 +69,15 @@ final class CallReport {
     /** At least this share of a channel's samples exactly zero is worth
      *  saying: digital silence is "nothing reached it", not a quiet room. */
     private static final double ZEROS_WORTH_SAYING = 0.5;
+    /**
+     * At least this share of the frames with sound having the same sample in
+     * both channels is one signal copied twice, not two sides: what a phone
+     * gives when it opens the call capture in mono and Android copies it into
+     * both channels. Issue #145's OnePlus (2026-11-27) gave its two channels
+     * the same level, peak and share of zeros to the decimal, and only its
+     * owner's voice; two sides apart, as on the Honor, are never this alike.
+     */
+    static final double ONE_SIGNAL_SHARE = 0.99;
 
     /** One stretch recorded one way, with its levels. */
     private static final class Segment {
@@ -70,6 +88,10 @@ final class CallReport {
         final int[] peak = new int[2];
         final long[] zeros = new long[2];
         long frames;
+        /** Frames with sound on either channel, and of them, those whose two
+         *  samples are the same. */
+        long sound;
+        long sameSound;
 
         Segment(long atMs, Route route, int mode) {
             this.atMs = atMs;
@@ -153,14 +175,21 @@ final class CallReport {
     }
 
     /** What was playing and capturing, read now: lines from player() and
-     *  capture(). Whether the copy is armed: [copyArmed]. */
-    synchronized void scene(int mode, boolean copyArmed, List<String> playing, List<String> capturing) {
+     *  capture(). Whether the copy is armed: [copyArmed]. [heardThrough]:
+     *  the device Android has the call's audio on (AudioDeviceInfo type),
+     *  -1 for none, NOT_ASKED where it could not be asked. */
+    synchronized void scene(int mode, boolean copyArmed, int heardThrough, List<String> playing,
+                            List<String> capturing) {
         if (scenes.size() >= MAX_SCENES) {
             return;
         }
         StringBuilder s = new StringBuilder();
         s.append(time(at())).append("  audio mode ").append(mode)
-                .append(copyArmed ? ", the copy armed" : ", the copy not armed").append('\n');
+                .append(copyArmed ? ", the copy armed" : ", the copy not armed");
+        if (heardThrough != NOT_ASKED) {
+            s.append(", heard through ").append(heardThrough == -1 ? "no device Android named" : device(heardThrough));
+        }
+        s.append('\n');
         appendList(s, "playing", playing);
         appendList(s, "capturing", capturing);
         scenes.add(s.toString());
@@ -194,6 +223,14 @@ final class CallReport {
                     seg.zeros[c]++;
                 }
             }
+            short left = pcm[f * channels];
+            short right = pcm[f * channels + 1];
+            if (left != 0 || right != 0) {
+                seg.sound++;
+                if (left == right) {
+                    seg.sameSound++;
+                }
+            }
         }
         seg.frames += frames;
     }
@@ -225,9 +262,16 @@ final class CallReport {
             s.append('\n').append("         ");
             if (seg.frames == 0) {
                 s.append("no sound reached the recording this way\n");
+            } else if (seg.route.right == null) {
+                s.append(seg.route.left).append(' ').append(level(seg, 0)).append('\n');
             } else {
                 s.append(seg.route.left).append(' ').append(level(seg, 0)).append("; ")
                         .append(seg.route.right).append(' ').append(level(seg, 1)).append('\n');
+                if (seg.sound > 0 && seg.sameSound >= ONE_SIGNAL_SHARE * seg.sound) {
+                    s.append(String.format(Locale.US,
+                            "         one signal in both channels: the same sample in each, %d%% of the sound\n",
+                            seg.sameSound * 100 / seg.sound));
+                }
             }
         }
         if (segmentsLeftOut > 0) {
@@ -290,11 +334,51 @@ final class CallReport {
                 + "; to " + device(device);
     }
 
-    /** A capture: whose, from what source, whether Android silenced it, from where. */
-    static String capture(int uid, String who, int source, boolean silenced, int device) {
-        return "uid " + uid + " (" + who + "): " + source(source) + "; "
+    /** A capture: whose, from what source, whether Android silenced it, from
+     *  where, and the format Android opened on the device for it against the
+     *  one its app asked for (AudioRecordingConfiguration.getFormat and
+     *  getClientFormat) - [opened] or [asked] null where Android said none.
+     *  Issue #145's phone, asked for stereo, gave one signal in both
+     *  channels: this says whether Android opened it in mono. */
+    static String capture(int uid, String who, int source, boolean silenced, int device, @Nullable Format opened,
+                          @Nullable Format asked) {
+        String line = "uid " + uid + " (" + who + "): " + source(source) + "; "
                 + (silenced ? "SILENCED" : "not silenced") + "; from " + device(device);
+        if (opened == null) {
+            return line;
+        }
+        line += "; opened " + opened.words();
+        return asked == null || asked.equals(opened) ? line : line + ", asked " + asked.words();
     }
+
+    /** A capture's sample rate and channel count, as Android names them. */
+    static final class Format {
+        final int rate;
+        final int channels;
+
+        Format(int rate, int channels) {
+            this.rate = rate;
+            this.channels = channels;
+        }
+
+        String words() {
+            String c = channels == 1 ? "mono" : channels == 2 ? "stereo" : channels + " channels";
+            return (rate > 0 ? rate + " Hz " : "") + c;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            return o instanceof Format && ((Format) o).rate == rate && ((Format) o).channels == channels;
+        }
+
+        @Override
+        public int hashCode() {
+            return rate * 31 + channels;
+        }
+    }
+
+    /** Heard through: not asked (CallReport.scene). */
+    static final int NOT_ASKED = -2;
 
     /** Whose uid: the system's own by name, an app by its package. */
     static String who(int uid, int ownUid, String[] packages) {

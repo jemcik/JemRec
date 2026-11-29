@@ -211,10 +211,12 @@ Call someone and talk for twenty seconds, with both of you speaking.
 Files are named like `20260907_150909_out.ogg` — date, time, and `in` or `out`
 for the direction. They are ordinary Ogg Opus files that any player can open.
 
-If your recording has only your own voice on it, that is the one thing no app
-can fix: your phone's audio hardware does not hand the other side to apps at
-all. **Settings → Diagnostics → Self-test** answers that in about a second,
-without ringing anybody.
+If your recording has only your own voice on it, switch on **Settings →
+Troubleshooting → Phone calls in mono** and try another call: on some phones
+that brings the other person back. If it still has one side, your phone's audio
+hardware does not hand the other side to apps at all, which no app can fix.
+**Copy a report** in Diagnostics right after such a call says how it was
+recorded.
 
 ## Where recordings go
 
@@ -998,6 +1000,13 @@ everything still works, with the time as each recording's headline.
   allowed to start by themselves after a reboot, and not stopped in the
   background. The *JemRec was stopped in the background* notification opens
   Settings here.
+- **Phone calls in mono** — off unless turned on, for calls from then on. On,
+  JemRec asks the phone for a phone call in mono, as BCR and ShizuCallRecorder
+  do, both sides in one channel: for a phone whose calls come out with only
+  your voice, as some do in stereo. Off is stereo, where a phone that keeps the
+  two sides apart, as the Honor does, gives each its own channel. If calls come
+  out silent in mono, turn it off. The self-test says which it asks for, and
+  Copy a report which way the last call was recorded.
 - **Diagnostics** — whether the recorder is running, a self-test that proves a
   call would be recorded, a way to start the recorder by hand, and **Copy a
   report**: this phone and how its last call was recorded — which way, how loud

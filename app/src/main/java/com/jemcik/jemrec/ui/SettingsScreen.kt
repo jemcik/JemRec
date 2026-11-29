@@ -589,6 +589,22 @@ fun SettingsScreen(
                     )
                 }
             }
+            // For a phone whose calls come out with only its owner's voice
+            // (issue #145): off is how every call was recorded before 1.13.
+            // See MonoCallsSetting for why it is a choice.
+            row {
+                SwitchRow(
+                    title = "Phone calls in mono",
+                    summary = if (state.monoCalls) {
+                        "Both sides in one channel. Turn off if calls come out silent"
+                    } else {
+                        "Turn on if phone calls come out with only your voice"
+                    },
+                    icon = SettingsIcons.CallMerge,
+                    checked = state.monoCalls,
+                    onCheckedChange = vm::setMonoCalls,
+                )
+            }
             row {
                 SettingsRow(
                     title = "Diagnostics",

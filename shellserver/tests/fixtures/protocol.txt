@@ -34,6 +34,7 @@ I	"WIRELESS already-off"	"WIRELESS already-off"	WIRELESS already-off
 I	"WIRELESS usb-off"	"WIRELESS usb-off"	WIRELESS usb-off
 I	"WIRELESS refused"	"WIRELESS refused"	WIRELESS refused
 Z	startsWith("QUALITY ")	"QUALITY "	QUALITY 32000
+f	startsWith("FORM ")	"FORM "	FORM mono
 U	startsWith("USB default ")	"USB default "	USB default 4
 U	"USB setting"	"USB setting"	USB setting
 U	"USB busy"	"USB busy"	USB busy

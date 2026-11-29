@@ -9,6 +9,7 @@ import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.capture.CallMonitorService
 import com.jemcik.jemrec.hex
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -482,6 +483,7 @@ object DaemonLauncher {
                     "JEMREC_TRACK=${if (CallTracking.enabled(context)) 1 else 0} " +
                     "JEMREC_ANSWER=${AnsweringMachine.wire(context)} " +
                     "JEMREC_QUALITY=${QualitySetting.wire(context)} " +
+                    "JEMREC_CALL_FORM=${MonoCallsSetting.wire(context)} " +
                     "CLASSPATH=$DEVICE_PATH setsid nohup " +
                     "app_process / $MAIN_CLASS $PORT < /dev/null > $LOG_PATH 2>&1 &"
             )

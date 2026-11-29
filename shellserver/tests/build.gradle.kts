@@ -18,6 +18,7 @@ sourceSets {
             include("com/jemcik/jemrec/shell/AnswerMachine.java")
             include("com/jemcik/jemrec/shell/AnswerSettings.java")
             include("com/jemcik/jemrec/shell/CallDecisions.java")
+            include("com/jemcik/jemrec/shell/CallForm.java")
             include("com/jemcik/jemrec/shell/CallPath.java")
             include("com/jemcik/jemrec/shell/CallReport.java")
             include("com/jemcik/jemrec/shell/CallStates.java")
@@ -33,11 +34,15 @@ sourceSets {
             include("com/jemcik/jemrec/shell/RestartLoop.java")
             include("com/jemcik/jemrec/shell/RestartPolicy.java")
             include("com/jemcik/jemrec/shell/StallWatch.java")
+            include("com/jemcik/jemrec/shell/Upsampler.java")
             include("com/jemcik/jemrec/shell/UsbDefault.java")
             include("com/jemcik/jemrec/shell/Wire.java")
             include("com/jemcik/jemrec/shell/WirelessOff.java")
             // The daemon's own @Nullable, which these classes use (NullAway).
             include("com/jemcik/jemrec/shell/Nullable.java")
+            // scrcpy's chunk stamps, shared by the stereo and mono call
+            // captures (ChunkStampsTest).
+            include("com/genymobile/scrcpy/audio/ChunkStamps.java")
         }
     }
     test {

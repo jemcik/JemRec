@@ -121,9 +121,11 @@ class MainViewModelRecorderTest {
         // The Wi-Fi watch too, which opening the app (MainActivity) does not arm.
         assertEquals(setOf(PERIODIC, USB_WATCH, NOW, wifiWatch), armed())
         // The mode and the rest of pushMode, first thing, recorder up or not.
-        assertEquals(listOf("E", "V", "T", "Z", "GQ", "N"), recorder!!.heard.map { it.key }.take(6))
+        assertEquals(listOf("E", "V", "T", "Z", "f", "GQ", "N"), recorder!!.heard.map { it.key }.take(7))
         // The quality as its rate: Standard's 32 kbps.
         assertEquals("32000", String(recorder!!.heard.first { it.key == "Z" }.payload))
+        // Phone calls in stereo until Phone calls in mono is turned on.
+        assertEquals("stereo", String(recorder!!.heard.first { it.key == "f" }.payload))
     }
 
     @Test fun theSetupCheckWithJemRecOffArmsNothingAndStillTellsTheRecorder() {

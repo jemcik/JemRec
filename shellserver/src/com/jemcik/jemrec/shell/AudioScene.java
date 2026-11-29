@@ -5,6 +5,7 @@ import com.genymobile.scrcpy.util.Ln;
 
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
+import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecordingConfiguration;
@@ -32,11 +33,14 @@ final class AudioScene {
         final List<NotTaken.Player> players;
         final List<NotTaken.Capture> captures;
         final int mode;
+        /** Where the call is heard (CallReport.scene). */
+        final int heardThrough;
 
-        Look(List<NotTaken.Player> players, List<NotTaken.Capture> captures, int mode) {
+        Look(List<NotTaken.Player> players, List<NotTaken.Capture> captures, int mode, int heardThrough) {
             this.players = players;
             this.captures = captures;
             this.mode = mode;
+            this.heardThrough = heardThrough;
         }
     }
 
@@ -57,9 +61,32 @@ final class AudioScene {
             int uid = orMinusOne(Voip.uidOf(r));
             AudioDeviceInfo device = r.getAudioDevice();
             captures.add(new NotTaken.Capture(uid, CallReport.capture(uid, who(uid, me), r.getClientAudioSource(),
-                    r.isClientSilenced(), device == null ? -1 : device.getType())));
+                    r.isClientSilenced(), device == null ? -1 : device.getType(), format(r.getFormat()),
+                    format(r.getClientFormat()))));
         }
-        return new Look(players, captures, audio.getMode());
+        return new Look(players, captures, audio.getMode(), heardThrough(audio));
+    }
+
+    private static @Nullable CallReport.Format format(@Nullable AudioFormat f) {
+        return f == null ? null : new CallReport.Format(f.getSampleRate(), f.getChannelCount());
+    }
+
+    /**
+     * The device the call's audio is on: AudioManager.getCommunicationDevice,
+     * which Android documents as the device "currently selected for
+     * communication use cases" - earpiece, speaker, a headset. A call's far
+     * side was lost on loudspeaker alone in ShizuCallRecorder #57 (a OnePlus
+     * Nord CE 5G, 2026-07-09), so the report says where it was heard. On the
+     * Android 12 to 17 emulators in a gsm call it answered the speaker
+     * (2026-11-28, tmp/issue-145/measurements).
+     */
+    private static int heardThrough(AudioManager audio) {
+        try {
+            AudioDeviceInfo device = audio.getCommunicationDevice();
+            return device == null ? -1 : device.getType();
+        } catch (Throwable t) {
+            return CallReport.NOT_ASKED;
+        }
     }
 
     static void lookInto(CallReport report, AudioManager audio) {
@@ -73,7 +100,7 @@ final class AudioScene {
             for (NotTaken.Capture c : look.captures) {
                 capturing.add(c.line);
             }
-            report.scene(look.mode, Voip.armed(), playing, capturing);
+            report.scene(look.mode, Voip.armed(), look.heardThrough, playing, capturing);
         } catch (Throwable t) {
             // A look that fails must not cost the recording; the report says so.
             report.note("could not look at what was playing: " + t);

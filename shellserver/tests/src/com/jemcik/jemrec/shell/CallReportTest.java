@@ -91,7 +91,7 @@ public class CallReportTest {
             r.note("audio mode " + (i % 2 == 0 ? 3 : 2));
         }
         for (int i = 0; i < CallReport.MAX_SCENES + 2; i++) {
-            r.scene(3, true, Collections.emptyList(), Collections.emptyList());
+            r.scene(3, true, CallReport.NOT_ASKED, Collections.emptyList(), Collections.emptyList());
         }
         String text = r.text();
         assertTrue(text, text.contains("    0.1 s  audio mode 3\n"));
@@ -103,10 +103,10 @@ public class CallReportTest {
     public void aLookAroundListsWhatPlaysAndCaptures() {
         CallReport r = report();
         now += 3000;
-        r.scene(3, false,
+        r.scene(3, false, CallReport.NOT_ASKED,
                 Arrays.asList(CallReport.player(1000, "system", 2, 1, 1, 1, 0, 1),
                         CallReport.player(10192, "com.google.android.apps.tachyon", 2, 1, 3, 13, 0x1800, 2)),
-                Collections.singletonList(CallReport.capture(2000, "the shell: this recorder", 1, false, 15)));
+                Collections.singletonList(CallReport.capture(2000, "the shell: this recorder", 1, false, 15, null, null)));
         String text = r.text();
         assertTrue(text, text.contains("What was playing and capturing:\n"
                 + "    3.0 s  audio mode 3, the copy not armed\n"
@@ -200,5 +200,108 @@ public class CallReportTest {
         r.ended();
         String text = r.text();
         assertEquals(text, 1, text.split("the call capture \\(VOICE_CALL\\)", -1).length - 1);
+    }
+
+    /** [frames] of one signal copied into both channels, as a phone that
+     *  opened the call capture in mono gives it (issue #145). */
+    private static short[] oneSignal(int frames, int level) {
+        short[] pcm = new short[frames * 2];
+        for (int f = 0; f < frames; f++) {
+            short v = (short) (f % 3 == 0 ? 0 : (f % 2 == 0 ? level : -level));
+            pcm[2 * f] = v;
+            pcm[2 * f + 1] = v;
+        }
+        return pcm;
+    }
+
+    @Test
+    public void oneSignalInBothChannelsIsSaidAsSuch() {
+        CallReport r = report();
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        r.chunk(oneSignal(960, 2000), 960, 2);
+        String text = r.text();
+        assertTrue(text, text.contains("\n         one signal in both channels: the same sample in each, 100% of the sound"));
+    }
+
+    @Test
+    public void twoSidesApartAreNotOneSignal() {
+        CallReport r = report();
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        r.chunk(stereo(960, 2000, 1500), 960, 2);
+        assertFalse(r.text(), r.text().contains("one signal"));
+    }
+
+    @Test
+    public void silenceIsNotOneSignal() {
+        // Every sample zero on both is "silent", said as such; never also
+        // "one signal", though its two channels are the same.
+        CallReport r = report();
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        r.chunk(new short[960 * 2], 960, 2);
+        String text = r.text();
+        assertTrue(text, text.contains("left silent: every sample zero; right silent: every sample zero"));
+        assertFalse(text, text.contains("one signal"));
+    }
+
+    @Test
+    public void oneSignalNeedsNearlyAllOfTheSound() {
+        // 98% of the frames with sound the same: below ONE_SIGNAL_SHARE.
+        CallReport r = report();
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        short[] pcm = new short[1000 * 2];
+        for (int f = 0; f < 1000; f++) {
+            pcm[2 * f] = 1000;
+            pcm[2 * f + 1] = (short) (f < 20 ? 999 : 1000);
+        }
+        r.chunk(pcm, 1000, 2);
+        assertFalse(r.text(), r.text().contains("one signal"));
+        CallReport r2 = report();
+        r2.route(CallReport.Route.CALL_CAPTURE, 2);
+        for (int f = 0; f < 1000; f++) {
+            pcm[2 * f + 1] = (short) (f < 10 ? 999 : 1000);
+        }
+        r2.chunk(pcm, 1000, 2);
+        assertTrue(r2.text(), r2.text().contains("one signal in both channels: the same sample in each, 99% of the sound"));
+    }
+
+    @Test
+    public void aMonoCallCaptureSaysItsFormAndOneLevel() {
+        CallReport r = report();
+        r.route(CallReport.Route.callCapture(CallForm.MONO), 2);
+        r.chunk(oneSignal(960, 3277), 960, 2);
+        String text = r.text();
+        assertTrue(text, text.contains("    0.0 s  the call capture in mono (VOICE_CALL, 16 kHz), audio mode 2\n"
+                + "         both channels (mono) "));
+        // Its two channels are the recorder's own copy: nothing more to say.
+        assertFalse(text, text.contains("one signal"));
+        assertFalse(text, text.contains("right"));
+    }
+
+    @Test
+    public void aCaptureSaysTheFormatAndroidOpenedAgainstTheOneAsked() {
+        assertEquals("uid 2000 (the shell: this recorder): voice call; not silenced; from telephony; "
+                        + "opened 48000 Hz mono, asked 48000 Hz stereo",
+                CallReport.capture(2000, "the shell: this recorder", 4, false, 18, new CallReport.Format(48000, 1),
+                        new CallReport.Format(48000, 2)));
+        // The same both ways: said once.
+        assertEquals("uid 10249 (com.whatsapp): voice communication; not silenced; from built-in microphone; "
+                        + "opened 16000 Hz mono",
+                CallReport.capture(10249, "com.whatsapp", 7, false, 15, new CallReport.Format(16000, 1),
+                        new CallReport.Format(16000, 1)));
+        // Not named by Android: nothing said of it.
+        assertEquals("uid 2000 (shell): voice call; not silenced; from telephony",
+                CallReport.capture(2000, "shell", 4, false, 18, null, null));
+    }
+
+    @Test
+    public void aLookSaysWhereTheCallIsHeard() {
+        CallReport r = report();
+        r.scene(2, false, 2, Collections.emptyList(), Collections.emptyList());
+        r.scene(2, false, -1, Collections.emptyList(), Collections.emptyList());
+        r.scene(2, false, CallReport.NOT_ASKED, Collections.emptyList(), Collections.emptyList());
+        String text = r.text();
+        assertTrue(text, text.contains("audio mode 2, the copy not armed, heard through speaker\n"));
+        assertTrue(text, text.contains("audio mode 2, the copy not armed, heard through no device Android named\n"));
+        assertTrue(text, text.contains("audio mode 2, the copy not armed\n"));
     }
 }

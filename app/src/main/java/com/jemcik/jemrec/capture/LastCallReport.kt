@@ -4,11 +4,13 @@ import android.content.Context
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.system.ThisPhone
 
 /**
  * Copy a report, on Diagnostics: this phone, the settings that decide how a
- * call is recorded, and the recorder's own account of the last call it
+ * call is recorded - phone calls in mono or stereo among them since 1.13
+ * (issue #145) - and the recorder's own account of the last call it
  * recorded (the daemon's CallReport) - which way it was recorded, how loud
  * each side came out, what was playing - and, since 1.12, of the last call in
  * a switched-on messenger it did not take, and why (NotTaken). For a report on GitHub about a call
@@ -26,6 +28,7 @@ object LastCallReport {
         messengerApps = VoipApps.enabled(context).sorted(),
         tracking = CallTracking.enabled(context),
         answering = AnsweringMachine.enabled(context),
+        monoCalls = MonoCallsSetting.of(context),
         recorder = recorder,
     )
 
@@ -38,6 +41,7 @@ object LastCallReport {
         messengerApps: List<String>,
         tracking: Boolean,
         answering: Boolean,
+        monoCalls: Boolean,
         recorder: String?,
     ): String = buildString {
         appendLine("JemRec $appVersion - call report")
@@ -45,7 +49,8 @@ object LastCallReport {
         appendLine(
             "Settings: messenger calls " + (messengerApps.joinToString(", ").ifEmpty { "off" }) +
                 "; exact call tracking " + (if (tracking) "on" else "off") +
-                "; answering machine " + (if (answering) "on" else "off"),
+                "; answering machine " + (if (answering) "on" else "off") +
+                "; phone calls in " + (if (monoCalls) "mono" else "stereo"),
         )
         append(
             recorder ?: "Recorder: could not be asked - it is not running, or it is older than this app.",
