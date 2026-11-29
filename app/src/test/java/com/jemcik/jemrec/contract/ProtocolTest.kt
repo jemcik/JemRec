@@ -2,6 +2,7 @@ package com.jemcik.jemrec.contract
 
 import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.recorder.DaemonClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -62,6 +63,11 @@ class ProtocolTest {
         assertEquals(CaptureDaemon.Answer(2, "1a2b3c4d", fetchLength = true, listEnd = true), CaptureDaemon.parsePong(example("P", "PONG")))
         assertEquals(CaptureDaemon.QuitReply.BYE, CaptureDaemon.parseQuitReply(example("Q", "BYE")))
         assertEquals(CaptureDaemon.QuitReply.BUSY, CaptureDaemon.parseQuitReply(example("Q", "BUSY")))
+        // A take's start, its refusal for a call said apart (1.13.1).
+        assertEquals(DaemonClient.TakeStart.RECORDING, DaemonClient.parseTakeStart(example("GR", "TAKE recording")))
+        assertEquals(DaemonClient.TakeStart.CALL, DaemonClient.parseTakeStart(example("GR", "TAKE call")))
+        assertEquals(DaemonClient.TakeStart.REFUSED, DaemonClient.parseTakeStart(example("GR", "TAKE busy")))
+        assertEquals(DaemonClient.TakeStart.REFUSED, DaemonClient.parseTakeStart(null))
 
         val watch = CaptureDaemon.parseWatch(example("W", "WATCH"))
         assertNotNull("the WATCH example does not parse", watch)

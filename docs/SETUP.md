@@ -413,8 +413,9 @@ most. JemRec trims the silence at both ends and evens the level, because the
 caller hears it at full volume. Tap the row to hear it; **Record again**
 replaces it. While you record, JemRec plays nothing. Leave the screen with Back
 before **Stop** and the take is not kept; switch to another app and it records
-on to its 30 seconds, and is kept. Callers hear what you said and then a beep,
-nothing else.
+on to its 30 seconds, and is kept. A call stops it, and it is not kept: record
+it again after the call. You cannot record a greeting during a call. Callers
+hear what you said and then a beep, nothing else.
 
 **When it answers**
 

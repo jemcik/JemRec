@@ -8,7 +8,6 @@ import android.media.MediaCodec;
 import android.os.SystemClock;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
 /**
  * A phone call's capture, unchanged, with a look at each chunk on its way to
@@ -55,7 +54,7 @@ final class LevelTap implements AudioCapture {
         if (r > 0) {
             try {
                 int count = Math.min(r / AudioConfig.BYTES_PER_SAMPLE, samples.length);
-                ByteBuffer view = outDirectBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+                ByteBuffer view = Pcm.view(outDirectBuffer);
                 view.position(outBufferInfo.offset);
                 view.limit(outBufferInfo.offset + count * AudioConfig.BYTES_PER_SAMPLE);
                 view.asShortBuffer().get(samples, 0, count);

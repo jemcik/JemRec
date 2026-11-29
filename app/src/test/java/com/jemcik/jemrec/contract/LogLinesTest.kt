@@ -328,6 +328,12 @@ class LogLinesTest {
                     listOf("(bps / 1000) + \" kbps\"", "\", the call capture in \" + asked.wire"),
                 "recording: phone calls in mono" to
                     listOf("Ln.i(\"recording: phone calls in \" + CallForm.current.wire)", "MONO(\"mono\")"),
+                // side_capture (1.13.1): the slot's end, named by its owner.
+                "recording: the greeting take ended - a call began" to listOf(
+                    "Ln.i(\"recording: \" + side.what + \" ended - a call began\"",
+                    "new SideCapture(\"the greeting take\")",
+                ),
+                "ms, ended for a call" to listOf("+ \" ms\"", "\", ended for a call\""),
                 "session: live capture, source=VOICE_CALL in mono" to listOf(
                     "Ln.i(\"session: live capture, source=\" + RecordingSession.AUDIO_SOURCE + \" in \" + form.wire",
                     "AUDIO_SOURCE = AudioSource.VOICE_CALL", "MONO(\"mono\")",

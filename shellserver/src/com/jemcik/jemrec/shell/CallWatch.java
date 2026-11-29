@@ -209,6 +209,16 @@ final class CallWatch extends TelephonyCallback
             }
 
             @Override
+            public boolean audioNormal() {
+                try {
+                    return audio.getMode() == AudioManager.MODE_NORMAL;
+                } catch (Throwable t) {
+                    // Unread, it ends nothing: an end is never begun on a guess.
+                    return false;
+                }
+            }
+
+            @Override
             public @Nullable Boolean phoneCallInTelecom() {
                 return Platform.phoneCallInTelecom();
             }

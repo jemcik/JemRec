@@ -48,6 +48,7 @@ import com.jemcik.jemrec.diag.ops.RefuseGrantOp
 import com.jemcik.jemrec.diag.ops.StandInOp
 import com.jemcik.jemrec.diag.ops.ReviveLaterOp
 import com.jemcik.jemrec.diag.ops.SelfTestOp
+import com.jemcik.jemrec.diag.ops.TakeOp
 import com.jemcik.jemrec.diag.ops.SettingsOp
 import com.jemcik.jemrec.diag.ops.StatusOp
 import com.jemcik.jemrec.diag.ops.StoreOp
@@ -177,6 +178,7 @@ class SpikeReceiver : BroadcastReceiver() {
                     "oldpages" -> OldPagesOp.run(appContext, intent)
                     "holdsave" -> HoldSaveOp.run(appContext, intent)
                     "clearnotes" -> ClearNotesOp.run(appContext, intent)
+                    "take" -> TakeOp.run(appContext, intent)
                     "seekcheck" -> SeekCheckOp.run(appContext, intent)
                     "decoderpause" -> DecoderPauseOp.run(appContext, intent)
                     "codecroom" -> CodecRoomOp.run(appContext, intent)

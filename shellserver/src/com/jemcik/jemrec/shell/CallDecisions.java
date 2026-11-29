@@ -137,6 +137,13 @@ final class CallDecisions {
         return callUp && mode != MODE_OFF;
     }
 
+    /** A capture outside a call's recording - the self-test's, a greeting
+     *  take - opens only with no call up and none being recorded: never
+     *  beside a call's own (SideCapture). */
+    static boolean sideCaptureAllowed(boolean recording, boolean callUp) {
+        return !recording && !callUp;
+    }
+
     /**
      * A wake still queued, or being retried, for a call already over: a start
      * - the call's, a message's, a message taken - is dropped once a later

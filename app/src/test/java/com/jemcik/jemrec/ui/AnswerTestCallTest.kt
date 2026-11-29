@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import android.media.AudioManager
 import android.media.AudioTrack
 import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.answering.AnsweringMachine
@@ -1928,5 +1929,76 @@ class AnswerTestCallTest {
         } finally {
             other.cancel()
         }
+    }
+
+    /** Android's audio mode, as a call sets it. */
+    private fun mode(mode: Int) {
+        context.getSystemService(AudioManager::class.java).mode = mode
+    }
+
+    /** A take refused for a call (the recorder's "TAKE call", 1.13.1) with a
+     *  call up: said as the call's, not as a recorder down. */
+    @Test fun aTakeRefusedForACallSaysTheCall() {
+        recorder.replies["GR"] = "TAKE call"
+        mode(AudioManager.MODE_IN_CALL)
+        val screen = AnswerController(context, scope, { said += it })
+        screen.startTake()
+        eventually("the refusal said") { screen.state.value.greetingProblem?.startsWith("Not during a call") == true }
+        assertFalse(screen.state.value.recordingTake)
+    }
+
+    /** Refused for a call with none on the phone: the recorder believes in
+     *  one that is over, and the screen says so. */
+    @Test fun aTakeRefusedForACallThatIsNotThereSaysTheRecorderBelievesOne() {
+        recorder.replies["GR"] = "TAKE call"
+        mode(AudioManager.MODE_NORMAL)
+        val screen = AnswerController(context, scope, { said += it })
+        screen.startTake()
+        eventually("the refusal said") {
+            screen.state.value.greetingProblem?.startsWith("The recorder thinks a call is still going on") == true
+        }
+    }
+
+    /** Refused as busy: as before, the recorder's own trouble. */
+    @Test fun aTakeRefusedAsBusySaysTheRecorder() {
+        recorder.replies["GR"] = "TAKE busy"
+        val screen = AnswerController(context, scope, { said += it })
+        screen.startTake()
+        eventually("the refusal said") {
+            screen.state.value.greetingProblem == "The recorder could not start recording. Is it running?"
+        }
+    }
+
+    /** A call that comes up while a take records: stopped on the recorder,
+     *  never fetched or made a greeting - one cut off mid-word would have
+     *  replaced the greeting callers hear (1.13.1's review). */
+    @Test fun aTakeStoppedByACallIsNotKept() {
+        recorder.replies["GR"] = "TAKE recording"
+        recorder.replies["GS"] = "TAKE 96000"
+        val screen = AnswerController(context, scope, { said += it })
+        screen.startTake()
+        eventually("recording") { screen.state.value.recordingTake }
+        mode(AudioManager.MODE_IN_CALL)
+        eventually("stopped for the call") {
+            !screen.state.value.recordingTake &&
+                screen.state.value.greetingProblem?.startsWith("The take stopped for a call") == true
+        }
+        eventually("stopped on the recorder") { recorder.heard.any { it.key == "GS" } }
+        Thread.sleep(500)
+        assertFalse("the take was fetched", recorder.heard.any { it.key == "GT" })
+        assertFalse(screen.state.value.processingTake)
+    }
+
+    /** A ring's mode, which another app can leave set, is no call: the take
+     *  records on (DaemonLauncher.callUp; review round 2). */
+    @Test fun aRingsModeDoesNotStopATake() {
+        recorder.replies["GR"] = "TAKE recording"
+        val screen = AnswerController(context, scope, { said += it })
+        screen.startTake()
+        eventually("recording") { screen.state.value.recordingTake }
+        mode(AudioManager.MODE_RINGTONE)
+        Thread.sleep(1_200)
+        assertTrue(screen.state.value.recordingTake)
+        assertFalse(recorder.heard.any { it.key == "GS" })
     }
 }

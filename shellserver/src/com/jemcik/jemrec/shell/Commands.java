@@ -102,31 +102,48 @@ final class Commands {
             // 2026-08-23). Nor while a phone call is up unrecorded: Ask
             // first's Record, tapped during the test, would start the call's
             // capture beside it. Hung up on, the app reads nothing and says
-            // a call keeps the capture (SelfTest). A call rung in and
-            // answered within the test's second is the window left.
-            if (Calls.activeRecording != null || Calls.callActive) {
+            // a call keeps the capture (SelfTest). And a call that begins
+            // while it runs ends it, its capture released, before the call's
+            // own opens (SideCapture, Calls.beginRecording, 1.13.1): the app,
+            // its stream cut short, says the same.
+            SideCapture side = new SideCapture("the self-test's capture");
+            if (!Calls.claimSideCapture(side)) {
                 Ln.i("session: live capture refused: a call is being recorded or is up");
                 return;
             }
-            // In the form phone calls are recorded in, as "the same path a
-            // call takes" says (README, the Self-test).
-            AudioCodec codec = RecordingSession.AUDIO_CODEC;
-            CallForm form = CallForm.current;
-            Ln.i("session: live capture, source=" + RecordingSession.AUDIO_SOURCE + " in " + form.wire
-                    + " codec=" + codec);
-            AudioCapture capture = new CallCapture(new java.util.concurrent.atomic.AtomicReference<>(form), null);
-            capture.checkCompatibility();
-            ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(client);
+            ParcelFileDescriptor pfd = null;
+            AsyncProcessor recorder = null;
             try {
+                // In the form phone calls are recorded in, as "the same path a
+                // call takes" says (README, the Self-test).
+                AudioCodec codec = RecordingSession.AUDIO_CODEC;
+                CallForm form = CallForm.current;
+                Ln.i("session: live capture, source=" + RecordingSession.AUDIO_SOURCE + " in " + form.wire
+                        + " codec=" + codec);
+                AudioCapture capture = new CallCapture(new java.util.concurrent.atomic.AtomicReference<>(form), null);
+                capture.checkCompatibility();
+                pfd = ParcelFileDescriptor.fromSocket(client);
+                if (side.ended()) {
+                    return;
+                }
                 Streamer streamer = new Streamer(pfd.getFileDescriptor(), codec, RecordingSession.SEND_CODEC_META, RecordingSession.SEND_FRAME_META);
-                AsyncProcessor recorder = new AudioEncoder(capture, streamer, Quality.bitRate, null, null);
+                recorder = new AudioEncoder(capture, streamer, Quality.bitRate, null, null);
                 CountDownLatch finished = new CountDownLatch(1);
                 recorder.start(fatalError -> finished.countDown());
+                side.stopWith(recorder::stop);
                 finished.await();
-                recorder.stop();
-                recorder.join();
             } finally {
-                Shell.closeQuietly(pfd);
+                // The encoder ended - interrupted or not - and with it its
+                // capture released, before the side says so: a call's
+                // recording waits on that.
+                if (recorder != null) {
+                    stopAndJoin(recorder);
+                }
+                side.released();
+                Calls.releaseSideCapture(side);
+                if (pfd != null) {
+                    Shell.closeQuietly(pfd);
+                }
             }
             return;
         }
@@ -483,6 +500,24 @@ final class Commands {
         }
     }
 
+    /** [processor] stopped and its threads ended, an interrupt meanwhile
+     *  kept for the caller rather than leaving them running. */
+    private static void stopAndJoin(AsyncProcessor processor) {
+        processor.stop();
+        boolean interrupted = false;
+        while (true) {
+            try {
+                processor.join();
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private static void reply(Socket client, String line) throws IOException {
         Wire.reply(client.getOutputStream(), line);
     }
@@ -500,7 +535,7 @@ final class Commands {
                 reply(client, Wire.greeting(Greeting.present() ? Greeting.FILE.length() : 0));
                 break;
             case 'R':
-                reply(client, Wire.take(Greeting.startTake()));
+                reply(client, Greeting.startTake());
                 break;
             case 'S':
                 reply(client, Wire.taken(Greeting.stopTake()));

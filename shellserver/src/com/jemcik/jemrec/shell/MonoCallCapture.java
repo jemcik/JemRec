@@ -16,7 +16,6 @@ import android.media.MediaCodec;
 import android.media.MediaRecorder;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
 /**
  * The call capture asked for in mono at 16 kHz (CallForm.MONO), as
@@ -110,9 +109,9 @@ final class MonoCallCapture implements AudioCapture {
         }
         int frames = upsampler.upsample(in, n, out);
         int samples = frames * AudioConfig.CHANNELS;
-        // Little-endian, as AudioRecord writes PCM on these phones and
-        // LevelTap reads it; from 0, as the buffer info says.
-        ByteBuffer view = outDirectBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        // In the platform's order, as the encoder and LevelTap read it
+        // (Pcm); from 0, as the buffer info says.
+        ByteBuffer view = Pcm.view(outDirectBuffer);
         view.clear();
         view.asShortBuffer().put(out, 0, samples);
         int ret = r.getTimestamp(timestamp, AudioTimestamp.TIMEBASE_MONOTONIC);

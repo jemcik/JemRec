@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3024 JVM tests, no device needed - 2565 for the app and 459 for the daemon:
+3054 JVM tests, no device needed - 2574 for the app and 480 for the daemon:
 
     ./gradlew test
 
@@ -423,7 +423,10 @@ the next call recorded by the call capture in mono, as long as the call, with
 sound, and Copy a report saying so and the format Android opened, the
 self-test passing in mono, a recorder started afterwards taking mono from its
 environment, and switched off, the next call in stereo again (`mono_capture`,
-issue #145); a recording played from its row going on with the
+issue #145); a greeting take on the recorder ended by a call rung in and
+answered during it, its microphone let go before the call's capture opens and
+the take kept as far as it got, no take during the call, and the call saved
+whole (`side_capture`, 1.13.1); a recording played from its row going on with the
 screen off, named only "Call recording" while locked and by its caller again
 once unlocked, held back by a ringing call and playing on after it; a
 recording playing switched by its setting - the key Settings' switch writes,

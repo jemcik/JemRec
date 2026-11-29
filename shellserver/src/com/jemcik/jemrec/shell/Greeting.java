@@ -43,17 +43,37 @@ final class Greeting {
     private static volatile @Nullable Thread recording;
     private static volatile boolean stopRequested;
 
-    /** Start recording a take from the microphone, for up to MAX_MS. */
-    static synchronized boolean startTake() {
+    /** Start recording a take from the microphone, for up to MAX_MS; the
+     *  reply to the app (Wire.take, Wire.takeDuringACall). Not
+     *  during a call, and a call that comes up during it ends it, its file
+     *  kept as far as it got - the app makes no greeting of it: never beside
+     *  a call's own capture (SideCapture, 1.13.1; until then nothing kept a
+     *  take from running beside a call). */
+    static synchronized String startTake() {
         if (recording != null) {
-            return false;
+            return Wire.take(false);
+        }
+        SideCapture side = new SideCapture("the greeting take");
+        if (!Calls.claimSideCapture(side)) {
+            Ln.i("greeting: no take during a call");
+            return Wire.takeDuringACall();
         }
         stopRequested = false;
-        Thread t = new Thread(Greeting::recordTake, "jemrec-greeting-take");
+        Thread t = new Thread(() -> recordTake(side), "jemrec-greeting-take");
         t.setDaemon(true);
         recording = t;
-        t.start();
-        return true;
+        try {
+            t.start();
+        } catch (Throwable e) {
+            // No thread to release it: released here, or the next call
+            // waited its second on a take that never was.
+            recording = null;
+            side.released();
+            Calls.releaseSideCapture(side);
+            Ln.e("greeting: the take could not start", e);
+            return Wire.take(false);
+        }
+        return Wire.take(true);
     }
 
     /** Stop the take; returns its length in bytes, 0 if there is none. */
@@ -73,9 +93,13 @@ final class Greeting {
         return TAKE.isFile() ? TAKE.length() : 0;
     }
 
-    private static void recordTake() {
+    private static void recordTake(SideCapture side) {
         AudioRecord record = null;
+        side.stopWith(() -> stopRequested = true);
         try (OutputStream out = new FileOutputStream(TAKE)) {
+            if (side.ended()) {
+                return;
+            }
             AudioFormat format = new AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(RATE)
@@ -92,31 +116,43 @@ final class Greeting {
             record = builder.build();
             record.startRecording();
             Ln.i("greeting: recording a take");
-            byte[] buf = new byte[RATE / 10 * 2];
+            short[] samples = new short[RATE / 10];
+            byte[] buf = new byte[samples.length * 2];
             long written = 0;
             long limit = MAX_MS * RATE / 1000 * 2;
             while (!stopRequested && written < limit) {
-                int n = record.read(buf, 0, buf.length);
+                int n = record.read(samples, 0, samples.length);
                 if (n < 0) {
                     throw new IOException("AudioRecord.read returned " + n);
                 }
-                out.write(buf, 0, n);
-                written += n;
+                // The take's format is little-endian (Pcm).
+                Pcm.toLittleEndian(samples, n, buf);
+                out.write(buf, 0, n * 2);
+                written += n * 2L;
             }
-            Ln.i("greeting: take of " + written * 1000 / (RATE * 2) + " ms");
+            Ln.i("greeting: take of " + written * 1000 / (RATE * 2) + " ms"
+                    + (side.ended() ? ", ended for a call" : ""));
         } catch (Throwable t) {
             Ln.e("greeting: could not record a take", t);
         } finally {
-            if (record != null) {
-                try {
-                    record.stop();
-                } catch (Throwable ignored) {
-                    // not started
+            try {
+                if (record != null) {
+                    try {
+                        record.stop();
+                    } catch (Throwable ignored) {
+                        // not started
+                    }
+                    record.release();
                 }
-                record.release();
-            }
-            synchronized (Greeting.class) {
-                recording = null;
+            } finally {
+                // Released, whatever release() did: a call's recording
+                // waiting on it goes on now, before this takes the call lock
+                // to leave - and a take that threw is no take for good.
+                side.released();
+                Calls.releaseSideCapture(side);
+                synchronized (Greeting.class) {
+                    recording = null;
+                }
             }
         }
     }

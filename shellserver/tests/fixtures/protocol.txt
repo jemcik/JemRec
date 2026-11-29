@@ -55,6 +55,7 @@ H	startsWith("HAND ")	"HAND none"	HAND none
 GQ	startsWith("GREETING ")	Wire.greeting(Greeting.present()	GREETING 96000
 GR	"TAKE recording"	"TAKE recording"	TAKE recording
 GR	"TAKE recording"	"TAKE busy"	TAKE busy
+GR	"TAKE call"	"TAKE call"	TAKE call
 GS	startsWith("TAKE ")	Wire.taken(Greeting.stopTake())	TAKE 96000
 GP	"GREETING ${pcm.size}"	Wire.greeting(Greeting.FILE.length())	GREETING 96000
 GD	-	Wire.greeting(0)	GREETING 0

@@ -99,6 +99,7 @@ public class WireTest {
         b.put("GQ GREETING 96000", () -> Wire.greeting(96000));
         b.put("GR TAKE recording", () -> Wire.take(true));
         b.put("GR TAKE busy", () -> Wire.take(false));
+        b.put("GR TAKE call", () -> Wire.takeDuringACall());
         b.put("GS TAKE 96000", () -> Wire.taken(96000));
         b.put("GP GREETING 96000", () -> Wire.greeting(96000));
         b.put("GD GREETING 0", () -> Wire.greeting(0));
