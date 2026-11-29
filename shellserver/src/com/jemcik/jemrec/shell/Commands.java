@@ -4,7 +4,6 @@ import com.genymobile.scrcpy.AsyncProcessor;
 import com.genymobile.scrcpy.FakeContext;
 import com.genymobile.scrcpy.audio.AudioCapture;
 import com.genymobile.scrcpy.audio.AudioCodec;
-import com.genymobile.scrcpy.audio.AudioDirectCapture;
 import com.genymobile.scrcpy.audio.AudioEncoder;
 import com.genymobile.scrcpy.device.Streamer;
 import com.genymobile.scrcpy.util.Ln;
@@ -97,9 +96,25 @@ final class Commands {
             // daemon writes them to a file (see Calls.beginRecording) - but the app's
             // self-test still records a short clip this way to prove the HAL will
             // hand over voice-call audio at all.
+            // Never beside a call's recording: on a OnePlus 12 a second voice
+            // capture open beside one made the recording lose its owner's
+            // side, with no error anywhere (CallVault, A/B on real calls,
+            // 2026-08-23). Nor while a phone call is up unrecorded: Ask
+            // first's Record, tapped during the test, would start the call's
+            // capture beside it. Hung up on, the app reads nothing and says
+            // a call keeps the capture (SelfTest). A call rung in and
+            // answered within the test's second is the window left.
+            if (Calls.activeRecording != null || Calls.callActive) {
+                Ln.i("session: live capture refused: a call is being recorded or is up");
+                return;
+            }
+            // In the form phone calls are recorded in, as "the same path a
+            // call takes" says (README, the Self-test).
             AudioCodec codec = RecordingSession.AUDIO_CODEC;
-            Ln.i("session: live capture, source=" + RecordingSession.AUDIO_SOURCE + " codec=" + codec);
-            AudioCapture capture = new AudioDirectCapture(RecordingSession.AUDIO_SOURCE);
+            CallForm form = CallForm.current;
+            Ln.i("session: live capture, source=" + RecordingSession.AUDIO_SOURCE + " in " + form.wire
+                    + " codec=" + codec);
+            AudioCapture capture = new CallCapture(new java.util.concurrent.atomic.AtomicReference<>(form), null);
             capture.checkCompatibility();
             ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(client);
             try {
@@ -239,6 +254,12 @@ final class Commands {
             Quality.bitRate = Quality.from(Wire.readName(client.getInputStream()), Quality.bitRate);
             Ln.i("recording: quality " + Quality.words(Quality.bitRate) + " from the app");
             Wire.reply(client.getOutputStream(), Wire.quality(Quality.bitRate));
+            return;
+        }
+        if (command == Wire.COMMAND_SET_CALL_FORM) {
+            CallForm.current = CallForm.from(Wire.readName(client.getInputStream()), CallForm.current);
+            Ln.i("recording: phone calls in " + CallForm.current.wire + " from the app");
+            Wire.reply(client.getOutputStream(), Wire.callForm(CallForm.current));
             return;
         }
         if (command == Wire.COMMAND_SET_TRACKING) {

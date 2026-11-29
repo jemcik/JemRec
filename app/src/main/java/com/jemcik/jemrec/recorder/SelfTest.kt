@@ -11,6 +11,7 @@ import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.system.ShellGrant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -67,6 +68,10 @@ object SelfTest {
 
     /** Enough to prove audio is flowing, short enough not to feel like a wait. */
     private const val PACKETS_WANTED = 5
+
+    /** No capture: the recorder refused it, a call being up (Commands, 'R'). */
+    private const val DURING_A_CALL = "the capture did not start. During a call this is expected: " +
+        "the call keeps the capture"
     private const val TIMEOUT_MS = 6_000L
 
     /** A recording with no call up may be one whose call ended a moment ago:
@@ -106,7 +111,18 @@ object SelfTest {
         if (!current) lines += "build:     ${answer.build}, older than this app"
 
         val outcome = timed(TIMEOUT_MS) {
-            AudioStream(CaptureDaemon.connect(context)).use { stream ->
+            // A recorder with a call up or being recorded hangs up at once
+            // rather than open a second call capture beside the call's (its
+            // Commands, 'R'): nothing at all arrives, and the stream says
+            // "nothing to read" as it opens. Its watch says whether that was
+            // the call; anything else is said as it was before.
+            val opened = try {
+                AudioStream(CaptureDaemon.connect(context))
+            } catch (e: java.io.EOFException) {
+                val watch = CaptureDaemon.watch(context)
+                error(if (watch != null && (watch.inCall || watch.recordingSince > 0)) DURING_A_CALL else e.message.orEmpty())
+            }
+            opened.use { stream ->
                 // The first packet carries the OpusHead. Without it there
                 // is no container to write, so a capture that cannot
                 // produce one cannot record a call either.
@@ -115,6 +131,10 @@ object SelfTest {
                     "no config packet; the capture did not start"
                 }
                 lines += "codec:     ${stream.codecId}"
+                // The form the recorder was asked for (MonoCallsSetting): a
+                // recorder that refuses mono records in stereo and says so
+                // in its own log, which this cannot see.
+                lines += "capture:   asked for in " + if (MonoCallsSetting.of(context)) "mono (Phone calls in mono)" else "stereo"
                 lines += "config:    ${config.data.size} bytes"
 
                 var packets = 0

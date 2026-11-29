@@ -1784,10 +1784,12 @@ SETUP = [
     ("p", "Files are named like `20260907_150909_out.ogg` — date, time, and `in` "
           "or `out` for the direction. They are ordinary Ogg Opus files that any "
           "player can open."),
-    ("p", "If your recording has only your own voice on it, that is the one thing "
-          "no app can fix: your phone's audio hardware does not hand the other "
-          "side to apps at all. **Settings → Diagnostics → Self-test** answers "
-          "that in about a second, without ringing anybody."),
+    ("p", "If your recording has only your own voice on it, switch on "
+          "**Settings → Troubleshooting → Phone calls in mono** and try another "
+          "call: on some phones that brings the other person back. If it still has "
+          "one side, your phone's audio hardware does not hand the other side to "
+          "apps at all, which no app can fix. **Copy a report** in Diagnostics "
+          "right after such a call says how it was recorded."),
 
     ("h2", "Where recordings go"),
     ("p", "The phone's standard **Recordings/JemRec** folder, which any file "
@@ -2673,6 +2675,14 @@ SETUP = [
         "allowed to start by themselves after a reboot, and not stopped in the "
         "background. The *JemRec was stopped in the background* notification "
         "opens Settings here.",
+        "**Phone calls in mono** — off unless turned on, for calls from then on. "
+        "On, JemRec asks the phone for a phone call in mono, as BCR and "
+        "ShizuCallRecorder do, both sides in one channel: for a phone whose "
+        "calls come out with only your voice, as some do in stereo. Off is "
+        "stereo, where a phone that keeps the two sides apart, as the Honor "
+        "does, gives each its own channel. If calls come out silent in mono, "
+        "turn it off. The self-test says which it asks for, and Copy a report "
+        "which way the last call was recorded.",
         "**Diagnostics** — whether the recorder is running, a self-test that "
         "proves a call would be recorded, a way to start the recorder by "
         "hand, and **Copy a report**: this phone and how its last call was "
@@ -3471,7 +3481,7 @@ SCREENS = [
     ("theme", "Theme", "Three looks, each light or dark, and the one you pick, shown."),
     ("answering", "Answering machine", "Your greeting, when it answers, and a test call to prove it."),
     ("whenoff", "When JemRec is off", "For banking apps: what else goes off with JemRec."),
-    ("selftest", "Self-test", "Whether your phone hands over both sides, in a second."),
+    ("selftest", "Self-test", "Whether a call would be recorded, in a second."),
 ]
 
 # (title, text, section of the manual); FEATURE_ROWS sets them beside pictures.
@@ -3586,14 +3596,21 @@ PRIVACY_POINTS = [
 FAQ = [
     ("Does it really record both sides?",
      "Yes, where the phone&rsquo;s audio hardware hands both sides over &mdash; "
-     "which it did on every phone above. The Self-test tells you for yours in "
-     "about a second. In a messenger call each side has a channel of its own, "
+     "which it did on every phone above. One short call, played back, tells you "
+     "for yours. In a messenger call each side has a channel of its own, "
      "you on the left and the other person on the right; a phone call has them "
      "so where the phone keeps the two apart, as the Honor does, and on others "
      "&mdash; a Pixel, by one report &mdash; both channels carry the same mix. "
      "On speakerphone, a messenger call&rsquo;s other person is "
      "heard on your side too: your side is the plain microphone, without the "
-     "call app&rsquo;s echo cancellation. A call that still comes out with one "
+     "call app&rsquo;s echo cancellation. A phone call that comes out with only "
+     "your voice may come out whole with Settings &rarr; Troubleshooting &rarr; "
+     "<em>Phone calls in mono</em> switched on: then JemRec asks the phone for "
+     "the call in mono, as BCR and ShizuCallRecorder do. On a OnePlus and a "
+     "Galaxy, ShizuCallRecorder&rsquo;s users got both sides that way where "
+     "stereo had lost the other person. Other phones are the other way "
+     "round, so it is off unless you turn it on, and the Honor&rsquo;s two sides "
+     "apart become one channel with it. A call that still comes out with one "
      "side &mdash; over Wi-Fi Calling, say &mdash; is worth an issue on GitHub: "
      "tap <em>Copy a report</em> in Diagnostics right after it and paste that "
      "in. Played in JemRec, both sides are in both ears, so one earbud hears "
@@ -3924,9 +3941,10 @@ INDEX_BODY = f"""
   </ol>
   {video_player(VIDEO_CAPTION)}
   <p class="after-steps">Then run <strong>Settings &rarr; Diagnostics &rarr;
-     Self-test</strong>: it answers, in about a second, whether your phone hands
-     over both sides of a call. <a href="setup.html">The full manual</a> says
-     what to do when a step misbehaves.</p>
+     Self-test</strong>: it checks in about a second that a call would be
+     recorded. One short call, played back, shows that both sides came
+     through. <a href="setup.html">The full manual</a> says what to do when a
+     step misbehaves.</p>
   <div class="note">
     <p><strong>Recording calls is your responsibility.</strong> Consent law
        differs by country and sometimes by state: one party, all parties, or a
@@ -4017,8 +4035,9 @@ INDEX_BODY = f"""
   <div class="note info">
     <p><strong>Six is not a compatibility list.</strong> The one thing nobody
        can promise for a phone they have not held is its audio hardware: some
-       hand over both sides of the call, some one, some silence. The
-       <strong>Self-test</strong> answers it on yours in about a second.</p>
+       hand over both sides of the call, some one, some silence. One short
+       call, played back, answers it on yours; a phone that gives only your
+       voice can be asked for the call in mono instead, in Settings.</p>
     <p><strong>The answering machine</strong> has been tried on two phones: the
        Honor, on 2G calls (its carrier would not register it for VoLTE), and a
        Galaxy S23 over VoLTE and Wi-Fi Calling. Whether a phone
@@ -4062,8 +4081,7 @@ INDEX_BODY = f"""
   <img src="icon.png" alt="" width="72" height="72">
   <h2>Try it on your phone</h2>
   <p class="intro">Free, no account, about three minutes to set up &mdash; and
-     the Self-test tells you in a second whether your phone hands over both
-     sides.</p>
+     one short call tells you whether your phone hands over both sides.</p>
   {STORES}
   <p class="support" id="support"><span aria-hidden="true">&#9829;</span> JemRec is
      free: no ads, no account, nothing collected. If it has been useful to you,
@@ -4308,9 +4326,11 @@ HOW_BODY = f"""
   <h2>Will it work on your phone?</h2>
   <p>One thing cannot be worked around: whether your phone&rsquo;s audio hardware
      hands over the call at all. Some give both sides, some give one, some give
-     silence. JemRec answers it in about a second &mdash; Settings, Diagnostics,
-     <strong>Self-test</strong> &mdash; by opening a real capture down the same
-     path a call takes and telling you what came out.</p>
+     silence. One short call, played back, answers it. The
+     <strong>Self-test</strong> &mdash; Settings, Diagnostics &mdash; opens a
+     real capture down the same path a call takes and says, in about a second,
+     whether a call would be recorded; a phone that gives only your voice can
+     be asked for the call in mono instead (Settings, Troubleshooting).</p>
   <p class="muted">Both sides of the call have been recorded on six phones,
      across three very different Android builds: an Honor Magic&nbsp;8 Pro on
      MagicOS&nbsp;10 and 11, a Samsung Galaxy&nbsp;S20, a Galaxy&nbsp;S23, a

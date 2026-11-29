@@ -158,6 +158,8 @@ public final class Main {
             Answering.answerSettings = AnswerSettings.parse(System.getenv(ANSWER_ENV));
             Quality.bitRate = Quality.from(System.getenv(QUALITY_ENV), Quality.DEFAULT_BPS);
             Ln.i("recording: quality " + Quality.words(Quality.bitRate));
+            CallForm.current = CallForm.from(System.getenv(CALL_FORM_ENV), CallForm.STEREO);
+            Ln.i("recording: phone calls in " + CallForm.current.wire);
 
             final int bound = port;
             LoopbackServer.listenPort = bound;
@@ -242,6 +244,8 @@ public final class Main {
     private static final String ANSWER_ENV = "JEMREC_ANSWER";
 
     private static final String QUALITY_ENV = "JEMREC_QUALITY";
+
+    private static final String CALL_FORM_ENV = "JEMREC_CALL_FORM";
 
     /** The mode the app put in the environment at spawn; OFF if there is
      *  none, or it is not a mode. See CallDecisions' modes for why OFF. */

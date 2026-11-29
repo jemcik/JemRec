@@ -5,12 +5,14 @@ import com.genymobile.scrcpy.Workarounds;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecord;
 import android.media.AudioRecordingConfiguration;
+import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Looper;
@@ -79,6 +81,7 @@ public final class RouteProbe {
         List<Route> r = new ArrayList<>();
         r.add(new Route("voice_call 48k stereo (the daemon's)", MediaRecorder.AudioSource.VOICE_CALL, 48000, STEREO, false));
         r.add(new Route("voice_call 16k mono", MediaRecorder.AudioSource.VOICE_CALL, 16000, MONO, false));
+        r.add(new Route("voice_call 48k mono", MediaRecorder.AudioSource.VOICE_CALL, 48000, MONO, false));
         r.add(new Route("voice_call 8k mono", MediaRecorder.AudioSource.VOICE_CALL, 8000, MONO, false));
         r.add(new Route("voice_downlink 16k mono", MediaRecorder.AudioSource.VOICE_DOWNLINK, 16000, MONO, false));
         r.add(new Route("voice_uplink 16k mono", MediaRecorder.AudioSource.VOICE_UPLINK, 16000, MONO, false));
@@ -92,6 +95,10 @@ public final class RouteProbe {
         int perRoute = args.length > 0 ? Integer.parseInt(args[0]) : 4;
         int rounds = args.length > 1 ? Integer.parseInt(args[1]) : 2;
         int settle = args.length > 2 ? Integer.parseInt(args[2]) : 8;
+        // "tone": a 1.4 kHz tone played into the call as in-call music (the
+        // answering machine's route, GreetingPlayer.musicTrack) for the whole
+        // probe, so each route shows whether it carries the call's audio.
+        boolean tone = args.length > 3 && "tone".equals(args[3]);
         // Before ANY mention of Workarounds: its static block builds an
         // ActivityThread, which needs a Looper (see Main.prepareMainLooper).
         Looper.prepare();
@@ -123,6 +130,9 @@ public final class RouteProbe {
         }
         log("call: audio mode " + mode + "; settling " + settle + " s");
         SystemClock.sleep(settle * 1000L);
+        if (tone) {
+            startTone(audio);
+        }
 
         for (int round = 1; round <= rounds; round++) {
             for (Route route : routes()) {
@@ -194,6 +204,12 @@ public final class RouteProbe {
                 double[] sum = new double[channels];
                 int[] peak = new int[channels];
                 long zeros = 0;
+                // Stereo: frames whose two samples are exactly equal, and of
+                // those, the ones with sound - one signal copied twice says
+                // 100% (CallReport's "one signal" line).
+                long same = 0;
+                long sameSound = 0;
+                long sound = 0;
                 long secondEnd = start + s * 1000L;
                 while (SystemClock.elapsedRealtime() < secondEnd) {
                     int n = record.read(buf, 0, buf.length, AudioRecord.READ_NON_BLOCKING);
@@ -214,15 +230,33 @@ public final class RouteProbe {
                             zeros++;
                         }
                     }
+                    if (channels == 2) {
+                        for (int i = 0; i + 1 < n; i += 2) {
+                            boolean hasSound = buf[i] != 0 || buf[i + 1] != 0;
+                            if (hasSound) {
+                                sound++;
+                            }
+                            if (buf[i] == buf[i + 1]) {
+                                same++;
+                                if (hasSound) {
+                                    sameSound++;
+                                }
+                            }
+                        }
+                    }
                     frames += n / channels;
                 }
+                String twin = channels == 2 && frames > 0
+                        ? String.format(Locale.US, " same %3d%% (of sound %s)", (int) (100 * same / frames),
+                                sound > 0 ? (100 * sameSound / sound) + "%" : "none")
+                        : "";
                 StringBuilder level = new StringBuilder();
                 for (int c = 0; c < channels; c++) {
                     double rms = frames > 0 ? Math.sqrt(sum[c] / frames) : 0;
                     level.append(String.format(Locale.US, " ch%d %6.1f dB (peak %5d)", c, db(rms), peak[c]));
                 }
-                log(String.format(Locale.US, "  t=%d frames %5d/%d%s zeros %3d%%%s", s, frames, rate, level,
-                        frames > 0 ? (int) (100 * zeros / (frames * channels)) : 100,
+                log(String.format(Locale.US, "  t=%d frames %5d/%d%s zeros %3d%%%s%s", s, frames, rate, level,
+                        frames > 0 ? (int) (100 * zeros / (frames * channels)) : 100, twin,
                         s == 1 ? " " + context(audio, record) : ""));
             }
         } catch (Throwable t) {
@@ -241,16 +275,82 @@ public final class RouteProbe {
         return rms <= 0 ? -120 : 20 * Math.log10(rms / 32768.0);
     }
 
-    /** Silenced or not, and the device the record was routed from. */
+    /** Silenced or not, the device the record was routed from, the format
+     *  Android opened on the device against the one we asked for, and the
+     *  device the call is heard through. */
     private static String context(AudioManager audio, AudioRecord record) {
         String silenced = "?";
+        String formats = "opened ?";
         for (AudioRecordingConfiguration config : audio.getActiveRecordingConfigurations()) {
             if (config.getClientAudioSessionId() == record.getAudioSessionId()) {
                 silenced = config.isClientSilenced() ? "SILENCED" : "not silenced";
+                formats = "opened " + format(config.getFormat()) + " for " + format(config.getClientFormat());
             }
         }
         AudioDeviceInfo device = record.getRoutedDevice();
-        return "[" + silenced + ", from " + (device == null ? "?" : device.getType() + " " + device.getProductName()) + "]";
+        String heard;
+        try {
+            AudioDeviceInfo comm = audio.getCommunicationDevice();
+            heard = comm == null ? "none" : comm.getType() + " " + comm.getProductName();
+        } catch (Throwable t) {
+            heard = "? " + t;
+        }
+        return "[" + silenced + ", from " + (device == null ? "?" : device.getType() + " " + device.getProductName())
+                + ", " + formats + ", heard through " + heard + "]";
+    }
+
+    private static String format(AudioFormat f) {
+        return f == null ? "?" : f.getSampleRate() + " Hz x" + f.getChannelCount();
+    }
+
+    /** The check tone into the call as in-call music, looped, on a thread of
+     *  its own until the process ends. */
+    private static void startTone(AudioManager audio) {
+        AudioDeviceInfo uplink = null;
+        for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (d.getType() == AudioDeviceInfo.TYPE_TELEPHONY) {
+                uplink = d;
+            }
+        }
+        if (uplink == null) {
+            log("tone: no call uplink device");
+            return;
+        }
+        int rate = 48000;
+        short[] second = new short[rate];
+        for (int i = 0; i < rate; i++) {
+            second[i] = (short) (8000 * Math.sin(2 * Math.PI * 1400 * i / rate));
+        }
+        AudioTrack track;
+        try {
+            track = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build())
+                    .setAudioFormat(new AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(rate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build())
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build();
+        } catch (Throwable t) {
+            log("tone: no track: " + t);
+            return;
+        }
+        log("tone: aimed at the uplink " + track.setPreferredDevice(uplink));
+        track.play();
+        Thread t = new Thread(() -> {
+            while (true) {
+                if (track.write(second, 0, second.length) < 0) {
+                    log("tone: write failed");
+                    return;
+                }
+            }
+        }, "tone");
+        t.setDaemon(true);
+        t.start();
     }
 
     /** uid:usage of every active player with USAGE_VOICE_COMMUNICATION. */

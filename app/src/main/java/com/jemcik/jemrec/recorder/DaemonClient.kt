@@ -11,6 +11,7 @@ import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.CoverageHistory
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.hex
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,8 @@ object DaemonClient {
     /** How many bits a second the next recording is given (QualitySetting):
      *  a name frame, "32000". A daemon older than 1.2 hangs up on it. */
     private const val COMMAND_SET_QUALITY = 'Z'.code.toByte()
+    /** Lower case: every capital letter is taken (the recorder's Wire). */
+    private const val COMMAND_SET_CALL_FORM = 'f'.code.toByte()
     /** Leave out the phone call ringing or being dialled - the rules said so
      *  before it was recorded (CallTracker). 1 skips, 0 takes it back. */
     private const val COMMAND_SKIP = 'K'.code.toByte()
@@ -323,6 +326,7 @@ object DaemonClient {
         setVoipApps(context)
         setTracking(context)
         setQuality(context)
+        setCallForm(context)
         syncGreeting(context)
         setAnswering(context)
         // Keep JemRec paired, chosen while no recorder answered: setup asks
@@ -746,6 +750,23 @@ object DaemonClient {
                 val reply = socket.getInputStream().bufferedReader().readLine()
                 Log.i(TAG, "quality: daemon says $reply")
                 reply?.startsWith("QUALITY ") == true
+            }
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Tell the daemon how to ask for the next phone call's sound, stereo or
+     * mono (MonoCallsSetting). Best-effort, like the quality: one too old to
+     * know the command hangs up, records in stereo as it always did, and is
+     * replaced at the next revive because its build no longer matches this
+     * app's.
+     */
+    suspend fun setCallForm(context: Context): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            open(context, COMMAND_SET_CALL_FORM, nameFrame(MonoCallsSetting.wire(context)), readMs = 1_500).use { socket ->
+                val reply = socket.getInputStream().bufferedReader().readLine()
+                Log.i(TAG, "call form: daemon says $reply")
+                reply?.startsWith("FORM ") == true
             }
         }.getOrDefault(false)
     }

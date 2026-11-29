@@ -4,7 +4,6 @@ import com.genymobile.scrcpy.AsyncProcessor;
 import com.genymobile.scrcpy.audio.AudioCapture;
 import com.genymobile.scrcpy.audio.AudioCodec;
 import com.genymobile.scrcpy.audio.AudioConfig;
-import com.genymobile.scrcpy.audio.AudioDirectCapture;
 import com.genymobile.scrcpy.audio.AudioEncoder;
 import com.genymobile.scrcpy.audio.AudioSource;
 import com.genymobile.scrcpy.device.Streamer;
@@ -14,6 +13,7 @@ import android.os.SystemClock;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * One call's recording, written straight to a file by the daemon.
@@ -42,15 +42,16 @@ final class RecordingSession {
     static final boolean SEND_CODEC_META = true;
     static final boolean SEND_FRAME_META = true;
 
-    /** A phone call's capture: VOICE_CALL at once, switched to the messenger
-     *  capture while the call plays through the mixer (PhoneCapture); with
-     *  [from], where the call stood, one made anew for the same call
-     *  (CallPath). */
-    private static PhoneCapture phoneCapture(CallReport report, @Nullable CallPath from) {
+    /** A phone call's capture: VOICE_CALL at once, in the call's [form],
+     *  switched to the messenger capture while the call plays through the
+     *  mixer (PhoneCapture); with [from], where the call stood, one made
+     *  anew for the same call (CallPath). */
+    private static PhoneCapture phoneCapture(CallReport report, @Nullable CallPath from,
+                                             AtomicReference<CallForm> form) {
         return new PhoneCapture(new PhoneCapture.Call() {
             @Override
             public AudioCapture voice() {
-                return new AudioDirectCapture(AUDIO_SOURCE);
+                return new CallCapture(form, report);
             }
 
             @Override
@@ -178,6 +179,10 @@ final class RecordingSession {
         boolean answered = app == null && machine != null && machine.answeredThisCall();
         // Read once: a change while this call records is the next one's.
         int bitRate = Quality.bitRate;
+        // One for all of the call's captures: mono refused once is stereo
+        // for the rest of the call (CallCapture).
+        CallForm asked = CallForm.current;
+        AtomicReference<CallForm> form = new AtomicReference<>(asked);
         CallReport report = new CallReport(Checks.callInWords(incoming, app, appIncoming, answered),
                 Quality.words(bitRate), SystemClock::elapsedRealtime);
         // The recording stopped mid-call, or back: told to the app, whose
@@ -221,7 +226,7 @@ final class RecordingSession {
                 Wakes.wake(Wakes.ACTION_RECORDING_BACK, incoming, name, app);
             }
         };
-        AudioCapture first = app != null ? Voip.newCapture(true) : phoneCapture(report, null);
+        AudioCapture first = app != null ? Voip.newCapture(true) : phoneCapture(report, null, form);
         if (first == null) {
             throw new IllegalStateException("messenger calls are not armed");
         }
@@ -234,7 +239,7 @@ final class RecordingSession {
         // (CallPath).
         Restarting inner = new Restarting(first, failed -> app != null
                 ? Voip.newCapture(Voip.micKept(failed))
-                : phoneCapture(report, failed instanceof PhoneCapture ? ((PhoneCapture) failed).path() : null),
+                : phoneCapture(report, failed instanceof PhoneCapture ? ((PhoneCapture) failed).path() : null, form),
                 report, told);
         AudioCapture capture = new LevelTap(inner, (pcm, frames, atMs) -> {
             report.chunk(pcm, frames, AudioConfig.CHANNELS);
@@ -301,7 +306,8 @@ final class RecordingSession {
         watching.start();
         ending.watching = watching;
         ending.stalls = stalls;
-        Ln.i("recording: started at " + Quality.words(bitRate) + " -> " + name);
+        Ln.i("recording: started at " + Quality.words(bitRate) + (app == null ? ", the call capture in " + asked.wire : "")
+                + " -> " + name);
         Reports.lastReport = report;
         // The first look at what plays: by then a call's players are up.
         Reports.lookSoon(report);

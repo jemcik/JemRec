@@ -541,6 +541,7 @@ class MainViewModel @JvmOverloads constructor(
 
     fun setFileNames(format: FileNames.Format) = settings.setFileNames(format)
     fun setQuality(quality: RecordingQuality) = settings.setQuality(quality)
+    fun setMonoCalls(on: Boolean) = settings.setMonoCalls(on)
 
     fun useDefaultFolder() = settings.useDefaultFolder()
 

@@ -316,6 +316,30 @@ class LogLinesTest {
                     "Ln.i(\"recording: quality \" + Quality.words(Quality.bitRate))",
                     "(bps / 1000) + \" kbps\"",
                 ),
+                // Phone calls in mono (1.13): the app's line with the
+                // recorder's reply in it, the recorder's at its spawn, a
+                // call's start, the self-test's capture, and the report's
+                // words for the call capture in each form.
+                "call form: daemon says FORM mono" to
+                    listOf("\"call form: daemon says \$reply\"", "\"FORM \" + form.wire", "MONO(\"mono\")"),
+                "call form: daemon says FORM stereo" to
+                    listOf("\"call form: daemon says \$reply\"", "\"FORM \" + form.wire", "STEREO(\"stereo\")"),
+                "kbps, the call capture in" to
+                    listOf("(bps / 1000) + \" kbps\"", "\", the call capture in \" + asked.wire"),
+                "recording: phone calls in mono" to
+                    listOf("Ln.i(\"recording: phone calls in \" + CallForm.current.wire)", "MONO(\"mono\")"),
+                "session: live capture, source=VOICE_CALL in mono" to listOf(
+                    "Ln.i(\"session: live capture, source=\" + RecordingSession.AUDIO_SOURCE + \" in \" + form.wire",
+                    "AUDIO_SOURCE = AudioSource.VOICE_CALL", "MONO(\"mono\")",
+                ),
+                "voice call; not silenced; from telephony; opened" to listOf(
+                    "case 4: return \"voice call\";", "\"not silenced\") + \"; from \" + device(device)",
+                    "case 18: return \"telephony\";", "line += \"; opened \" + opened.words();",
+                ),
+                "Hz mono" to listOf("rate + \" Hz \"", "channels == 1 ? \"mono\""),
+                // Copy a report's lines, each logged behind the debug op's
+                // name, which mono_capture strips to read the report whole.
+                "diag[callreport]" to listOf("\"diag[\$op] \$it\"", "\"callreport\" -> CallReportOp"),
                 "answering machine - not answering: whose calls to keep" to
                     listOf(machineSays, "Decision.No(\"whose calls to keep leaves this caller out\")"),
                 "not answering: paused after an emergency call" to

@@ -75,6 +75,7 @@ public class WireTest {
         b.put("I WIRELESS usb-off", () -> Wire.WIRELESS_USB_OFF);
         b.put("I WIRELESS refused", () -> Wire.WIRELESS_REFUSED);
         b.put("Z QUALITY 32000", () -> Wire.quality(32_000));
+        b.put("f FORM mono", () -> Wire.callForm(CallForm.MONO));
         b.put("U USB default 4", () -> Wire.usbDefault(4));
         b.put("U USB setting", () -> Wire.USB_SETTING);
         b.put("U USB busy", () -> Wire.USB_BUSY);
@@ -256,6 +257,7 @@ public class WireTest {
         assertEquals('Z', Wire.COMMAND_SET_QUALITY);
         assertEquals('U', Wire.COMMAND_USB_DEFAULT);
         assertEquals('M', Wire.COMMAND_SET_OVERLAY);
+        assertEquals('f', Wire.COMMAND_SET_CALL_FORM);
         assertEquals(2, Wire.PROTOCOL_VERSION);
     }
 

@@ -207,7 +207,7 @@ final class PhoneCapture implements AudioCapture {
                     : "made anew on the call capture: " + fallback
                             + (audio != null ? "; the mixer asked for again" : "; no audio service to ask for it again"));
         }
-        report.route(mixer ? CallReport.Route.PHONE_MIXER : CallReport.Route.CALL_CAPTURE, was.lastMode);
+        report.route(mixer ? CallReport.Route.PHONE_MIXER : voiceRoute(first), was.lastMode);
         AudioManager am = audio;
         if (am == null) {
             return;
@@ -412,6 +412,14 @@ final class PhoneCapture implements AudioCapture {
         }
     }
 
+    /** The report's route for a started call capture: in the form it
+     *  runs, mono or, where mono was refused, stereo (CallCapture). */
+    private static CallReport.Route voiceRoute(AudioCapture voice) {
+        return voice instanceof CallCapture
+                ? CallReport.Route.callCapture(((CallCapture) voice).ran())
+                : CallReport.Route.CALL_CAPTURE;
+    }
+
     private synchronized boolean isStopped() {
         return stopped;
     }
@@ -438,7 +446,7 @@ final class PhoneCapture implements AudioCapture {
                 }
                 old.stop();
             }
-            report.route(took.mixer ? CallReport.Route.PHONE_MIXER : CallReport.Route.CALL_CAPTURE, took.mode);
+            report.route(took.mixer ? CallReport.Route.PHONE_MIXER : voiceRoute(took.capture), took.mode);
         }
         if (reading == null) {
             return -1; // start() sets it, or throws

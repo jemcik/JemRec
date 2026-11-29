@@ -31,6 +31,7 @@ this one is - or to check that it does what it says.
   [messenger calls](#messenger-calls) ·
   [messenger apps read from their code](#messenger-apps-read-from-their-code) ·
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
+  [phone calls in mono](#phone-calls-in-mono) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
   [the Calls tab](#the-calls-tab) · [playing a recording](#playing-a-recording) ·
@@ -1697,7 +1698,9 @@ measured here). Splitting such a call would take two captures at once, the
 call's uplink and downlink, which other recorders report working only on some
 phones; it is not built. Played in JemRec, the two sides are heard in both
 ears unless you choose otherwise, and the file keeps them apart either way:
-[both sides in both ears](#both-sides-in-both-ears).
+[both sides in both ears](#both-sides-in-both-ears). A phone whose call
+capture gives only your own voice in stereo can be switched to ask for it in
+mono: [phone calls in mono](#phone-calls-in-mono).
 
 A Quick Settings tile turns recording on and off without opening the app. It
 is the same switch as the one in the app's header. A long press on it opens
@@ -2324,6 +2327,89 @@ Not known yet: which other phones carry Wi-Fi Calling this way.
 Only a phone call goes this way: a call Telecom holds as the phone's own.
 Google Meet's calls are in "communication" mode too, and up to 0.21 they were
 recorded through here as phone calls (next).
+
+## Phone calls in mono
+
+A phone call's capture (`VOICE_CALL`) is asked for in stereo at 48 kHz, and
+what comes back is up to the phone's audio hardware: the Honor keeps the two
+sides apart, a Pixel gives one mix in both channels (two channels, above). A
+OnePlus Nord CE 2 Lite (Snapdragon 695, OxygenOS 14, Android 14) gave only its
+owner's voice ([issue #145](https://github.com/jemcik/JemRec/issues/145),
+2026-11-27). In its report the two channels had the same level, the same peak
+and the same share of exact zeros: one signal, copied into both.
+
+**Why is not in any code that can be read.** The phone runs Qualcomm's older
+audio HAL: LineageOS's tree for it builds `audio.primary.holi` from the
+sm8350 family (`android_device_oneplus_sm6375-common`, `sm6375.mk`). In that
+HAL a call capture asked for in stereo has the DSP put the uplink on the left
+and the downlink on the right, and one asked for in mono gets both in one channel
+(`hal/voice.c`, `hal/msm8974/platform.c`). OnePlus's own published kernel for
+the phone says the same: "Tx on left channel and Rx on right channel"
+(`q6voice.h`, branch `oneplus/sm6375_u_14.0.0_nord_ce_2_lite_5g`). Either way
+both sides should be there. The phone's own build of that HAL is closed.
+
+**Other recorders.**
+- **ShizuCallRecorder** asked for the call capture the way JemRec does, through
+  scrcpy at 48 kHz stereo. It lost the other person on a OnePlus Nord CE 5G (on
+  loudspeaker, its issue #57) and a Galaxy S20+ (earpiece and Bluetooth, #130).
+  Its 2.0 asks for 16 kHz mono instead, and both users then had both sides
+  (2026-10-16 and 2026-10-15).
+- **BCR** asks for mono too.
+- **The other way round** is measured as well. On a Sony Xperia XZ2 Compact
+  (Snapdragon 845, LineageOS 22.2), mono gave silence and stereo gave both
+  sides (BCR #943, 2026-09-10).
+
+Nothing in a recording tells one signal that holds both sides (the Pixel)
+from one that holds the uplink alone (this OnePlus). So the choice is the
+listener's: *Settings → Troubleshooting → Phone calls in mono*. It is off
+unless turned on, and applies to calls from then on.
+
+**How.**
+- **The capture.** Mono is the call capture asked for as ShizuCallRecorder 2.0
+  asks for it: 16 kHz, mono, a buffer of eight times the minimum. Each 20 ms
+  read is upsampled to 48 kHz and put in both channels. That is the PCM every
+  other capture gives the encoder, so the file, the player, and a move to the
+  mixer and back work as for any call.
+- **The upsampler** interpolates by three through a 108-tap Kaiser-windowed
+  sinc. It is flat to 7 kHz within 0.003 dB (AMR-WB, the usual wideband call
+  codec, carries under 7) and at least 69 dB down from 9 kHz, where a 7 kHz
+  tone's first image falls: computed from its taps, and measured on tones off
+  the phone. Its 1.1 ms delay is left in.
+- **One form per call.** A call keeps the form it started in.
+- **Mono refused.** A phone that will not open mono is recorded in stereo, and
+  the log and the report say so. That call stays in stereo: a capture made
+  anew later in it, or one swapped back from the mixer, does not try mono
+  again, so one recording never changes form partway.
+- **Never two call captures at once.** A mono capture that failed is closed
+  before the stereo one opens. On a OnePlus 12, a second voice capture open
+  beside a call's recording made the recording lose its owner's side, with no
+  error anywhere (CallVault, an A/B on real calls, 2026-08-23).
+- **The self-test.** For the same reason, Diagnostics' Self-test no longer
+  opens its capture while a phone call is up or a call is being recorded:
+  until 1.13 it opened one beside the call's, and in Ask first a Record tapped
+  during the test would have opened the call's beside it. A call rung in and
+  answered within the test's second is the one way left. It captures in the
+  chosen form, and says which it asked for.
+
+**Measured.** On the Android 12, 13, 16 and 17 emulators, in a call
+(2026-11-28):
+- Mono opened and gave 16,000 frames a second, with the same signal as stereo.
+- The emulators' call capture gives one fixed signal whichever way it is
+  asked, so they cannot show whose voice mono carries.
+- Asked for in stereo, they too gave one signal in both channels.
+- Android opened mono at 16 kHz on 13, 16 and 17, and at 44.1 kHz on 12,
+  which opens every capture there at 44.1.
+
+Not measured on the reporter's phone.
+
+**The report says more**, for issue #145's kind of call:
+- **One signal.** "One signal in both channels" when nearly every sample is
+  the same in both: at least 99% of the frames that have sound.
+- **The format Android opened** for each capture, against the one asked for
+  (`AudioRecordingConfiguration.getFormat` and `getClientFormat`).
+- **Where the call is heard** (`AudioManager.getCommunicationDevice`), since
+  ShizuCallRecorder's #57 lost the other person on loudspeaker alone.
+- **The form** in the report's settings line: phone calls in mono or in stereo.
 
 ## Google Meet, and other apps' calls through Telecom
 
@@ -4018,16 +4104,19 @@ start.
 So the recorder keeps an account of the last call it recorded, and
 *Settings → Diagnostics → Copy a report* puts it on the clipboard, after this
 phone's make, model and Android build and the settings that decide how a call
-is recorded (messenger calls, exact call tracking, the answering machine):
+is recorded (messenger calls, exact call tracking, the answering machine,
+phone calls in mono or stereo):
 
-- which way the call was recorded - the call capture, the mixer, or a
-  messenger's - from when, and how loud each channel came out each way, with
-  digital silence (every sample zero) said as such;
+- which way the call was recorded - the call capture (in stereo or in mono),
+  the mixer, or a messenger's - from when, and how loud each channel came out
+  each way, with digital silence (every sample zero) said as such, and one
+  signal in both channels too (1.13);
 - the audio mode as it changed, and what the recorder did about it;
 - what was playing and capturing three seconds in, and three seconds after
   each change of way: which app or system uid, for what (voice call, media...),
   whether it lets the system capture it, by what kind of player, to or from
-  which device.
+  which device; for a capture, the format Android opened for it against the
+  one asked for, and the device the call is heard through (1.13).
 
 Nothing about the call itself: no number, no name, no sound. The account is
 kept in `/data/local/tmp/jemrec-lastcall.txt` until the next call replaces

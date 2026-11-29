@@ -23,6 +23,7 @@ import com.jemcik.jemrec.recorder.RecorderHealth
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
@@ -102,6 +103,7 @@ internal fun asSaved(app: Application, state: UiState): UiState = state.copy(
     voipEnabled = VoipApps.enabled(app),
     fileNames = FileNames.format(app),
     quality = QualitySetting.of(app),
+    monoCalls = MonoCallsSetting.of(app),
     tileAdded = RecorderTile.isAdded(app),
     selectHintSeen = SelectHint.seen(app),
     canReadCallLog = CallLogLookup.granted(app),

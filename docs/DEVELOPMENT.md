@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3000 JVM tests, no device needed - 2565 for the app and 435 for the daemon:
+3024 JVM tests, no device needed - 2565 for the app and 459 for the daemon:
 
     ./gradlew test
 
@@ -418,7 +418,12 @@ starts the next call at, the file's first audio page holding one packet and
 no other page longer than a second, every checksum good and its last
 position its length, the file's own rate within a fifth over the choice and
 the three in its order, Highest well over the rest, and a recorder started afterwards taking the choice from its
-environment; a recording played from its row going on with the
+environment; Phone calls in mono switched on in Settings, the recorder told,
+the next call recorded by the call capture in mono, as long as the call, with
+sound, and Copy a report saying so and the format Android opened, the
+self-test passing in mono, a recorder started afterwards taking mono from its
+environment, and switched off, the next call in stereo again (`mono_capture`,
+issue #145); a recording played from its row going on with the
 screen off, named only "Call recording" while locked and by its caller again
 once unlocked, held back by a ringing call and playing on after it; a
 recording playing switched by its setting - the key Settings' switch writes,

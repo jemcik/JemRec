@@ -26,6 +26,7 @@ import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.playback.PlayThroughSetting
 import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
 import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.RecordingStore
@@ -397,6 +398,18 @@ internal class SettingsActions(
         actions.run(Action.TELL_RECORDER) {
             if (!CaptureDaemon.setQuality(app)) {
                 log.say("the recorder will pick up the quality when it next restarts")
+            }
+        }
+    }
+
+    /** How the next phone call's sound is asked for, stereo or mono;
+     *  recordings already made keep theirs. The recorder is told at once. */
+    fun setMonoCalls(on: Boolean) {
+        MonoCallsSetting.set(app, on)
+        state.update { it.copy(monoCalls = on) }
+        actions.run(Action.TELL_RECORDER) {
+            if (!CaptureDaemon.setCallForm(app)) {
+                log.say("the recorder will pick up mono or stereo when it next restarts")
             }
         }
     }

@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3000-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3024-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -256,9 +256,11 @@ different Android builds:
 
 Six is not a compatibility list. The one thing nobody can promise for a phone
 they have not held is its audio hardware: some hand over both sides of the call,
-some one, some silence. The **Self-test** answers it on yours in about a second:
-it opens a real capture over the same path a call takes and tells you what came
-out of it.
+some one, some silence. The **Self-test** shows in about a second that the
+recorder can open the call's audio over the same path a call takes; one short
+call, played back, shows whether both sides came through. If only your voice
+did, switch on Settings → Troubleshooting → *Phone calls in mono* and try
+another: on some phones that brought the other person back.
 
 **The answering machine** has been tried on two phones: the Honor, on 2G calls
 (its carrier would not register it for VoLTE), and a Galaxy S23 over VoLTE and
@@ -342,15 +344,23 @@ What is left out, and why, is in
 <br>
 
 Yes, where the phone's audio hardware hands both sides over - which it did on
-every phone above. The Self-test tells you for yours in about a second. In a
+every phone above. One short call, played back, tells you for yours. In a
 messenger call each side has a channel of its own, you on the left and the
 other person on the right; a phone call has them so where the phone keeps the
 two apart, as the Honor does, and on others - a Pixel, by one report - both
 channels carry the same mix. On speakerphone, a messenger call's other person
 is heard on your side too: your side is the plain microphone, without the call
-app's echo cancellation. A call that still comes out with one side - over
-Wi-Fi Calling, say - is worth an issue on GitHub: tap *Copy a report* in
-Diagnostics right after it and paste that in.
+app's echo cancellation.
+
+A phone call that comes out with only your voice may come out whole with
+Settings → Troubleshooting → *Phone calls in mono* switched on: then JemRec
+asks the phone for the call in mono, as BCR and ShizuCallRecorder do. On a
+OnePlus and a Galaxy, ShizuCallRecorder's users got both sides that way where
+stereo had lost the other person. Other phones are the other way round, so it is
+off unless you turn it on, and the Honor's two sides apart become one channel
+with it. A call that still comes out with one side - over Wi-Fi Calling, say -
+is worth an issue on GitHub: tap *Copy a report* in Diagnostics right after it
+and paste that in.
 
 Played in JemRec, both sides are in both ears, so one earbud hears the whole
 call; Settings → Playing → *Both sides in both ears* switched off plays each
@@ -694,7 +704,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3000 tests, screenshots of the screens included
+    ./gradlew test              # 3024 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

@@ -90,6 +90,12 @@ through the real app and daemon, checking what each one leaves behind:
   quality     three Quality choices, each the rate the recorder starts the
               next call at, and a new recorder taking the choice from its
               environment
+  mono-capture  Phone calls in mono switched on as a person does: the next
+              call recorded by the call capture in mono, as long as the call,
+              with sound, said so in its report, the self-test refused while
+              it records and passing in mono after, a new recorder taking
+              mono from its environment; switched off, the next call in
+              stereo again (issue #145)
   background-playback  a recording played from its row goes on with the
               screen off, called only "Call recording" while the phone is
               locked and by its caller again once unlocked; a call ringing
@@ -2178,6 +2184,108 @@ def _quality(said):
     spawned = re.search(r"recording: quality 128 kbps\s*$", sh("cat /data/local/tmp/jemrec-capture.out"), re.M)
     assert spawned, "the new recorder did not take 128 kbps from its environment"
     return "; ".join(said) + "; a new recorder at 128 kbps from its environment"
+
+
+MONO_ON = "Both sides in one channel. Turn off if calls come out silent"
+MONO_OFF = "Turn on if phone calls come out with only your voice"
+
+
+def mono_capture():
+    """Settings' Phone calls in mono reaches the recorder and the call (issue
+    #145). Switched on as a person switches it, the recorder is told mono;
+    the next phone call is recorded by the call capture in mono - the
+    recorder's log, and the call's report, which says the format Android
+    opened - the file as long as the call, stereo still (the recorder puts
+    the one channel in both), with sound in it; the self-test passes in mono;
+    a new recorder takes mono from its environment; switched off again, the
+    next call is stereo. The emulator's call capture gives one fixed signal
+    whichever way it is asked (tmp/issue-145 measurements), so whose voice
+    each form carries is for a phone to say, not this."""
+    set_prefs(phone_calls_mono=None)
+    start_recorder()
+    try:
+        return _mono_capture()
+    finally:
+        # Off for the checks after it, set first: the preference goes by a
+        # broadcast, which a force-stopped app does not take (quality).
+        quietly(set_prefs, phone_calls_mono=None)
+        sh(f"am force-stop {PKG}")
+        start_recorder_after()
+
+
+def _mono_call(form, self_test=False):
+    """A phone call recorded with the recorder in [form]: its seconds, and its
+    report as Diagnostics' Copy a report builds it. With [self_test], the
+    self-test run while the call records, refused: a second call capture
+    beside a recording's can cost it a side (CallVault, a OnePlus 12)."""
+    sh("logcat -c")
+    if self_test:
+        before = count(r"off-hook \(")
+        sh(f"am start -a android.intent.action.CALL -d tel:{STRANGER_OUT}")
+        wait_more(r"off-hook \(", before, 15, f"the call to {STRANGER_OUT} to go off-hook")
+        time.sleep(2)
+        adb("emu", "gsm", "accept", STRANGER_OUT)
+        wait_log(r"recording: started at", 15, "the call's recording to start")
+        test = diag("selftest")
+        assert "FAIL" in test and "During a call this is expected" in test, f"the self-test in a call:\n{test}"
+        assert re.search(r"session: live capture refused: a call is being recorded or is up",
+                         sh("cat /data/local/tmp/jemrec-capture.out")), "the recorder did not refuse the capture"
+        time.sleep(4)
+        hang_up()
+    else:
+        dial(STRANGER_OUT, ring_s=2, talk_s=8)
+    _, seconds, name = saved()
+    # The recorder's own file: the self-test's diag cleared logcat after it.
+    assert re.search(rf"recording: started at \d+ kbps, the call capture in {form}",
+                     sh("cat /data/local/tmp/jemrec-capture.out")), \
+        f"the recorder did not start the call in {form}"
+    data = adb("exec-out", f"cat '{RECORDINGS}/{name}'", text=False)
+    head = data.find(b"OpusHead")
+    assert head >= 0 and data[head + 9] == 2, f"{name}: not a stereo Opus file"
+    audio = ogg_pages(data)[2:]
+    length = audio[-1][1] / 48000
+    assert abs(length - seconds) < 1, f"{name}: ends at {length:.2f} s, saved as {seconds:.2f} s"
+    # One logcat line a line of the report, each behind logcat's own prefix:
+    # the report's lines as they are, for patterns across them.
+    report = diag("callreport")
+    return seconds, "\n".join(l.split("diag[callreport] ", 1)[1] for l in report.splitlines()
+                               if "diag[callreport] " in l)
+
+
+def _mono_capture():
+    sh("logcat -c")
+    open_settings_row("Phone calls in mono", MONO_ON, "Phone calls in mono switched on")
+    wait_log(r"call form: daemon says FORM mono\b", 15, "the recorder told mono")
+    sh("input keyevent KEYCODE_HOME")
+    seconds, report = _mono_call("mono", self_test=True)
+    level = re.search(r"the call capture in mono \(VOICE_CALL, 16 kHz\)(?:, audio mode \d+)?\n"
+                      r"\s+both channels \(mono\) (-[\d.]+) dB", report)
+    assert level and float(level.group(1)) > -40, f"no sound in the mono call capture:\n{report}"
+    opened = re.search(r"voice call; not silenced; from telephony; opened (\d+) Hz mono", report)
+    assert opened, f"the report does not say Android opened the call capture in mono:\n{report}"
+    said = [f"mono: {seconds:.1f} s at {level.group(1)} dB, opened {opened.group(1)} Hz mono, "
+            f"the self-test refused during it"]
+    test = diag("selftest")
+    assert "PASS" in test, f"the self-test in mono:\n{test}"
+    assert re.search(r"session: live capture, source=VOICE_CALL in mono", sh("cat /data/local/tmp/jemrec-capture.out")), \
+        "the self-test's capture was not in mono"
+    said.append("the self-test passes in mono")
+    # A recorder started now takes mono from its environment: its spawn
+    # line (Main), not the app's word after it (as quality).
+    sh("logcat -c")
+    start_recorder()
+    spawned = re.search(r"recording: phone calls in mono\s*$", sh("cat /data/local/tmp/jemrec-capture.out"), re.M)
+    assert spawned, "the new recorder did not take mono from its environment"
+    said.append("a new recorder in mono from its environment")
+    sh("logcat -c")
+    open_settings_row("Phone calls in mono", MONO_OFF, "Phone calls in mono switched off")
+    wait_log(r"call form: daemon says FORM stereo\b", 15, "the recorder told stereo")
+    sh("input keyevent KEYCODE_HOME")
+    seconds, report = _mono_call("stereo")
+    assert re.search(r"the call capture \(VOICE_CALL\)(?:, audio mode \d+)?\n\s+left (-[\d.]+) dB", report), \
+        f"the call after was not recorded in stereo:\n{report}"
+    said.append(f"off again: stereo, {seconds:.1f} s")
+    return "; ".join(said)
 
 
 # PlaybackState's states by number: Android 13 and older print the number
@@ -6947,7 +7055,7 @@ def self_test():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
-          messenger_recorder_lost, waveform, decoder_pause, quality,
+          messenger_recorder_lost, waveform, decoder_pause, quality, mono_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, process_death,
           recently_deleted, recently_deleted_folder, name_taken, looks, reinstall, cable, usb_debugging, adbd_stopped,
           hide_developer_options,

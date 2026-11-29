@@ -275,6 +275,8 @@ data class UiState(
     val canReadContacts: Boolean = false,
     /** How many bits a second new recordings get. See RecordingQuality. */
     val quality: RecordingQuality = RecordingQuality.STANDARD,
+    /** Settings' "Phone calls in mono" - see MonoCallsSetting. Off unless turned on. */
+    val monoCalls: Boolean = false,
 
     /** How new recordings are named. See FileNames. */
     val fileNames: FileNames.Format = FileNames.Format.DATE,

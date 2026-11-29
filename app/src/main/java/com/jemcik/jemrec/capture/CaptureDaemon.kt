@@ -120,6 +120,7 @@ object CaptureDaemon {
     suspend fun setVoipApps(context: Context): Boolean = DaemonClient.setVoipApps(context)
     suspend fun setTracking(context: Context): Boolean = DaemonClient.setTracking(context)
     suspend fun setQuality(context: Context): Boolean = DaemonClient.setQuality(context)
+    suspend fun setCallForm(context: Context): Boolean = DaemonClient.setCallForm(context)
     suspend fun allowListener(context: Context): Boolean? = DaemonClient.allowListener(context)
     suspend fun setAnswering(context: Context): Boolean = DaemonClient.setAnswering(context)
     suspend fun skipCall(context: Context, skip: Boolean): Boolean = DaemonClient.skipCall(context, skip)
