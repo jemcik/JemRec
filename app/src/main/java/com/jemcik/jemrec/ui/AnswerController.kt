@@ -10,6 +10,7 @@ import com.jemcik.jemrec.answering.EmergencyPause
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.recorder.DaemonClient.TestArming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -332,9 +333,20 @@ class AnswerController(
         dropWhenStarted = false
         _state.update { it.copy(takeListening = true) }
         take = scope.launch {
-            if (!CaptureDaemon.startTake(app)) {
+            val start = CaptureDaemon.startTake(app)
+            if (start != DaemonClient.TakeStart.RECORDING) {
                 letGo(mine)
-                _state.update { it.copy(greetingProblem = "The recorder could not start recording. Is it running?") }
+                // The recorder takes none during a call (its SideCapture,
+                // 1.13.1), and says so: said as the call's, not as a recorder
+                // down - or, with no call on the phone, as the recorder
+                // believing in one that is over.
+                val why = when {
+                    start != DaemonClient.TakeStart.CALL -> "The recorder could not start recording. Is it running?"
+                    CaptureDaemon.callUp(app) ->
+                        "Not during a call: the call keeps the microphone. Record it after the call."
+                    else -> "The recorder thinks a call is still going on, and none is. Run Diagnostics' Self-test."
+                }
+                _state.update { it.copy(greetingProblem = why) }
                 return@launch
             }
             if (dropWhenStarted) {
@@ -345,8 +357,30 @@ class AnswerController(
             }
             takeBegan = clock()
             _state.update { it.copy(recordingTake = true, takeStartedAt = System.currentTimeMillis(), greetingProblem = null) }
-            // The recorder stops by itself at thirty seconds; so does this.
-            delay(Greeting.MAX_SECONDS * 1000L + 500)
+            // The recorder stops by itself at thirty seconds; so does this. A
+            // call stops it sooner (the recorder's SideCapture, 1.13.1) - and
+            // a take cut off by one is no greeting: stopped and not kept, or
+            // callers heard a greeting ending mid-word (1.13.1's review).
+            // Counted in steps, not by the clock: a test's time is virtual.
+            repeat(((Greeting.MAX_SECONDS * 1000L + 500) / CALL_LOOK_MS).toInt()) {
+                if (!_state.value.recordingTake) return@launch
+                delay(CALL_LOOK_MS)
+                // A call's own modes only: a ring's or a screening's, which
+                // another app can leave set, would stop every take
+                // (DaemonLauncher.callUp; review round 2). The recorder ends
+                // the take at the call's off-hook, in a call's mode too.
+                if (CaptureDaemon.callUp(app) && _state.value.recordingTake) {
+                    _state.update {
+                        it.copy(
+                            recordingTake = false,
+                            greetingProblem = "The take stopped for a call, and was not kept. Record it again after the call.",
+                        )
+                    }
+                    stopOnTheRecorder(mine, since = takeBegan)
+                    say("the greeting's take was stopped by a call, and not kept")
+                    return@launch
+                }
+            }
             if (_state.value.recordingTake) stopTake()
         }
     }
@@ -957,6 +991,9 @@ class AnswerController(
     }
 
     private companion object {
+        /** How often a take being recorded looks for a call. */
+        private const val CALL_LOOK_MS = 500L
+
         /** For what has to reach the recorder after the screen is gone. */
         val outliving = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

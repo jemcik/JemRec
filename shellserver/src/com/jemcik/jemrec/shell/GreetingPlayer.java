@@ -279,9 +279,11 @@ final class GreetingPlayer {
         boolean[] all = java.util.Arrays.copyOf(before, before.length + added.length);
         System.arraycopy(added, 0, all, before.length, added.length);
         session.loud = all;
+        // Samples for AudioTrack, from the greeting's little-endian bytes (Pcm).
+        short[] played = Pcm.fromLittleEndian(data);
         int off = 0;
-        while (off < data.length && !session.stopped) {
-            int n = tr.write(data, off, data.length - off);
+        while (off < played.length && !session.stopped) {
+            int n = tr.write(played, off, played.length - off);
             if (n < 0) {
                 throw new IllegalStateException("AudioTrack.write returned " + n);
             }

@@ -636,7 +636,7 @@ final class Checks {
      * big-endian, which would be noise.
      */
     static void stereo(short[] mine, short[] theirs, int frames, java.nio.ByteBuffer out) {
-        out.order(java.nio.ByteOrder.nativeOrder());
+        out.order(Pcm.ORDER);
         for (int i = 0; i < frames; i++) {
             out.putShort(mine[i]);
             out.putShort((short) ((theirs[2 * i] + theirs[2 * i + 1]) / 2));

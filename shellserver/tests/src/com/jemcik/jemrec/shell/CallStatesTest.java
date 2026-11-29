@@ -59,6 +59,15 @@ public class CallStatesTest {
             return audioInCall;
         }
 
+        /** The mode, when not a call's: normal unless a test says it is a
+         *  ring's or a screening's. */
+        boolean audioScreeningOrRing;
+
+        @Override
+        public boolean audioNormal() {
+            return !audioInCall && !audioScreeningOrRing;
+        }
+
         /** Telecom's answer to "is a phone call up?": null, it cannot be
          *  asked - as everything behaved before it was asked. */
         Boolean phoneCallInTelecom;
@@ -367,6 +376,103 @@ public class CallStatesTest {
         states.audioModeChanged();
         checkDue();
         assertDid("start in", "end");
+    }
+
+    /** The idle that never came (a watch that lost its callback): the mode
+     *  leaving the call, with Telecom holding none, ends it all the same. */
+    @Test
+    public void aCallWhoseIdleNeverCameEndsAtTheModeChange() {
+        world.phoneCallInTelecom = true;
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        world.phoneCallInTelecom = false;
+        states.audioModeChanged();
+        checkDue();
+        assertDid("start out", "end");
+        assertFalse(states.inCall());
+    }
+
+    /** The same where Telecom cannot be asked: before 1.13.1 nothing ended
+     *  it, and the call stayed up for good. */
+    @Test
+    public void aCallWhoseIdleNeverCameEndsWithTelecomUnknown() {
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        states.audioModeChanged();
+        checkDue();
+        assertDid("start out", "end");
+        assertFalse(states.inCall());
+    }
+
+    /** A mode that leaves the call for a moment, Telecom unknown: the end
+     *  check finds it back, and the call goes on. */
+    @Test
+    public void aMomentaryModeChangeWithTelecomUnknownKeepsTheCall() {
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        states.audioModeChanged();
+        world.audioInCall = true;
+        checkDue();
+        assertDid("start out", "goes on");
+        assertTrue(states.inCall());
+    }
+
+    /** Normal for a moment, then a ring's or a screening's mode by the end
+     *  check, Telecom unknown: a live call passing through - not the end. */
+    @Test
+    public void aNormalBlipIntoAScreeningModeWithTelecomUnknownIsNotTheEnd() {
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        states.audioModeChanged();
+        world.audioScreeningOrRing = true;
+        checkDue();
+        assertDid("start out", "goes on");
+        assertTrue(states.inCall());
+        assertFalse(world.checkScheduled);
+    }
+
+    /** A real idle after the normal mode's stand-in is confirmed as any
+     *  idle is: a ring's mode then (a waiting call) is the first call's end. */
+    @Test
+    public void aRealIdleAfterTheStandInIsConfirmedAsAnIdle() {
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        states.audioModeChanged();
+        states.idle();
+        world.audioScreeningOrRing = true;
+        checkDue();
+        assertDid("start out", "end");
+    }
+
+    /** Telecom unknown and the mode a call screening's (or a ring's), which
+     *  a live call can pass through for longer than the end check waits:
+     *  not taken for the end. */
+    @Test
+    public void aScreeningModeWithTelecomUnknownIsNotTheEnd() {
+        world.audioInCall = true;
+        pickUp();
+        world.audioInCall = false;
+        world.audioScreeningOrRing = true;
+        states.audioModeChanged();
+        assertFalse(world.checkScheduled);
+        assertDid("start out");
+        assertTrue(states.inCall());
+    }
+
+    /** Telecom unknown and the mode still a call's (a mode change between
+     *  two call modes): nothing to check. */
+    @Test
+    public void aModeChangeStillInACallWithTelecomUnknownChecksNothing() {
+        world.audioInCall = true;
+        pickUp();
+        states.audioModeChanged();
+        assertFalse(world.checkScheduled);
+        assertDid("start out");
     }
 
     @Test

@@ -246,3 +246,11 @@ at how Shizuku copes:
   only read), AOSP. A plan gets a section on it with sources (repo and date,
   issue numbers): what they do, what it costs them, what fails for them.
   Their way is evidence, weighed against our own rules, not a recipe.
+
+Agreed 2026-11-29, after almost every task added to the backlog and none
+emptied it:
+
+- A backlog session takes several items from the backlog
+  (`tmp/*/BACKLOG.md`) and finishes them. It adds nothing to any backlog:
+  every finding of the session, lows and nits included, is fixed in it
+  before its PR.

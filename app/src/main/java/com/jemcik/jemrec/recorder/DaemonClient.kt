@@ -424,8 +424,19 @@ object DaemonClient {
 
     /** Start recording a greeting take from the microphone - the daemon's,
      *  not this app's, which holds no microphone permission. */
-    suspend fun startTake(context: Context): Boolean =
-        ask(context, COMMAND_GREETING, byteArrayOf('R'.code.toByte())) == "TAKE recording"
+    suspend fun startTake(context: Context): TakeStart =
+        parseTakeStart(ask(context, COMMAND_GREETING, byteArrayOf('R'.code.toByte())))
+
+    /** How a take's start went. CALL: refused for a call up or being
+     *  recorded (the recorder's SideCapture, 1.13.1); REFUSED: anything else -
+     *  busy, no answer, a recorder too old to say. */
+    enum class TakeStart { RECORDING, CALL, REFUSED }
+
+    internal fun parseTakeStart(line: String?): TakeStart = when (line?.trim()) {
+        "TAKE recording" -> TakeStart.RECORDING
+        "TAKE call" -> TakeStart.CALL
+        else -> TakeStart.REFUSED
+    }
 
     /** Stop the take; its length in bytes, or null. */
     suspend fun stopTake(context: Context): Long? =

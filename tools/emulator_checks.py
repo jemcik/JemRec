@@ -96,6 +96,10 @@ through the real app and daemon, checking what each one leaves behind:
               it records and passing in mono after, a new recorder taking
               mono from its environment; switched off, the next call in
               stereo again (issue #145)
+  side-capture  a greeting take on the recorder ended by a call that rings
+              in and is answered during it, its microphone let go before the
+              call's capture opens and the take kept as far as it got; no
+              take during the call; the call saved whole (1.13.1)
   background-playback  a recording played from its row goes on with the
               screen off, called only "Call recording" while the phone is
               locked and by its caller again once unlocked; a call ringing
@@ -2211,6 +2215,60 @@ def mono_capture():
         quietly(set_prefs, phone_calls_mono=None)
         sh(f"am force-stop {PKG}")
         start_recorder_after()
+
+
+def side_capture():
+    """A greeting take - a capture of the recorder's own outside a call's
+    recording (its SideCapture) - ended by a call that begins during it,
+    its microphone let go before the call's capture opens, the take kept as
+    far as it got; none started during the call; and the call recorded whole
+    (1.13.1). A second capture beside a call's can cost the call a side
+    (CallVault, a OnePlus 12) - never seen on an emulator, so what is checked
+    is the order, from the recorder's own lines, and the call's length. The
+    self-test's capture is the same slot (Calls.endSideCapturesLocked), but
+    its 0.2 s cannot be met by a call on cue: its unit tests stand for it
+    (SideCaptureTest, SelfTestCallTest)."""
+    lines = len(sh("cat /data/local/tmp/jemrec-capture.out").splitlines())
+    # The recorder's own lines from here on.
+    capture_log = lambda: "\n".join(sh("cat /data/local/tmp/jemrec-capture.out").splitlines()[lines:])
+
+    took = diag("take", "--es", "step", "start")
+    assert "started true" in took, f"the take did not start:\n{took}"
+    try:
+        wait_for(lambda: "greeting: recording a take" in capture_log(), 10, "the take to record")
+        time.sleep(1)
+        rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(")
+        adb("emu", "gsm", "call", STRANGER_IN)
+        wait_more(r"callwatch: ringing", rings, 15, f"{STRANGER_IN} to ring")
+        time.sleep(2)
+        sh("input keyevent KEYCODE_CALL")
+        wait_more(r"off-hook \(", answers, 15, f"the call from {STRANGER_IN} to be answered")
+        # Not anchored at the line's end: one that says the take did not let
+        # go in time matches too, and fails on its own words below.
+        wait_for(lambda: "recording: the greeting take ended - a call began" in capture_log(),
+                 10, "the take to be ended for the call")
+        wait_for(lambda: re.search(r"recording: started at \d+ kbps", capture_log()), 10, "the call's capture to open")
+        text = capture_log()
+        assert "did not let go" not in text, f"the take did not let go of the microphone:\n{text[-2000:]}"
+        ended = text.index("recording: the greeting take ended - a call began")
+        opened = re.search(r"recording: started at \d+ kbps", text)
+        assert opened.start() > ended, f"the call's capture opened before the take ended:\n{text[-2000:]}"
+        kept = re.search(r"greeting: take of (\d+) ms, ended for a call", text)
+        assert kept and int(kept.group(1)) > 0, f"the take was not kept as far as it got:\n{text[-2000:]}"
+        again = diag("take", "--es", "step", "start")
+        assert "started false: call" in again, f"a take started during the call, or was refused for another reason:\n{again}"
+        assert "greeting: no take during a call" in capture_log(), "the recorder did not say why it took none"
+        time.sleep(5)
+        hang_up()
+        # Before any cleanup below: its diag clears the log the save is read from.
+        whole = exact("_in_")
+    finally:
+        quietly(diag, "take", "--es", "step", "stop")
+        # A check that failed half way leaves no call up for the next one.
+        quietly(end_any_call)
+        quietly(no_call_left)
+    return f"a take ended after {int(kept.group(1)) / 1000:.1f} s for a call, before its capture opened; " \
+           f"none taken during it; {whole}"
 
 
 def _mono_call(form, self_test=False):
@@ -7055,7 +7113,7 @@ def self_test():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
-          messenger_recorder_lost, waveform, decoder_pause, quality, mono_capture,
+          messenger_recorder_lost, waveform, decoder_pause, quality, mono_capture, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, process_death,
           recently_deleted, recently_deleted_folder, name_taken, looks, reinstall, cable, usb_debugging, adbd_stopped,
           hide_developer_options,

@@ -2380,6 +2380,16 @@ unless turned on, and applies to calls from then on.
   the log and the report say so. That call stays in stereo: a capture made
   anew later in it, or one swapped back from the mixer, does not try mono
   again, so one recording never changes form partway.
+- **The platform's byte order.** The mono capture writes its upsampled
+  samples, and the level count behind the report reads every capture's, in the order Android
+  says its codec and capture buffers hold - "native byte order" (MediaCodec,
+  Raw Audio Buffers), "native endian" (AudioRecord.read(ByteBuffer)) -
+  through one function (`Pcm`), as the messenger capture already did. The
+  greeting's own PCM stays little-endian by its format; at its edges with
+  Android it is samples - `AudioRecord.read(short[])` for a take,
+  `AudioTrack.write(short[])` to play - as Android's reference asks of 16-bit
+  PCM in arrays, its bytes made in the format's order (1.13.1; the same bytes
+  on every Android ABI there is).
 - **Never two call captures at once.** A mono capture that failed is closed
   before the stereo one opens. On a OnePlus 12, a second voice capture open
   beside a call's recording made the recording lose its owner's side, with no
@@ -2387,9 +2397,30 @@ unless turned on, and applies to calls from then on.
 - **The self-test.** For the same reason, Diagnostics' Self-test no longer
   opens its capture while a phone call is up or a call is being recorded:
   until 1.13 it opened one beside the call's, and in Ask first a Record tapped
-  during the test would have opened the call's beside it. A call rung in and
-  answered within the test's second is the one way left. It captures in the
+  during the test would have opened the call's beside it. It captures in the
   chosen form, and says which it asked for.
+- **A call ends the recorder's own captures** (1.13.1). The self-test's
+  capture and a greeting take - the recorder's only captures outside a call's
+  recording - are each refused while a call is up or recorded, and a call
+  that comes up while one runs ends it first, recorded or not
+  (`Calls.onCallStart`; `Calls.beginRecording`, the one place every recording
+  starts, ends any left): stopped, its capture released, and only then the
+  call's opened, the call waiting at most a second for them all
+  (`SideCapture`). Until 1.13.1 a call rung in and answered within the
+  self-test's fraction of a second opened beside it, and a greeting take had
+  no guard at all. A self-test cut short so says "During a call this is
+  expected" - or, with no call on the phone, that the recorder believes in
+  one that is over - not PASS. The recorder answers a take refused for a call
+  apart from one refused as busy ("TAKE call"), and the answering machine's
+  screen says so; a take a call cut off is stopped and not made a greeting:
+  callers would have heard one ending mid-word.
+  Android's own rule is that the call always receives audio
+  (developer.android.com, Sharing audio input); the loss is the vendor's, as
+  measured. Other recorders open no capture of their own outside a call (BCR,
+  ShizuCallRecorder), and none of the three read ends one and waits for its
+  release before the call's opens: CallVault's app-call capture lets go of the
+  microphone at a carrier call's answer without waiting (read 2026-11-29).
+  The emulator check side_capture ends a take with a call.
 
 **Measured.** On the Android 12, 13, 16 and 17 emulators, in a call
 (2026-11-28):
@@ -2409,7 +2440,9 @@ Not measured on the reporter's phone.
   (`AudioRecordingConfiguration.getFormat` and `getClientFormat`).
 - **Where the call is heard** (`AudioManager.getCommunicationDevice`), since
   ShizuCallRecorder's #57 lost the other person on loudspeaker alone.
-- **The form** in the report's settings line: phone calls in mono or in stereo.
+- **The setting** in the report's settings line: phone calls in mono on or
+  off. The call's own form is in its own lines (the call capture in mono, or
+  the stereo it fell back to), never this line (1.13.1).
 
 ## Google Meet, and other apps' calls through Telecom
 
@@ -2462,7 +2495,12 @@ self-managed calls (`dumpsys telecom`, the same day), so no go-ahead comes.
   own account (Telephony's, `com.android.phone`); a Meet call in the call log
   was otherwise a phone call that was "not recorded".
 - **Telecom cannot be asked** - an exception, a phone without it: every call
-  is a phone call, as before.
+  is a phone call, as before. And the audio mode back to normal then stands
+  in for an idle that never came - not a ring's or a call screening's mode,
+  which a live call can pass through - and confirmed by the end check
+  finding the mode still normal (1.13.1): until then a lost idle left such a call up for good, and
+  with it every self-test refused and the call's saving put off. Traced in
+  the code, not seen (`CallStatesTest`).
 
 Measured on the Honor with 0.22, 2026-10-26, Meet switched on: an incoming
 and an outgoing Meet call and a meeting were each recorded as Meet's, both
@@ -4105,7 +4143,7 @@ So the recorder keeps an account of the last call it recorded, and
 *Settings → Diagnostics → Copy a report* puts it on the clipboard, after this
 phone's make, model and Android build and the settings that decide how a call
 is recorded (messenger calls, exact call tracking, the answering machine,
-phone calls in mono or stereo):
+phone calls in mono, on or off):
 
 - which way the call was recorded - the call capture (in stereo or in mono),
   the mixer, or a messenger's - from when, and how loud each channel came out

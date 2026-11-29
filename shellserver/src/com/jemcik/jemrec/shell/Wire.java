@@ -411,6 +411,12 @@ final class Wire {
         return recording ? "TAKE recording" : "TAKE busy";
     }
 
+    /** A take refused for a call that is up or being recorded (SideCapture,
+     *  1.13.1): said apart from busy, so the app need not guess why. */
+    static String takeDuringACall() {
+        return "TAKE call";
+    }
+
     /** A take stopped: its length in bytes. */
     static String taken(long bytes) {
         return "TAKE " + bytes;

@@ -94,6 +94,7 @@ final class Calls {
                 Ln.w("recording: a call is already being recorded");
                 return activeRecording.name;
             }
+            endSideCapturesLocked();
             try {
                 captureStartedAt = 0;
                 activeRecording = RecordingSession.start(incoming, app, appIncoming, callJoined && app == null);
@@ -104,6 +105,48 @@ final class Calls {
             }
             return activeRecording.name;
         }
+    }
+
+    /** Captures open outside a call's recording (SideCapture): the
+     *  self-test's, a greeting take. Under LOCK. */
+    private static final java.util.List<SideCapture> sideCaptures = new java.util.ArrayList<>();
+
+    /** Whether [side] may open its capture: not while a call is up or being
+     *  recorded (CallDecisions.sideCaptureAllowed). Claimed, a call's
+     *  recording that begins ends it first. */
+    static boolean claimSideCapture(SideCapture side) {
+        synchronized (LOCK) {
+            if (!CallDecisions.sideCaptureAllowed(activeRecording != null, callActive)) {
+                return false;
+            }
+            sideCaptures.add(side);
+            return true;
+        }
+    }
+
+    /** [side]'s capture is over, by itself or ended. */
+    static void releaseSideCapture(SideCapture side) {
+        synchronized (LOCK) {
+            sideCaptures.remove(side);
+        }
+    }
+
+    /** Each capture open outside a call's recording ended, its capture
+     *  released, as a call comes up and before a call's capture opens beside
+     *  it: a second capture there can cost the call a side (SideCapture). All
+     *  are stopped first, then waited for, SideCapture.END_WAIT_MS at most
+     *  for them all. An owner releases (SideCapture.released) before it takes
+     *  LOCK to leave, so this wait cannot hold it. Call with LOCK held. */
+    private static void endSideCapturesLocked() {
+        if (sideCaptures.isEmpty()) {
+            return;
+        }
+        java.util.List<SideCapture> held = SideCapture.endAll(sideCaptures, SideCapture.END_WAIT_MS);
+        for (SideCapture side : sideCaptures) {
+            Ln.i("recording: " + side.what + " ended - a call began"
+                    + (held.contains(side) ? "; it did not let go within " + SideCapture.END_WAIT_MS + " ms" : ""));
+        }
+        sideCaptures.clear();
     }
 
     /** Off-hook handling, by mode: automatic records at once; on-demand asks
@@ -134,6 +177,11 @@ final class Calls {
                 callSeq++;
             }
             callActive = true;
+            // A call up ends every capture of the recorder's own, recorded or
+            // not: in Off, in Ask first before Record, and for a call the
+            // rules leave out, a greeting take ran on through it (1.13.1's
+            // review). A recording asked for later finds none (beginRecording).
+            endSideCapturesLocked();
             callIncoming = incoming;
             callJoined = joined && app == null;
             callVoipApp = app;

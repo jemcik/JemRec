@@ -25,7 +25,7 @@ class LastCallReportTest {
             "JemRec 0.24 - call report\n" +
                 "Phone: samsung SM-M346B, Android 16 (API 36), build BP2A.250605.031\n" +
                 "Settings: messenger calls com.google.android.apps.tachyon, com.whatsapp; " +
-                "exact call tracking on; answering machine off; phone calls in stereo\n" +
+                "exact call tracking on; answering machine off; phone calls in mono off\n" +
                 recorder,
             text,
         )
@@ -36,7 +36,7 @@ class LastCallReportTest {
         val text = LastCallReport.text("0.24", "Google Pixel 9", "Android 17 (API 37), build X", emptyList(),
             tracking = false, answering = true, monoCalls = true, recorder = null)
         assertTrue(text, text.contains("Settings: messenger calls off; exact call tracking off; answering machine on; " +
-            "phone calls in mono\n"))
+            "phone calls in mono on\n"))
         assertTrue(text, text.endsWith("Recorder: could not be asked - it is not running, or it is older than " +
             "this app."))
     }

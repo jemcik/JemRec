@@ -63,6 +63,10 @@ final class CallStates {
         /** Whether telecom still holds a call's audio mode. */
         boolean audioInCall();
 
+        /** Whether the audio mode is back to normal (MODE_NORMAL): no call's
+         *  mode, nor a ring's or a screening's. */
+        boolean audioNormal();
+
         /** Whether Telecom holds a phone call - the phone's own, not an
          *  app's (TelecomManager.isInManagedCall); null when it cannot be
          *  asked, which counts as yes, as everything did before. */
@@ -96,6 +100,13 @@ final class CallStates {
     private boolean joinedPending;
     private boolean inCall;
     private boolean endCheckPending;
+    /** The end check pending is the normal mode's, standing in for an idle
+     *  where Telecom cannot be asked (audioModeChanged): confirmed by the
+     *  mode still normal, not by "no call's mode" - a ring's or a call
+     *  screening's mode would pass that, and a live call can be in either.
+     *  A flag, not the idle's own check, because a real idle's must stay as
+     *  it is: a waiting call's ring after a hang-up IS that call's end. */
+    private boolean normalModeEnd;
     /** Another app's call through Telecom rang, and has not gone off-hook. */
     private boolean appRang;
     /** Which way the app's call that is up went: whether it rang first. Null
@@ -194,6 +205,8 @@ final class CallStates {
     }
 
     void idle() {
+        // A real idle's end check is confirmed as every idle's is.
+        normalModeEnd = false;
         // Idle as the first state told, with a phone call in Telecom and the
         // audio in a call: a call on the other SIM - the state told at
         // registration is the default SIM's own (AOSP TelephonyRegistry,
@@ -263,6 +276,19 @@ final class CallStates {
             return;
         }
         endCheckPending = false;
+        if (normalModeEnd) {
+            normalModeEnd = false;
+            if (!effects.audioNormal()) {
+                // The mode moved on from normal: no end. A later return to
+                // normal stands in again (audioModeChanged).
+                effects.callGoesOn();
+                return;
+            }
+            inCall = false;
+            effects.log("callwatch: end confirmed (the audio mode stayed normal; Telecom cannot be asked)");
+            effects.callEnded();
+            return;
+        }
         // The audio mode is also a messenger's, or Meet's: a phone call hung up
         // while one of those goes on leaves the mode in a call. Telecom saying
         // it holds no phone call any more is the end, whatever the mode.
@@ -302,9 +328,26 @@ final class CallStates {
             joinedPending = false;
             effects.log("callwatch: the call up at the ring is over; the ringing call is one of its own");
         }
-        if (inCall && !endCheckPending && Boolean.FALSE.equals(effects.phoneCallInTelecom())) {
+        if (!inCall || endCheckPending) {
+            return;
+        }
+        Boolean telecom = effects.phoneCallInTelecom();
+        if (Boolean.FALSE.equals(telecom)) {
             effects.log("callwatch: no phone call left in Telecom, though the state is still off-hook");
             idle();
+        } else if (telecom == null && effects.audioNormal()) {
+            // Where Telecom cannot be asked, an idle that never came had
+            // nothing else to end the call: it stayed up for good, and with it
+            // every self-test refused, a quit and debugging off waited, and
+            // the app left the call's saving for after it (1.13's review,
+            // traced 2026-11-29; not seen). The mode back to normal - the
+            // mode a phone returns to once its call is over, not a ring's or
+            // a call screening's, which a live call can pass through -
+            // stands in for that idle, confirmed by the end check as any idle
+            // is: a mode back in the call by then keeps it.
+            effects.log("callwatch: the audio mode is back to normal, and Telecom cannot be asked; checking the end");
+            idle();
+            normalModeEnd = true;
         }
     }
 

@@ -9,7 +9,7 @@ import com.jemcik.jemrec.system.ThisPhone
 
 /**
  * Copy a report, on Diagnostics: this phone, the settings that decide how a
- * call is recorded - phone calls in mono or stereo among them since 1.13
+ * call is recorded - Phone calls in mono among them since 1.13
  * (issue #145) - and the recorder's own account of the last call it
  * recorded (the daemon's CallReport) - which way it was recorded, how loud
  * each side came out, what was playing - and, since 1.12, of the last call in
@@ -50,7 +50,11 @@ object LastCallReport {
             "Settings: messenger calls " + (messengerApps.joinToString(", ").ifEmpty { "off" }) +
                 "; exact call tracking " + (if (tracking) "on" else "off") +
                 "; answering machine " + (if (answering) "on" else "off") +
-                "; phone calls in " + (if (monoCalls) "mono" else "stereo"),
+                // The setting, worded as its neighbours are: "phone calls in
+                // mono" read as the call's own form, which a call that fell
+                // back to stereo was not (1.13's review). The call's form is
+                // in its own lines below.
+                "; phone calls in mono " + (if (monoCalls) "on" else "off"),
         )
         append(
             recorder ?: "Recorder: could not be asked - it is not running, or it is older than this app.",
