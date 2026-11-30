@@ -471,12 +471,12 @@ class OggPagesTest {
         }
     }
 
-    private fun endsTheStream(file: ByteArray) = OggPages.endsTheStream(
+    private fun endsTheStream(file: ByteArray, size: Long = file.size.toLong()) = OggPages.endsTheStream(
         { offset, into, at, length ->
             val n = minOf(length.toLong(), file.size - offset).toInt()
             if (n <= 0) -1 else { file.copyInto(into, at, offset.toInt(), offset.toInt() + n); n }
         },
-        file.size.toLong(),
+        size,
     )
 
     @Test fun aLookAtTheLastPageSaysWhetherAFileIsMended() {
@@ -489,6 +489,12 @@ class OggPagesTest {
         assertEquals(false, endsTheStream(long))
         assertEquals(true, endsTheStream(mended(long).first))
         assertEquals(false, endsTheStream(ByteArray(0)))
+    }
+
+    @Test fun aSizeNotKnownIsNotTold() {
+        // ParcelFileDescriptor.getStatSize's -1: not known, so not told by
+        // its tail - mend walks the file instead. As a buffer's size it threw.
+        assertEquals(false, endsTheStream(mended(file(40)).first, size = -1))
     }
 
     private companion object {

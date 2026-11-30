@@ -115,35 +115,81 @@ object BackgroundKill {
     /**
      * One kept process start, reduced to what [ownStartWasStopped] needs:
      * android.app.ApplicationStartInfo's pid, whether it started a process
-     * rather than an activity in a running one, when it was launched (one
-     * clock for all of them; null when not filled in yet), and
-     * wasForceStopped.
+     * rather than an activity in a running one, wasForceStopped, and its
+     * launch stamp (START_TIMESTAMP_LAUNCH, in ns since its own boot; null
+     * if it has none).
      */
-    data class Start(val pid: Int, val processStart: Boolean, val launchedNs: Long?, val wasStopped: Boolean)
+    data class Start(val pid: Int, val processStart: Boolean, val wasStopped: Boolean, val launchedNs: Long? = null)
 
     /**
-     * Whether THIS process began with JemRec stopped. Its own start is the
-     * newest cold one - JemRec has one process, so no other can start while
-     * it runs - and it must carry this process's pid. Matching on the pid
-     * alone is not enough: pids wrap within hours on the Honor (30748 at
-     * 18:14, 4354 at 15:45, 21597 at 13:52 on 2026-10-25), so a kept start
-     * from days ago can share it. Nor is the newest record enough: an
-     * activity opened in a process already running adds a warm start, never
-     * marked, on top of the cold one.
+     * Whether THIS process began with JemRec stopped: its own start record,
+     * marked stopped. Its own is the process start launched closest before
+     * this process started, and within a minute of it. JemRec has one
+     * process, so no later process start can be kept while it lives; an
+     * activity opened in it adds a warm start, never marked, on top, so only
+     * process starts count - a start counts as one unless it says warm or
+     * hot.
      *
-     * Read as the process starts (JemRecApp), its own record may still be in
-     * progress, so a start counts as a process start unless it says warm or
-     * hot, and one with no launch time yet is taken as the newest: every
-     * finished start on the Honor carried one. A pid of 0 is one not filled
-     * in, not another process's: measured on the Honor (2026-10-25 19:24),
-     * the recorder's wake of a stopped JemRec left its start record at pid=0,
-     * SERVICE, COLD, wasForceStopped=true - and matching the pid alone read
-     * that as "not stopped".
+     * By time, not by the list's order or its latest launch: Android keeps
+     * the records across a restart, and a launch stamp counts from its own
+     * boot. Android 15 sorts the list by those stamps (AppStartInfoTracker,
+     * android15-release): after a restart the boot before's come first - on
+     * the Android 15 AVD after a cold boot (2026-11-30) the first process
+     * start was a boot before's, marked stopped, a false warning. Android 16
+     * sorts by a creation time it keeps across restarts, whose getter is not
+     * public (SDK 37); and the latest launch was a boot before's on the
+     * Android 17 AVD the same day, "not stopped".
+     *
+     * Which clock: the stamps leave out the time the phone sleeps. On the
+     * Honor the launch stamps of its own records advanced 8,506 s while the
+     * creation times, which count it, advanced 12,934 s (2026-10-25), service
+     * starts included; AOSP stamps an activity's on uptime (ActivityMetrics-
+     * Logger) and a service's on elapsed time (ActiveServices). So each start
+     * is set against this process's start on both - [startedUptimeNs]
+     * (Process.getStartUptimeMillis) and [startedElapsedNs]
+     * (getStartElapsedRealtime), both taken as it binds - and the one closest
+     * before on either is this one: 0.086 s from launch to bind on the 17
+     * AVD, 0.099 s on the Honor's wake. A boot before's stamp lands there
+     * closer only by chance - but each boot's first start, its boot
+     * broadcast, lands at much the same stamp, and is never a stopped one: a
+     * stopped app is sent no broadcasts. On a full list Android 15 evicts the
+     * smallest stamp - after a restart, this boot's - and then none is found:
+     * no warning, as before 15.
+     *
+     * Then the pid must be this process's, or 0 - one not filled in: the
+     * Honor's cold starts all leave it at 0 (the recorder's wake of a stopped
+     * JemRec at 19:24 on 2026-10-25: pid=0, SERVICE, COLD,
+     * wasForceStopped=true). Pids wrap within hours on the Honor (30748 at
+     * 18:14, 4354 at 15:45, 21597 at 13:52 on 2026-10-25), so the pid alone
+     * never picks a record.
      */
-    internal fun ownStartWasStopped(starts: List<Start>, myPid: Int): Boolean {
-        val own = starts.filter { it.processStart }.maxByOrNull { it.launchedNs ?: Long.MAX_VALUE } ?: return false
+    internal fun ownStartWasStopped(
+        starts: List<Start>,
+        myPid: Int,
+        startedUptimeNs: Long,
+        startedElapsedNs: Long,
+    ): Boolean {
+        fun before(start: Start): Long? {
+            val launched = start.launchedNs ?: return null
+            return listOf(startedUptimeNs, startedElapsedNs)
+                .map { it - launched }
+                .filter { it in -LAUNCH_AFTER_START_NS..LAUNCH_BEFORE_START_NS }
+                .minOrNull()
+        }
+        val own = starts
+            .filter { it.processStart }
+            .mapNotNull { start -> before(start)?.let { start to it } }
+            .minByOrNull { it.second }?.first ?: return false
         return (own.pid == myPid || own.pid == 0) && own.wasStopped
     }
+
+    /** How long before this process's start its own launch may lie: under a
+     *  tenth of a second on the 17 AVD and the Honor; a cold start at boot
+     *  can take far longer. */
+    private const val LAUNCH_BEFORE_START_NS = 60_000_000_000L
+
+    /** And after it: none, but the start time's own truncation to ms. */
+    private const val LAUNCH_AFTER_START_NS = 1_000_000L
 
     /**
      * Whether this process began with JemRec stopped: Android 15's record of
@@ -164,11 +210,16 @@ object BackgroundKill {
                     pid = it.pid,
                     processStart = it.startType != ApplicationStartInfo.START_TYPE_WARM &&
                         it.startType != ApplicationStartInfo.START_TYPE_HOT,
-                    launchedNs = it.startupTimestamps[ApplicationStartInfo.START_TIMESTAMP_LAUNCH],
                     wasStopped = it.wasForceStopped(),
+                    launchedNs = it.startupTimestamps[ApplicationStartInfo.START_TIMESTAMP_LAUNCH],
                 )
             }
-            ownStartWasStopped(starts, Process.myPid())
+            ownStartWasStopped(
+                starts,
+                Process.myPid(),
+                startedUptimeNs = Process.getStartUptimeMillis() * 1_000_000L,
+                startedElapsedNs = Process.getStartElapsedRealtime() * 1_000_000L,
+            )
         }.getOrElse {
             Log.w(TAG, "backgroundkill: could not read start records", it)
             false

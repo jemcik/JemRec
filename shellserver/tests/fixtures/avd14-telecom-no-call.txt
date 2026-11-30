@@ -1,0 +1,148 @@
+CallsManager: 
+  mCalls: 
+  mCallAudioManager:
+    All calls:
+    Active dialing, or connecting calls:
+    Ringing calls:
+    Holding calls:
+    Foreground call:
+    null
+    CallAudioModeStateMachine:
+      History:
+      2026-11-30T15:56:48.864521 - Enter UNFOCUSED
+      2026-11-30T15:57:17.614889 - Enter RINGING
+      2026-11-30T15:57:17.634464 - Mode MODE_RINGTONE
+      2026-11-30T15:57:20.101058 - Enter SIM_CALL
+      2026-11-30T15:57:20.101783 - Mode MODE_IN_CALL
+      2026-11-30T15:57:34.244282 - Enter TONE/HOLDING
+      2026-11-30T15:57:34.786663 - Mode 2
+      2026-11-30T15:57:35.801981 - Enter UNFOCUSED
+      2026-11-30T15:57:35.802335 - Mode MODE_NORMAL
+      Pending Msg:
+      Looper (CallAudioModeStateMachine, tid 193) {c6ee019}
+        (Total messages: 0, polling=true, quitting=false)
+    CallAudioRouteStateMachine:
+      Current state: ActiveSpeakerRoute
+      Pending messages:
+        Looper (com.android.server.telecom.CallAudioRouteStateMachine, tid 192) {fd338de}
+          (Total messages: 0, polling=false, quitting=false)
+    BluetoothDeviceManager:
+  mTtyManager:
+    mCurrentTtyMode: 0
+  mInCallController:
+    mInCallServices (InCalls registered):
+      [ComponentInfo{com.jemcik.jemrec/com.jemcik.jemrec.capture.CallTracker} supportsExternal? false supportsSelfMg?false]
+      [ComponentInfo{android/com.android.server.companion.datatransfer.contextsync.CallMetadataSyncInCallService} supportsExternal? false supportsSelfMg?true]
+      [ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.captions.tulip.audiosource.impl.CIS} supportsExternal? false supportsSelfMg?false]
+      [ComponentInfo{com.google.android.dialer/com.android.incallui.InCallServiceImpl} supportsExternal? true supportsSelfMg?false]
+    ServiceConnections (InCalls bound):
+      Car Swapping ICS [connected]
+        Dialer: Emergency ICS Connection [not proxying, connected]
+          Emergency: BindingConnection [connected, bound, [ComponentInfo{com.google.android.dialer/com.android.incallui.InCallServiceImpl} supportsExternal? true supportsSelfMg?false]
+          
+      CarModeTracker:
+        Current car mode apps:
+        Car mode history:
+    mCallDiagnosticServiceController:
+      activeCallDiagnosticService: 
+      isConnected: false
+    mCallAnomalyWatchdog:
+      Anomaly log:
+      Pending timeouts: 
+      Pending destruction: 
+    mEmergencyCallDiagnosticLogger:
+        PERSISTED DIAGNOSTIC DATA FROM DROP BOX
+        END OF PERSISTED DIAGNOSTIC DATA FROM DROP BOX
+    mDefaultDialerCache:
+      User 0: com.google.android.dialer
+    mConnectionServiceRepository:
+      mServiceCache:
+    mRoleManager:
+      DefaultCallRedirectionApp: 
+      DefaultCallScreeningApp: 
+      DefaultCallCompanionApps: (override ) 
+    mConnectionSvrFocusMgr:
+      Call Focus History:
+      2026-11-30T15:57:20.098106 - TC@1
+      2026-11-30T15:57:20.100947 - <none>
+      2026-11-30T15:57:20.213666 - TC@1
+      2026-11-30T15:57:34.219441 - <none>
+  PhoneAccountRegistrar: 
+    xmlVersion: 9
+    defaultOutgoing: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+    outgoingPhoneAccountForTelScheme: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+    simCallManager: null
+    phoneAccounts:
+      [[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: ***]
+      [[X] PhoneAccount: ComponentInfo{com.jemcik.jemrec/com.jemcik.jemrec.diag.FakeAppCallService}, ***, UserHandle{0} Capabilities: SelfManaged  Audio Routes: BESW Schemes: tel  Extras: Bundle[{android.telecom.extra.LOG_SELF_MANAGED_CALLS=true}] GroupId: ***]
+      test emergency PhoneAccount filter: null
+  Analytics:
+    Call TC@1: {
+        startTime: 1796047040213
+        endTime: 1796047054218
+        direction: INCOMING
+        isAdditionalCall: false
+        isInterrupted: false
+        isEmergency: false
+        callTechnologies: [GSM ]
+        callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+        missedReason: []
+        connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+        isVideoCall: false
+        inCallServices: [
+    ]
+        callProperties: []
+        callSource: UNSPECIFIED
+    }
+    
+    CSW.sA: 251.00
+    Hardware Version: 
+    Past analytics dumps: 
+  Historical Events:
+    CallTC@1 [Nov 30, 2026 3:57:17 PM](MT - incoming)(User=UserHandle{0})
+    	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} (T-Mobile)
+    	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+    	To address: tel:*****77 Verstat: not Presentation: Allowed
+      15:57:17.469 - CREATED (null;null):TSI.aNIC(cap)@AMQ
+      15:57:17.473 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC(cap)@AMQ
+      15:57:17.532 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@AMU
+      15:57:17.534 - START_CONNECTION (tel:*****77 via:com.android.phone):SBC.oSC(cap)@AMU
+      15:57:17.540 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-AMU
+      15:57:17.546 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-AMU
+      15:57:17.547 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-AMU
+      15:57:17.547 - DND_PRE_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-AMU
+      15:57:17.547 - DND_PRE_CHECK_COMPLETED (false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-AMU
+      15:57:17.548 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-AMU
+      15:57:17.555 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-AMU
+      15:57:17.561 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-AMU
+      15:57:17.565 - SCREENING_BOUND (ComponentInfo{com.google.android.dialer/com.android.dialer.callscreeningservice.impl.CallScreeningServiceImpl})
+      15:57:17.584 - SCREENING_COMPLETED ([Allow, logged, notified, contact exists, mCallScreeningAppName = Phone, mCallScreeningComponentName = com.google.android.dialer/com.android.dialer.callscreeningservice.impl.CallScreeningServiceImpl]):NCSSF.aC@AMg
+      15:57:17.596 - SET_RINGING (successful incoming call):NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF@AMg
+      15:57:17.616 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists, mCallScreeningAppName = Phone, mCallScreeningComponentName = com.google.android.dialer/com.android.dialer.callscreeningservice.impl.CallScreeningServiceImpl]):NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF@AMg
+      15:57:17.628 - FLASH_NOTIFICATION_START:NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002@AMg
+      15:57:17.628 - START_RINGER:NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002@AMg
+      15:57:17.662 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS@AMg
+      15:57:17.662 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS@AMg
+      15:57:17.662 - AUDIO_ROUTE_SPEAKER:NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS@AMg
+      15:57:17.721 - START_VIBRATOR (hasVibrator=true, userRequestsVibrate=true, ringerMode=2, isVibrating=false):NCSSF.aC->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->ARP.hP@AMg
+      15:57:20.098 - FLASH_NOTIFICATION_STOP:TSI.aRC->CSFM.rF(a)@AOc
+      15:57:20.098 - STOP_RINGER:TSI.aRC->CSFM.rF(a)@AOc
+      15:57:20.099 - STOP_VIBRATOR:TSI.aRC->CSFM.rF(a)@AOc
+      15:57:20.099 - UNMUTE:TSI.aRC->CSFM.rF->CARSM.pM_MUTE_OFF(a)@AOc
+      15:57:20.099 - REQUEST_ACCEPT:TSI.aRC->CSFM.rF(a)@AOc
+      15:57:20.099 - SET_ANSWERED (answered):TSI.aRC->CSFM.rF(a)@AOc
+      15:57:20.213 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@AOk
+      15:57:20.218 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AOs
+      15:57:20.219 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@AO0
+      15:57:34.218 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]):CSW.sDc(cap)@AQY
+      15:57:34.224 - LOG_CALL (number=*****77,postDial=,pres=1):CSW.sDc(cap)@AQY
+      15:57:34.246 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AQo
+      15:57:34.247 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AQs
+      15:57:34.272 - DESTROYED:CSW.rC->CM.pR(cap)@AQw
+      Timings (average for this call, milliseconds):
+        accept: 114.00
+        bind_cs: 59.00
+        block_check_finished: 13.00
+        direct_to_vm_finished: 8.00
+        dnd_pre_check_completed: 0.00
+        filtering_completed: 70.00

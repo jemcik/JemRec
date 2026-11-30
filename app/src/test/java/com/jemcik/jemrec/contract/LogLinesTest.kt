@@ -351,7 +351,7 @@ class LogLinesTest {
                 "not answering: paused after an emergency call" to
                     listOf(machineSays, "Decision.No(\"paused after an emergency call\")"),
                 "another app's call through Telecom is off-hook" to
-                    listOf("\"callwatch: another app's call through Telecom is \" + event", "appsCall(\"off-hook\")"),
+                    listOf("\"callwatch: another app's call through Telecom is \" + event", "appsCall(\"off-hook\","),
                 "recording: the call's voice path (audio mode 2" to
                     listOf("Ln.i(\"recording: the call's voice path (audio mode \" + mode"),
                 "recording: the call plays through the mixer now (audio mode 3)" to

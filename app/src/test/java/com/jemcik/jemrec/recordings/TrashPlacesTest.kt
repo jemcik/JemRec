@@ -21,8 +21,8 @@ import java.io.File
  * comes back, or goes for good, and what comes of each answer - Android's own
  * yes included, which no list test reaches. A recording cannot be made again,
  * so every arm is here. What Android itself does with them is the emulator
- * checks' (recently_deleted, recently_deleted_folder, name_taken): these hold
- * what JemRec asks for.
+ * checks' (recently_deleted and recently_deleted_folder): these hold what
+ * JemRec asks for.
  */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)

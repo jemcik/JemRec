@@ -67,7 +67,8 @@ final class AnswerMachine {
     /** Whether communication mode is the phone call's (Effects.
      *  phoneCallOnMixer) is asked of Telecom at most this often while a
      *  greeting waits on it - binder calls, on the looper the call watch
-     *  shares - and afresh at each mode Android applies. */
+     *  shares; on Android 14 its list, read elsewhere and waited on at most
+     *  Platform.MAIN_LIST_WAIT_MS - and afresh at each mode Android applies. */
     static final long MIXER_ASK_MS = 500L;
     /** -45 dBFS, the level JemRec's silence check calls speech. */
     static final double SOUND_RMS = 32768 * Math.pow(10, -45 / 20.0);

@@ -135,14 +135,16 @@ final class AnswerEffects implements AnswerMachine.Effects {
     @Override
     public boolean phoneCallOnMixer() {
         // As the capture asks (PhoneCapture.decide): Telecom's binder calls,
-        // made only as a call moves, or waits for its way back. Where Telecom
+        // made only as a call moves, or waits for its way back - on Android
+        // 14 its list, read on a thread of its own and waited on here, on
+        // the main looper, at most MAIN_LIST_WAIT_MS. Where Telecom
         // cannot be asked whether an app is in a call of its own, that counts
         // as no app's call here, and as one for the capture: no call is
         // answered while another app's is up
         // (otherAppCallUp), so communication mid-greeting is the phone call's
         // but for one the user took since - and a greeting not played again
         // would hang up on the caller.
-        return !Boolean.TRUE.equals(Platform.appCallOfItsOwn())
+        return !Boolean.TRUE.equals(Platform.appCallOfItsOwn(Platform.MAIN_LIST_WAIT_MS))
                 && !Boolean.FALSE.equals(Platform.phoneCallInTelecom());
     }
 

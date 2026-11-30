@@ -71,7 +71,7 @@ class Tags(unittest.TestCase):
     def test_quarantine_names_checks_and_versions(self):
         for (name, sdk), (since, why) in ec.QUARANTINE.items():
             self.assertIn(name, NAMES)
-            self.assertIn(sdk, ec.FOUR_SDKS)
+            self.assertIn(sdk, ec.SDKS)
             datetime.date.fromisoformat(since)
             self.assertTrue(why)
 
@@ -104,7 +104,8 @@ class Picks(unittest.TestCase):
         names, four, _ = ec.pick(files, version_only, script)
         self.assertFalse(four)
         self.assertIn("port_opened_elsewhere", script)
-        self.assertEqual(set(names), set(ec.CORE) | set(ec.TAGS["screens"]) | script)
+        # Checks of that release since cut or merged are no checks now.
+        self.assertEqual(set(names), set(ec.CORE) | set(ec.TAGS["screens"]) | script & set(NAMES))
 
     def test_a_new_check_and_a_changed_one_are_taken_with_what_uses_them(self):
         files, _, script = release("46acb30")  # 1.13.1: side_capture changed
@@ -131,11 +132,18 @@ class Picks(unittest.TestCase):
         self.assertEqual(ec.script_checks(old, new.replace("CHECKS = [a, b]", "def c():\n    return 4\n\nCHECKS = [a, b, c]")),
                          {"a", "c"})
 
-    def test_a_call_path_change_takes_its_tags_on_four_avds(self):
-        names, four, why = ec.pick(*release("46acb30"))  # 1.13.1
-        self.assertTrue(four)
+    def test_a_call_path_change_takes_its_tags_in_depth_and_breadth(self):
+        names, platform, why = ec.pick(*release("46acb30"))  # 1.13.1
+        self.assertTrue(platform)
         self.assertTrue(set(ec.TAGS["call"]) | set(ec.TAGS["answer"]) <= set(names))
         self.assertLess(len(names), len(NAMES), why)
+        plan = ec.spread(names, platform)
+        self.assertEqual(sorted(plan), sorted(ec.SDKS))
+        for sdk in ec.DEPTH_SDKS:
+            self.assertEqual(set(plan[sdk]) | (set(names) & set(ec.COVERED_BY)), set(names), sdk)
+        for sdk in ec.BREADTH_SDKS:
+            self.assertTrue(set(plan[sdk]) <= set(ec.CORE) | set(ec.VERSIONED), sdk)
+            self.assertTrue(set(ec.CORE) <= set(plan[sdk]), sdk)
 
     def test_a_build_file_takes_every_check(self):
         for sha in ("87bab4b", "cb48808", "6fb160c"):  # 1.3: Gradle; 1.9.1: a build file; 1.12: the manifest
@@ -454,7 +462,7 @@ class History(unittest.TestCase):
 
     def full_runs(self, stamp, tier=None, count=74):
         rows = []
-        for sdk in ec.FOUR_SDKS:
+        for sdk in ec.SDKS:
             for i in range(count):
                 row = [stamp, "fec1179+changes", sdk, f"c{i}", "PASS", "-"]
                 rows.append(row + ["10", "-", "-", tier] if tier else row)
@@ -479,10 +487,343 @@ class History(unittest.TestCase):
         self.assertIn("5 releases", ec.full_run_due(self.full_runs("2026-11-29 18:00", "full"), now,
                                                     since=lambda sha: 5))
 
+    def test_the_first_full_run_on_six_is_due_at_once(self):
+        now = datetime.datetime(2026, 11, 30, 12, 0)
+        rows = [r for r in self.full_runs("2026-11-29 18:00", "full") if r[2] not in ("34", "35")]
+        self.assertEqual(ec.full_run_due(rows, now, since=lambda sha: 0), "no full run on record for API 34, 35")
+
     def test_a_changed_run_is_not_a_full_one(self):
         now = datetime.datetime(2026, 11, 30, 12, 0)
         self.assertIn("no full run", ec.full_run_due(self.full_runs("2026-11-29 18:00", "changed"), now,
                                                      since=lambda sha: 0))
+
+
+class RetryJob(unittest.TestCase):
+    """keepalive_retry_job on each Android version's job line, as the AVDs
+    print them (2026-11-30): on 14 and 15 it found none, and wifi_back
+    failed there."""
+
+    LINES = {
+        "13": "JOB #u0a254/243: c36e40a com.jemcik.jemrec/androidx.work.impl.background.systemjob.SystemJobService",
+        "14": "JOB androidx.work.systemjobscheduler:u0a194/87: 4a82b86 @androidx.work.systemjobscheduler"
+              "@com.jemcik.jemrec/androidx.work.impl.background.systemjob.SystemJobService",
+        "16": "JOB androidx.work.systemjobscheduler:u0a299/432: abcc588 #RecorderKeepAlive#@androidx.work"
+              ".systemjobscheduler@com.jemcik.jemrec/androidx.work.impl.background.systemjob.SystemJobService",
+    }
+
+    def dump(self, line, latency="+29s998ms"):
+        return ("  Registered 2 jobs:\n"
+                f"    {line}\n"
+                "      Minimum latency: " + latency + "\n"
+                "      Enqueue time: -2s100ms\n"
+                "      Run time: earliest=+27s898ms, latest=none\n"
+                "    JOB #u0a254/7: 1111111 com.example/Other\n"
+                "      Minimum latency: +29s998ms\n"
+                "      Enqueue time: -1s0ms\n")
+
+    def read(self, dump, within_s=10):
+        saved = ec.sh
+        ec.sh = lambda command: dump
+        try:
+            return ec.keepalive_retry_job(within_s)
+        finally:
+            ec.sh = saved
+
+    def test_each_versions_line_is_found(self):
+        for version, line in self.LINES.items():
+            namespace = None if version == "13" else "androidx.work.systemjobscheduler"
+            job = int(line.split("/")[1].split(":")[0])
+            self.assertEqual((namespace, job, 27.898), self.read(self.dump(line)), version)
+
+    def test_not_the_retry_by_its_latency_or_age(self):
+        for line in self.LINES.values():
+            self.assertIsNone(self.read(self.dump(line, latency="+14m0s0ms")))
+            self.assertIsNone(self.read(self.dump(line), within_s=1))
+
+    def test_another_worker_named_is_not_it(self):
+        usb = self.LINES["16"].replace("#RecorderKeepAlive#", "#UsbDebuggingWatch#")
+        self.assertIsNone(self.read(self.dump(usb)))
+
+
+class DiagReply(unittest.TestCase):
+    """send_diag: a broadcast Android never took fails there, with what am
+    said (the Android 15 AVD, 2026-11-30: none reached it, and the wait for
+    its answer timed out saying nothing of why)."""
+
+    def send(self, reply):
+        saved = ec.adb
+        ec.adb = lambda *args, **kwargs: reply
+        try:
+            ec.send_diag("--es", "op", "selftest")
+        finally:
+            ec.adb = saved
+
+    def test_taken(self):
+        self.send("Broadcasting: Intent { flg=0x400000 cmp=com.jemcik.jemrec/.diag.SpikeReceiver (has extras) }\n"
+                  "Broadcast completed: result=0\n")
+
+    def test_not_taken_says_what_am_said(self):
+        with self.assertRaisesRegex(AssertionError, "am said: Exception occurred"):
+            self.send("Exception occurred while executing 'broadcast':\n")
+        with self.assertRaisesRegex(AssertionError, "am said: nothing"):
+            self.send("")
+
+
+class EscalationRefused(unittest.TestCase):
+    """refusal_in on the Android 14 AVD's own ActivityTaskManager lines
+    (ask_button, 2026-11-30), and escalation_refused reading that tag's log,
+    not log()'s JemRec and recorder tags (review round 1 of 1.13.3)."""
+
+    def test_the_14_avds_refusal(self):
+        self.assertTrue(ec.refusal_in("\n".join(fixture("avd14-escalation-refused.txt"))))
+
+    def test_another_apps_or_activity_is_not_it(self):
+        text = "\n".join(fixture("avd14-escalation-refused.txt"))
+        self.assertFalse(ec.refusal_in(text.replace("RecordPromptActivity", "MainActivity")))
+        self.assertFalse(ec.refusal_in(text.replace("realCallingPackage: com.android.systemui", "realCallingPackage: com.example")))
+
+    def test_read_from_activity_task_managers_log_on_14_only(self):
+        asked = []
+        saved = ec.sh, ec.adb
+        try:
+            for sdk, expected in (("34", True), ("35", False)):
+                ec.sh = lambda command, sdk=sdk: sdk + "\n" if "ro.build.version.sdk" in command else ""
+                ec.adb = lambda *args, **kwargs: asked.append(args) or "\n".join(fixture("avd14-escalation-refused.txt"))
+                self.assertEqual(expected, ec.escalation_refused(), sdk)
+        finally:
+            ec.sh, ec.adb = saved
+        self.assertEqual([("logcat", "-d", "-s", "ActivityTaskManager:W")], asked)
+
+
+class Spread(unittest.TestCase):
+    """Which checks each Android version runs (option D, 2026-11-30)."""
+
+    def test_six_versions_two_in_depth(self):
+        self.assertEqual(ec.SDKS, ("31", "33", "34", "35", "36", "37"))
+        self.assertEqual(ec.DEPTH_SDKS, ("31", "36"))
+        self.assertEqual(ec.TWO_SDKS, (min(ec.SDKS), max(ec.SDKS)))
+        self.assertEqual(set(ec.DEPTH_SDKS) | set(ec.BREADTH_SDKS), set(ec.SDKS))
+        self.assertEqual(ec.AT_ONCE, 2)  # more at once overloaded the Mac (CLAUDE.md)
+
+    def test_a_change_with_no_platform_tag_runs_on_the_oldest_and_newest(self):
+        names, platform, _ = ec.pick(["app/src/main/java/com/jemcik/jemrec/ui/SettingsScreen.kt"])
+        self.assertFalse(platform)
+        self.assertEqual(ec.spread(names, platform), {"31": names, "37": names})
+
+    def test_a_platform_change_runs_its_checks_in_depth_and_the_core_and_versioned_in_breadth(self):
+        picked = set(ec.CORE) | {"mode_switch", "quality"}
+        names = [n for n in NAMES if n in picked]  # as pick gives them: in CHECKS order
+        plan = ec.spread(names, True)
+        for sdk in ec.DEPTH_SDKS:
+            self.assertEqual(plan[sdk], [n for n in NAMES if n in names])
+        for sdk in ec.BREADTH_SDKS:
+            self.assertEqual(plan[sdk], [n for n in NAMES if n in names and n != "quality"])
+
+    def test_an_sdk_change_or_the_weekly_run_takes_every_check_on_all_six(self):
+        plan = ec.spread(NAMES, True, every=True)
+        self.assertEqual(sorted(plan), sorted(ec.SDKS))
+        for checks in plan.values():
+            self.assertEqual(set(checks), ec.FULL)
+
+    def test_a_build_file_takes_every_check_in_depth(self):
+        plan = ec.spread(NAMES, True)
+        for sdk in ec.DEPTH_SDKS:
+            self.assertEqual(set(plan[sdk]), ec.FULL)
+        for sdk in ec.BREADTH_SDKS:
+            self.assertEqual(set(plan[sdk]), (set(ec.CORE) | set(ec.VERSIONED)) & ec.FULL | set(ec.CORE) - {
+                n for n, by in ec.COVERED_BY.items() if set(by) <= set(plan[sdk])})
+
+    def test_a_core_check_is_left_out_only_where_all_its_coverers_run(self):
+        self.assertEqual(ec.spread(["answering", "reinstall"], False)["31"], ["reinstall"])
+        self.assertEqual(ec.spread(["answering"], False)["31"], ["answering"])
+        self.assertEqual(ec.spread(["incoming", "side_capture"], False)["31"], ["incoming", "side_capture"])
+        self.assertEqual(ec.spread(["incoming", "succession", "side_capture"], False)["31"],
+                         ["succession", "side_capture"])
+
+    def test_a_quarantined_coverer_covers_nothing_there(self):
+        kept = dict(ec.QUARANTINE)
+        try:
+            ec.QUARANTINE[("reinstall", "37")] = ("2026-11-30", "a test")
+            plan = ec.spread(["answering", "reinstall"], False)
+            self.assertEqual(plan["31"], ["reinstall"])
+            self.assertEqual(plan["37"], ["answering", "reinstall"])
+        finally:
+            ec.QUARANTINE.clear()
+            ec.QUARANTINE.update(kept)
+
+    def test_covered_checks_are_core_and_their_coverers_are_checks(self):
+        for name, by in ec.COVERED_BY.items():
+            self.assertIn(name, ec.CORE)
+            for each in by:
+                self.assertIn(each, NAMES)
+                self.assertNotIn(each, ec.COVERED_BY)
+
+    def test_a_full_run_is_every_check_but_the_covered(self):
+        self.assertEqual(ec.tier_of(sorted(ec.FULL)), "full")
+        self.assertEqual(ec.tier_of(sorted(ec.FULL)[1:]), "changed")
+        self.assertEqual(ec.tier_of(list(ec.CORE), core=True), "core")
+
+    def test_an_sdk_line_changed(self):
+        self.assertTrue(ec.sdk_change("--- a/app/build.gradle.kts\n+++ b/app/build.gradle.kts\n"
+                                      "-        targetSdk = 36\n+        targetSdk = 37\n"))
+        self.assertTrue(ec.sdk_change("-    compileSdk = 37\n+    compileSdk = 38\n"))
+        self.assertFalse(ec.sdk_change("-    // targetSdk 36 - which platform behaviour\n"
+                                       "+    // targetSdk 36 - what platform behaviour\n"))
+        self.assertFalse(ec.sdk_change("+    implementation(libs.media3)\n"))
+
+    def test_the_longest_run_starts_first(self):
+        rows = [["2026-11-30 13:24", "x", "36", "killed_mid_save", "PASS", "-", "168", "-", "-", "full"],
+                ["2026-11-30 13:24", "x", "33", "ringing", "PASS", "-", "13", "-", "-", "full"]]
+        self.assertGreater(ec.estimate("36", ["killed_mid_save"], rows), ec.estimate("33", ["ringing"], rows))
+        # A version with no time of its own takes the check's from another.
+        self.assertAlmostEqual(ec.estimate("34", ["killed_mid_save"], rows), 168 / 60 + 2)
+
+
+class ChangedFiles(unittest.TestCase):
+    """changed_files reads every change from where the branch left its base:
+    a change made on the base since is not the branch's (review round 1 of
+    1.13.3)."""
+
+    # Kept from the user's own git config - a signing or hooks setting would
+    # break it (git-config, ENVIRONMENT; review round 2 of 1.13.3).
+    ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, env={**os.environ, **self.ENV})
+
+    def write(self, name, text):
+        with open(os.path.join(self.repo, name), "w") as f:
+            f.write(text)
+
+    def test_an_sdk_bump_on_the_base_since_is_not_this_branchs(self):
+        self.repo = tempfile.mkdtemp(prefix="jemrec-changed-")
+        saved = ec.ROOT
+        try:
+            self.git("init", "-q", "-b", "main")
+            self.write("build.gradle.kts", "android {\n    compileSdk = 36\n}\n")
+            self.write("gradle.properties", "jemrecVersionName=1.0\n")
+            self.git("add", ".")
+            self.git("commit", "-q", "-m", "base")
+            self.git("checkout", "-q", "-b", "feature")
+            self.write("README.md", "words\n")
+            self.git("add", ".")
+            self.git("commit", "-q", "-m", "feature")
+            self.git("checkout", "-q", "main")
+            self.write("build.gradle.kts", "android {\n    compileSdk = 37\n}\n")
+            self.git("commit", "-q", "-am", "bump")
+            self.git("checkout", "-q", "feature")
+            ec.ROOT = self.repo
+            saved_env = dict(os.environ)
+            os.environ.update(self.ENV)
+            try:
+                files, version_only, script, sdk = ec.changed_files("main")
+                self.assertEqual((files, version_only, script, sdk), (["README.md"], set(), None, False))
+                # A test-only build's level is no phone's.
+                os.makedirs(os.path.join(self.repo, "shellserver", "tests"))
+                self.write("shellserver/tests/build.gradle.kts", "java {\n    minSdk = 99\n}\n")
+                self.assertFalse(ec.changed_files("main")[3])
+                # The branch's own bump is one.
+                self.write("build.gradle.kts", "android {\n    compileSdk = 38\n}\n")
+                self.assertTrue(ec.changed_files("main")[3])
+            finally:
+                os.environ.clear()
+                os.environ.update(saved_env)
+        finally:
+            ec.ROOT = saved
+            shutil.rmtree(self.repo, ignore_errors=True)
+
+
+class SdkChange(unittest.TestCase):
+    """sdk_change on the lines that set the app's and the recorder's levels."""
+
+    def test_the_lines(self):
+        self.assertTrue(ec.sdk_change("-    targetSdk = 36\n+    targetSdk = 37\n"))
+        self.assertTrue(ec.sdk_change('+ANDROID_PLATFORM="${ANDROID_PLATFORM:-37}"\n'))
+        self.assertTrue(ec.sdk_change('+"$D8" --lib "$ANDROID_JAR" --min-api 32 --output "$JAR" @x\n'))
+        self.assertFalse(ec.sdk_change("+    versionCode = 2\n+# minSdk is 31: see above\n"))
+        self.assertFalse(ec.sdk_change("+++ b/app/build.gradle.kts\n"))
+
+
+class Covered(unittest.TestCase):
+    """COVERED_BY, held: what a covered check calls, its coverers reach too -
+    or call the check itself - and a change to a coverer runs it again
+    (review round 1 of 1.13.3)."""
+
+    def test_each_coverer_reaches_what_its_check_calls(self):
+        import ast
+        with open(os.path.join(ROOT, "tools", "emulator_checks.py")) as f:
+            tree = ast.parse(f.read())
+        funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+        calls = {name: {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in funcs}
+                 for name, node in funcs.items()}
+
+        def reach(name, seen):
+            if name in seen:
+                return set()
+            seen.add(name)
+            found = {name}
+            for callee in calls.get(name, ()):
+                found |= reach(callee, seen)
+            return found
+        for covered, by in ec.COVERED_BY.items():
+            reached = set().union(*(reach(c, set()) for c in by))
+            if covered in reached:
+                continue
+            self.assertEqual(sorted(calls[covered] - reached), [], f"{covered}: what {by} does not reach")
+
+    def test_a_coverer_changed_runs_its_check(self):
+        self.assertEqual(ec.uncovered(["number_names"]), {"ringing"})
+        # And a covered check whose own code changed (review round 2).
+        self.assertEqual(ec.uncovered(["recently_deleted"]), {"recently_deleted"})
+        self.assertEqual(ec.uncovered(["succession", "waveforms"]), {"incoming"})
+        self.assertEqual(ec.uncovered(None), set())
+        self.assertEqual(ec.spread(["ringing", "number_names"], False, keep={"ringing"})["31"],
+                         ["ringing", "number_names"])
+        self.assertEqual(ec.spread(["ringing", "number_names"], False)["31"], ["number_names"])
+
+
+class Versioned(unittest.TestCase):
+    """VERSIONED, held to the checks' own reads of the Android version."""
+
+    def readers(self):
+        """{check: the functions it reaches that read the version}, through
+        any helper but the runner's (set_up reads it for every check)."""
+        import ast
+        with open(os.path.join(ROOT, "tools", "emulator_checks.py")) as f:
+            source = f.read()
+        tree = ast.parse(source)
+        funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+        reads = {name for name, node in funcs.items()
+                 if "ro.build.version.sdk" in ast.get_source_segment(source, node)} - ec.RUNNER
+        # Every function a check names, called or handed on - a reader
+        # passed to wait_for as a callback reads all the same (review round 1
+        # of 1.13.3).
+        calls = {name: {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in funcs}
+                 for name, node in funcs.items()}
+
+        def reach(name, seen):
+            if name in seen or name in ec.RUNNER:
+                return set()
+            seen.add(name)
+            found = {name} & reads
+            for callee in calls.get(name, ()):
+                found |= reach(callee, seen)
+            return found
+        return {name: found for name in NAMES if (found := reach(name, set()))}
+
+    def test_every_check_that_reads_the_version_is_listed(self):
+        self.assertEqual(sorted(set(self.readers()) - set(ec.VERSIONED)), [])
+
+    def test_a_listed_check_reads_it_or_says_why_not(self):
+        unread = set(ec.VERSIONED) - set(self.readers())
+        self.assertEqual(sorted(unread - set(ec.VERSIONED_UNREAD)), [])
+        self.assertEqual(sorted(set(ec.VERSIONED_UNREAD) - unread), [])
+
+    def test_levels_are_ones_we_support(self):
+        for name, levels in ec.VERSIONED.items():
+            self.assertIn(name, NAMES)
+            self.assertTrue(levels and all(32 <= level <= 37 for level in levels), name)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,64 @@
+ACTIVITY MANAGER LRU PROCESSES (dumpsys activity start-info)
+Last Timestamp of Persistence Into Persistent Storage: 11/30/26, 4:55 PM
+  package: com.jemcik.jemrec
+    Historical Process Start for userId=10209
+        ApplicationStartInfo #0:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1848133854505 1=1848201488005 2=1848366794422 3=1848306465338 4=1848886388797 6=1848814068005 7=1848922394505 
+        ApplicationStartInfo #1:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1773770206886 1=1773857224428 2=1774014623011 3=1773922571761 4=1774241699012 6=1774211162678 7=1774256477428 
+        ApplicationStartInfo #2:
+ pid=5386 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=HOT launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1767887202300 4=1768139862009 6=1767943043050 7=1768180756175 
+        ApplicationStartInfo #3:
+ pid=5386 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=WARM launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10008000 cmp=com.jemcik.jemrec/.RecordPromptActivity }
+ timestamps: 0=1757207579378 4=1757745233712 6=1757518555170 7=1757665913212 
+        ApplicationStartInfo #4:
+ pid=5386 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=HOT launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1698687341184 4=1698812766267 6=1698771307892 7=1698869288309 
+        ApplicationStartInfo #5:
+ pid=5386 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=HOT launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1621833006605 4=1622168341856 6=1622075655606 7=1622201083522 
+        ApplicationStartInfo #6:
+ pid=5386 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=WARM launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1591205742091 4=1591940286716 6=1591880646675 7=1591939364258 
+        ApplicationStartInfo #7:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=0 reason=BROADCAST startType=COLD launchMode=0 wasForceStopped=false
+ intent=Intent { act=android.hardware.usb.action.USB_STATE cmp=com.jemcik.jemrec/.capture.UsbStateReceiver }
+ timestamps: 0=1574983333875 1=1574984474750 2=1575020728500 3=1575003579250 
+        ApplicationStartInfo #8:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1434718518350 1=1434816306975 2=1434985079558 3=1434872572516 4=1435182746641 6=1435154448100 7=1435202705767 
+        ApplicationStartInfo #9:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=null process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=1429153813055 2=1429955642847 3=1429670794431 4=1430346090889 6=1430294761222 7=1430374927223 
+        ApplicationStartInfo #10:
+ pid=2962 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=0 reason=START ACTIVITY startType=WARM launchMode=1 wasForceStopped=false
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=36323117433 
+        ApplicationStartInfo #11:
+ pid=0 realUid=10209 packageUid=10209 definingUid=10209 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=0 reason=BROADCAST startType=COLD launchMode=0 wasForceStopped=false
+ intent=Intent { act=android.intent.action.BOOT_COMPLETED cmp=com.jemcik.jemrec/.capture.BootReceiver }
+ timestamps: 0=21857207593 

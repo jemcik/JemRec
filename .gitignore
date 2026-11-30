@@ -1,5 +1,9 @@
 *.iml
 .gradle/
+# Kotlin's daemon's own files (sessions, errors): "Do not commit the .kotlin
+# directory" (kotlinlang.org, What's new in Kotlin 2.0). Untracked, they made
+# every --changed emulator run take every check (review round 2 of 1.13.3).
+.kotlin/
 /local.properties
 /.idea/
 .DS_Store

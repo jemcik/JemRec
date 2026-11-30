@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3069 JVM tests, no device needed - 2580 for the app and 489 for the daemon:
+3097 JVM tests, no device needed - 2590 for the app and 507 for the daemon:
 
     ./gradlew test
 
@@ -250,52 +250,84 @@ comment that quotes a line does not stand in for the line. Beside them,
 by hand in `shellserver/tests/fixtures/handshake.txt`, which the recorder's
 tests hold their side to too.
 
-The same calls go through the real app and daemon on an emulator, for each
-Android version JemRec claims (12, 13, 16 and 17 - 16 is what the Galaxy
-phones of the issues run). The script boots each AVD itself, from nothing,
-two at a time, and shuts it down when its checks are done. Which checks, and
-on which AVDs, follows what changed:
+The same calls go through the real app and daemon on an emulator, for every
+Android version JemRec supports: 12, 13, 14, 15, 16 and 17 (16 is what the
+Galaxy phones of the issues run; 14 and 15 since 2026-11-30). The script
+boots each AVD itself, from nothing, two at a time, and shuts it down when
+its checks are done. Which checks, and on which AVDs, follows what changed:
 
     python3 tools/emulator_checks.py --changed
 
 That is the ten core checks (`CORE`) and every check tagged for a file the
-branch changed against main (`TAGS`, by `FILE_TAGS`), on the Android 12 and
-17 AVDs - on all four when a tag is a platform one. It prints each file, its
-tags and the checks it picked.
+branch changed against main (`TAGS`, by `FILE_TAGS`). It prints each file,
+its tags, and what each AVD runs.
 
+- **A change with no platform tag** (save, screens): its checks on the
+  Android 12 and 17 AVDs, the oldest and the newest.
+- **A change with a platform tag** (call, answer, messenger, play, revive,
+  debugging, ask, where the platform differs under the code): its checks in
+  depth on 12 and 16, and in breadth on 13, 14, 15 and 17 - the core checks
+  and those of its checks that take another path by Android version
+  (`VERSIONED`; the tests hold that table to the checks' own reads of the
+  version). 12, the oldest, is where a call missing on old Android fails;
+  16 has every path that starts at 14 or 15, and a quarter of 17's emulator
+  faults; 17 has real calls on the Honor before each release.
+- **Every check, that way:** for a build file (Gradle's, R8's rules, a
+  manifest) or a file no pattern maps. **Every check on all six:** for an SDK
+  change (compileSdk, targetSdk or minSdk in the app's or the root build
+  file, or the recorder's platform or `--min-api` in `shellserver/build.sh`;
+  the test-only builds no phone runs are not read). Read from where the
+  branch left main. A release's version bump alone takes nothing beyond the
+  core.
+- **The script itself:** the checks whose code a change touched, the new
+  ones, and those using a helper it changed (`script_checks`, on the code
+  without its docstrings and comments); every check when it reaches the
+  runner or set_up. One of them that takes another path by version
+  (`VERSIONED`) makes it a platform change, in depth and breadth: the 14 and
+  15 job line was such a change (2026-11-30).
 - **The core checks:** an outgoing call and one nobody answered, an incoming
   one, the self-test, the answering machine, the file format, the three
   looks, the app back after its process was killed, the revive, the trash.
   About 4 minutes an AVD; a `--core` run on 12 and 17 took 6 minutes from
-  boot to shut-down (2026-11-29).
-- **The tags:** call, answer, messenger, play, revive, debugging and ask,
-  which run on all four AVDs, as the platform differs under them; save and
-  screens, on 12 and 17. Each check has one or more; the tests hold every
-  check to a tag and every tracked file to a pattern.
-- **Every check, on all four:** for a build file (Gradle's, R8's rules, a
-  manifest) or a file no pattern maps. A release's version bump alone takes
-  nothing beyond the core.
-- **The script itself:** the checks whose code a change touched, the new
-  ones, and those using a helper it changed (`script_checks`, on the code
-  without its docstrings and comments); every check when it reaches the
-  runner or set_up.
+  boot to shut-down (2026-11-29). A core check whose every assertion the
+  run's other checks make is left out of that run (`COVERED_BY`): answering
+  where reinstall runs, which begins with it; recently_deleted where
+  recently_deleted_folder runs; incoming where side_capture and succession
+  run; ringing where number_names runs. Not when a change to the script
+  reaches it or one of those (`uncovered`): then it runs in its own right.
+  The tests hold each coverer to reaching what its check calls.
 
-`--core` runs the core checks alone, `--full` every check on all four - for
-a library or build tool upgrade, and when a run's summary says a full run is
-due (7 days, or 5 releases, since the last) - and `--files LIST` the pick for
-the files listed. Android's testing guide runs big tests "only for the
-affected modules" between releases; JemRec is two modules, so the pick is per
-check, by path. `--avds` alone runs every check on the AVDs it names;
-`--serial emulator-5554` checks an emulator that is already up.
+Each AVD runs its own list, the longest first, so the two at a time end about
+together: for a 1.13.1-sized call-path change, about 49 minutes in all,
+worked out from the run of 2026-11-30's times; about 62 under the rule
+before.
+
+`--core` runs the core checks alone, `--full` every check on all six - the
+weekly run, started by the session whose summary says it is due (7 days, or
+5 releases, since the last on every version), once that session's own checks
+are done; it does not hold a release back, and what it finds is traced
+before the next release - and `--files LIST` the pick for the files listed.
+Big suites elsewhere run in full on one or two versions and a short named
+set on the others, with the whole matrix on a schedule (Firefox, DuckDuckGo,
+AndroidX; the oldest plus a recent version per change in Now in Android,
+NewPipe and AntennaPod; read 2026-11-29). JemRec is two modules, so the pick
+is per check, by path. `--avds` names the AVDs to run, each with its own
+part of the pick, or alone every check; `--serial emulator-5554` checks an
+emulator that is already up.
 
 The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 56 tests cover the picks it would have made for releases on main (1.10
-on two AVDs, 1.13.1 on four, 1.3 and 1.12 everything), every tracked file
-held to a pattern, the readers of the emulator's faults on real lines kept
-from the 17 and 16 AVDs (`tools/tests/fixtures`), the history's rows, and
+Those 83 tests cover the picks it would have made for releases on main (1.10
+on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
+each Android version runs, the version-specific checks against the checks'
+own code, each covered check's coverers reaching what it calls, every
+tracked file held to a pattern, the diffs read from where the branch left
+main, the readers of the emulator's faults on real lines kept from the 17
+and 16 AVDs (`tools/tests/fixtures`), Android 14's refusal of the question's
+window on its own lines, every version's job line for wifi_back's retry,
+a diag broadcast Android never took, the history's rows, and
 the kept logcat joined again after adbd restarts: what it prints again
 dropped once, two lines alike in one millisecond both kept, and a stream
 adb leaves hanging ended and joined again, on the emulator's own transport
@@ -680,7 +712,10 @@ PIN-locked phone, and not while it rings or on the lock screen itself; the
 question in the shade and no banner while it is up, unlocked and locked; its
 permission taken back, the question a banner again, which the power key makes a
 window over the call's screen, and a tap outside its dialog gives the call's
-back, unanswered; and switched off, the permission taken back by the recorder.
+back, unanswered - on Android 14's first release, whose SystemUI is refused that
+window (fixed in 14 QPR1; the 14 AVD's image is that release), the refusal read
+from Android's log and the question still posted; and switched off, the
+permission taken back by the recorder.
 Then setup's last step on a phone that refuses its grant, as an OPPO, OnePlus
 or realme does until *Disable system optimization* is on (issues #61, #64;
 the debug build answers with #64's refusal, as an emulator grants): told that
@@ -800,9 +835,12 @@ JobScheduler says; and in the restricted bucket a kick bringing an ended
 recorder back (`battery_restricted`); the audio server ended in the middle of a call and
 the recording going on, its sound after the kill as before it - Android's own
 AudioRecord restores itself (a gap of 1.1 to 1.5 s - 4.7 s once beside
-another AVD under load, held under 6 s - the Android 12 and 17
-AVDs, 2026-11-18; held down 2 and 5 s on the 12 AVD, and 20 s on the 12 and
-17, it restored itself too, no read failing) (`audio_server_restart`); held
+another AVD under load - the Android 12 and 17 AVDs, 2026-11-18; held down 2
+and 5 s on the 12 AVD, and 20 s on the 12 and 17, it restored itself too, no
+read failing). The gap is held under 5 s past the server's own return, which
+the check times: Android started it again within 0.2 s on the 15 AVD most
+times, and after 4.8 to 5.5 s now and then (2026-11-30)
+(`audio_server_restart`); held
 down mid-call, the call's notification saying the recording stopped within
 seconds and that it goes on once the server does - the stall watch, no read
 failing, the same recorder throughout saying the stop itself, and the saved

@@ -9,6 +9,11 @@ import android.telecom.TelecomManager;
 import android.telephony.TelephonyManager;
 
 import java.lang.reflect.Field;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Android as this process reaches it: every hidden or system API the recorder
@@ -24,10 +29,12 @@ final class Platform {
     private Platform() {
     }
 
-    static @Nullable Handler mainHandler;
-    static @Nullable AudioManager callAudio;
-    static @Nullable TelecomManager telecom;
-    static @Nullable TelephonyManager phone;
+    // Volatile, each: set on the main thread as the call watch starts, read
+    // on binder threads (Arrivals), the mode thread and command threads too.
+    static volatile @Nullable Handler mainHandler;
+    static volatile @Nullable AudioManager callAudio;
+    static volatile @Nullable TelecomManager telecom;
+    static volatile @Nullable TelephonyManager phone;
 
     /**
      * TelephonyManager reaches the phone service through a static "service
@@ -269,20 +276,33 @@ final class Platform {
      * call then stays as 0.23 recorded it.
      */
     static boolean appInCall() {
-        return !Boolean.FALSE.equals(appCallOfItsOwn());
+        return !Boolean.FALSE.equals(appCallOfItsOwn(LIST_WAIT_MS));
     }
 
+    /** How long a caller off the main looper waits for Telecom's list:
+     *  dumpsys's own cap, and a little. */
+    static final long LIST_WAIT_MS = Shell.DUMP_TIMEOUT_MS + 500L;
+
+    /** And the main looper, the call watch's (AnswerEffects.phoneCallOnMixer):
+     *  no more than this, then the list's last answer. */
+    static final long MAIN_LIST_WAIT_MS = 100L;
+
     /** appInCall's question, null where it cannot be told - for a caller
-     *  whose safe side is the other one (AnswerEffects.phoneCallOnMixer). */
-    static @Nullable Boolean appCallOfItsOwn() {
+     *  whose safe side is the other one (AnswerEffects.phoneCallOnMixer).
+     *  Where Telecom's list is read instead (Android 14), the caller waits
+     *  for it at most [listWaitMs]. */
+    static @Nullable Boolean appCallOfItsOwn(long listWaitMs) {
         TelecomManager t = telecom;
         if (t == null) {
             return null;
         }
         try {
             // SystemApis: the accounts under MODIFY_PHONE_STATE, the calls
-            // from Android 14 under READ_PRIVILEGED_PHONE_STATE - the
-            // shell's both; the mixer is never asked about before 14.
+            // from Android 15 under READ_PRIVILEGED_PHONE_STATE - the
+            // shell's both; the mixer is never asked about before 14. Android
+            // 14 lets only the system ask whether a package is in a call
+            // (TelecomServiceImpl, android14-release): there Telecom's own
+            // list of its calls is read instead, below.
             java.util.List<?> accounts = (java.util.List<?>) TelecomManager.class
                     .getMethod("getAllPhoneAccountHandles").invoke(t);
             java.lang.reflect.Method inCall = TelecomManager.class.getMethod("isInSelfManagedCall",
@@ -301,9 +321,85 @@ final class Platform {
         } catch (Throwable e) {
             Throwable why = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null
                     ? e.getCause() : e;
-            Ln.w("recording: could not tell whether another app's call is up: " + why);
+            // Telecom's list of its calls (Checks.appCallInTelecom).
+            Boolean listed = telecomList(listWaitMs);
+            if (listed == null) {
+                Ln.w("recording: could not tell whether another app's call is up: " + why);
+            } else if (!readTelecomList) {
+                readTelecomList = true;
+                Ln.i("recording: Telecom would not say whether another app's call is up (" + why
+                        + "); reading its list of calls instead");
+            }
+            return listed;
+        }
+    }
+
+    /** Whether appCallOfItsOwn has said it reads Telecom's list: once a recorder. */
+    private static volatile boolean readTelecomList;
+
+    /** Telecom's list is read here, not on the caller's thread: `dumpsys
+     *  telecom` is a process of its own, and the answering machine asks on
+     *  the main looper, where the call watch's states wait behind it (review
+     *  round 1 of 1.13.3). One read at a time. */
+    private static final ExecutorService TELECOM_LIST = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "jemrec-telecom-list");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** The read under way or last made; guarded by Platform.class. */
+    private static @Nullable Future<?> listing;
+
+    /** The last read's answer, and when it was read (SystemClock's uptime). */
+    private static final class Listed {
+        final @Nullable Boolean appCall;
+        final long atMs;
+
+        Listed(@Nullable Boolean appCall, long atMs) {
+            this.appCall = appCall;
+            this.atMs = atMs;
+        }
+    }
+
+    private static volatile @Nullable Listed listed;
+
+    /** How old a read's answer may be, given in place of one not finished in
+     *  time: the capture's own next look is a second off. Older, it may be a
+     *  call before this one's (review round 2 of 1.13.3). */
+    static final long LIST_FRESH_MS = 1_000L;
+
+    /** Telecom's list read afresh - joining a read already under way - waited
+     *  on at most [waitMs]; past that, the last read's answer if it is fresh
+     *  (LIST_FRESH_MS), else null: cannot tell, which each caller takes for
+     *  its own safe side. */
+    private static @Nullable Boolean telecomList(long waitMs) {
+        Future<?> read;
+        synchronized (Platform.class) {
+            Future<?> now = listing;
+            if (now == null || now.isDone()) {
+                now = TELECOM_LIST.submit(() -> {
+                    Boolean appCall = Checks.appCallInTelecom(Shell.dump("telecom"));
+                    listed = new Listed(appCall, android.os.SystemClock.uptimeMillis());
+                });
+                listing = now;
+            }
+            read = now;
+        }
+        try {
+            read.get(waitMs, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            // Past the wait: below, the last answer only if it is fresh.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception e) {
             return null;
         }
+        Listed last = listed;
+        if (last == null || android.os.SystemClock.uptimeMillis() - last.atMs > LIST_FRESH_MS) {
+            return null;
+        }
+        return last.appCall;
     }
 
     /** Whether Telecom holds any call - "an ongoing phone call (can be in
@@ -318,7 +414,7 @@ final class Platform {
         try {
             return t.isInCall();
         } catch (Throwable e) {
-            Ln.w("usb: could not ask Telecom whether a call is up: " + e);
+            Ln.w("could not ask Telecom whether any call is up: " + e);
             return null;
         }
     }

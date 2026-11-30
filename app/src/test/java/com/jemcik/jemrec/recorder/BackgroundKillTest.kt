@@ -104,41 +104,88 @@ class BackgroundKillTest {
         assertNull(BackgroundKill.systemKill(two, sinceMs = 2_000, leftStopped = true))
     }
 
+    // Starts at seconds of uptime; this process started at [now] s of uptime,
+    // and SLEPT s later in elapsed time - the Honor's records, 2026-10-25,
+    // had slept 4,428 s more than their launch stamps counted.
+    private fun start(pid: Int, process: Boolean, stopped: Boolean, launchedS: Double) =
+        BackgroundKill.Start(pid, process, stopped, (launchedS * 1e9).toLong())
+
+    private fun stopped(vararg starts: BackgroundKill.Start, myPid: Int = 7, now: Double = 10.2) =
+        BackgroundKill.ownStartWasStopped(starts.toList(), myPid, (now * 1e9).toLong(), ((now + SLEPT) * 1e9).toLong())
+
     @Test fun thisProcessesOwnColdStartDecides() {
-        val cold = BackgroundKill.Start(pid = 7, processStart = true, launchedNs = 100, wasStopped = true)
+        val cold = start(7, process = true, stopped = true, launchedS = 10.0)
         // Opened later in the same process: a warm start on top, never marked.
-        val warm = BackgroundKill.Start(pid = 7, processStart = false, launchedNs = 200, wasStopped = false)
-        assertTrue(BackgroundKill.ownStartWasStopped(listOf(warm, cold), myPid = 7))
+        val warm = start(7, process = false, stopped = false, launchedS = 20.0)
+        assertTrue(stopped(warm, cold, now = 10.1))
     }
 
     @Test fun aKeptStartWithARecycledPidIsNotThisOne() {
         // An old start, marked, with the pid this process has now (pids wrap
         // within hours on the Honor). This process's own start is newer and
         // was not stopped...
-        val old = BackgroundKill.Start(pid = 7, processStart = true, launchedNs = 100, wasStopped = true)
-        val mine = BackgroundKill.Start(pid = 7, processStart = true, launchedNs = 900, wasStopped = false)
-        assertFalse(BackgroundKill.ownStartWasStopped(listOf(old, mine), myPid = 7))
+        val old = start(7, process = true, stopped = true, launchedS = 5.0)
+        val mine = start(7, process = true, stopped = false, launchedS = 10.0)
+        assertFalse(stopped(mine, old))
         // ...or not kept at all, and the newest cold start is another's.
-        val other = BackgroundKill.Start(pid = 9, processStart = true, launchedNs = 900, wasStopped = false)
-        assertFalse(BackgroundKill.ownStartWasStopped(listOf(old, other), myPid = 7))
-        assertFalse(BackgroundKill.ownStartWasStopped(emptyList(), myPid = 7))
+        val other = start(9, process = true, stopped = false, launchedS = 8.0)
+        assertFalse(stopped(other, old))
+        assertFalse(stopped())
     }
 
     @Test fun aServiceStartWithItsPidNotFilledInIsThisOne() {
         // The Honor's record of the recorder's wake, 2026-10-25 19:24: pid=0,
         // SERVICE, COLD, wasForceStopped=true - newer than the earlier start
         // that had a pid.
-        val earlier = BackgroundKill.Start(pid = 30914, processStart = true, launchedNs = 84_246_181_443_331, wasStopped = false)
-        val wake = BackgroundKill.Start(pid = 0, processStart = true, launchedNs = 84_577_802_945_548, wasStopped = true)
-        assertTrue(BackgroundKill.ownStartWasStopped(listOf(wake, earlier), myPid = 14111))
+        val earlier = start(30914, process = true, stopped = false, launchedS = 5.0)
+        val wake = start(0, process = true, stopped = true, launchedS = 10.0)
+        assertTrue(stopped(wake, earlier, myPid = 14111, now = 10.3))
     }
 
-    @Test fun thisProcessesStartStillInProgressIsTheNewest() {
-        // Read as the process starts: its own record has no launch time yet,
-        // and an older finished one (another pid) must not win over it.
-        val old = BackgroundKill.Start(pid = 9, processStart = true, launchedNs = 900, wasStopped = false)
-        val mine = BackgroundKill.Start(pid = 7, processStart = true, launchedNs = null, wasStopped = true)
-        assertTrue(BackgroundKill.ownStartWasStopped(listOf(old, mine), myPid = 7))
+    @Test fun aStartFromABootBeforeIsNotThisOne() {
+        // Android 15 after a restart (its AVD, 2026-11-30): the boot before's
+        // records first, by their larger stamps - one a stopped cold start
+        // with pid 0 - and this boot's cold start, not stopped, last.
+        val before = start(0, process = true, stopped = true, launchedS = 1848.1)
+        val mine = start(0, process = true, stopped = false, launchedS = 21.9)
+        assertFalse(stopped(before, mine, now = 22.2))
+        // Opened after a Force stop, this boot's says so.
+        assertTrue(stopped(before, mine.copy(wasStopped = true), now = 22.2))
+    }
+
+    @Test fun thisStartsRecordNotKeptIsNotGuessed() {
+        // Android 15 evicts the smallest stamp from a full list: after a
+        // restart, this boot's own. Nothing in the minute before this start.
+        val before = start(0, process = true, stopped = true, launchedS = 1848.1)
+        val older = start(0, process = true, stopped = true, launchedS = 9.0)
+        assertFalse(stopped(before, older, now = 72.0))
+    }
+
+    @Test fun theListsOrderDoesNotDecide() {
+        // The 17 AVD after a restart: this boot's start first, the boot
+        // before's after it with larger stamps; any order gives this one.
+        val before = start(15504, process = true, stopped = false, launchedS = 337.1)
+        val mine = start(14481, process = true, stopped = true, launchedS = 322.1)
+        assertTrue(stopped(mine, before, myPid = 14481, now = 322.2))
+        assertTrue(stopped(before, mine, myPid = 14481, now = 322.2))
+    }
+
+    @Test fun aServiceStartStampedInElapsedTimeIsFoundToo() {
+        // AOSP stamps a service's start on elapsed time (ActiveServices), an
+        // activity's on uptime: the wake's stamp near this process's start in
+        // elapsed time, an older one in uptime further before.
+        val wake = start(0, process = true, stopped = true, launchedS = 10.1 + SLEPT)
+        val older = start(0, process = true, stopped = false, launchedS = 9.0)
+        assertTrue(stopped(wake, older, now = 10.2))
+    }
+
+    @Test fun theLaunchMustComeBeforeTheStart() {
+        // A launch after this process started is another's.
+        assertFalse(stopped(start(0, process = true, stopped = true, launchedS = 10.3), now = 10.2))
+    }
+
+    @Test fun aStartWithNoLaunchStampIsNotGuessed() {
+        assertFalse(stopped(BackgroundKill.Start(7, processStart = true, wasStopped = true, launchedNs = null)))
     }
 
     @Test fun nothingToReportIsNull() {
@@ -165,5 +212,9 @@ class BackgroundKillTest {
         // The shortest stall that warns is over a minute and a half.
         assertEquals(2L, BackgroundKill.heldBackMinutes(91_000))
         assertEquals(1L, BackgroundKill.heldBackMinutes(10_000))
+    }
+
+    private companion object {
+        const val SLEPT = 4_428.0
     }
 }
