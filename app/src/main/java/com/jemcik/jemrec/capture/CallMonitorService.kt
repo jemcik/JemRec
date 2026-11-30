@@ -482,6 +482,7 @@ class CallMonitorService : Service() {
                         onCallEnded(
                             intent.getStringExtra(EXTRA_RECFILE),
                             intent.getBooleanExtra(EXTRA_INCOMING, false),
+                            intent.getStringExtra(EXTRA_DROPPED),
                         )
                     }
                     ACTION_MESSAGE_STARTED -> onMessageStarted(intent.getBooleanExtra(EXTRA_TEST, false))
@@ -1255,7 +1256,7 @@ class CallMonitorService : Service() {
         recordingNow = RecordingMode.of(this) == RecordingMode.AUTOMATIC
     }
 
-    private fun onCallEnded(recfile: String?, incoming: Boolean) {
+    private fun onCallEnded(recfile: String?, incoming: Boolean, dropped: String? = null) {
         Log.i(TAG, "monitor: call ended, recfile=$recfile")
         callEnds++
         recorderWatch?.cancel()
@@ -1278,8 +1279,14 @@ class CallMonitorService : Service() {
         // renames it at the end (_early, a message's), and the old name was
         // saved again, to find it gone (review round 12).
         val endStart = recfile?.let { DaemonFile.parse(it).start }
+        // Nor one the rules left out once it was recording: deleted by the
+        // recorder as it stopped it, and named so (Commands' skip). Fetched,
+        // it was gone (2026-11-29, the Android 17 AVD).
+        if (!dropped.isNullOrBlank()) Log.i(TAG, "monitor: $dropped left out by the rules, deleted by the recorder")
         val others = synchronized(callFiles) {
-            callFiles.filter { it != recfile && (endStart == null || DaemonFile.parse(it).start != endStart) }
+            callFiles.filter {
+                it != recfile && it != dropped && (endStart == null || DaemonFile.parse(it).start != endStart)
+            }
                 .also { callFiles.clear() }
         }
         // An alert said silently in the call is heard now (RecorderHealth).
@@ -1673,6 +1680,9 @@ class CallMonitorService : Service() {
         /** The watch's wake lock's cap. */
         private const val WATCH_AWAKE_MS = 3 * 60 * 60 * 1000L
         const val EXTRA_TEST = "test"
+        /** With the end the rules' skip sends: the file the recorder was
+         *  writing, deleted (Commands' COMMAND_SKIP). */
+        const val EXTRA_DROPPED = "dropped"
         /** With a test call's end: when its recording began, wall clock. */
         const val EXTRA_STARTED = "started"
         /** The "Taking a message" notification's buttons. */

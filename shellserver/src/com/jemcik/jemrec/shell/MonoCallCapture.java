@@ -32,6 +32,12 @@ import java.nio.ByteBuffer;
  */
 final class MonoCallCapture implements AudioCapture {
 
+    // Its chunks stamped by its AudioRecord's clock (ChunkStamps; JemRec, 1.13.2).
+    @Override
+    public boolean stampedWhenCaptured() {
+        return true;
+    }
+
     static final int RATE = 16_000;
     /** 20 ms a read: 960 frames out, under AudioConfig.MAX_READ_SIZE. */
     static final int CHUNK_FRAMES = 320;
@@ -45,6 +51,10 @@ final class MonoCallCapture implements AudioCapture {
     private final Upsampler upsampler = new Upsampler();
     private final AudioTimestamp timestamp = new AudioTimestamp();
     private final ChunkStamps stamps = new ChunkStamps(AudioConfig.SAMPLE_RATE);
+    // The frames read from this capture's AudioRecord, at RATE: where each
+    // chunk begins, for its stamp (1.13.2). A new one counts from 0
+    // (AudioRecord.getTimestamp: startRecording resets the count).
+    private long framesRead;
 
     @Override
     public void checkCompatibility() {
@@ -76,6 +86,7 @@ final class MonoCallCapture implements AudioCapture {
                     AudioFormat.CHANNEL_IN_MONO, 1, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         }
         recorder = made;
+        framesRead = 0;
         if (made.getState() != AudioRecord.STATE_INITIALIZED) {
             Ln.w("recording: the mono call capture did not initialize");
             throw new AudioCaptureException();
@@ -115,8 +126,12 @@ final class MonoCallCapture implements AudioCapture {
         view.clear();
         view.asShortBuffer().put(out, 0, samples);
         int ret = r.getTimestamp(timestamp, AudioTimestamp.TIMEBASE_MONOTONIC);
-        long pts = stamps.next(ret == AudioRecord.SUCCESS ? timestamp.nanoTime : ChunkStamps.NO_STAMP,
-                System.nanoTime() / 1000, ChunkStamps.durationUs(n * AudioConfig.BYTES_PER_SAMPLE, BYTES_IN_A_SECOND));
+        boolean stamped = ret == AudioRecord.SUCCESS;
+        // Its frames at the capture's own rate, as its clock counts them.
+        long pts = stamps.next(stamped ? timestamp.nanoTime : ChunkStamps.NO_STAMP, stamped ? timestamp.framePosition : 0,
+                framesRead, RATE, System.nanoTime() / 1000,
+                ChunkStamps.durationUs(n * AudioConfig.BYTES_PER_SAMPLE, BYTES_IN_A_SECOND));
+        framesRead += n;
         if (stamps.tookFirstGuess()) {
             Ln.w("recording: no first timestamp from the mono call capture");
         }

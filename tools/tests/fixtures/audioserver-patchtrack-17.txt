@@ -1,0 +1,4 @@
+11-29 16:58:40.898   499   525 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 525 (AudioOut_D), pid 499 (audioserver)
+11-29 16:58:40.991 15447 15447 F DEBUG   :       #00 pc 0000000000202ed0  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+312) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+11-29 16:59:53.538 15458 15473 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 15473 (AudioOut_D), pid 15458 (audioserver)
+11-29 16:59:53.697 17545 17545 F DEBUG   :       #00 pc 0000000000202ed0  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+312) (BuildId: cf39894101814d9d59fd87c4d2bb6778)

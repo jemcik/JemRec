@@ -1086,6 +1086,19 @@ class CallMonitorServiceTest {
         assertFalse(com.jemcik.jemrec.recordings.CallParts.contains(context, first))
     }
 
+    /** ...and one the rules left out once it was recording: the recorder
+     *  deletes its file and names it with the end it sends (Commands' skip),
+     *  and it is not fetched - on the Android 17 AVD, 2026-11-29, it was,
+     *  to find it gone. */
+    @Test fun aFileTheRulesDroppedIsNotFetchedAtTheEnd() {
+        val first = recfile(start, false)
+        wake("CALL_STARTED", first, incoming = false)
+        wake("CALL_ENDED", "", incoming = false) { putExtra("dropped", first) }
+        awaitLog("left out by the rules")
+        settle()
+        assertFalse(logs().joinToString("\n"), logs().any { it.startsWith("save:") && first in it })
+    }
+
     /** A recorder replaced unseen while the machine takes a message - its
      *  successor's start joined, or from a recorder started since the
      *  message began: the message is lost as a loss the watch finds is -

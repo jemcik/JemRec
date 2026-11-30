@@ -91,6 +91,14 @@ jobs:
           # New files too, which a diff of tracked ones leaves out.
           test -z "$(git status --porcelain -- docs/)" || { git status --porcelain -- docs/; exit 1; }
 
+      # The emulator checks' own decisions - which checks a change takes, the
+      # readers of the emulator's faults, the history - off any emulator.
+      # Their picks are held to releases on main: its history back to them.
+      - name: The emulator checks' own tests
+        run: |
+          git fetch --quiet --shallow-since=2026-11-15 origin main
+          python3 -m unittest discover -s tools/tests
+
       - name: Build debug APK
         run: ./gradlew assembleDebug
 

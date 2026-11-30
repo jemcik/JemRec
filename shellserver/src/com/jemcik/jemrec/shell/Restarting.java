@@ -153,7 +153,19 @@ final class Restarting implements AudioCapture {
 
     @Override
     public int read(ByteBuffer outDirectBuffer, MediaCodec.BufferInfo outBufferInfo) {
-        return loop.read(capture -> capture.read(outDirectBuffer, outBufferInfo));
+        return loop.read(capture -> {
+            lastRead = capture;
+            return capture.read(outDirectBuffer, outBufferInfo);
+        });
+    }
+
+    // The capture the last chunk came from, a new one after each restart.
+    private volatile @Nullable AudioCapture lastRead;
+
+    @Override
+    public boolean stampedWhenCaptured() {
+        AudioCapture r = lastRead;
+        return r != null && r.stampedWhenCaptured();
     }
 
     @Override

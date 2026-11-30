@@ -101,6 +101,7 @@ class FrozenNamesTest {
             "\"--el\", \"started\"" to CallMonitorService.EXTRA_STARTED,
             "\"--ez\", \"for_good\"" to CallMonitorService.EXTRA_FOR_GOOD,
             "\"--ez\", \"joined\"" to CallMonitorService.EXTRA_JOINED,
+            "\"--es\", \"dropped\"" to CallMonitorService.EXTRA_DROPPED,
         ).forEach { (sent, read) ->
             assertTrue("the recorder no longer sends $sent", sent in Repo.recorder)
             assertTrue("the service reads \"$read\", the recorder sends $sent", "\"$read\"" in sent)

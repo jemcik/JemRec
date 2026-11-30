@@ -8,8 +8,10 @@ diff against upstream is a diff and not a translation.
 
 The brief estimated 32 files / ~3.9k lines. That estimate was right for a fork
 that keeps `Options`; dropping it, and then the `ServiceManager` facade, takes
-another 13 files out. Every change below exists to remove a dependency, not to
-change behaviour.
+another 13 files out. Every change below existed to remove a dependency, not
+to change behaviour - but one: since 1.13.2 the audio packets are stamped with
+the time their audio was captured (`audio/AudioEncoder.java`,
+`audio/AudioRecordReader.java` below).
 
 ## Files added
 
@@ -65,9 +67,22 @@ change behaviour.
 
 ## Files modified
 
-Three files. Each modification is marked `PATCHED:` at the site.
+Seven files, and two new ones in `audio/`. Each modification is marked
+`PATCHED:` at the site.
 
-### `audio/AudioEncoder.java`
+### `audio/AudioRecordReader.java`, and `audio/ChunkStamps.java` (new)
+
+The chunk stamping moved into `ChunkStamps` (1.13), so the daemon's mono call
+capture stamps its chunks by the same tested function. Since 1.13.2 a chunk is
+stamped with the time its first sample was captured: AudioRecord's
+`getTimestamp` gives a frame's capture time and its place among the frames the
+capture made, and the chunk begins as many frames before it as were made
+beyond those read before it. Upstream stamps it with that time itself, the
+newest frame's: after a stall, audio held in the capture's buffer came stamped
+as late as it was read. With no frame held, the stamp is upstream's
+(`ChunkStampsTest`). The reader counts the frames it has read.
+
+### `audio/AudioEncoder.java`, and `audio/CaptureTimes.java` (new)
 
 Constructor took an `Options`; now takes the three values it read out of it.
 
@@ -82,11 +97,32 @@ camera, display and orientation types. Keeping it to supply three fields would
 have dragged roughly half of scrcpy back in, to parse a command line this fork
 does not have.
 
+Since 1.13.2, `fixTimestamp` stamps each packet with the time its first
+sample was captured (`CaptureTimes`): the chunks queued are kept with their
+capture times, and the sample count the C2 Opus and FLAC encoders stamp a
+packet with leads back to its chunk. Upstream stamps it with the time it left
+the encoder, which after a stall is when the held audio was read and encoded:
+the app then saw a gap 0.08 to 0.18 s longer than the audio lost (the Android
+13 AVD, 2026-11-29). Upstream's stamp stays for a capture that counts its
+stamps rather than reading a clock (`AudioCapture.stampedWhenCaptured`, false
+by default: the daemon's messenger capture).
+
+Since 1.13.2 the input thread takes an interrupt as the end it is, as the
+output thread does: only the encoder's own end interrupts it, and upstream
+logged "Audio capture error" when one came while the thread waited for an
+input buffer - at a recording's plain stop (the Android 17 AVD, 2026-11-30).
+An error of the output thread's ends it the same way.
+
 Three `LogUtils.buildAudioEncoderListMessage()` calls were dropped from error
 messages. `LogUtils` is 299 lines reaching into `Device`, `DisplayInfo`,
 `VideoCodec`, `DeviceApp` and `DisplayManager` to build a listing. Two of the
 three sites are unreachable here anyway, since this fork always passes a null
 `encoderName`.
+
+### `audio/AudioCapture.java`, `audio/AudioDirectCapture.java`, `audio/AudioPlaybackCapture.java`
+
+`stampedWhenCaptured()` (1.13.2): false by default, true for the two captures
+that read an AudioRecord through `AudioRecordReader`.
 
 ### `wrappers/ServiceManager.java`
 

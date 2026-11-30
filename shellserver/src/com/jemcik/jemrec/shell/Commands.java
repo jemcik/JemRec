@@ -325,7 +325,18 @@ final class Commands {
                     Calls.activeRecording = null;
                     boolean gone = new File(Paths.REC_DIR, rec.name).delete();
                     Ln.i("recording: the rules leave this call out; stopped and deleted " + rec.name + " -> " + gone);
-                    Wakes.wake(Wakes.ACTION_CALL_ENDED, rec.incoming, "", null);
+                    // The file named as dropped: the app heard of it at the
+                    // call's start, and an end naming no file has it save the
+                    // files it heard of - one gone here. On the Android 17
+                    // AVD, 2026-11-29, it fetched it to find it gone, and
+                    // logged it "collected already". Only once deleted: one
+                    // still here is the app's to collect, and its saver then
+                    // leaves out what the rules leave out.
+                    if (gone) {
+                        Wakes.wake(Wakes.ACTION_CALL_ENDED, rec.incoming, "", null, "--es", "dropped", rec.name);
+                    } else {
+                        Wakes.wake(Wakes.ACTION_CALL_ENDED, rec.incoming, "", null);
+                    }
                     what = "current";
                 } else {
                     Calls.skipUntil = SystemClock.elapsedRealtime() + CallDecisions.SKIP_VALID_MS;

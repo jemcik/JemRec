@@ -1,0 +1,16 @@
+11-30 01:17:30.051 22903 22903 I scrcpy  : callwatch: audio mode=0 (no call)
+11-30 01:17:30.051 22903 22903 I scrcpy  : callwatch: end confirmed (audio mode left in-call)
+11-30 01:17:30.082 22903 22903 I scrcpy  : recording: stopped -> jemrec_rec_1795994239385_out.dat (41050 bytes)
+11-30 01:17:30.091 22167 22167 I JemRec  : monitor: call ended, recfile=jemrec_rec_1795994239385_out.dat
+11-30 01:17:30.137 22903 23138 I scrcpy  : session: listed 1 pending recording(s)
+11-30 01:17:30.183 22903 23050 I scrcpy  : wake: com.jemcik.jemrec.CALL_ENDED (jemrec_rec_1795994239385_out.dat) -> exit 0
+11-30 01:17:30.189 22903 23139 I scrcpy  : session: listed 1 pending recording(s)
+11-30 01:17:30.277 22903 23144 I scrcpy  : session: fetching jemrec_rec_1795994239385_out.dat (41050 bytes)
+11-30 01:17:30.281 19797 11675 W MediaProvider: isAppCloneUserPair for user 0: false
+11-30 01:17:30.284 19797 11675 I MediaProvider: Open with lower FS for /storage/emulated/0/Recordings/JemRec/.pending-1796599050-20261130_011719_out_TestKept.ogg. Uid: 10294
+11-30 01:17:30.289 22167 22203 I JemRec  : ogg: channels=2 preSkip=312 rate=48000 delay=6500000ns
+11-30 01:17:30.331 22167 22203 I JemRec  : save: jemrec_rec_1795994239385_out.dat - 528 packets, the first 0.08 s after the start, then 0 gap(s), 0.00 s
+11-30 01:17:30.331 22167 23145 W OggWriter: failed to read next buffer
+11-30 01:17:30.405 22903 23148 I scrcpy  : session: delete jemrec_rec_1795994239385_out.dat -> true
+11-30 01:17:30.410 22167 22203 I JemRec  : monitor: saved jemrec_rec_1795994239385_out.dat
+11-30 01:17:30.411 19797 11675 I MediaProvider: Open with lower FS for /storage/emulated/0/Recordings/JemRec/20261130_011719_out_TestKept.ogg. Uid: 10294

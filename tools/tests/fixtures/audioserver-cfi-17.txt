@@ -1,0 +1,42 @@
+11-30 02:38:35.712   495   521 F libc    : Fatal signal 5 (SIGTRAP), code 1 (TRAP_BRKPT), fault addr 0x74b533eb450c in tid 521 (AudioOut_D), pid 495 (audioserver)
+11-30 02:38:35.761 11705 11705 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+11-30 02:38:35.761 11705 11705 F DEBUG   : Build fingerprint: 'google/sdk_gphone16k_arm64/emu64a16k:17/CP41.260831.015/16516427:userdebug/dev-keys'
+11-30 02:38:35.761 11705 11705 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+11-30 02:38:35.761 11705 11705 F DEBUG   : Revision: '0'
+11-30 02:38:35.761 11705 11705 F DEBUG   : ABI: 'arm64'
+11-30 02:38:35.761 11705 11705 F DEBUG   : Timestamp: 2026-11-30 02:38:35.731279112+0200
+11-30 02:38:35.761 11705 11705 F DEBUG   : Process uptime: 0s
+11-30 02:38:35.761 11705 11705 F DEBUG   : Page size: 16384 bytes
+11-30 02:38:35.761 11705 11705 F DEBUG   : Executable: /system/bin/audioserver
+11-30 02:38:35.761 11705 11705 F DEBUG   : Cmdline: /system/bin/audioserver
+11-30 02:38:35.761 11705 11705 F DEBUG   : pid: 495, ppid: 1, tid: 521, name: AudioOut_D  >>> /system/bin/audioserver <<<
+11-30 02:38:35.761 11705 11705 F DEBUG   : uid: 1041
+11-30 02:38:35.761 11705 11705 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+11-30 02:38:35.761 11705 11705 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+11-30 02:38:35.761 11705 11705 F DEBUG   : signal 5 (SIGTRAP), code 1 (TRAP_BRKPT), fault addr 0x000074b533eb450c (read)
+11-30 02:38:35.761 11705 11705 F DEBUG   : 
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x0  0000000000000000  x1  ffffffff80000000  x2  0000000000000000  x3  0000000000000001
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x4  0000000000008000  x5  3c283a0000000000  x6  00000000803a283c  x7  20726f727265006b
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x8  800003a5ad9f907b  x9  0000000000004130  x10 000074b533e84000  x11 000074b53d3451c9
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x12 000074b533e89cd8  x13 0000000000000018  x14 00001bdcfc537223  x15 000000000000038a
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x16 000074b533eb7000  x17 000074b53e5b5340  x18 000074b2890fc000  x19 000074b533ef363c
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x20 0000000000000000  x21 ffffffff80000000  x22 90485a35ec11b6ae  x23 000074b53e69cb68
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x24 0000000000000000  x25 0000000000000000  x26 0000000000000001  x27 b40074b474025370
+11-30 02:38:35.761 11705 11705 F DEBUG   :     x28 0000000000000000  x29 000074b524462410
+11-30 02:38:35.761 11705 11705 F DEBUG   :     lr  000074b533eba784  sp  000074b524462410  pc  000074b533eb450c  pst 00000000a0001000
+11-30 02:38:35.761 11705 11705 F DEBUG   :     esr 0000000000000000  vg  0000000000000000
+11-30 02:38:35.761 11705 11705 F DEBUG   : 14 total frames
+11-30 02:38:35.761 11705 11705 F DEBUG   : backtrace:
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #00 pc 000000000003050c  /system/lib64/libaudiobase.so (__cfi_check_fail+60) (BuildId: c0dd67b417ae3b7946cc8dd1cc2793d3)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #01 pc 0000000000036780  /system/lib64/libaudiobase.so (__cfi_check+14208) (BuildId: c0dd67b417ae3b7946cc8dd1cc2793d3)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #02 pc 0000000000131a40  /apex/com.android.runtime/bin/linker64 (__loader_cfi_fail+72) (BuildId: 25185e6424a3afb3a60d95e55ea8c379)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #03 pc 00000000000041fc  /apex/com.android.runtime/lib64/bionic/libdl.so (__cfi_slowpath+68) (BuildId: b8d10a575b285d67aba712b668e225da)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #04 pc 000000000006f638  /system/lib64/libaudiobase.so (android::ClientProxy::obtainBuffer(android::Proxy::Buffer*, timespec const*, timespec*)+1032) (BuildId: c0dd67b417ae3b7946cc8dd1cc2793d3)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #05 pc 0000000000202f04  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+364) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #06 pc 0000000000020a74  /system/lib64/libaudioprocessing.so (android::CopyBufferProvider::getNextBuffer(android::AudioBufferProvider::Buffer*)+280) (BuildId: cf659b8eeff096e73269b11b39b1b438)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #07 pc 000000000002a39c  /system/lib64/libaudioprocessing.so (void android::AudioMixerBase::process__noResampleOneTrack<6, float, float, float>()+344) (BuildId: cf659b8eeff096e73269b11b39b1b438)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #08 pc 000000000019c8d8  /system/bin/audioserver (android::MixerThread::threadLoop_mix()+100) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #09 pc 0000000000191d08  /system/bin/audioserver (android::PlaybackThread::threadLoop()+7496) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #10 pc 0000000000018ac8  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+224) (BuildId: 091c55214394de4a0794a055c262025e)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #11 pc 000000000001a65c  /system/lib64/libutils.so (libutil_thread_trampoline(void*) (.__uniq.226528677032898775202282855395389835431)+20) (BuildId: 091c55214394de4a0794a055c262025e)
+11-30 02:38:35.761 11705 11705 F DEBUG   :       #12 pc 000000000008ae40  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+184) (BuildId: c4b1f4a2273ae85d0a136e4d0a3aafa0)

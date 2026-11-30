@@ -1,0 +1,2 @@
+11-29 16:55:06.562   531   531 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 531 (android.hardwar), pid 531 (android.hardwar)
+11-29 16:55:06.606   549   549 F DEBUG   :       #00 pc 0000000000078910  /apex/com.android.runtime/lib64/bionic/libc.so (abort+160) (BuildId: c4b1f4a2273ae85d0a136e4d0a3aafa0)
