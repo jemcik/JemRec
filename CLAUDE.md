@@ -15,12 +15,16 @@ Wireless debugging and starts a recorder that runs as the shell user
 - Screen tests compare against `app/src/test/screenshots`. After a meant change:
   `./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true`,
   then look at every PNG that changed.
-- Before a release: `python3 tools/emulator_checks.py --avds
-  jemrec-api31-0.14,jemrec-api33,jemrec-api36,jemrec-api37.2` - the Android
-  12, 13, 16 and 17 AVDs, each booted cold by the script, two at a time (more
-  at once makes calls flaky), and shut down after. It builds and installs the
-  shrunk build: debug through R8, since debug is not shrunk and R8 broke the
-  release unseen in #69. Ask before creating or deleting an AVD.
+- Emulator checks, every change: `python3 tools/emulator_checks.py
+  --changed`. That is the core checks and those tagged for the files changed
+  since main, on the Android 12 and 17 AVDs; a change to the call path or
+  platform code (the tags it names) runs them on all four, 12, 13, 16 and 17.
+  `--full`, every check on all four, is for a build, library, R8, manifest or
+  SDK change, a file no tag maps, and when the summary says a full run is due.
+  Each AVD is booted cold by the script, two at a time (more at once makes
+  calls flaky), and shut down after. It builds and installs the shrunk build:
+  debug through R8, since debug is not shrunk and R8 broke the release unseen
+  in #69. Ask before creating or deleting an AVD.
   Never `-no-snapshot-save` alone: it loads the quick-boot snapshot at every
   start, which kept the 17 AVD on JemRec 0.9 for eight days (2026-10-28).
 - `./gradlew lint` is a gate: any warning fails it, and there is no baseline;
@@ -40,10 +44,19 @@ Wireless debugging and starts a recorder that runs as the shell user
 - Name the build every "verified" ran on: debug, shrunk or release. Anything
   on reflection, keep rules or library internals is checked on the shrunk
   build. In #69 every check and the phone ran debug from 0.5 to 0.25.2.
-- Never rerun a check on the emulator it failed on, and never repair one by
-  hand (toggling Wi-Fi, resetting settings): boot it cold again. On
-  2026-10-27 an AVD that had been up for hours lost its Wi-Fi, and only a cold
-  boot brought it back.
+- The emulator's known faults (the radio answer race on 16 and 17, 17's
+  audio server crash, adb lost, a save line logcat lost; DEVELOPMENT.md
+  lists them) are the script's: it knows each by its signature, repairs the
+  device, checks the repair, and runs the check once more on that boot. A
+  failure with no known signature fails the run: it is traced from the run's
+  kept logs and fixed, or named as a fault, and never rerun until it passes.
+  Beyond the script's repairs, never rerun a check on the emulator it failed
+  on, and never repair one by hand (toggling Wi-Fi, resetting settings): boot
+  it cold again. On 2026-10-27 an AVD that had been up for hours lost its
+  Wi-Fi, and only a cold boot brought it back.
+- A check failing on one image for an emulator defect goes on the script's
+  quarantine list, with its reason and date, only by the user's decision;
+  every run's summary prints the list.
 - When a run's results are read, shut it all down: each AVD (`adb -s
   emulator-<port> emu kill`, then `pgrep -f qemu-system` comes back empty),
   the logcat streams, the preview servers. They load the Mac.
@@ -86,7 +99,8 @@ They must all say the same thing; a feature is not done until they do.
   `build_site.py` and `LISTING_ORDER` in `tools/shoot.py` for a new screen
   (F-Droid keeps every file name it is given: never drop or rename one, a new
   shot gets a name that sorts last); then `tools/shoot.py`.
-- An emulator check in `tools/emulator_checks.py` for what can be simulated.
+- An emulator check in `tools/emulator_checks.py` for what can be simulated,
+  with its tags.
 
 ## Limits and rules
 

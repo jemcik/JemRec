@@ -21,6 +21,9 @@ public class AudioRecordReader {
     // The stamps' arithmetic, shared with the daemon's mono call capture
     // (JemRec, 1.13): ChunkStamps, which says what it does.
     private final ChunkStamps stamps = new ChunkStamps(AudioConfig.SAMPLE_RATE);
+    // PATCHED: the frames read so far, as the capture counts them: where
+    // each chunk begins, for its stamp (JemRec, 1.13.2).
+    private long framesRead;
 
     public AudioRecordReader(AudioRecord recorder) {
         this.recorder = recorder;
@@ -34,8 +37,10 @@ public class AudioRecordReader {
         }
 
         int ret = recorder.getTimestamp(timestamp, AudioTimestamp.TIMEBASE_MONOTONIC);
-        long pts = stamps.next(ret == AudioRecord.SUCCESS ? timestamp.nanoTime : ChunkStamps.NO_STAMP,
-                System.nanoTime() / 1000, ChunkStamps.durationUs(r, BYTES_PER_SECOND));
+        boolean stamped = ret == AudioRecord.SUCCESS;
+        long pts = stamps.next(stamped ? timestamp.nanoTime : ChunkStamps.NO_STAMP, stamped ? timestamp.framePosition : 0,
+                framesRead, AudioConfig.SAMPLE_RATE, System.nanoTime() / 1000, ChunkStamps.durationUs(r, BYTES_PER_SECOND));
+        framesRead += r / (AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE);
         if (stamps.tookFirstGuess()) {
             Ln.w("Could not get initial audio timestamp");
         }

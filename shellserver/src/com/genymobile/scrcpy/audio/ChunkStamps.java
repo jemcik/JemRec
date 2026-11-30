@@ -1,20 +1,28 @@
 package com.genymobile.scrcpy.audio;
 
 /**
- * The presentation time of each chunk a capture reads: scrcpy's own
- * arithmetic, taken out of its AudioRecordReader (JemRec, 1.13) so that the
- * call capture read in stereo and the one read in mono (the daemon's
- * MonoCallCapture) stamp their chunks by one tested function. Unchanged from
- * scrcpy's reader:
+ * The presentation time of each chunk a capture reads, shared by the call
+ * capture read in stereo and the one read in mono (the daemon's
+ * MonoCallCapture). From scrcpy's AudioRecordReader (taken out of it in 1.13),
+ * with one change of JemRec's (1.13.2):
  *
- *   - a chunk is stamped with the capture's own clock (AudioRecord's
- *     getTimestamp, in microseconds) when it gave a new one;
- *   - else with the last stamp plus the last chunk's length, the very first
- *     such guess taken from the system clock;
- *   - and never at or before the previous chunk's, which two clocks mixed
- *     can do: one sample later then.
+ *   - a chunk is stamped with the time its FIRST sample was captured, from the
+ *     capture's own clock: AudioRecord's getTimestamp gives the time a frame
+ *     was captured and that frame's place in the frames the capture made, in
+ *     the frames it reads (AOSP AudioRecord::getTimestamp, shifted into the
+ *     client's count), so the chunk's first sample is as many frames before
+ *     it as the capture had made beyond those read before the chunk.
+ *     scrcpy stamped it with the clock's time itself, the time of the newest
+ *     frame: after a stall, audio held in the capture's buffer was stamped as
+ *     late as it was read, and the app's clock (PacketClock) saw a gap longer
+ *     than the audio lost - 0.08 to 0.18 s on the Android 13 AVD, 2026-11-29;
+ *   - with no stamp from the capture's clock, the last stamp plus the last
+ *     chunk's length, the very first such guess taken from the system clock;
+ *   - and never at or before the previous chunk's, which two clocks mixed can
+ *     do: one sample later then.
  *
- * Plain Java (ChunkStampsTest).
+ * With no frame buffered beyond those read, the stamp is scrcpy's, to the
+ * microsecond (ChunkStampsTest). Plain Java.
  */
 public final class ChunkStamps {
 
@@ -23,7 +31,6 @@ public final class ChunkStamps {
 
     private final long oneSampleUs;
 
-    private long previousStampNs = -1;
     private long previousPts = 0;
     private long nextPts = 0;
     private boolean guessedFirst;
@@ -39,15 +46,18 @@ public final class ChunkStamps {
     }
 
     /**
-     * The stamp of the chunk just read, [durationUs] long. [stampNs]: the
-     * capture's clock's time for it, or NO_STAMP; [nowUs]: the system clock,
-     * for a first chunk the capture's clock has none for.
+     * The stamp of the chunk just read, [durationUs] long: when its first
+     * sample was captured. [stampNs] and [stampFrame]: the capture's clock's
+     * time for a frame, and that frame's place in the capture's frames, or
+     * NO_STAMP; [framesBefore]: the frames read before this chunk, at
+     * [recordRate] as the capture counts them; [nowUs]: the system clock,
+     * for a first chunk the capture's clock has no time for.
      */
-    public long next(long stampNs, long nowUs, long durationUs) {
+    public long next(long stampNs, long stampFrame, long framesBefore, int recordRate, long nowUs,
+            long durationUs) {
         long pts;
-        if (stampNs != NO_STAMP && stampNs != previousStampNs) {
-            pts = stampNs / 1000;
-            previousStampNs = stampNs;
+        if (stampNs != NO_STAMP) {
+            pts = stampNs / 1000 - (stampFrame - framesBefore) * 1000000L / recordRate;
         } else {
             if (nextPts == 0) {
                 guessedFirst = true;

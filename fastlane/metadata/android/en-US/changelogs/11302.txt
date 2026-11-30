@@ -1,0 +1,1 @@
+1.13.2: when the recorder's capture stalls in a call, the audio after the stall is placed by when it was captured, not when it was read. Before, the audio held back during a stall was counted as lost - a fraction of a second, up to a fifth on the emulators - and as much was cut from the end of the recording.

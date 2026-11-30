@@ -19,6 +19,12 @@ import java.nio.ByteBuffer;
 
 public final class AudioPlaybackCapture implements AudioCapture {
 
+    // PATCHED: its chunks stamped by its AudioRecord's clock (ChunkStamps; JemRec, 1.13.2).
+    @Override
+    public boolean stampedWhenCaptured() {
+        return true;
+    }
+
     private final boolean keepPlayingOnDevice;
 
     private AudioRecord recorder;

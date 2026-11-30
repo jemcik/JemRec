@@ -19,20 +19,21 @@ import com.jemcik.jemrec.calls.CallTracking
  * first 32 s instead, without a word.
  *
  * So the daemon's own stamp on each packet is read too: the monotonic clock
- * as the packet came from the encoder (scrcpy's AudioRecordReader for the
- * first, AudioEncoder.fixTimestamp after). How far a stamp runs ahead of the
- * count is the capture's delay; when that lead jumps by more than [GAP_MS]
- * over the least seen so far, the capture lost what came between, and the
- * packet is placed by the jump - the delay itself left as the count had it,
- * or everything after a gap lands that much late, and the cut at the call's
- * end drops it (the Android 13 emulator: a 0.64 s loss came out 0.2 s too
- * long, 2026-10-24). Short of a jump the count stands - stamps jitter, the
- * count does not - and never goes back: a burst of what was buffered while
- * the daemon could not read comes stamped close together, behind the count.
- * The first packet is placed at its own stamp when it came late: measured on
- * the emulator (API 37, 2026-10-24), the daemon stopped for 1.4 s from its
- * first moment, the first packet came 50 ms after it was let go, the rest
- * one every 20 ms after that.
+ * as the packet's first sample was captured (since 1.13.2: ChunkStamps and
+ * CaptureTimes in the daemon). Before, it was the time the packet left the
+ * encoder, and audio held in the capture's buffer through a stall came
+ * stamped as late as it was read, a gap counted 0.08 to 0.18 s too long (the
+ * Android 13 AVD, 2026-11-29). How far a stamp runs ahead of the count is the
+ * capture's delay; when that lead jumps by more than [GAP_MS] over the least
+ * seen so far, the capture lost what came between, and the packet is placed
+ * by the jump - the delay itself left as the count had it, or everything
+ * after a gap lands that much late, and the cut at the call's end drops it
+ * (the Android 13 emulator: a 0.64 s loss came out 0.2 s too long,
+ * 2026-10-24). Short of a jump the count stands - stamps jitter, the count
+ * does not - and never goes back. The first packet is placed at its own
+ * stamp when it came late: measured on the emulator (API 37, 2026-10-24),
+ * the daemon stopped for 1.4 s from its first moment, the first packet came
+ * 50 ms after it was let go, the rest one every 20 ms after that.
  *
  * The stamps are on the monotonic clock and the calls on the wall clock;
  * [offset] is the one minus the other, as CallTracker measured it during the

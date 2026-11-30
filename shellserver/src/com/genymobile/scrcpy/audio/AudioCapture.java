@@ -17,4 +17,16 @@ public interface AudioCapture {
      * @return the number of bytes actually read.
      */
     int read(ByteBuffer outDirectBuffer, MediaCodec.BufferInfo outBufferInfo);
+
+    /**
+     * PATCHED (JemRec, 1.13.2). Whether the chunk last read was stamped with
+     * the time its first sample was captured - an AudioRecord's clock
+     * (ChunkStamps) - and not counted from the capture's start: what the
+     * encoder may stamp its packets by (CaptureTimes). The messenger capture
+     * counts, and its packets keep scrcpy's stamp, the time each left the
+     * encoder.
+     */
+    default boolean stampedWhenCaptured() {
+        return false;
+    }
 }

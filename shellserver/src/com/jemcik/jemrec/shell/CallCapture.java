@@ -93,4 +93,10 @@ final class CallCapture implements AudioCapture {
         AudioCapture r = running;
         return r == null ? -1 : r.read(outDirectBuffer, outBufferInfo);
     }
+
+    @Override
+    public boolean stampedWhenCaptured() {
+        AudioCapture r = running;
+        return r != null && r.stampedWhenCaptured();
+    }
 }

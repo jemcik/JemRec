@@ -19,6 +19,12 @@ import java.nio.ByteBuffer;
 
 public class AudioDirectCapture implements AudioCapture {
 
+    // PATCHED: its chunks stamped by its AudioRecord's clock (ChunkStamps; JemRec, 1.13.2).
+    @Override
+    public boolean stampedWhenCaptured() {
+        return true;
+    }
+
     private static final int SAMPLE_RATE = AudioConfig.SAMPLE_RATE;
     private static final int CHANNEL_CONFIG = AudioConfig.CHANNEL_CONFIG;
     private static final int CHANNELS = AudioConfig.CHANNELS;

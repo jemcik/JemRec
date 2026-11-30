@@ -65,4 +65,9 @@ final class LevelTap implements AudioCapture {
         }
         return r;
     }
+
+    @Override
+    public boolean stampedWhenCaptured() {
+        return inner.stampedWhenCaptured();
+    }
 }

@@ -451,7 +451,18 @@ final class PhoneCapture implements AudioCapture {
         if (reading == null) {
             return -1; // start() sets it, or throws
         }
+        lastRead = reading;
         return reading.read(outDirectBuffer, outBufferInfo);
+    }
+
+    // The capture the last chunk came from: the voice path's or the
+    // messenger copy's, each stamping its own way (stampedWhenCaptured).
+    private volatile @Nullable AudioCapture lastRead;
+
+    @Override
+    public boolean stampedWhenCaptured() {
+        AudioCapture r = lastRead;
+        return r != null && r.stampedWhenCaptured();
     }
 
     @Override

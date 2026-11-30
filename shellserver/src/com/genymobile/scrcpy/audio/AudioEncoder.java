@@ -55,6 +55,9 @@ public final class AudioEncoder implements AsyncProcessor {
 
     private boolean recreatePts;
     private long previousPts;
+    // PATCHED: when each packet's audio was captured, for an encoder that
+    // stamps by its sample count (JemRec, 1.13.2: CaptureTimes).
+    private final CaptureTimes captureTimes = new CaptureTimes(AudioConfig.SAMPLE_RATE);
 
     // Capacity of 64 is in practice "infinite" (it is limited by the number of available MediaCodec buffers, typically 4).
     // So many pending tasks would lead to an unacceptable delay anyway.
@@ -122,6 +125,10 @@ public final class AudioEncoder implements AsyncProcessor {
                 throw new IOException("Could not read audio: " + r);
             }
 
+            if (recreatePts) {
+                captureTimes.queued(bufferInfo.size / (AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE),
+                        capture.stampedWhenCaptured() ? bufferInfo.presentationTimeUs : CaptureTimes.UNKNOWN);
+            }
             mediaCodec.queueInputBuffer(task.index, bufferInfo.offset, bufferInfo.size, bufferInfo.presentationTimeUs, bufferInfo.flags);
         }
     }
@@ -152,12 +159,18 @@ public final class AudioEncoder implements AsyncProcessor {
         }
 
         long pts = bufferInfo.presentationTimeUs;
+        // scrcpy's own: the time the packet left the encoder, less its length.
+        long fromNow = pts;
         if (previousPts != 0) {
             long now = System.nanoTime() / 1000;
             // This specific encoder produces PTS matching the exact number of samples
             long duration = pts - previousPts;
-            bufferInfo.presentationTimeUs = now - duration;
+            fromNow = now - duration;
         }
+        // PATCHED (JemRec, 1.13.2): the time its first sample was captured, which the
+        // sample count the encoder stamped it with leads back to; scrcpy's
+        // only before any chunk was queued, which does not happen.
+        bufferInfo.presentationTimeUs = captureTimes.captured(pts, fromNow);
 
         previousPts = pts;
     }
@@ -253,7 +266,14 @@ public final class AudioEncoder implements AsyncProcessor {
             inputThread = new Thread(() -> {
                 try {
                     inputThread(mediaCodecRef, capture);
-                } catch (IOException | InterruptedException e) {
+                } catch (InterruptedException e) {
+                    // PATCHED (JemRec, 1.13.2): expected on close, as the output
+                    // thread has it. Only the encoder's own end interrupts this
+                    // thread, and one waiting for an input buffer then logged a
+                    // capture error at a recording's plain stop (the Android 17
+                    // AVD, 2026-11-30, at a call's end); the output thread's own
+                    // error ends it the same way.
+                } catch (IOException e) {
                     Ln.e("Audio capture error", e);
                 } finally {
                     end();

@@ -1961,6 +1961,16 @@ Pixel, with 0.21, the reporter's outgoing Wi-Fi call that rang about 33
 seconds was saved whole from its answer, 52 seconds with speech from the first
 second, and a second Wi-Fi call kept both voices (2026-10-26).
 
+A packet's time is when its first sample was captured (1.13.2): the capture's
+own clock gives a frame's capture time and its place among the frames it
+made, and the encoder's count of samples leads each packet back to the chunk
+it came from (`ChunkStamps`, `CaptureTimes` in the recorder). Before, it was
+the time the packet left the encoder, scrcpy's way: audio the capture held in
+its buffer through a stall came stamped as late as it was read, and a gap was
+counted that much too long - 0.08 to 0.18 seconds on the Android 13 emulator,
+where `ringing_gap` failed for it (2026-11-29). The messenger copy, whose
+chunks are counted rather than read off a clock, keeps the encoder's time.
+
 ## Whose calls to keep
 
 Settings can narrow down which calls are kept: your contacts - all, all but
@@ -1969,6 +1979,10 @@ contacts, and hidden ones. Nothing is narrowed until you choose.
 
 With exact call tracking, JemRec knows who a call is with while it still rings
 or is being dialled, and a call your choice leaves out is not recorded at all.
+When that word comes only after the call has gone off-hook, the recorder stops
+the recording it began and deletes it, and names the file in the end it sends
+the app, so the app does not ask for it: until 1.13.2 it did, and found it
+gone (the Android 17 AVD, 2026-11-29; nothing was lost).
 With a second call already up, the shared recording is split instead, and only
 the calls your choice keeps are saved.
 
