@@ -84,8 +84,9 @@ final class CallWatch extends TelephonyCallback
             Answering.giveBackStaleMute();
             // Into a field, never inline: the framework only holds it weakly.
             // See callWatch.
-            callWatch = new CallWatch(audio, handler);
-            telephony.registerTelephonyCallback(handler::post, callWatch);
+            CallWatch watch = new CallWatch(audio, handler);
+            callWatch = watch;
+            telephony.registerTelephonyCallback(watch.arrivals, watch);
             watching = true;
             Ln.i("callwatch: watching call state as uid " + android.os.Process.myUid());
         } catch (Throwable t) {
@@ -166,6 +167,9 @@ final class CallWatch extends TelephonyCallback
     private final AudioManager audio;
     /** What the events mean - see CallStates; this class only feeds it. */
     private final CallStates states;
+    /** The executor it is registered with: Telecom looked at as each state
+     *  arrives (Arrivals). */
+    final Arrivals arrivals;
 
     boolean phoneCallUp() {
         return states.inCall();
@@ -182,6 +186,13 @@ final class CallWatch extends TelephonyCallback
 
     CallWatch(AudioManager audio, Handler handler) {
         this.audio = audio;
+        this.arrivals = new Arrivals(() -> {
+            // Any call first: a phone call Telecom adds between the two asks
+            // then reads as the phone's, not as an app's (review round 2 of
+            // 1.13.3) - the add a ring races (CallStates.appsCall).
+            Boolean anyCall = Platform.callInTelecom();
+            return CallStates.telecomLook(Platform.phoneCallInTelecom(), anyCall);
+        }, handler::post);
         this.states = new CallStates(new CallStates.Effects() {
             @Override
             public void callStarted(boolean incoming, boolean joined) {
@@ -221,6 +232,11 @@ final class CallWatch extends TelephonyCallback
             @Override
             public @Nullable Boolean phoneCallInTelecom() {
                 return Platform.phoneCallInTelecom();
+            }
+
+            @Override
+            public @Nullable Boolean callInTelecom() {
+                return Platform.callInTelecom();
             }
 
             @Override
@@ -279,11 +295,12 @@ final class CallWatch extends TelephonyCallback
         callEvents.incrementAndGet();
         lastCallEventAt = System.currentTimeMillis();
         AnswerMachine machine = Answering.answerMachine;
+        int atArrival = arrivals.current();
         switch (state) {
             case TelephonyManager.CALL_STATE_RINGING:
                 // Meet's ring is not the answering machine's either: it
                 // could not play a greeting into an app's call.
-                if (states.appsRinging()) {
+                if (states.appsRinging(atArrival)) {
                     break;
                 }
                 states.ringing();
@@ -294,7 +311,7 @@ final class CallWatch extends TelephonyCallback
             case TelephonyManager.CALL_STATE_OFFHOOK:
                 offHooks.incrementAndGet();
                 lastOffHookAt = System.currentTimeMillis();
-                if (states.appsOffHook()) {
+                if (states.appsOffHook(atArrival)) {
                     break;
                 }
                 // First: the call start that follows asks whether this

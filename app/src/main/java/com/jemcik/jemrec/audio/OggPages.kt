@@ -319,6 +319,14 @@ internal object OggPages {
      * "OggS" whose page ends where the file does.
      */
     fun endsTheStream(read: (offset: Long, into: ByteArray, at: Int, length: Int) -> Int, size: Long): Boolean {
+        // A size not known - ParcelFileDescriptor.getStatSize's -1, for a
+        // descriptor that is not a file or whose fstat failed (which the
+        // Android 12 AVD's was, in killed_mid_save, 2026-11-30, is not known)
+        // - cannot be told by its tail: [mend] walks the file from its start
+        // instead, needing no size. As a buffer it threw
+        // (NegativeArraySizeException). A descriptor that cannot seek fails
+        // mend's reads in turn, and that file is left as it is.
+        if (size < 0) return false
         val tail = minOf(size, LONGEST_PAGE.toLong()).toInt()
         val bytes = ByteArray(tail)
         if (readFully(read, size - tail, bytes, 0) < tail) return false

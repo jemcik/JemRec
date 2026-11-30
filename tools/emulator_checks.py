@@ -9,10 +9,17 @@
                                      [--only a,b] [--no-retry]
 
 --changed takes the core checks (CORE) and those tagged for the files changed
-since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs, or
-on all four for a platform tag; a build file, or a file no pattern maps,
-takes every check on all four. --core the core checks alone, --full every
-check on all four, --files the pick for the files listed. --avds boots each
+since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs; for
+a platform tag (PLATFORM_TAGS), all of them on 12 and 16 and the core and
+version-specific ones (VERSIONED) on 13, 14, 15 and 17; a build file, or a
+file no pattern maps, takes every check that way, and an SDK change every
+check on all six. --core the core checks alone, --full every check on all
+six (the weekly run), --files the pick for the files listed. A core check
+whose every assertion the run's others make (COVERED_BY) is left out of that
+run - but not where a change to this script reaches it or them (uncovered).
+A change to this script runs the checks it reaches, in depth and breadth
+where one of them is VERSIONED. Each AVD runs its own checks, the longest
+first. --avds boots each
 AVD named from nothing (EMULATOR_FLAGS: -no-snapshot, 4 GB, no boot
 animation, no cameras, no window, no crash-report question), with --wipe its
 data wiped too, two at a time, checks it, shuts it down, and ends with a line
@@ -93,8 +100,6 @@ through the real app and daemon, checking what each one leaves behind:
               saved as one call, told once; and a call ended while its
               recorder is down ended from the audio mode (1.5 s out), what
               the recorder left saved as a part (Android 14 and later)
-  waveform    a call's 800 levels are worked out and kept as it is saved,
-              so its row has its waveform the first time it is drawn
   quality     three Quality choices, each the rate the recorder starts the
               next call at, and a new recorder taking the choice from its
               environment
@@ -138,12 +143,12 @@ through the real app and daemon, checking what each one leaves behind:
   recently-deleted-folder  the same in a folder picked in Settings through
               Android's own picker, where a deleted recording waits renamed
               in its folder (issue #51: Android 17 reports that file under
-              its old name); and one there whose 30 days are up is removed
-              by the daily pass
-  name-taken  a name already taken, in Recordings/JemRec and in a picked
-              folder: Android's provider makes another and the save says
-              which; the same name trashed in both has a row each, Restore
-              all brings back each, Delete all for good leaves neither
+              its old name); one there whose 30 days are up is removed by
+              the daily pass; and a name already taken, in Recordings/JemRec
+              and in the folder: Android's provider makes another and the
+              save says which; the same name trashed in both has a row each,
+              Restore all brings back each, Delete all for good leaves
+              neither
   looks       the app, started again in Deck (dark), Multitrack and Memo,
               opens in each, its own header drawn
   reinstall   a message, kept from its row, is a kept message again once the
@@ -194,15 +199,13 @@ through the real app and daemon, checking what each one leaves behind:
               closed again on Wi-Fi - or left open where that revive came
               over the port itself; and first, on a Wi-Fi Android has not
               allowed, no asking again after Cancel
-  telegram-builds  Telegram from telegram.org and Telegram Beta - stand-in
-              apps of those package names, built here - are visible to JemRec
-              (Android's own list of what each app may see: the manifest's
-              <queries>, issue #93), and from Android 14 Settings' Messenger
-              calls lists them as Telegram (telegram.org) and Telegram Beta
-  new-messengers  imo, imo HD, imo Lite, Messenger, Google Voice, Zoom and
-              WeChat - stand-ins of their package names, built here - are
-              visible to JemRec and, from Android 14, listed in Settings by
-              name, Zoom with its line on why a recording may fail; a
+  new-messengers  imo, imo HD, imo Lite, Messenger, Google Voice, Zoom,
+              WeChat, and Telegram from telegram.org and Telegram Beta -
+              stand-ins of their package names, built here - are visible to
+              JemRec (Android's own list of what each app may see: the
+              manifest's <queries>, issue #93) and, from Android 14, listed
+              in Settings by name, Zoom with its line on why a recording may
+              fail; a
               stand-in call as imo is recorded and tagged imo, and one played
               as media and one that never sets the audio mode are not, with
               Copy a report saying why
@@ -220,6 +223,9 @@ through the real app and daemon, checking what each one leaves behind:
               itself. With the permission taken back the question is a banner,
               which the power key makes a window over the call's screen: a
               tap outside its dialog gives the call's screen back, unanswered
+              - on Android 14's first release, which refuses SystemUI that
+              window, the refusal read from Android's log and the question
+              still posted
   notifications-off  notifications taken back after setup leave home and the
               recordings there with a notice; in Ask first the header says
               no call can be recorded (Android 13 and later); full-screen
@@ -266,7 +272,9 @@ through the real app and daemon, checking what each one leaves behind:
               brings an ended recorder back
   audio-server-restart  the audio server ended mid-call, and the recording
               goes on: Android's AudioRecord restores itself, or the
-              recorder makes its capture anew
+              recorder makes its capture anew; the call's 800 levels are
+              worked out and kept as it is saved, the sound after the
+              restart in them
   stall-told  the audio server held down mid-call, no read failing: the
               call's notification says the recording stopped, and that it
               goes on once the server does
@@ -479,10 +487,21 @@ def set_prefs(**values):
         assert f"{name} = " in said, said
 
 
+def send_diag(*extra):
+    """A broadcast to the debug build's diag receiver, its reply read: am
+    says "Broadcast completed" once Android has taken it. On the Android 15
+    AVD, 2026-11-30, one never reached Android - no "Broadcasting:" in its
+    log - while adb returned, and the wait for its answer timed out with
+    nothing to say why: what adb and am said is the failure now."""
+    # am's words, Android's: kept apart from the app's answers (LogLinesTest).
+    am = adb("shell", "am", "broadcast", "-n", f"{PKG}/.diag.SpikeReceiver", *extra, check=True)
+    assert "Broadcast completed" in am, f"the diag broadcast was not taken - am said: {am.strip()[:200] or 'nothing'}"
+
+
 def diag(op, *extra, wait=60):
     token = diag.token
     sh("logcat -c")
-    adb("shell", "am", "broadcast", "-n", f"{PKG}/.diag.SpikeReceiver", "--es", "token", token, "--es", "op", op, *extra)
+    send_diag("--es", "token", token, "--es", "op", op, *extra)
     wait_log(rf"diag\[{op}\] <<<", wait, f"diag {op}")
     return "\n".join(l for l in log().splitlines() if f"diag[{op}]" in l)
 
@@ -818,7 +837,7 @@ def set_up(apk):
     # app opened first (-W: once its launch is done).
     sh(f"am start -W -n {PKG}/.MainActivity")
     sh("logcat -c")
-    sh(f"am broadcast -n {PKG}/.diag.SpikeReceiver --es op selftest")
+    send_diag("--es", "op", "selftest")
     diag.token = wait_log(r"diag token: (\S+)", 20, "the diag token").group(1)
     # Setup's keep-paired question answered (keep_paired_asked), or it would
     # stand in front of home for every check: a check of its own sets it.
@@ -1630,13 +1649,18 @@ def _greeting_hangup():
     wait_for(mic_unmuted, 10, "the microphone to be given back")
     # The recorder's own give-back: Telecom unmutes by itself at a call's end.
     wait_for(mute_given_back, 10, "the recorder to give back the mute")
+    # The off-hook handled only after the caller hung up (CallWatch.arrive):
+    # on the Android 13 AVD, 2026-11-30, the answering machine's mute held
+    # the recorder's main thread past the hang-up, and this check failed.
+    late = "; its off-hook handled after the call ended, still the phone call's" \
+        if "and none now: the phone call's, ended since" in log() else ""
     if m.group(3) == "the caller hung up during the greeting":
-        return "no word before the hang-up: nothing kept"
+        return "no word before the hang-up: nothing kept" + late
     if m.group(1) is None:
-        return "nothing after the caller's first sound: hung up during the greeting"
+        return "nothing after the caller's first sound: hung up during the greeting" + late
     seconds = float(m.group(1))
     assert seconds < 2.5, f"{seconds} s kept: the greeting was not cut"
-    return f"{seconds} s kept from the caller's first sound"
+    return f"{seconds} s kept from the caller's first sound" + late
 
 
 def answer_rules():
@@ -2096,15 +2120,6 @@ def waveform_levels(name):
     wait_for(lambda: su(f"stat -c %s {waveform_file(name)}").strip() == "800", 30,
              "the call's 800 levels to be kept")
     return [int(v) / 255 for v in su(f"od -An -tu1 -v {waveform_file(name)}").split()]
-
-
-def waveform():
-    sh("logcat -c")
-    dial(STRANGER_OUT, ring_s=2, talk_s=4)
-    _, _, name = saved()
-    levels = waveform_levels(name)
-    assert len(levels) == 800, f"{len(levels)} levels read"
-    return f"{name}: 800 levels kept"
 
 
 DECODER_FLAG = f"{APP_DIR}/files/decoder-pause"
@@ -2651,13 +2666,32 @@ def fresh_audio_server():
     return "no speaker backlog yet" if backlog is None else f"a speaker backlog of {backlog:.0f} ms cleared"
 
 
+# The recording the playback checks play: (its seconds, its name).
+PLAYED = {}
+
+
+def played_recording():
+    """A 30 s call's recording, for background_playback, both_ears and
+    raise_to_listen: made by the first of them a run takes, played by each
+    (seconds, name). Each made its own before 2026-11-30, a call of about
+    37 s more an AVD each for the same file (the audit, 2026-11-29). Made
+    again if it is gone: a fresh boot, or a check that took it away."""
+    kept = PLAYED.get("call")
+    if kept and files_named(kept[1], RECORDINGS) == [kept[1]]:
+        return kept
+    sh("logcat -c")
+    dial(STRANGER_OUT, ring_s=2, talk_s=30)
+    _, seconds, name = saved()
+    PLAYED["call"] = (seconds, name)
+    return seconds, name
+
+
 def background_playback():
     """Played from its row, a recording goes on in PlaybackService with the
     screen off, named for the lock screen; a call holds it back."""
     fresh = fresh_audio_server()
+    seconds, name = played_recording()
     sh("logcat -c")
-    dial(STRANGER_OUT, ring_s=2, talk_s=30)
-    _, seconds, name = saved()
     try:
         sh(f"am start -n {PKG}/.MainActivity")
         wait_for(lambda: tap_recording(STRANGER_OUT, name, seconds), 30, "the recording's row to tap")
@@ -2703,9 +2737,8 @@ def both_ears():
     back. What the ears hear is the Honor's to say (2026-11-16): this is the
     wiring."""
     fresh = fresh_audio_server()
+    seconds, name = played_recording()
     sh("logcat -c")
-    dial(STRANGER_OUT, ring_s=2, talk_s=30)
-    _, seconds, name = saved()
     uid = app_uid()
     try:
         set_prefs(both_ears=None)
@@ -2915,9 +2948,8 @@ def raise_to_listen():
     emulator has no earpiece: the debug build acts as if it had one (the
     `earpiece` diag op), so what is checked is all but the sound."""
     fresh = fresh_audio_server()
+    seconds, name = played_recording()
     sh("logcat -c")
-    dial(STRANGER_OUT, ring_s=2, talk_s=30)
-    _, seconds, name = saved()
     uid = app_uid()
     try:
         proximity(5)
@@ -3407,13 +3439,26 @@ def pick_folder(name):
 
 
 def recently_deleted_folder():
-    """The same in a folder picked in Settings, through Android's own picker:
-    there a deleted recording is renamed .trashed-<expiry>-<name> where it is,
-    and Android 17 reports that file under its old name (issue #51). Then
-    another, its 30 days up as its name says, is removed by the daily pass."""
+    """In a folder picked in Settings, through Android's own picker: a
+    deleted recording is renamed .trashed-<expiry>-<name> where it is, and
+    Android 17 reports that file under its old name (issue #51); Restore all
+    brings it back and Delete all for good removes it, as in
+    Recordings/JemRec; and another, its 30 days up as its name says, is
+    removed by the daily pass. Then a name already taken, in
+    Recordings/JemRec and in the folder: Android's provider makes another,
+    and the save says which. And the same name in both, trashed: Recently
+    deleted shows a row for each, Restore all brings back each, Delete all
+    for good leaves neither - Android's own trash in Recordings/JemRec, with
+    what recently_deleted asserts, so a run with this check leaves that one
+    out (COVERED_BY). One check since 2026-11-30, name_taken's with it: one
+    folder picked for both."""
     folder = f"/sdcard/{PICKED}"
     old = "20200101_000000_out.ogg"
+    # Its time differs each run: what a run cut short left is no name taken.
+    stem = time.strftime("20200102_%H%M%S_in")
+    taken = f"{stem}.ogg"
     sh(f"rm -rf {folder}; mkdir -p {folder}")
+    made = {}
     try:
         pick_folder(PICKED)
         sh("logcat -c")
@@ -3431,6 +3476,45 @@ def recently_deleted_folder():
         place, said = trash_place(old, purge=True)
         assert place == (False, False), f"its 30 days up, still somewhere: {said}"
         assert not files_named(old, folder), f"its 30 days up, its files are {files_named(old, folder)}"
+
+        # A name taken, in both places.
+        for place, recordings in ((RECORDINGS, True), (folder, False)):
+            first = store(taken, recordings)
+            assert first == taken, f"in {place}, a free name came back as {first}"
+            made[place] = store(taken, recordings)
+        there = {place: [f for f in lines_in(place) if stem in f] for place in made}
+        assert all(said != taken and said in there[place] for place, said in made.items()), \
+            f"said {made}, there: {there}"
+        # A second apart: one name in both, at one expiry, reads as one file.
+        trash_all = (taken, taken, *made.values())
+        for each in trash_all:
+            trash_place(f"'{each}'", move=True)
+            time.sleep(1.1)
+        assert place_of(made[RECORDINGS]) == (False, True) and place_of(made[folder]) == (False, True) \
+            and place_of(taken) == (False, True), "not all four in the trash"
+        # What says one file seen through two places is one: Android's expiry
+        # for the row is the one in the file's name (RecordingLibrary.trashed).
+        said = trash_place(f"'{made[RECORDINGS]}'")[1]
+        expires = int(re.search(r"expires=(\d+)", said).group(1))
+        waiting = [f for f in lines_in(RECORDINGS) if f.endswith(made[RECORDINGS])]
+        assert waiting == [f".trashed-{expires // 1000}-{made[RECORDINGS]}"], f"expires {expires}, the file: {waiting}"
+        open_trash()
+        wait_for(lambda: ui().count('text="Restore"') >= 4, 20, "a row for each copy")
+        shown = ui().count('text="Restore"')
+        assert sh(f"pidof {PKG}").strip(), "the app stopped showing them"
+        tap("Restore all")
+        wait_for(lambda: all(taken in lines_in(place) and made[place] in lines_in(place) for place in made), 20,
+                 "Restore all to bring back all four")
+        for each in trash_all:
+            trash_place(f"'{each}'", move=True)
+            time.sleep(1.1)
+        sh(f"am force-stop {PKG}")
+        open_trash()
+        tap("Delete all for good")
+        wait_for(lambda: on_screen("Delete for good"), 10, "the question")
+        tap("Delete for good")
+        gone = lambda: not [f for place in (RECORDINGS, folder) for f in lines_in(place) if stem in f]
+        wait_for(gone, 20, "Delete all for good to leave none")
     finally:
         # A picker left open by a failure outlives the app's force-stop, and
         # sat over the next screens (the Android 12 AVD, 2026-10-26).
@@ -3443,7 +3527,8 @@ def recently_deleted_folder():
         quietly(set_prefs, recordings_tree_uri=None)
         sh(f"am force-stop {PKG}")
         sh(f"rm -rf {folder}")
-    return f"in {PICKED}: waited as {trashed}, restored, deleted for good; one expired, gone after the daily pass"
+    return (f"in {PICKED}: waited as {trashed}, restored, deleted for good; one expired, gone after the daily pass; "
+            f"made {made[RECORDINGS]!r}, and the same in {PICKED}; {shown} rows on screen, each restored, none left")
 
 
 def store(name, recordings=False, data=None):
@@ -3463,66 +3548,6 @@ def lines_in(folder):
 
 def place_of(name):
     return trash_place(f"'{name}'")[0]
-
-
-def name_taken():
-    """A name already taken, in Recordings/JemRec and in a folder picked in
-    Settings: Android's provider makes another, and the save says which. And
-    the same name in both, trashed: Recently deleted shows a row for each,
-    Restore all brings back each, Delete all for good leaves neither."""
-    folder = f"/sdcard/{PICKED}"
-    # Its time differs each run: what a run cut short left is no name taken.
-    stem = time.strftime("20200102_%H%M%S_in")
-    name = f"{stem}.ogg"
-    sh(f"rm -rf {folder}; mkdir -p {folder}")
-    made = {}
-    try:
-        pick_folder(PICKED)
-        for place, recordings in ((RECORDINGS, True), (folder, False)):
-            first = store(name, recordings)
-            assert first == name, f"in {place}, a free name came back as {first}"
-            made[place] = store(name, recordings)
-        there = {place: [f for f in lines_in(place) if stem in f] for place in made}
-        assert all(said != name and said in there[place] for place, said in made.items()), f"said {made}, there: {there}"
-        # A second apart: one name in both, at one expiry, reads as one file.
-        trash_all = (name, name, *made.values())
-        for each in trash_all:
-            trash_place(f"'{each}'", move=True)
-            time.sleep(1.1)
-        assert place_of(made[RECORDINGS]) == (False, True) and place_of(made[folder]) == (False, True) \
-            and place_of(name) == (False, True), "not all four in the trash"
-        # What says one file seen through two places is one: Android's expiry
-        # for the row is the one in the file's name (RecordingLibrary.trashed).
-        said = trash_place(f"'{made[RECORDINGS]}'")[1]
-        expires = int(re.search(r"expires=(\d+)", said).group(1))
-        waiting = [f for f in lines_in(RECORDINGS) if f.endswith(made[RECORDINGS])]
-        assert waiting == [f".trashed-{expires // 1000}-{made[RECORDINGS]}"], f"expires {expires}, the file: {waiting}"
-        open_trash()
-        wait_for(lambda: ui().count('text="Restore"') >= 4, 20, "a row for each copy")
-        shown = ui().count('text="Restore"')
-        assert sh(f"pidof {PKG}").strip(), "the app stopped showing them"
-        tap("Restore all")
-        wait_for(lambda: all(name in lines_in(place) and made[place] in lines_in(place) for place in made), 20,
-                 "Restore all to bring back all four")
-        for each in trash_all:
-            trash_place(f"'{each}'", move=True)
-            time.sleep(1.1)
-        sh(f"am force-stop {PKG}")
-        open_trash()
-        tap("Delete all for good")
-        wait_for(lambda: on_screen("Delete for good"), 10, "the question")
-        tap("Delete for good")
-        gone = lambda: not [f for place in (RECORDINGS, folder) for f in lines_in(place) if stem in f]
-        wait_for(gone, 20, "Delete all for good to leave none")
-    finally:
-        for _ in range(3):
-            if "documentsui" in sh("dumpsys window | grep mCurrentFocus"):
-                sh("input keyevent KEYCODE_BACK")
-                time.sleep(1)
-        quietly(set_prefs, recordings_tree_uri=None)
-        sh(f"am force-stop {PKG}")
-        sh(f"rm -rf {folder}")
-    return f"made {made[RECORDINGS]!r}, and the same in {PICKED}; {shown} rows on screen, each restored, none left"
 
 
 # What each look's header shows uiautomator, with the recorder ready. Deck's
@@ -4054,8 +4079,9 @@ def _forget_wifi_allowed():
     rewrite = (f"abx2xml {keys} {tmp}.xml && grep -v '<wifiAP' {tmp}.xml > {tmp}-2.xml && xml2abx {tmp}-2.xml {keys}"
                if binary else f"grep -v '<wifiAP' {keys} > {tmp}-2.xml && cat {tmp}-2.xml > {keys}")
     # A FATAL in the run's logcat, not JemRec's: on the Android 16 AVD, in
-    # both full runs of 2026-11-30, the first system server after the start
-    # died 50 to 60 ms in (DeadSystemException, a dead binder reply) as
+    # both full runs of 2026-11-30, and on the 15 AVD in the last of them
+    # (81 ms in), the first system server after the start died 50 to 60 ms
+    # in (DeadSystemException, a dead binder reply) as
     # zygote's restart of the native services was under way; init started
     # it again about 5 s later.
     su(f"stop; {rewrite}; chown system:shell {keys}; chmod 600 {keys}; restorecon {keys}; "
@@ -4356,36 +4382,6 @@ def visible_to_jemrec():
     return seen
 
 
-def telegram_builds():
-    """Issue #93: Telegram from telegram.org (org.telegram.messenger.web)
-    was called not installed - no <queries> named it, so Android hid it
-    from JemRec. Stand-ins of both builds' package names are installed:
-    Android's own list says JemRec may see them; and where messenger calls
-    can be recorded at all - Android 14 and later - Settings' Messenger
-    calls lists each by the name that tells it from the Play Store's.
-    Removed after."""
-    installed = []
-    workdir = tempfile.mkdtemp(prefix="jemrec-stubs-")
-    try:
-        for package in TELEGRAM_BUILDS:
-            adb("install", "-r", stub_apk(package, workdir), check=True, timeout=SLOW_ADB_S)
-            installed.append(package)
-        missing = set(TELEGRAM_BUILDS) - visible_to_jemrec()
-        assert not missing, f"hidden from JemRec: {sorted(missing)}"
-        if int(sh("getprop ro.build.version.sdk").strip()) < 34:
-            return "visible to JemRec; messenger calls need Android 14, so Settings lists none here"
-        open_settings_row("Messenger calls", "Record calls in", "Messenger calls")
-        names = list(TELEGRAM_BUILDS.values())
-        for name in names:
-            scroll_to(name)
-            assert on_screen(name), f"{name} not listed"
-        return f"visible to JemRec, and listed as {' and '.join(names)}"
-    finally:
-        for package in installed:
-            adb("uninstall", package)
-        shutil.rmtree(workdir, ignore_errors=True)
-
-
 # The messengers of 1.12, read from their APKs and never installed for real
 # (ARCHITECTURE, Messenger calls): package -> its name in Settings.
 NEW_MESSENGERS = {"com.imo.android.imoim": "imo", "com.imo.android.imoimhd": "imo HD",
@@ -4397,9 +4393,13 @@ IMO = "com.imo.android.imoim"
 
 def new_messengers():
     """1.12: imo, its HD and Lite builds, Messenger, Google Voice, Zoom and
-    WeChat. Stand-ins of each package name are visible to JemRec (the
-    manifest's <queries>); from Android 14, Settings' Messenger calls lists
-    each by its name, Zoom with its line on why a recording may fail. Then,
+    WeChat; and Telegram from telegram.org and Telegram Beta (issue #93: no
+    <queries> named telegram.org's build, so Android hid it from JemRec, and
+    it was called not installed). Stand-ins of each package name are visible
+    to JemRec (the manifest's <queries>); from Android 14, Settings'
+    Messenger calls lists each by its name - Telegram's two by the names
+    that tell them from the Play Store's - Zoom with its line on why a
+    recording may fail. Then,
     as imo: a stand-in call is recorded and tagged imo; one played as media
     (imo on a Bluetooth route) and one that never sets the audio mode (Zoom
     with Original sound) are not recorded, and Copy a report says why - the
@@ -4412,16 +4412,19 @@ def new_messengers():
     try:
         adb("install", "-r", "-g", standin_apk(workdir, IMO), check=True, timeout=SLOW_ADB_S)
         installed.append(IMO)
-        for package in NEW_MESSENGERS:
+        # In the order Settings lists them (VoipApps.KNOWN: Telegram's builds
+        # before 1.12's): scroll_to only scrolls down.
+        listed = {**TELEGRAM_BUILDS, **NEW_MESSENGERS}
+        for package in listed:
             if package != IMO:
                 adb("install", "-r", stub_apk(package, workdir), check=True, timeout=SLOW_ADB_S)
                 installed.append(package)
-        missing = set(NEW_MESSENGERS) - visible_to_jemrec()
+        missing = set(listed) - visible_to_jemrec()
         assert not missing, f"hidden from JemRec: {sorted(missing)}"
         if not calls:
             return "visible to JemRec; messenger calls need Android 14, so Settings lists none here"
         open_settings_row("Messenger calls", "Record calls in", "Messenger calls")
-        for name in NEW_MESSENGERS.values():
+        for name in listed.values():
             scroll_to(name)
             assert on_screen(name), f"{name} not listed"
         # A node's whole text, as Settings draws it (VoipApps' note for Zoom).
@@ -4943,6 +4946,35 @@ def question_banners():
     return len(re.findall(rf"sysui_heads_up_status: \[0\|{re.escape(PKG)}\|3\|[^\]]*,1\]", sh("logcat -b events -d")))
 
 
+def escalation_refused():
+    """Android 14's first release refusing SystemUI's own start of the
+    question's window as the screen goes off. SystemUI turns a banner with a
+    full-screen intent into its window then (CentralSurfacesImpl
+    maybeEscalateHeadsUp), and on android14-release sends it without the
+    opt-in Android 14 asks of a sender for background starts: Android blocks
+    it ("Without BAL hardening this activity start would be allowed!").
+    Fixed in 14 QPR1, AOSP commit 17f7c255 "Opt in systemui for BAL"
+    (2023-06-24, from android-14.0.0_r16); the 14 AVD's image is
+    UE1A.230829.050, before it (2026-11-30). Nothing JemRec can do: the
+    exemptions left are the creating app's own, a visible window or the
+    overlay permission - the one this step takes back. Known on Android 14
+    only: anywhere else such a refusal fails the check."""
+    if int(sh("getprop ro.build.version.sdk").strip()) != 34:
+        return False
+    # ActivityTaskManager's own line, not JemRec's: log() reads JemRec's and
+    # the recorder's tags alone (review round 1 of 1.13.3).
+    return refusal_in(adb("logcat", "-d", "-s", "ActivityTaskManager:W"))
+
+
+def refusal_in(activity_log):
+    """Whether [activity_log], ActivityTaskManager's own log - Android's
+    words, not JemRec's - has Android refusing SystemUI's start of JemRec's
+    question window from the background."""
+    return re.search(r"Background activity launch blocked \[callingPackage: com\.jemcik\.jemrec;[^\n]*"
+                     r"realCallingPackage: com\.android\.systemui;[^\n]*cmp=com\.jemcik\.jemrec/\.RecordPromptActivity",
+                     activity_log) is not None
+
+
 def question_posted():
     """Whether the question is there at all, in the shade or over the call:
     a record of now's (those gone are in the same dump, archived, but not as
@@ -5016,10 +5048,13 @@ def ask_button():
     which Record on the call's own notification still records; over a call
     answered on a PIN-locked phone, and not on the lock screen itself; the
     question in the shade and no banner while it is up, unlocked and locked
-    (the Honor's owner, 2026-11-25: both were a clutter); not shown once the permission is taken back, the question then a banner that
-    stays, which the power key makes a window over the call's screen - a tap
-    outside its dialog gives the call's back. The PIN, the permission and the
-    mode put back after."""
+    (the Honor's owner, 2026-11-25: both were a clutter); not shown once the
+    permission is taken back, the question then a banner that stays, which
+    the power key makes a window over the call's screen - a tap outside its
+    dialog gives the call's back. On Android 14's first release Android
+    refuses SystemUI that window (escalation_refused): there the refusal is
+    read from Android's log, and the question must still be posted. The PIN,
+    the permission and the mode put back after."""
     lock_was_off = sh("locksettings get-disabled").strip() == "true"
     said = []
 
@@ -5114,15 +5149,31 @@ def ask_button():
         sh("input keyevent KEYCODE_SLEEP")
         time.sleep(3)
         sh("input keyevent KEYCODE_WAKEUP")
-        wait_for(lambda: in_front("RecordPromptActivity"), 10,
-                 "the question's window, the screen put off under its banner")
-        time.sleep(1)
-        width = int(re.search(r"(\d+)x\d+", sh("wm size")).group(1))
-        sh(f"input tap {width // 2} 300")
-        wait_for(lambda: in_front("InCallActivity"), 10, "the call's screen back, the question's dialog closed by a tap outside it")
-        assert count(r"user declined") == 0 and count(r"on-demand recording started") == 0, \
-            "a tap outside the dialog was taken for an answer"
-        said.append("with the permission taken back the question's window is a dialog a tap outside closes")
+        try:
+            wait_for(lambda: in_front("RecordPromptActivity") or escalation_refused(), 10,
+                     "the question's window, the screen put off under its banner")
+        except TimeoutError:
+            # Refused where Android should not refuse it: said as such, not
+            # as a wait that ran out (review round 2 of 1.13.3).
+            if refusal_in(adb("logcat", "-d", "-s", "ActivityTaskManager:W")):
+                raise AssertionError("Android refused the question's window as a background start "
+                                     "(Background activity launch blocked), not on Android 14's first release") from None
+            raise
+        if not in_front("RecordPromptActivity"):
+            # Android 14's first release (escalation_refused): the window
+            # cannot open, and the question must wait to be answered.
+            assert question_posted(), "the question gone once Android refused its window"
+            said.append("with the permission taken back, Android 14's first release refused SystemUI's start of "
+                        "the question's window (fixed in 14 QPR1); the question still posted")
+        else:
+            time.sleep(1)
+            width = int(re.search(r"(\d+)x\d+", sh("wm size")).group(1))
+            sh(f"input tap {width // 2} 300")
+            wait_for(lambda: in_front("InCallActivity"), 10,
+                     "the call's screen back, the question's dialog closed by a tap outside it")
+            assert count(r"user declined") == 0 and count(r"on-demand recording started") == 0, \
+                "a tap outside the dialog was taken for an answer"
+            said.append("with the permission taken back the question's window is a dialog a tap outside closes")
         adb("emu", "gsm", "cancel", STRANGER_IN)
         wait_for(phone_idle, 10, "the call to end")
 
@@ -6262,6 +6313,11 @@ def _audio_server_restart(talk_s):
     killed_at = int(sh("date +%s%3N").strip())  # the phone's clock, as the recording's start is stamped
     su(f"kill -9 {server}")
     wait_for(lambda: sh("pidof audioserver").strip() not in ("", server), 15, "the audio server back")
+    # When Android started it again: init's own time, not JemRec's - 0.1 to
+    # 0.2 s on the Android 15 AVD, and now and then 4.8 to 5.5 s (both runs
+    # of 2026-11-30: a gap of 6.08 s failed the bound below, 0.9 s of it
+    # JemRec's).
+    down_s = (int(sh("date +%s%3N").strip()) - killed_at) / 1000
     time.sleep(talk_s - 4)
     hang_up()
     _, seconds, name = saved()
@@ -6283,11 +6339,13 @@ def _audio_server_restart(talk_s):
     # would hold nothing (review, 2026-11-18).
     assert gap_m, "the save did not say the recording's gaps"
     gap = float(gap_m.group(1))
-    # Bounded: 1.1 to 1.5 s measured on each AVD alone, 4.7 s once on the
-    # Android 12 AVD beside another under load (2026-11-18) - the emulator's
-    # own restart taking longer. A capture back only after much longer than
-    # that is not the restore measured (review, 2026-11-18).
-    assert gap < 6.0, f"a gap of {gap:.2f} s at the restart, where 1.1 to 4.7 s was measured"
+    # Bounded, less the time the server was down (down_s, read to within the
+    # half second wait_for looks): 1.1 to 1.5 s of gap measured on each AVD
+    # alone, 4.7 s once on the Android 12 AVD beside another under load
+    # (2026-11-18). A capture back only after much longer than the server is
+    # not the restore measured (review, 2026-11-18).
+    assert gap - down_s < 5.0, (f"a gap of {gap:.2f} s at the restart, the audio server down {down_s:.1f} s of it, "
+                                f"where 1.1 to 4.7 s was measured")
     # Where the kill is in the file: from Telecom's answer, where the saved
     # call begins - an outgoing call's ringing is not kept (SavePlan) - and
     # with no gap added, which is not in the file: the recording is shorter
@@ -6321,7 +6379,7 @@ def _audio_server_restart(talk_s):
         f"its longest silence {longest * level_s:.1f} s: silent after the server came back? levels: {profile}")
     tries = len(re.findall(r"making it anew, \d+ of", sh(daemon_log)))
     how = f"its capture made anew {tries}x" if tries else "Android's AudioRecord restored itself"
-    return (f"the audio server ended 4 s in; {how}; {seconds:.1f} s of {talk_s} s saved"
+    return (f"the audio server ended 4 s in, back {down_s:.1f} s later; {how}; {seconds:.1f} s of {talk_s} s saved"
             + (f", a gap of {gap:.2f} s" if gap_m else "")
             + f"; sound in {heard:.0%} of the file after it, {heard_before:.0%} before, "
               f"its longest silence after {longest * level_s:.1f} s")
@@ -6413,10 +6471,10 @@ def battery_restricted():
     def keepalive_jobs():
         """What JobScheduler says of each of the app's WorkManager jobs - the
         keep-alive's and the USB watch's: what it waits on, and whether the
-        background restriction holds it. From Android 15 a job's line names
-        its worker (WorkManager 2.12.0 sets a trace tag from API 35,
-        SystemJobInfoConverter); before, only WorkManager's service, so it
-        goes by that. The hold is written two ways: Android 17 lists
+        background restriction holds it. Android 16 and 17 print a job's
+        worker in its line (WorkManager 2.12.0 sets a trace tag from API 35,
+        SystemJobInfoConverter; the 15 AVD does not print it, 2026-11-30);
+        before, only WorkManager's service, so it goes by that. The hold is written two ways: Android 17 lists
         BACKGROUND_NOT_RESTRICTED among the unsatisfied constraints, Android
         12 only as "readyNotRestrictedInBg: false" under the job's implicit
         ones (both AVDs, 2026-11-18)."""
@@ -6623,11 +6681,16 @@ def keepalive_retry_job(within_s):
     their alarm's window."""
     dump = sh(f"dumpsys jobscheduler {PKG}")
     found = []
-    # Android 14 and later name the worker in the job's line; before, every
+    # Android 16 and 17 name the worker in the job's line; before, every
     # WorkManager job is the same service, and the latency and the time it
-    # was queued pick the retry (the USB watch has no latency): the Android
-    # 13 AVD's "JOB #u0a223/186: 40a91fa com.jemcik.jemrec/androidx.work...".
-    for m in re.finditer(r"JOB (?:([\w.]+):)?#?u\d+a\d+/(\d+): \S+ (?:#RecorderKeepAlive#|"
+    # was queued pick the retry (the USB watch has no latency). The AVDs'
+    # lines, 2026-11-30: 12 and 13 "JOB #u0a254/243: c36e40a
+    # com.jemcik.jemrec/androidx.work...", 14 and 15 "JOB
+    # androidx.work.systemjobscheduler:u0a194/87: 4a82b86
+    # @androidx.work.systemjobscheduler@com.jemcik.jemrec/androidx.work...", 16
+    # and 17 "... abcc588 #RecorderKeepAlive#@androidx.work...". Until then
+    # this read only 12, 13, 16 and 17's, and wifi_back failed on 14 and 15.
+    for m in re.finditer(r"JOB (?:([\w.]+):)?#?u\d+a\d+/(\d+): \S+ (?:#RecorderKeepAlive#|(?:@[\w.]+@)?"
                          r"com\.jemcik\.jemrec/androidx\.work\.impl\.background\.systemjob\.SystemJobService)", dump):
         block = re.split(r"\n\s+JOB ", dump[m.end():m.end() + 3000])[0]
         latency = re.search(r"Minimum latency: (\S+)", block)
@@ -6673,12 +6736,13 @@ def wifi_back():
     (up to 75% of the wait late) and does not wake the device, and
     WorkManager's own timer runs only while JemRec's process is up and not
     frozen (GreedyScheduler) - and on the 17 AVD, 2026-11-19, the screen on, a
-    60 s wait once ran after 299 s, which neither explains. And a read of JobScheduler's
-    state once the delay is over can lose the job for minutes
+    60 s wait once ran after 299 s, which neither explains. And a read of
+    JobScheduler's state once the delay is over can lose the job for minutes
     (keepalive_retry_job), as this check's own reads did in 1.2.1: it was
     written down then as JobScheduler's connectivity batching, whose flag is
     off on these AVDs and the Honor, with JemRec in the ACTIVE bucket there
-    (EXEMPTED on the Honor), which the other batching path leaves alone. So the retry is read once, while its
+    (EXEMPTED on the Honor), which the other batching path leaves alone. So
+    the retry is read once, while its
     delay still runs, the delay waited out by the clock, and the retry run
     with Android's own tool for testing jobs (`cmd jobscheduler run -f`) -
     not sooner: WorkManager puts off a retry started before its time
@@ -7310,15 +7374,15 @@ def self_test():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
-          messenger_recorder_lost, waveform, decoder_pause, quality, mono_capture, side_capture,
+          messenger_recorder_lost, decoder_pause, quality, mono_capture, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, process_death,
-          recently_deleted, recently_deleted_folder, name_taken, looks, reinstall, cable, usb_debugging, adbd_stopped,
+          recently_deleted, recently_deleted_folder, looks, reinstall, cable, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, off_just_left, background, allow_this_wifi, wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
           refused_grant,
           listener_grant, keep_paired, pairing_card,
-          telegram_builds, new_messengers, newest_version, opus_valid, notifications_off, folder_lost,
+          new_messengers, newest_version, opus_valid, notifications_off, folder_lost,
           killed_mid_save, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check
@@ -7346,12 +7410,17 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_
 # --- which checks a run takes --------------------------------------------------------
 #
 # A run need not take all of CHECKS: the core ones, and those tagged for the
-# files a change touched (--changed), on the Android 12 and 17 AVDs - on all
-# four when a tag is a platform one (FOUR_AVD_TAGS); every check on all four
-# (--full) for a build file, a file no pattern maps, and when one is due
-# (full_run_due). Android's testing guide runs big tests "only for the
-# affected modules" between releases and all of them before one; we are two
-# modules, so the pick is per check, by path (the plan, 2026-11-29).
+# files a change touched (--changed). A change with no platform tag runs them
+# on the Android 12 and 17 AVDs. One with a platform tag (PLATFORM_TAGS)
+# runs them in depth on 12 and 16 (DEPTH_SDKS), and in breadth on 13, 14, 15
+# and 17: the core, and those of them that take another path by Android
+# version (VERSIONED). A build file, or a file no pattern maps, takes every
+# check that way; an SDK change, and the weekly run (full_run_due), every
+# check on all six (--full). Big suites elsewhere run in full on one or two
+# versions and a short named set on the others, the whole matrix on a
+# schedule - Firefox, DuckDuckGo, AndroidX; the oldest version plus a recent
+# one per change - Now in Android, NewPipe, AntennaPod: tmp/version-split/
+# PLAN.md, 2026-11-30. The pick is per check, by path: we are two modules.
 
 # Checks not run on one Android version for a defect of its emulator image:
 # (check, API level) -> (since, why). Only by the user's decision
@@ -7381,8 +7450,10 @@ TAGS = {
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture"),
     "messenger": ("answer_during_voip", "app_call", "mode_switch", "app_call_in_front", "messenger_recorder_lost",
-                  "telegram_builds", "new_messengers"),
-    "play": ("waveform", "decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll"),
+                  "new_messengers"),
+    # audio_server_restart reads a saved call's 800 levels (waveform_levels).
+    "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
+             "audio_server_restart"),
     "revive": ("cable", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off", "off_just_left",
                "background", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost"),
@@ -7391,21 +7462,75 @@ TAGS = {
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
                   "hide_developer_options"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
-    "save": ("caller_id", "number_names", "waveform", "opus_valid", "name_taken", "recently_deleted",
+    "save": ("caller_id", "number_names", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end"),
-    "screens": ("looks", "one_window", "process_death", "notifications_off", "newest_version", "telegram_builds",
+    "screens": ("looks", "one_window", "process_death", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card"),
 }
 # Where Android's versions differ under the code: a change to it is checked
-# on all four AVDs.
-FOUR_AVD_TAGS = {"call", "answer", "messenger", "play", "revive", "debugging", "ask"}
-AVDS_TWO = ("jemrec-api31-0.14", "jemrec-api37.2")
-AVDS_FOUR = ("jemrec-api31-0.14", "jemrec-api33", "jemrec-api36", "jemrec-api37.2")
-FOUR_SDKS = ("31", "33", "36", "37")
+# in depth and in breadth.
+PLATFORM_TAGS = {"call", "answer", "messenger", "play", "revive", "debugging", "ask"}
+# Every Android version JemRec supports (minSdk 31), by its AVD.
+AVDS = {"31": "jemrec-api31-0.14", "33": "jemrec-api33", "34": "jemrec-api34", "35": "jemrec-api35",
+        "36": "jemrec-api36", "37": "jemrec-api37.2"}
+SDKS = tuple(AVDS)
+# A change with no platform tag: the oldest and the newest.
+TWO_SDKS = ("31", "37")
+# Every check a platform change picks: the oldest, where a call missing on old
+# Android fails (0.24's answer_during_voip, on 12; AntennaPod added its
+# oldest level for a NoSuchMethodError, PR #8097), and 16, with every path
+# that starts at 14 or 15 and a quarter of 17's emulator faults (9 first
+# tries failed in the seven full runs to 2026-11-29, 34 on 17). 17 has real
+# calls on the Honor before each release.
+DEPTH_SDKS = ("31", "36")
+BREADTH_SDKS = tuple(sdk for sdk in SDKS if sdk not in DEPTH_SDKS)
+
+# The checks that take another path by Android version: the API levels each
+# branches at (the first level of the new path). tools/tests holds this to
+# the checks' own reads of the version; the ones that read none and still
+# differ are in VERSIONED_UNREAD, with why. In breadth, a platform change
+# runs those of its checks named here, beside the core.
+VERSIONED = {
+    "greeting_moves": (33, 34), "mode_switch": (34,), "app_call_in_front": (34,),
+    "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
+    "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
+    "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
+}
+VERSIONED_UNREAD = {
+    # It reads JobScheduler's dump, which says it by version: a job's line
+    # adds its namespace from 14 and names its worker from 16 (the AVDs,
+    # 2026-11-30), and 17 writes the hold otherwise than 12 (keepalive_jobs).
+    "battery_restricted": "JobScheduler's dump differs at 14, 16 and 17",
+    # Its retry is found in the same dump by its line (keepalive_retry_job),
+    # and run by its namespace from 14: it failed on 14 and 15 until the line
+    # was read as they print it (2026-11-30).
+    "wifi_back": "JobScheduler's dump differs at 14 and 16",
+}
+
+# A core check left out of a run that takes the checks making its every
+# assertion (the audit of 2026-11-29, tmp/emulator-checks-plan; each check's
+# docstring says which of its assertions they make):
+# answering - reinstall begins with answering() itself;
+# recently_deleted - recently_deleted_folder trashes, restores and deletes for
+#   good in Recordings/JemRec too, and the after-call notice goes with it;
+# incoming - side_capture's call from the same stranger, answered and saved
+#   exactly (exact("_in_")), and succession's from a contact, with no take
+#   beside it;
+# ringing - number_names' first call, dialled out and saved exactly: to a
+#   contact, not a stranger, its name made of the number (the stranger's
+#   path through the rules is the rules check's).
+# A change to a coverer runs the check it covers too (uncovered), and
+# tools/tests holds each coverer to calling what its covered check calls.
+COVERED_BY = {
+    "answering": ("reinstall",),
+    "recently_deleted": ("recently_deleted_folder",),
+    "incoming": ("side_capture", "succession"),
+    "ringing": ("number_names",),
+}
 
 # A changed file's tags, by the first pattern it matches (fnmatch: * crosses
 # folders). ("core",): the core checks alone, as for docs and tests;
-# ("full",): every check on all four AVDs - what the build, R8 or the
+# ("full",): every check, in depth and breadth - what the build, R8 or the
 # manifest change reaches every check. A file no pattern matches is taken as
 # full too, and tools/tests holds every tracked file to a pattern: the
 # daemon's and the debug build's by name, so a new one is mapped when it
@@ -7438,8 +7563,14 @@ FILE_TAGS = [
     # The daemon. Its protocol files are held both ways by their own unit
     # tests (WireTest, ProtocolTest, HandshakeTest), and every check talks
     # through them: the core checks.
-    *[(_S + f + ".java", ("core",)) for f in ("Main", "Wire", "Commands", "Handshake", "LoopbackServer", "Shell",
-                                               "Platform", "Hop", "Nullable", "Closing")],
+    *[(_S + f + ".java", ("core",)) for f in ("Main", "Wire", "Commands", "Handshake", "LoopbackServer", "Hop",
+                                               "Nullable", "Closing")],
+    # Not protocol files: Android asked for the call path, the answering
+    # machine and USB (Platform: Telecom's calls, the audio mode, the USB
+    # default), and the dumps they read (Shell.dump: Telecom's list, the
+    # audio policy) - mapped as the core alone until review round 1 of 1.13.3.
+    (_S + "Platform.java", ("call", "answer", "debugging")),
+    (_S + "Shell.java", ("call", "answer")),
     *[(_S + f + ".java", ("answer",)) for f in ("AnswerEffects", "AnswerMachine", "AnswerSettings", "AnswerTest",
                                                  "Answering", "Greeting", "GreetingPlayer", "Forwarding")],
     (_S + "SideCapture.java", ("call", "answer")),
@@ -7452,7 +7583,8 @@ FILE_TAGS = [
     (_S + "Overlay.java", ("ask",)),
     (_S + "Paths.java", ("call", "save")),
     *[(_S + f + ".java", ("call",)) for f in ("AudioScene", "CallCapture", "CallDecisions", "CallForm", "CallPath",
-                                               "CallReport", "CallStates", "CallWatch", "Calls", "Checks", "LevelTap",
+                                               "CallReport", "CallStates", "CallWatch", "Arrivals", "Calls", "Checks",
+                                               "LevelTap",
                                                "MonoCallCapture", "Pcm", "PhoneCapture", "Quality", "RecordingLoss",
                                                "RecordingSession", "StallWatch", "Tracking", "Upsampler")],
     ("shellserver/src/com/genymobile/scrcpy/*", ("call",)),  # scrcpy's capture, as JemRec's recorder runs it
@@ -7559,29 +7691,114 @@ def tags_of(path):
 
 def pick(files, version_only=(), script=None):
     """What a run takes for [files] changed: (the check names, in CHECKS
-    order; whether all four AVDs; a line per file saying why). Every
-    check, on all four, for a build file or a file no pattern maps.
+    order; whether a tag is a platform one, for depth and breadth (spread);
+    a line per file saying why). Every check, as a platform change, for a
+    build file or a file no pattern maps.
     [version_only]: files whose one change is the version (gradle.properties
     at a release), which take nothing beyond the core. [script]: the checks
     a change to this script reaches (script_checks), None for all."""
-    names, four, why, full = set(CORE), False, [], []
+    names, platform, why, full = set(CORE), False, [], []
     for path in files:
         if path == SCRIPT and script is not None:
-            # Its checks on the AVDs the app's files ask for: a check's own
-            # code is no code of the app's that differs by Android version.
+            # Its checks, on the AVDs the app's files ask for - but a
+            # version-specific one (VERSIONED) in depth and breadth: its own
+            # code takes another path by version, as the 14 and 15 job line
+            # did (wifi_back, 2026-11-30; review round 1 of 1.13.3).
             names.update(script)
-            why.append(f"{path}: its checks {', '.join(sorted(script)) or '(none: words alone)'}")
+            versioned = sorted(set(script) & set(VERSIONED))
+            platform = platform or bool(versioned)
+            why.append(f"{path}: its checks {', '.join(sorted(script)) or '(none: words alone)'}"
+                       + (f"; by version: {', '.join(versioned)}" if versioned else ""))
             continue
         tags = ("core",) if path in version_only else tags_of(path)
         if tags is None or "full" in tags:
             full.append(f"{path}: {'no pattern maps it' if tags is None else 'reaches every check'}")
             continue
         names.update(*(TAGS[tag] for tag in tags if tag != "core"))
-        four = four or any(tag in FOUR_AVD_TAGS for tag in tags)
+        platform = platform or any(tag in PLATFORM_TAGS for tag in tags)
         why.append(f"{path}: {', '.join(tags)}")
     if full:
         return [c.__name__ for c in CHECKS], True, full + why
-    return [c.__name__ for c in CHECKS if c.__name__ in names], four, why
+    return [c.__name__ for c in CHECKS if c.__name__ in names], platform, why
+
+
+def uncovered(script):
+    """The checks COVERED_BY would leave out that a change to this script
+    reaches ([script], script_checks), or whose coverers it reaches: run in
+    their own right, as the change may be one of their own assertions, or
+    have taken from a coverer one it makes for them (review rounds 1 and 2
+    of 1.13.3). None for [script] - the change reaches every check, or none
+    of this script's - keeps none apart."""
+    return {name for name, by in COVERED_BY.items() if script and (name in script or set(by) & set(script))}
+
+
+def spread(names, platform, every=False, keep=()):
+    """{API level: its checks, in CHECKS order} for a run of [names]: on 12
+    and 17 for a change with no platform tag; for one with, all of them on
+    DEPTH_SDKS and the core with the VERSIONED ones among them on the rest;
+    [every], all of them on all six. A core check whose every assertion the
+    run's other checks make (COVERED_BY) is left out where they run - but
+    one in [keep] (uncovered)."""
+    if every:
+        plan = {sdk: list(names) for sdk in SDKS}
+    elif not platform:
+        plan = {sdk: list(names) for sdk in TWO_SDKS}
+    else:
+        breadth = [n for n in names if n in CORE or n in VERSIONED]
+        plan = {sdk: list(names) if sdk in DEPTH_SDKS else breadth for sdk in SDKS}
+    def kept(sdk, checks):
+        runs = [n for n in checks if (n, sdk) not in QUARANTINE]
+        return [n for n in checks if n in keep or not all(by in runs for by in COVERED_BY.get(n, (None,)))]
+    return {sdk: kept(sdk, checks) for sdk, checks in plan.items()}
+
+
+def sdk_change(diff):
+    """Whether a diff of SDK_FILES changes compileSdk, targetSdk or minSdk,
+    or the recorder's platform or minimum (shellserver/build.sh's
+    ANDROID_PLATFORM and d8 --min-api): which Android behaviour the app opts
+    into, on every version."""
+    return any(SDK_LINE.match(row[1:]) or RECORDER_SDK.search(row[1:]) for row in diff.splitlines()
+               if row[:1] in "+-" and not row.startswith(("+++", "---")))
+
+
+SDK_FILES = ("app/build.gradle.kts", "build.gradle.kts", "shellserver/build.sh")
+SDK_LINE = re.compile(r"\s*(compileSdk|targetSdk|minSdk)\w*\s*[=(]")
+RECORDER_SDK = re.compile(r"\bANDROID_PLATFORM=|--min-api\b")
+
+
+def estimate(sdk, checks, rows):
+    """Minutes [checks] take on [sdk], from HISTORY's first tries: each
+    check's median there, or across versions, or a minute; and 2 for the
+    boot and the set-up."""
+    seconds = collections.defaultdict(list)
+    for row in rows:
+        if len(row) > 6 and row[6].isdigit():
+            seconds[(row[2], row[3])].append(int(row[6]))
+            seconds[(None, row[3])].append(int(row[6]))
+    median = lambda xs: sorted(xs)[len(xs) // 2]
+    took = sum(median(seconds.get((sdk, n)) or seconds.get((None, n)) or [60]) for n in checks)
+    return took / 60 + 2
+
+
+SDK_OF = {avd: sdk for sdk, avd in AVDS.items()}
+# What a full run takes on a version: every check, but a core one the others
+# make (COVERED_BY).
+FULL = {c.__name__ for c in CHECKS} - set(COVERED_BY)
+
+
+def part_of(sdk, platform, every):
+    """What a version's part of a run is called, in what the run prints."""
+    if every:
+        return "every check"
+    if not platform:
+        return "the oldest and newest"
+    return "depth: every check picked" if sdk in DEPTH_SDKS else "breadth: core and version-specific"
+
+
+def tier_of(checks, core=False):
+    """A version's run, for HISTORY and full_run_due: core, full - every
+    check FULL names - or changed."""
+    return "core" if core else "full" if FULL <= set(checks) else "changed"
 
 
 SCRIPT = "tools/emulator_checks.py"
@@ -7678,24 +7895,34 @@ def script_checks(old, new):
 def changed_files(base):
     """The files changed since [base]: committed on this branch since it
     left base, staged, unstaged or new; those of them whose one change is
-    the version (gradle.properties); and the checks a change of this script
-    reaches (script_checks)."""
+    the version (gradle.properties); the checks a change of this script
+    reaches (script_checks); and whether a build file's SDK level changed
+    (sdk_change)."""
     def git(*args):
         return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT, check=True).stdout
 
     files = set(git("diff", "--name-only", f"{base}...HEAD").split())
     files |= set(git("diff", "--name-only", "HEAD").split())
     files |= set(git("ls-files", "--others", "--exclude-standard").split())
-    only = "gradle.properties" in files and version_only_change(git("diff", base, "--", "gradle.properties"))
+    # Every diff from where this branch left [base]: from base itself, a
+    # change made on base since would read as this branch's, reversed - an
+    # SDK bump there as one here, every check on all six (review round 1 of
+    # 1.13.3).
+    fork = git("merge-base", base, "HEAD").strip()
+    only = "gradle.properties" in files and version_only_change(git("diff", fork, "--", "gradle.properties"))
     script = None
     if SCRIPT in files:
         try:
-            old = git("show", f"{git('merge-base', base, 'HEAD').strip()}:{SCRIPT}")
+            old = git("show", f"{fork}:{SCRIPT}")
             with open(os.path.join(ROOT, SCRIPT)) as now:
                 script = script_checks(old, now.read())
         except (subprocess.CalledProcessError, SyntaxError):
             script = None
-    return sorted(files), {"gradle.properties"} if only else set(), script
+    # Where the app's and the recorder's levels are set; not the test-only
+    # builds (shellserver/tests, shellserver/lint), which no phone runs
+    # (review round 2 of 1.13.3).
+    sdk = sdk_change(git("diff", fork, "--", *SDK_FILES))
+    return sorted(files), {"gradle.properties"} if only else set(), script, sdk
 
 
 def version_only_change(diff):
@@ -8795,7 +9022,7 @@ def releases_since(sha):
 
 
 def full_run_due(rows, now, since=releases_since):
-    """Why a full run is due, or None: none on record on one of the four
+    """Why a full run is due, or None: none on record on one of the six
     Android versions, or the oldest of their last ones FULL_DUE_DAYS or
     more ago, or FULL_DUE_RELEASES releases or more since its tree. A run
     is full by its tier column; before it, by holding 55 checks or more."""
@@ -8807,10 +9034,10 @@ def full_run_due(rows, now, since=releases_since):
         tier = of_run[0][9] if len(of_run[0]) > 9 else ("full" if len(of_run) >= 55 else "")
         if tier == "full":
             last[sdk] = (stamp, tree)
-    missing = [sdk for sdk in FOUR_SDKS if sdk not in last]
+    missing = [sdk for sdk in SDKS if sdk not in last]
     if missing:
         return f"no full run on record for API {', '.join(missing)}"
-    stamp, tree = min(last[sdk] for sdk in FOUR_SDKS)
+    stamp, tree = min(last[sdk] for sdk in SDKS)
     days = (now - datetime.datetime.strptime(stamp, "%Y-%m-%d %H:%M")).days
     if days >= FULL_DUE_DAYS:
         return f"the last full run on every version is {days} days old ({stamp})"
@@ -8848,17 +9075,23 @@ def running_emulators():
     return found
 
 
-def check_avds(names, apk, passed_on, wipe=False):
-    """Each AVD of [names] booted from nothing, checked by a run of this
-    script of its own, and shut down - [AT_ONCE] at a time, each line of
-    theirs printed as it comes, after its AVD's name, and kept in a folder
-    of this run's own (run_folder). [passed_on]: the arguments each run is
-    given. Exit status: 0 if no check on any of them failed."""
+def check_avds(runs, apk, wipe=False):
+    """Each AVD of [runs] - (its name, the arguments its run is given, the
+    part it runs) - booted from nothing, checked by a run of this script of
+    its own, and shut down: [AT_ONCE] at a time, in the order given, each
+    line of theirs printed as it comes, after its AVD's name, and kept in a
+    folder of this run's own (run_folder). Exit status: 0 if no check on any
+    of them failed."""
     import queue
+    names = [name for name, _, _ in runs]
+    passed = {name: passed_on for name, passed_on, _ in runs}
+    parts = {name: part for name, _, part in runs}
     known = subprocess.run([emulator_binary(), "-list-avds"], capture_output=True, text=True).stdout.split()
     unknown = [n for n in names if n not in known]
     if unknown:
-        sys.exit(f"no such AVD: {', '.join(unknown)} (there are: {', '.join(known)})")
+        # Before any boot: a version left out unsaid is a version not checked.
+        sys.exit(f"no such AVD: {', '.join(unknown)} (there are: {', '.join(known)}); "
+                 f"--avds names the ones to run")
     # Booted cold, each one: one already up is shut down first. One of any
     # other name keeps its port, and is not touched.
     for emulator, name in running_emulators().items():
@@ -8890,7 +9123,7 @@ def check_avds(names, apk, passed_on, wipe=False):
             boot(name, port, wipe=wipe)
             with open(os.path.join(folder, f"{name}.log"), "w") as kept:
                 checking = subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), "--serial", emulator,
-                                             "--apk", apk, "--run-dir", folder, *passed_on],
+                                             "--apk", apk, "--run-dir", folder, *passed[name]],
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
                 timer = threading.Timer(RUN_TIMEOUT_S, checking.kill)
                 timer.start()
@@ -8928,7 +9161,8 @@ def check_avds(names, apk, passed_on, wipe=False):
     print("\n== every AVD")
     for name in names:
         code, summary, minutes = results.get(name, (None, "not checked", 0))
-        print(f"{name:20} {summary or f'no count (exit {code})'}   {minutes:.0f} min")
+        print(f"{name:20} {summary or f'no count (exit {code})'}   {minutes:.0f} min"
+              + (f"   ({parts[name]})" if parts[name] else ""))
     print(f"logs: {os.path.relpath(folder, ROOT)}/")
     say_if_full_run_due()
     return 0 if all(results.get(n, (1,))[0] == 0 for n in names) else 1
@@ -9150,9 +9384,12 @@ def main():
     which.add_argument("--core", action="store_true", help="the core checks alone, on the Android 12 and 17 AVDs")
     which.add_argument("--changed", nargs="?", const="origin/main", metavar="BASE",
                        help="the core checks and those tagged for the files changed since BASE (origin/main): "
-                            "on the Android 12 and 17 AVDs, or all four for a platform tag")
-    which.add_argument("--files", metavar="LIST", help="as --changed, for the files listed in LIST, one a line")
-    which.add_argument("--full", action="store_true", help="every check, on all four AVDs")
+                            "on the Android 12 and 17 AVDs; for a platform tag, all on 12 and 16 and the core "
+                            "and version-specific ones on 13, 14, 15 and 17; for an SDK change, all on all six")
+    which.add_argument("--files", metavar="LIST",
+                       help="as --changed, for the files listed in LIST, one a line - with no diff to read, so no SDK "
+                            "change is seen, and a change to this script takes all its checks")
+    which.add_argument("--full", action="store_true", help="every check, on all six AVDs: the weekly run")
     parser.add_argument("--apk", help=f"install this instead of building {SHRUNK_APK}")
     parser.add_argument("--only", help="comma-separated checks to run, e.g. succession,caller_id")
     parser.add_argument("--wipe", action="store_true",
@@ -9166,32 +9403,55 @@ def main():
     parser.add_argument("--tier", default="full", help=argparse.SUPPRESS)  # for the history
     args = parser.parse_args()
     tier, only = args.tier, args.only
+    flags = (["--no-retry"] if args.no_retry else []) + (["--with-quarantined"] if args.with_quarantined else [])
     if args.core or args.changed or args.files or args.full:
+        every = False
         if args.core:
-            names, four, why, tier = [c.__name__ for c in CHECKS if c.__name__ in CORE], False, ["the core checks"], "core"
+            names, platform, why = [c.__name__ for c in CHECKS if c.__name__ in CORE], False, ["the core checks"]
         elif args.full:
-            names, four, why, tier = [c.__name__ for c in CHECKS], True, ["every check"], "full"
+            names, platform, why, every = [c.__name__ for c in CHECKS], True, ["every check"], True
         else:
             if args.files:
                 with open(args.files) as listed:
                     files, version_only, script = [f.strip() for f in listed if f.strip()], set(), None
             else:
-                files, version_only, script = changed_files(args.changed)
-            names, four, why = pick(files, version_only, script)
-            tier = "full" if len(names) == len(CHECKS) else "changed"
-        print(f"{len(names)} checks, on {'all four AVDs' if four else 'the Android 12 and 17 AVDs'}:")
+                files, version_only, script, every = changed_files(args.changed)
+            names, platform, why = pick(files, version_only, script)
+            if every:
+                names, platform = [c.__name__ for c in CHECKS], True
+                why = ["compileSdk, targetSdk or minSdk changed: every check, on all six"] + why
+        keep = uncovered(script) if args.changed else set()
+        if keep:
+            why.append(f"{', '.join(sorted(keep))}: run in their own right, their coverers changed")
+        plan = spread(names, platform, every, keep)
+        # For a run on --serial here: --core is the core's, as before the
+        # version split (review round 1 of 1.13.3).
+        tier = tier_of(names, args.core)
+        print(f"{len(names)} checks:")
         for reason in why:
             print(f"     {reason}")
         only = ",".join(names)
         if not args.serial:
-            avds = args.avds.split(",") if args.avds else list(AVDS_FOUR if four else AVDS_TWO)
-            passed_on = ["--only", only, "--tier", tier] + (["--no-retry"] if args.no_retry else []) + \
-                (["--with-quarantined"] if args.with_quarantined else [])
-            sys.exit(check_avds(avds, args.apk or build_shrunk(), passed_on, wipe=args.wipe))
+            if args.avds:
+                # The AVDs named, each with its own part, or every check picked.
+                runs = [(a, plan.get(SDK_OF.get(a), names)) for a in args.avds.split(",")]
+            else:
+                runs = [(AVDS[sdk], checks) for sdk, checks in plan.items()]
+            # Longest first: two at a time, the next as one ends, so the two
+            # lanes end about together.
+            rows = history_rows()
+            runs.sort(key=lambda run: -estimate(SDK_OF.get(run[0]), run[1], rows))
+            parts = {a: "the core checks" if args.core else part_of(SDK_OF[a], platform, every)
+                     if SDK_OF.get(a) in plan else "every check picked" for a, _ in runs}
+            for a, checks in runs:
+                print(f"     {a}: {parts[a]}, {len(checks)} checks")
+            sys.exit(check_avds([(a, ["--only", ",".join(checks), "--tier", tier_of(checks, args.core)] + flags,
+                                  parts[a]) for a, checks in runs],
+                                args.apk or build_shrunk(), wipe=args.wipe))
     elif args.avds:
-        passed_on = (["--only", only, "--tier", "changed"] if only else []) + \
-            (["--no-retry"] if args.no_retry else []) + (["--with-quarantined"] if args.with_quarantined else [])
-        sys.exit(check_avds(args.avds.split(","), args.apk or build_shrunk(), passed_on, wipe=args.wipe))
+        passed_on = (["--only", only, "--tier", "changed"] if only else []) + flags
+        sys.exit(check_avds([(a, passed_on, "") for a in args.avds.split(",")], args.apk or build_shrunk(),
+                            wipe=args.wipe))
     serial = args.serial or "emulator-5554"
     home_serial = serial
     # Before anything asks the emulator's shell: adbd may be on a port a run
@@ -9236,7 +9496,7 @@ def check_here(args, only, tier):
     reinstall.apk = APK
     picked = only.split(",") if only else None
     checks = [c for c in CHECKS if not picked or c.__name__ in picked]
-    if tier == "full" and len(checks) < len(CHECKS):
+    if tier == "full" and not FULL <= {c.__name__ for c in checks}:
         tier = "changed"  # a pick of checks (--only) is no full run, for full_run_due
     left = [(c.__name__, QUARANTINE[(c.__name__, sdk)]) for c in checks if (c.__name__, sdk) in QUARANTINE]
     quarantined_run = {name for name, _ in left} if args.with_quarantined else set()

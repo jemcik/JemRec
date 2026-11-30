@@ -58,11 +58,19 @@ final class Shell {
         return out.toString().trim();
     }
 
+    /** How long dumpsys waits on a service before it gives up on it
+     *  (`dumpsys -T`; its own default is 10 s). Telecom's took 8 to 13 ms on
+     *  the Android 14 AVD, a call up or not (2026-11-30). */
+    static final int DUMP_TIMEOUT_MS = 2_000;
+
     /** The whole of `dumpsys <service>`, newlines kept, for the parsers;
-     *  null if it could not be run - not an answer to read as "none". */
+     *  null if it could not be run - not an answer to read as "none". A
+     *  service that does not answer within DUMP_TIMEOUT_MS ends it: dumpsys
+     *  says so and stops. */
     static @Nullable String dump(String service) {
         try {
-            Process process = new ProcessBuilder("dumpsys", service).redirectErrorStream(true).start();
+            Process process = new ProcessBuilder("dumpsys", "-T", String.valueOf(DUMP_TIMEOUT_MS), service)
+                    .redirectErrorStream(true).start();
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[64 * 1024];
             int n;
@@ -72,7 +80,16 @@ final class Shell {
                 }
             }
             process.waitFor();
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            // Cut off at the cap, dumpsys says so ("*** SERVICE '...' DUMP
+            // TIMEOUT (2000ms) EXPIRED ***", dumpsys.cpp) after what it had:
+            // half a dump, read as whole, could answer "none" (review round 2
+            // of 1.13.3).
+            if (text.contains("DUMP TIMEOUT")) {
+                Ln.w("dumpsys " + service + " did not finish within " + DUMP_TIMEOUT_MS + " ms");
+                return null;
+            }
+            return text;
         } catch (Throwable t) {
             Ln.w("could not run dumpsys " + service + ": " + t);
             return null;

@@ -71,10 +71,25 @@ public class CallStatesTest {
         /** Telecom's answer to "is a phone call up?": null, it cannot be
          *  asked - as everything behaved before it was asked. */
         Boolean phoneCallInTelecom;
+        /** And to "is any call up?" (isInCall): an app's call through it
+         *  counts. Unset, a call is up wherever Telecom can be asked - a
+         *  phone call, or with none, an app's (as the tests written before
+         *  it was asked mean by "no phone call"); noCall() says none. */
+        Boolean callInTelecom;
+
+        /** Telecom's asks, in order. */
+        final List<String> asked = new ArrayList<>();
 
         @Override
         public Boolean phoneCallInTelecom() {
+            asked.add("phone");
             return phoneCallInTelecom;
+        }
+
+        @Override
+        public Boolean callInTelecom() {
+            asked.add("any");
+            return callInTelecom != null ? callInTelecom : phoneCallInTelecom == null ? null : Boolean.TRUE;
         }
 
         @Override
@@ -97,18 +112,50 @@ public class CallStatesTest {
         states.endCheck();
     }
 
-    /** A ring, as CallWatch hands it on: not if it is another app's. */
+    private static final int PHONE = CallStates.TELECOM_PHONE;
+    private static final int APP = CallStates.TELECOM_APP;
+    private static final int NONE = CallStates.TELECOM_NONE;
+    private static final int UNKNOWN = CallStates.TELECOM_UNKNOWN;
+
+    /** Telecom now, as a look (CallStates.telecomLook). */
+    private int lookNow() {
+        return CallStates.telecomLook(world.phoneCallInTelecom, world.callInTelecom());
+    }
+
+    /** A ring, as CallWatch hands it on: not if it is another app's. Handled
+     *  as it arrived: Telecom the same at both looks. */
     private void ring() {
-        if (!states.appsRinging()) {
+        ring(lookNow());
+    }
+
+    /** A ring that arrived while Telecom held [atArrival] (CallStates.TELECOM_*). */
+    private void ring(int atArrival) {
+        if (!states.appsRinging(atArrival)) {
             states.ringing();
         }
     }
 
     /** An off-hook, the same way. */
     private void pickUp() {
-        if (!states.appsOffHook()) {
+        pickUp(lookNow());
+    }
+
+    private void pickUp(int atArrival) {
+        if (!states.appsOffHook(atArrival)) {
             states.offHook();
         }
+    }
+
+    /** An app's call through Telecom (Meet), and no phone call. */
+    private void appCallOnly() {
+        world.phoneCallInTelecom = false;
+        world.callInTelecom = true;
+    }
+
+    /** No call at all in Telecom. */
+    private void noCall() {
+        world.phoneCallInTelecom = false;
+        world.callInTelecom = false;
     }
 
     private void assertDid(String... what) {
@@ -561,6 +608,123 @@ public class CallStatesTest {
         world.phoneCallInTelecom = false;
         ring();
         assertFalse(states.rang());
+    }
+
+    @Test
+    public void anOffHookHandledAfterItsCallEndedIsStillThePhoneCalls() {
+        // The Android 13 AVD, 2026-11-30: the answering machine's mute held
+        // the main thread 1.7 s; Telecom held the answered call as the
+        // off-hook arrived, and none by the time it was handled.
+        world.phoneCallInTelecom = true;
+        ring(PHONE);
+        noCall();
+        pickUp(PHONE);
+        states.idle();
+        checkDue();
+        assertDid("start in", "end");
+        assertEquals(null, states.appCallIncoming());
+    }
+
+    @Test
+    public void aRingHandledAfterTheCallerGaveUpIsStillThePhoneCalls() {
+        noCall();
+        ring(PHONE);
+        assertTrue(states.rang());
+        states.idle();
+        assertDid();
+    }
+
+    @Test
+    public void aRingToldBeforeTelecomAddedItsCallIsThePhoneCalls() {
+        // Telephony tells the ring before Telecom adds the call (the same
+        // AVD: RINGING at 18:17:29.962, the call added at .967) - whether
+        // Telecom has it by the time the ring is handled or not.
+        world.phoneCallInTelecom = true;
+        ring(NONE);
+        assertTrue(states.rang());
+        pickUp(PHONE);
+        assertDid("start in");
+    }
+
+    @Test
+    public void noCallInTelecomAtEitherLookIsNoAppsCall() {
+        // Both looks inside those 5 ms (review round 1 of 1.13.3): an app's
+        // call needs Telecom to hold one.
+        noCall();
+        ring(NONE);
+        assertTrue(states.rang());
+        pickUp(NONE);
+        assertDid("start in");
+    }
+
+    @Test
+    public void anAppsCallIsTheAppsAtArrivalOrNow() {
+        appCallOnly();
+        ring(APP);
+        assertFalse(states.rang());
+        pickUp(APP);
+        assertEquals(Boolean.TRUE, states.appCallIncoming());
+        assertDid();
+    }
+
+    @Test
+    public void anAppsCallHandledAfterItEndedIsStillTheApps() {
+        // The mirror of the phone call's: Telecom held the app's call as its
+        // off-hook arrived, nothing now.
+        noCall();
+        pickUp(APP);
+        assertEquals(Boolean.FALSE, states.appCallIncoming());
+        assertDid();
+    }
+
+    @Test
+    public void aPhoneCallAtEitherLookIsThePhones() {
+        appCallOnly();
+        pickUp(PHONE);
+        assertDid("start out");
+        states.idle();
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        checkDue();
+        world.did.clear();
+        ring(APP);
+        assertTrue(states.rang());
+    }
+
+    @Test
+    public void aLookTelecomWouldNotAnswerIsThePhones() {
+        // As everything was before Telecom was asked: a phone call taken for
+        // an app's goes unrecorded.
+        appCallOnly();
+        pickUp(UNKNOWN);
+        assertDid("start out");
+        states.idle();
+        checkDue();
+        world.did.clear();
+        world.phoneCallInTelecom = null;
+        world.callInTelecom = null;
+        pickUp(APP);
+        assertDid("start out");
+    }
+
+    @Test
+    public void anyCallIsAskedBeforeAPhoneCall() {
+        // A phone call Telecom adds between the two asks then reads as the
+        // phone's, not an app's (review round 2 of 1.13.3).
+        appCallOnly();
+        world.asked.clear();
+        pickUp(APP);
+        assertEquals(Arrays.asList("any", "phone"), world.asked);
+    }
+
+    @Test
+    public void aLookAtTelecom() {
+        assertEquals(PHONE, CallStates.telecomLook(true, true));
+        assertEquals(PHONE, CallStates.telecomLook(true, null));
+        assertEquals(APP, CallStates.telecomLook(false, true));
+        assertEquals(NONE, CallStates.telecomLook(false, false));
+        assertEquals(UNKNOWN, CallStates.telecomLook(false, null));
+        assertEquals(UNKNOWN, CallStates.telecomLook(null, true));
     }
 
     @Test

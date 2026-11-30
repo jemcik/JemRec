@@ -257,6 +257,51 @@ final class Checks {
         return -1;
     }
 
+    /**
+     * Whether another app is in a call of its own: a call in `dumpsys
+     * telecom`'s list of the calls there are now (CallsManager's "mCalls:")
+     * marked self-managed, "prop=[ self_mng]" - Telecom's short mark for
+     * PROPERTY_SELF_MANAGED (Connection.propertiesToStringInternal). It is
+     * most of what TelecomManager.isInSelfManagedCall answers from, in any
+     * state (CallsManager.isInSelfManagedCall, android14-release): that also
+     * counts a call still being set up (mSelfManagedCallsBeingSetup), which
+     * the dump does not list - read as none until it is, a second later at
+     * most at the capture's next look (review round 1 of 1.13.3). For Android 14,
+     * where that call lets only the system ask (TelecomServiceImpl: "Only
+     * the system can call this API"; from 15 READ_PRIVILEGED_PHONE_STATE,
+     * the shell's, will do). On the Android 14 AVD (2026-11-30) a stand-in
+     * app call over a held phone call carried the mark, and the phone call
+     * alone none. Null where it cannot be told: no dump, no list, or a call
+     * listed with no marks at all - a build that printed none would read as
+     * no app's call, the side that records an app's call with the phone's.
+     */
+    static @Nullable Boolean appCallInTelecom(@Nullable String telecom) {
+        if (telecom == null) {
+            return null;
+        }
+        String[] lines = telecom.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            if (!lines[i].trim().equals("mCalls:")) {
+                continue;
+            }
+            int depth = indent(lines[i]);
+            boolean app = false;
+            for (int j = i + 1; j < lines.length && indent(lines[j]) > depth; j++) {
+                String call = lines[j].trim();
+                if (!call.startsWith("[Call id=")) {
+                    continue;
+                }
+                java.util.regex.Matcher props = CALL_PROPS.matcher(call);
+                if (!props.find()) {
+                    return null;
+                }
+                app |= java.util.Arrays.asList(props.group(1).trim().split("\\s+")).contains("self_mng");
+            }
+            return app;
+        }
+        return null;
+    }
+
     /** The spaces [line] starts with. */
     private static int indent(String line) {
         int n = 0;

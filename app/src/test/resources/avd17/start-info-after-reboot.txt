@@ -1,0 +1,100 @@
+ACTIVITY MANAGER LRU PROCESSES (dumpsys activity start-info)
+Last Timestamp of Persistence Into Persistent Storage: 11/30/26, 3:52 PM
+  package: com.jemcik.jemrec
+    Historical Process Start for userId=10268
+        ApplicationStartInfo #0:
+ monotonicCreationTimeMs=76124121
+ pid=14481 startSeq=182 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=322084762027 1=322103601111 2=322206270819 3=322170845944 4=322345144694 6=322307846319 7=322353129611 
+        ApplicationStartInfo #1:
+ monotonicCreationTimeMs=76108074
+ pid=13308 startSeq=169 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=HOT launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=306044926561 4=306190645103 6=306137051770 7=306204722478 
+        ApplicationStartInfo #2:
+ monotonicCreationTimeMs=76085745
+ pid=13308 startSeq=169 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=WARM launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=283715950759 4=283964697968 6=283921184176 7=283989574134 
+        ApplicationStartInfo #3:
+ monotonicCreationTimeMs=76085490
+ pid=13308 startSeq=169 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=0 reason=BROADCAST startType=COLD launchMode=0 wasForceStopped=true startComponent=BROADCAST
+ intent=Intent { cmp=com.jemcik.jemrec/.diag.SpikeReceiver }
+ timestamps: 0=283461102759 1=283461809217 2=283492179801 3=283479375884 
+        ApplicationStartInfo #4:
+ monotonicCreationTimeMs=76081039
+ pid=13024 startSeq=166 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=279010130382 1=279029071423 2=279128638382 3=279070328299 4=279402764215 6=279365612299 7=279422983215 
+        ApplicationStartInfo #5:
+ monotonicCreationTimeMs=76077714
+ pid=12846 startSeq=164 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=275677111214 1=275726226505 2=275847809214 3=275785064589 4=276265656047 7=276504915547 
+        ApplicationStartInfo #6:
+ monotonicCreationTimeMs=76074832
+ pid=12686 startSeq=162 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=272803101962 1=272812556296 2=272888887504 3=272843645129 4=273141332421 7=273214123962 
+        ApplicationStartInfo #7:
+ monotonicCreationTimeMs=76073890
+ pid=12564 startSeq=161 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=0 reason=BROADCAST startType=COLD launchMode=0 wasForceStopped=true startComponent=BROADCAST
+ intent=Intent { cmp=com.jemcik.jemrec/.diag.SpikeReceiver }
+ timestamps: 0=271860118628 1=271862002545 2=271891665670 3=271880231837 
+        ApplicationStartInfo #8:
+ monotonicCreationTimeMs=76050164
+ pid=11901 startSeq=152 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=248134406825 1=248141840117 2=248237875534 3=248196585325 4=248444280492 6=248420859867 7=248477620534 
+        ApplicationStartInfo #9:
+ monotonicCreationTimeMs=76030497
+ pid=11378 startSeq=145 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=228467921149 1=228475746649 2=228595567483 3=228509160858 4=228779711816 6=228754571316 7=228803930733 
+        ApplicationStartInfo #10:
+ monotonicCreationTimeMs=76019735
+ pid=11008 startSeq=140 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=0 reason=BROADCAST startType=COLD launchMode=0 wasForceStopped=true startComponent=BROADCAST
+ intent=Intent { cmp=com.jemcik.jemrec/.diag.SpikeReceiver }
+ timestamps: 0=217705351269 1=217706372894 2=217734929311 3=217724191269 
+        ApplicationStartInfo #11:
+ monotonicCreationTimeMs=76012047
+ pid=10680 startSeq=137 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=LAUNCHER startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=210018081182 1=210026074641 2=210076798849 3=210051601307 4=210223551849 6=210202562766 7=210236453349 
+        ApplicationStartInfo #12:
+ monotonicCreationTimeMs=76001279
+ pid=10352 startSeq=132 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x34000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=199250431094 1=199269942802 2=199348252094 3=199305854844 4=199508543969 6=199484569302 7=199519083177 
+        ApplicationStartInfo #13:
+ monotonicCreationTimeMs=75817815
+ pid=3076 startSeq=45 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=false startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 xflg=0x4 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=15786484048 1=16010411756 2=16107814548 3=16032300131 4=16359165340 6=16311654340 7=16427170423 
+        ApplicationStartInfo #14:
+ monotonicCreationTimeMs=75729022
+ pid=15504 startSeq=187 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=337138821744 1=337180062869 2=337324570119 3=337238178494 4=337523018410 6=337463756202 7=337535428619 
+        ApplicationStartInfo #15:
+ monotonicCreationTimeMs=75719868
+ pid=14986 startSeq=183 realUid=10268 packageUid=10268 definingUid=10268 user=0
+ package=com.jemcik.jemrec process=com.jemcik.jemrec startupState=2 reason=START ACTIVITY startType=COLD launchMode=1 wasForceStopped=true startComponent=ACTIVITY
+ intent=Intent { flg=0x10000000 cmp=com.jemcik.jemrec/.MainActivity }
+ timestamps: 0=327974932572 1=328039150781 2=328231969989 3=328096907406 4=328500785489 6=328427716323 7=328519268156 

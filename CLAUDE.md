@@ -16,13 +16,17 @@ Wireless debugging and starts a recorder that runs as the shell user
   `./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true`,
   then look at every PNG that changed.
 - Emulator checks, every change: `python3 tools/emulator_checks.py
-  --changed`. That is the core checks and those tagged for the files changed
-  since main, on the Android 12 and 17 AVDs; a change to the call path or
-  platform code (the tags it names) runs them on all four, 12, 13, 16 and 17.
-  `--full`, every check on all four, is for a build, library, R8, manifest or
-  SDK change, a file no tag maps, and when the summary says a full run is due.
-  Each AVD is booted cold by the script, two at a time (more at once makes
-  calls flaky), and shut down after. It builds and installs the shrunk build:
+  --changed`. A change with no platform tag runs the core checks and those
+  tagged for its files on the Android 12 and 17 AVDs. One with a platform tag
+  (the call path, platform code: the tags it names) runs its checks on 12 and
+  16, and the core checks with its version-specific ones on 13, 14, 15 and
+  17. A build, library, R8 or manifest change, or a file no tag maps, runs
+  every check on 12 and 16 that way; an SDK change, every check on all six
+  (`--full`). The weekly full run (`--full`, all six) is started by the
+  session whose summary says it is due, once that session's own checks are
+  done; it does not hold a release back, and what it finds is traced before
+  the next release. Each AVD is booted cold by the script, two at a time
+  (more at once makes calls flaky), and shut down after. It builds and installs the shrunk build:
   debug through R8, since debug is not shrunk and R8 broke the release unseen
   in #69. Ask before creating or deleting an AVD.
   Never `-no-snapshot-save` alone: it loads the quick-boot snapshot at every

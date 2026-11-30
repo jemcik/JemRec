@@ -17,6 +17,7 @@ sourceSets {
             setSrcDirs(listOf("../src"))
             include("com/jemcik/jemrec/shell/AnswerMachine.java")
             include("com/jemcik/jemrec/shell/AnswerSettings.java")
+            include("com/jemcik/jemrec/shell/Arrivals.java")
             include("com/jemcik/jemrec/shell/CallDecisions.java")
             include("com/jemcik/jemrec/shell/CallForm.java")
             include("com/jemcik/jemrec/shell/CallPath.java")

@@ -35,8 +35,9 @@ package com.jemcik.jemrec.shell;
  * before the state ever went idle - so the declined Meet call and their phone
  * call were one recording, and their side of the phone call was not in it.
  * Telecom knows which calls are the phone's own ("managed"), so a ring or an
- * off-hook while it holds none is another app's call: left to the messenger
- * watch (Voip), which records it only if the user switched that app on.
+ * off-hook while it holds a call, and none of them the phone's, is another
+ * app's call (appsCall): left to the messenger watch (Voip), which records it
+ * only if the user switched that app on.
  */
 final class CallStates {
 
@@ -71,6 +72,10 @@ final class CallStates {
          *  app's (TelecomManager.isInManagedCall); null when it cannot be
          *  asked, which counts as yes, as everything did before. */
         @Nullable Boolean phoneCallInTelecom();
+
+        /** Whether Telecom holds any call, an app's through it included
+         *  (TelecomManager.isInCall); null when it cannot be asked. */
+        @Nullable Boolean callInTelecom();
 
         /** An idle came, and the call is still up after it: whatever else
          *  took that idle for the end can think again. */
@@ -117,9 +122,27 @@ final class CallStates {
         this.effects = effects;
     }
 
+    /** What Telecom held at one look (telecomLook): a phone call; another
+     *  app's call alone; no call; or not known - a look Telecom would not
+     *  answer, which counts as a phone call, as everything did before
+     *  Telecom was asked. */
+    static final int TELECOM_UNKNOWN = 0;
+    static final int TELECOM_PHONE = 1;
+    static final int TELECOM_APP = 2;
+    static final int TELECOM_NONE = 3;
+
+    /** One look at Telecom: [phoneCall] its isInManagedCall, [anyCall] its
+     *  isInCall, each null if it would not say. */
+    static int telecomLook(@Nullable Boolean phoneCall, @Nullable Boolean anyCall) {
+        if (phoneCall == null || phoneCall) {
+            return phoneCall == null ? TELECOM_UNKNOWN : TELECOM_PHONE;
+        }
+        return anyCall == null ? TELECOM_UNKNOWN : anyCall ? TELECOM_APP : TELECOM_NONE;
+    }
+
     /** Whether a ring is another app's call (appsCall). One that is, rang. */
-    boolean appsRinging() {
-        if (!appsCall("ringing")) {
+    boolean appsRinging(int telecomAtArrival) {
+        if (!appsCall("ringing", telecomAtArrival)) {
             return false;
         }
         appRang = true;
@@ -128,8 +151,8 @@ final class CallStates {
 
     /** Whether an off-hook is another app's call (appsCall), and if it is,
      *  which way it went: incoming if Telecom rang for it first. */
-    boolean appsOffHook() {
-        if (!appsCall("off-hook")) {
+    boolean appsOffHook(int telecomAtArrival) {
+        if (!appsCall("off-hook", telecomAtArrival)) {
             return false;
         }
         appCallIncoming = appRang;
@@ -161,12 +184,42 @@ final class CallStates {
 
     /**
      * Whether the call the state speaks of now - [event], "ringing" or
-     * "off-hook" - is another app's, not a phone call: Telecom holds no phone
-     * call. Asked before the event goes anywhere, the answering machine
-     * included. Said once each time, in the log, as nothing else will.
+     * "off-hook" - is another app's, not a phone call: Telecom showed an
+     * app's call, and no phone call, as the state arrived [telecomAtArrival]
+     * (CallWatch's Arrivals) or now. Asked before the event goes anywhere,
+     * the answering machine included. Said once each time, in the log, as
+     * nothing else will.
+     *
+     * One look alone misreads a phone call, and "no phone call" alone too.
+     * Now alone: a state handled late, after its call ended - an answered call
+     * taken for an app's (the Android 13 AVD, 2026-11-30). At arrival alone, or
+     * by no phone call: a ring told before Telecom has added its call (the same
+     * AVD, 5 ms before). So a phone call seen at either look is the phone's,
+     * and an app's call needs Telecom to hold one (review round 1 of 1.13.3).
+     * A look Telecom would not answer counts as a phone call, as everything
+     * did before it was asked: a phone call taken for an app's goes
+     * unrecorded.
      */
-    private boolean appsCall(String event) {
-        if (!Boolean.FALSE.equals(effects.phoneCallInTelecom())) {
+    private boolean appsCall(String event, int telecomAtArrival) {
+        // Any call first, as at arrival (CallWatch): a phone call added between
+        // the two asks reads as the phone's.
+        Boolean anyCall = effects.callInTelecom();
+        int now = telecomLook(effects.phoneCallInTelecom(), anyCall);
+        if (telecomAtArrival == TELECOM_PHONE || now == TELECOM_PHONE
+                || telecomAtArrival == TELECOM_UNKNOWN || now == TELECOM_UNKNOWN) {
+            if (telecomAtArrival == TELECOM_PHONE && (now == TELECOM_NONE || now == TELECOM_APP)) {
+                // Worded, as below, so that the checks' counts never take it
+                // for a state of its own.
+                effects.log("callwatch: Telecom held a phone call as this " + event
+                        + " came, and none now: the phone call's, ended since");
+            }
+            return false;
+        }
+        if (telecomAtArrival != TELECOM_APP && now != TELECOM_APP) {
+            if (telecomAtArrival == TELECOM_NONE && now == TELECOM_NONE) {
+                effects.log("callwatch: no call in Telecom as this " + event
+                        + " came, nor now: taken for the phone call's");
+            }
             return false;
         }
         // Worded so that tools/emulator_checks.py, counting "callwatch:
