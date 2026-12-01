@@ -29,7 +29,19 @@ import android.telecom.TelecomManager
  * being recorded, the recorder must see an app's call in front and keep the
  * phone call off the mixer (app_call_in_front). NOT in a release build.
  *
+ * It can also ring as an incoming call, as a WhatsApp or Meet call ringing
+ * over a phone call does. Asked to, it refuses its incoming
+ * call instead, as an app does that cannot take one: Telecom then fails it
+ * (onFailedIncomingCall), which never takes it out of the calls being set up
+ * (mSelfManagedCallsBeingSetup) - only removeCall does (CallsManager,
+ * android15- and android17-release, read 2026-12-01). From then on Telecom says this app is in a call of
+ * its own (isInSelfManagedCall) with nothing in its list, until a restart:
+ * the state issue #159's Samsung was most likely in. A connection held back
+ * past Telecom's 5 s did the same on the Android 17 AVD, whose watchdog
+ * fails it; Android 15's only notes the timeout and waits (2026-12-01).
+ *
  *   --es op appcall --es do start
+ *   --es op appcall --es do ring [--ez fail true]
  *   --es op appcall --es do end
  */
 object FakeAppCall {
@@ -92,11 +104,14 @@ object FakeAppCall {
      *  rather than placing a call end() would never reach. */
     @Volatile internal var placed = false
 
+    /** Whether the next incoming call is refused (ring). */
+    @Volatile internal var failNext = false
+
     private fun handle(context: Context) =
         PhoneAccountHandle(ComponentName(context, FakeAppCallService::class.java), ACCOUNT)
 
-    fun start(context: Context): String {
-        if (placed) return "already up"
+    /** The self-managed account, registered (again: Telecom keeps it). */
+    private fun register(context: Context): Pair<TelecomManager, PhoneAccountHandle> {
         val telecom = context.getSystemService(TelecomManager::class.java)
         val handle = handle(context)
         telecom.registerPhoneAccount(
@@ -105,6 +120,30 @@ object FakeAppCall {
                 .setExtras(Bundle().apply { putBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, true) })
                 .build(),
         )
+        return telecom to handle
+    }
+
+    /** An incoming call that rings until ended - or, [fail],
+     *  is refused as Telecom asks for its connection. */
+    fun ring(context: Context, fail: Boolean): String {
+        if (placed) return "already up"
+        val (telecom, handle) = register(context)
+        failNext = fail
+        placed = !fail
+        try {
+            telecom.addNewIncomingCall(handle, Bundle())
+        } catch (e: SecurityException) {
+            placed = false
+            failNext = false
+            return "refused: $e"
+        }
+        return if (fail) "an incoming call through Telecom, self-managed, refused by the app" else
+            "ringing through Telecom, self-managed"
+    }
+
+    fun start(context: Context): String {
+        if (placed) return "already up"
+        val (telecom, handle) = register(context)
         placed = true
         // MANAGE_OWN_CALLS is a normal permission, granted at install; a
         // refusal all the same is said, not thrown.
@@ -136,11 +175,37 @@ object FakeAppCall {
 class FakeAppCallService : ConnectionService() {
 
     override fun onCreateOutgoingConnection(account: PhoneAccountHandle?, request: ConnectionRequest?): Connection {
+        val call = newCall(request)
+        call.setActive()
+        FakeAppCall.soundOn()
+        return call
+    }
+
+    override fun onCreateIncomingConnection(account: PhoneAccountHandle?, request: ConnectionRequest?): Connection {
+        if (FakeAppCall.failNext) {
+            FakeAppCall.failNext = false
+            // As an app that cannot take the call: Telecom fails it.
+            return Connection.createFailedConnection(DisconnectCause(DisconnectCause.ERROR))
+        }
+        val call = newCall(request)
+        // Rings until ended.
+        call.setRinging()
+        return call
+    }
+
+    private fun newCall(request: ConnectionRequest?): Connection {
         val call = object : Connection() {
             // A phone call answered over it holds it, as Telecom holds Meet's.
             override fun onHold() = setOnHold()
 
             override fun onUnhold() = setActive()
+
+            override fun onAnswer() {
+                setActive()
+                FakeAppCall.soundOn()
+            }
+
+            override fun onReject() = onDisconnect()
 
             override fun onDisconnect() {
                 FakeAppCall.soundOff()
@@ -157,13 +222,15 @@ class FakeAppCallService : ConnectionService() {
         // Telecom then puts the phone in MODE_IN_COMMUNICATION, as for Meet.
         call.setAudioModeIsVoip(true)
         call.setAddress(request?.address, TelecomManager.PRESENTATION_ALLOWED)
-        call.setActive()
         FakeAppCall.connection = call
-        FakeAppCall.soundOn()
         return call
     }
 
     override fun onCreateOutgoingConnectionFailed(account: PhoneAccountHandle?, request: ConnectionRequest?) {
+        FakeAppCall.placed = false
+    }
+
+    override fun onCreateIncomingConnectionFailed(account: PhoneAccountHandle?, request: ConnectionRequest?) {
         FakeAppCall.placed = false
     }
 }

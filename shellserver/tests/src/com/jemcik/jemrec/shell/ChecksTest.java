@@ -43,6 +43,48 @@ public class ChecksTest {
     }
 
     @Test
+    public void whereAnAppsCallCannotBeToldTheCallStaysWhereItIs() {
+        int inCall = Checks.MODE_IN_CALL;
+        int comms = Checks.MODE_IN_COMMUNICATION;
+        // On the mixer by a change mid-call, a look that cannot tell keeps it
+        // there, to look again a second later: one failed read of Telecom's
+        // list sent a Samsung Wi-Fi call to the silent call capture for the
+        // rest of it (review round 1 of 1.13.4).
+        assertTrue(Checks.mixerAfterModeChange(true, false, comms, 36, true, null));
+        assertTrue(Checks.mixerAfterModeChange(true, false, comms, 36, null, null));
+        // Off the mixer it stays off, as 0.23 recorded the call.
+        assertFalse(Checks.mixerAfterModeChange(false, false, comms, 36, true, null));
+        // The modem's voice path still takes it off, whatever is told.
+        assertFalse(Checks.mixerAfterModeChange(true, false, inCall, 36, true, null));
+        // And a call that began on the mixer stays there.
+        assertTrue(Checks.mixerAfterModeChange(true, true, comms, 36, true, null));
+        // No phone call left in Telecom - ending into an app's call - takes
+        // it off whatever is told, as 1.13.3 did (review round 2).
+        assertFalse(Checks.mixerAfterModeChange(true, false, comms, 36, false, null));
+    }
+
+    @Test
+    public void aCallKeptOffTheMixerForWantOfAnAnswerIsLookedAtAgain() {
+        int inCall = Checks.MODE_IN_CALL;
+        int comms = Checks.MODE_IN_COMMUNICATION;
+        // Off the mixer, communication, nothing told: asked again.
+        assertTrue(Checks.lookAgainUntold(null, true, false, false, comms, 36));
+        // Told, either way: the decision stands.
+        assertFalse(Checks.lookAgainUntold(true, true, false, false, comms, 36));
+        assertFalse(Checks.lookAgainUntold(false, true, false, false, comms, 36));
+        // On the mixer it is looked at again anyway (CallPath.recheck);
+        // begun there, never asked; in call, or before 14, no mixer to want.
+        assertFalse(Checks.lookAgainUntold(null, true, true, false, comms, 36));
+        assertFalse(Checks.lookAgainUntold(null, true, false, true, comms, 36));
+        assertFalse(Checks.lookAgainUntold(null, true, false, false, inCall, 36));
+        assertFalse(Checks.lookAgainUntold(null, true, false, false, comms, 33));
+        // No phone call left in Telecom: nothing to look again for.
+        assertFalse(Checks.lookAgainUntold(null, false, false, false, comms, 36));
+        // Telecom not asked about its phone call: looked again as told.
+        assertTrue(Checks.lookAgainUntold(null, null, false, false, comms, 36));
+    }
+
+    @Test
     public void anotherAppsCallInFrontIsNeverRecordedThroughThePhoneCall() {
         int comms = Checks.MODE_IN_COMMUNICATION;
         // A phone call on hold behind Google Meet's: Telecom gives Meet's call

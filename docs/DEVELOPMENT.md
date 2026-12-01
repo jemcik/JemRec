@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3097 JVM tests, no device needed - 2590 for the app and 507 for the daemon:
+3116 JVM tests, no device needed - 2590 for the app and 526 for the daemon:
 
     ./gradlew test
 
@@ -319,7 +319,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 83 tests cover the picks it would have made for releases on main (1.10
+Those 95 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
 each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
@@ -327,7 +327,12 @@ tracked file held to a pattern, the diffs read from where the branch left
 main, the readers of the emulator's faults on real lines kept from the 17
 and 16 AVDs (`tools/tests/fixtures`), Android 14's refusal of the question's
 window on its own lines, every version's job line for wifi_back's retry,
-a diag broadcast Android never took, the history's rows, and
+a diag broadcast Android never took, the history's rows, the Ogg reader
+naming an empty packet and a code 3 one without its frame count (RFC 6716
+3.4) where it once failed on its own reading, the silence a move of a
+playing recording left read from the audio service's own log of players
+(Android 12's words and 15's, and the 16 and 17 AVDs' own lines, 17's
+under a heading of its own), and
 the kept logcat joined again after adbd restarts: what it prints again
 dropped once, two lines alike in one millisecond both kept, and a stream
 adb leaves hanging ended and joined again, on the emulator's own transport

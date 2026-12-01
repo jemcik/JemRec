@@ -67,10 +67,13 @@ final class PhoneCapture implements AudioCapture {
         /** Whether Telecom holds a phone call; null if it cannot be asked. */
         @Nullable Boolean phoneCallInTelecom();
 
-        /** Whether an app is in a call of its own through Telecom, as
-         *  Google Meet's are; true when that cannot be told, which leaves
-         *  the call as 0.23 recorded it. */
-        boolean appInCall();
+        /** Whether an app's own call through Telecom, as Google Meet's are,
+         *  is in front of the phone call (Platform.appCallOfItsOwn), and what
+         *  Telecom said - from a list of its calls begun at or after
+         *  [notBeforeMs] (SystemClock.elapsedRealtime), the mode's last
+         *  change. Where that cannot be told the call stays where it is
+         *  (Checks.mixerAfterModeChange). */
+        Checks.AppCallAnswer appCall(long notBeforeMs);
 
         /** A look at what is playing and capturing, into the call's report. */
         void lookAround();
@@ -116,6 +119,9 @@ final class PhoneCapture implements AudioCapture {
 
     // The mode's thread's.
     private @Nullable ScheduledFuture<?> decision;
+    /** When the mode last changed during the call (SystemClock.elapsedRealtime),
+     *  or 0: Telecom's list is taken only as read since (Checks.listReadJoinable). */
+    private long modeChangedAt;
 
     /** Where the call stands (CallPath): one value, replaced whole by the
      *  mode's thread and the reader, read whole by the next capture - made
@@ -263,7 +269,7 @@ final class PhoneCapture implements AudioCapture {
             Ln.i("recording: the call plays through the mixer (audio mode " + mode + ", told in " + took
                     + " ms); recording it as messenger calls are");
         }
-        lookAgainIfDue(true);
+        lookAgainIfDue(true, false);
     }
 
     /** The mode's thread: a change, decided once it has held. */
@@ -274,6 +280,7 @@ final class PhoneCapture implements AudioCapture {
             return;
         }
         update(p -> p.mode(mode));
+        modeChangedAt = SystemClock.elapsedRealtime();
         Ln.i("recording: audio mode " + mode + " during the call");
         report.note("audio mode " + mode);
         decideIn(SETTLE_MS);
@@ -313,35 +320,70 @@ final class PhoneCapture implements AudioCapture {
         // Telecom is asked only where its answer can change anything: every
         // phone call's end is a change of mode too.
         boolean ask = Checks.phoneCallInMixer(mode, Build.VERSION.SDK_INT) && !now.startedOnMixer;
-        boolean appCall = ask && call.appInCall();
+        Checks.AppCallAnswer answer = ask ? call.appCall(modeChangedAt) : null;
+        // Not asked: no app's call. Null: it cannot be told, and the call
+        // stays where it is (Checks.mixerAfterModeChange).
+        @Nullable Boolean appCall = answer == null ? Boolean.FALSE : answer.up;
+        if (answer != null) {
+            telecomSaid(answer.said);
+        }
         Boolean phoneCall = ask ? call.phoneCallInTelecom() : null;
         boolean mixer = Checks.mixerAfterModeChange(now.onMixer, now.startedOnMixer, mode, Build.VERSION.SDK_INT,
                 phoneCall, appCall);
         if (mixer != now.onMixer) {
             String why = mixer ? "the call plays through the mixer now"
                     : mode == Checks.MODE_IN_CALL ? "the call is back on the modem's voice path"
-                    : appCall ? "another app's call is up" : "no phone call is left in Telecom";
+                    : Boolean.TRUE.equals(appCall) ? "another app's call is up" : "no phone call is left in Telecom";
             if (swap(mixer, mode, true)) {
                 Ln.i("recording: " + why + " (audio mode " + mode + "); " + (mixer
                         ? "recording it as messenger calls are" : "recording it through the call capture again"));
                 report.note(why + ": " + (mixer ? "to the mixer" : "to the call capture"));
             }
         } else if (!mixer && Checks.phoneCallInMixer(mode, Build.VERSION.SDK_INT)) {
-            String why = appCall ? "another app's call is up" : "no phone call is left in Telecom";
+            String why = appCall == null ? "whether another app's call is up cannot be told"
+                    : appCall ? "another app's call is up" : "no phone call is left in Telecom";
             Ln.i("recording: audio mode " + mode + ", but " + why + "; the call capture stays");
             report.note(why + ": the call capture stays");
         }
-        lookAgainIfDue(mixer);
+        // Kept off the mixer for want of an answer: asked again in a second.
+        boolean untold = !mixer && Checks.lookAgainUntold(appCall, phoneCall, now.onMixer, now.startedOnMixer, mode,
+                Build.VERSION.SDK_INT);
+        lookAgainIfDue(mixer || untold, untold);
+    }
+
+    /** What Telecom last said about apps' calls, said in the log and the
+     *  report (mode's thread). */
+    private String lastTelecomSaid = "";
+
+    /** The mode's thread: Telecom's words about apps' calls, said once each
+     *  time they change - a call put on the mixer mid-call is asked again
+     *  every second (RECHECK_MS), and a stale yes says the same each time
+     *  (issue #159). Nothing when Telecom simply said no. */
+    private void telecomSaid(String said) {
+        if (said.equals(lastTelecomSaid)) {
+            return;
+        }
+        lastTelecomSaid = said;
+        if (!said.isEmpty()) {
+            Ln.i("recording: " + said);
+            report.note(said);
+        }
     }
 
     /** The mode's thread, after a look that [wantsMixer]: decided again in a
      *  second where the call is due it (CallPath.recheck), a try spent for a
-     *  mixer wanted and not had. */
-    private void lookAgainIfDue(boolean wantsMixer) {
+     *  mixer wanted and not had - [untold]: kept off it because it could not
+     *  be told whether an app's call is in front (Checks.lookAgainUntold). */
+    private void lookAgainIfDue(boolean wantsMixer, boolean untold) {
         switch (path.afterLook(wantsMixer)) {
             case WOULD_NOT_COME:
-                Ln.w("recording: the mixer would not come; the call capture stays");
-                report.note("the mixer would not come: the call capture stays");
+                if (untold) {
+                    Ln.w("recording: whether another app's call is up could not be told; the call capture stays");
+                    report.note("whether another app's call is up could not be told: the call capture stays");
+                } else {
+                    Ln.w("recording: the mixer would not come; the call capture stays");
+                    report.note("the mixer would not come: the call capture stays");
+                }
                 return;
             case TRY_AGAIN:
                 update(CallPath::mixerTried);

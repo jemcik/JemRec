@@ -2351,6 +2351,103 @@ own (2026-10-24), so what plays cannot tell. A call that went to the mixer this
 way is asked again every second. Whatever Android will not answer, the call
 stays as 0.23 recorded it.
 
+**An app's call in front, not Telecom's yes alone** (1.13.4,
+[issue #159](https://github.com/jemcik/JemRec/issues/159)). A Samsung on
+Android 17 saved a Wi-Fi call as digital silence: the call started in mode 2,
+turned "communication", and stayed on the call capture as "another app's
+call", with only the SIM call in Telecom's list. Samsung's Wi-Fi calls start
+that way:
+- On a Galaxy S23 on One UI 9 (2026-12-01), Telecom set "in call" at the
+  off-hook. It moved to "communication" at the answer of an outgoing call,
+  13.5 s in, and 2.0 s after an incoming call's answer.
+- Other recorders measured 0.28 to 0.7 s on Galaxy S25 Ultras and a Fold2
+  (ShizuCallRecorder #136, CallVault #45).
+
+The S23 changed this itself: in October, on Android 16, it started Wi-Fi calls
+in "communication".
+
+What kept the call off the mixer is one of Telecom's answers. `isInSelfManagedCall`
+also counts calls still being set up, and a call Telecom never lists never
+leaves that count: only `addCall` and `removeCall` take a call out
+(`CallsManager`, Telecom's android15- and android17-release, read 2026-12-01).
+Neither runs for an app's incoming call that fails to connect
+(`onFailedIncomingCall` marks it ended and nothing more), or that Telecom
+refuses before listing it (`notifyCreateConnectionFailed`: not permitted beside
+another call, too many ringing, an emergency call up). On the Android 17 emulator, a stand-in
+app's incoming call whose connection came after Telecom's 5 s left Telecom
+saying yes for that app with nothing in its list. It still did at idle a minute
+later, and after the app's next call had ended normally, until a restart. A
+call the app refuses outright (`Connection.createFailedConnection`, as an app
+refuses a call it cannot take) did the same on the Android 15, 16 and 17
+emulators; Android 15's Telecom only notes a slow connection and waits for
+it. From
+then on, on Android 15 and later, every phone call that turned "communication"
+after its start would have stayed on the call capture (Android 14 already read
+the list).
+
+So Telecom's no is still the answer, and the list is not read. Its yes, or a
+refusal, is now only what its list of calls shows: an app's call in front of
+the phone call.
+
+**"In front", not any state.** Until 1.13.4 an app's call in any state counted,
+as `isInSelfManagedCall` counts them. While a call is active or dialing,
+Telecom's audio focus is that call's, held calls come next, and ringing calls
+only after them (`CallAudioModeStateMachine.calculateProperStateFromArgs`).
+So while the phone call is active or dialing, an app's call that only rings
+over it, waits on hold or is ending does not hold the mode. Under the old rule it took a call put on the
+mixer mid-call back to the silent capture at the next look, and kept it there
+until the mode changed again.
+
+A call being set up is not in the list yet, so it is read as none until it is
+listed: a second later at most, at the next look, as on Android 14 since
+1.13.3. The S23's list took 57 to 253 ms to read (6 to 15 ms on the
+emulator). Copy a report names each app Telecom said yes for, and what its
+list showed.
+
+**Only a list read since the mode changed counts.** Each read is stamped as it
+is asked for, and the capture and the answering machine take only one begun
+at or after their mode's change. One begun before may still show an app's
+call the user is just answering as ringing, so "none in front", against
+Telecom's live yes: the greeting would be cut and played again in the user's
+app call (the second review of 1.13.4).
+
+**Where the list cannot tell.** This is a dump that fails, or one not read in
+time.
+- **The capture** waits up to 2.5 s for the list. Where it still cannot
+  tell, the call stays where it is, and is looked at again a second later:
+  - off the mixer, as 0.23 kept it, asked up to five times a second apart,
+    as for a mixer that was refused;
+  - on the mixer a change put it on, for as long as it is there.
+
+  The first review of 1.13.4 found the other way round silences a call. With
+  a stale yes every look at a call on the mixer reads the list, and one read
+  that failed took the call to the call capture. Nothing looks again from
+  there until the mode changes, and on a Samsung Wi-Fi call it stays
+  "communication", so the rest of the call was silent. The second review
+  found the same from the other side: a read that failed as the mode turned
+  "communication" left the call on the call capture, never asked again.
+  AudioService does the same with a mode owner it cannot judge yet, and
+  looks again after a grace period (`MSG_CHECK_MODE_FOR_UID`).
+- **The answering machine** waits only 100 ms, since it shares the call
+  watch's thread. Then:
+  - after Telecom's yes it takes an app's call for now, as 1.13.3 did on
+    Android 15 and later, and looks again 0.4 s apart, up to three times,
+    until the list has landed: a mode Android applied to the mixer is then
+    acted on, or not, as the list shows;
+  - after Telecom's refusal (Android 14) it counts the phone call's, as
+    1.13.3 did.
+
+  Waiting on the list and counting a late one as the phone call's, a
+  WhatsApp or Meet call the user took over the greeting had the greeting cut
+  and played again on the call-screening route in it, the microphone muted
+  again (the same review).
+
+**The cost of a stale yes.** Every look at a call put on the mixer mid-call
+reads the list, once a second, until the phone restarts: 57 to 94 ms of
+Telecom's own work on the S23 during its calls. Telecom dumps without taking
+its lock (`TelecomServiceImpl.dump`, `CallsManager.dump`), so its calls are
+not held up. The cost is CPU time, for the length of such a call.
+
 Android 14 lets only the system ask Telecom whether a package is in a call of
 its own (`isInSelfManagedCall` in AOSP's `TelecomServiceImpl`,
 android14-release: "Only the system can call this API"); from 15 the shell's
@@ -2812,9 +2909,10 @@ when picked up (Gigaset, BT, VTech manuals; Pixel's Take a Message). Another
 app's call taken instead - a messenger or meeting call - is not seen as a
 takeover: the microphone stays muted, unmuted only by Telecom for a call
 answered through it or by a tap, and the message's limit hangs up the call in
-front, which may be the app's, as before 0.31; the recorder cannot yet tell
-such a call ringing from one under way (AOSP's isInSelfManagedCall counts
-both). The recorder leaves a marker while it holds the mute, and a recorder
+front, which may be the app's, as before 0.31. The machine does not yet tell
+such a call ringing from one under way: AOSP's isInSelfManagedCall counts
+both, and Telecom's list of calls, which can tell (read for the mixer since
+1.13.4), is not asked there. The recorder leaves a marker while it holds the mute, and a recorder
 started after a crash gives the microphone back - at once between calls, or as
 the call in progress ends: muted, the room stays out of a message whose caller
 is still on. A recorder ended mid-message takes the machine with it - its

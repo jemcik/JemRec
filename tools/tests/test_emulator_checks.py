@@ -250,6 +250,142 @@ class AudioServer(unittest.TestCase):
         self.assertIsNone(ec.audioserver_patchtrack(lines, "11-29 16:58:00.000"))
 
 
+class OggProblem(unittest.TestCase):
+    """ogg_problem says a packet RFC 6716 3.4 calls malformed, where it once
+    raised "index out of range" from its own reading: the Android 17 AVD's
+    20261201_131606_in_TestKept.ogg ended in 122 empty packets (2026-12-01)."""
+
+    @staticmethod
+    def stream(audio):
+        """An Ogg Opus stream whose audio pages each end one of [audio]'s
+        packets, positioned and marked as JemRec writes them."""
+        import struct
+
+        def crc(page):
+            c = 0
+            for b in page:
+                c ^= b << 24
+                for _ in range(8):
+                    c = ((c << 1) ^ 0x04C11DB7) if c & 0x80000000 else c << 1
+                c &= 0xFFFFFFFF
+            return c
+
+        def page(flags, position, sequence, packet):
+            lacing = bytes([255] * (len(packet) // 255) + [len(packet) % 255])
+            head = (b"OggS" + bytes([0, flags]) + struct.pack("<q", position) + struct.pack("<I", 7)
+                    + struct.pack("<I", sequence) + b"\0\0\0\0" + bytes([len(lacing)]) + lacing)
+            whole = bytearray(head + packet)
+            whole[22:26] = struct.pack("<I", crc(bytes(whole)))
+            return bytes(whole)
+
+        head = b"OpusHead" + bytes([1, 2]) + struct.pack("<H", 0) + struct.pack("<I", 48000) + b"\0\0\0"
+        tags = b"OpusTags" + struct.pack("<I", 6) + b"JemRec" + struct.pack("<I", 0)
+        pages = [page(2, 0, 0, head), page(0, 0, 1, tags)]
+        for n, packet in enumerate(audio):
+            last = n == len(audio) - 1
+            pages.append(page(4 if last else 0, (n + 1) * 960, n + 2, packet))
+        return b"".join(pages)
+
+    def problem(self, data):
+        adb = ec.adb
+        ec.adb = lambda *args, **kwargs: data
+        try:
+            return ec.ogg_problem("/sdcard/x.ogg")
+        finally:
+            ec.adb = adb
+
+    def test_a_whole_stream_is_valid(self):
+        frame = bytes([0xF8]) + bytes(10)  # a 20 ms CELT frame
+        self.assertIsNone(self.problem(self.stream([frame, frame, frame])))
+
+    def test_an_empty_packet_is_said(self):
+        frame = bytes([0xF8]) + bytes(10)
+        self.assertEqual(self.problem(self.stream([frame, b"", frame])),
+                         "page 3: packet 4 is empty - RFC 6716 3.4 [R1]: at least one byte")
+
+    def test_a_code_3_packet_without_its_frame_count_is_said(self):
+        frame = bytes([0xF8]) + bytes(10)
+        self.assertEqual(self.problem(self.stream([frame, bytes([0xFB])])),
+                         "page 3: packet 4 is code 3 without its frame count - RFC 6716 3.4 [R6], [R7]")
+
+
+class SoundGap(unittest.TestCase):
+    """The silence a move left, from the audio service's log of players:
+    the Android 16 and 17 AVDs' own (2026-12-01, a call's ringtone), and a reopen
+    in the words AOSP gives each version (android12-release's "state:",
+    android15-release's "event:" and "releasing ..., uid:")."""
+
+    REOPEN_15 = """Events log: playback activity as reported through PlayerBase
+12-01 15:11:30:957 new player piid:231 uid/pid:10181/15928 package:com.jemcik.jemrec type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_MEDIA
+12-01 15:11:31:020 player piid:231 event:started
+12-01 15:11:35:160 player piid:231 event:stopped
+12-01 15:11:35:170 releasing player piid:231, uid:10181
+12-01 15:11:35:500 new player piid:239 uid/pid:10181/15928 package:com.jemcik.jemrec type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_MEDIA
+12-01 15:11:35:612 player piid:239 event:started
+
+  allowed capture policies:
+"""
+
+    def test_a_reopen_on_15_and_later(self):
+        self.assertEqual(ec.sound_gap(self.REOPEN_15, {"231"}, "10181"), 452)
+
+    def test_a_reopen_on_12(self):
+        on_12 = self.REOPEN_15.replace("event:", "state:").replace(", uid:10181", "")
+        self.assertEqual(ec.sound_gap(on_12, {"231"}, "10181"), 452)
+
+    def test_released_before_any_stop_counts_from_the_release(self):
+        released = self.REOPEN_15.replace("12-01 15:11:35:160 player piid:231 event:stopped\n", "")
+        self.assertEqual(ec.sound_gap(released, {"231"}, "10181"), 442)
+
+    def test_a_new_player_made_before_the_old_one_goes(self):
+        early = self.REOPEN_15.replace(
+            "12-01 15:11:35:500 new player piid:239", "12-01 15:11:35:100 new player piid:239")
+        lines = early.splitlines()
+        made = next(line for line in lines if "new player piid:239" in line)
+        lines.remove(made)
+        lines.insert(lines.index("12-01 15:11:35:160 player piid:231 event:stopped"), made)
+        self.assertEqual(ec.sound_gap("\n".join(lines), {"231"}, "10181"), 452)
+
+    def test_another_apps_player_is_not_the_new_one(self):
+        other = self.REOPEN_15.replace("new player piid:239 uid/pid:10181/", "new player piid:239 uid/pid:1000/")
+        self.assertIsNone(ec.sound_gap(other, {"231"}, "10181"))
+
+    def test_the_old_player_playing_on_says_nothing(self):
+        self.assertIsNone(ec.sound_gap(self.REOPEN_15, {"239"}, "10181"))
+
+    def test_the_16_avds_own_log(self):
+        dump = "\n".join(fixture("avd16-audio-player-events.txt"))
+        # Its ringtone's player released with none after it: no gap.
+        self.assertIsNone(ec.sound_gap(dump, {"87"}, "1000"))
+        # Its lines read as times of the day: a stand-in new player after it.
+        later = dump.replace("12-01 16:52:40:797 releasing player piid:87, uid:1000",
+                             "12-01 16:52:40:797 releasing player piid:87, uid:1000\n"
+                             "12-01 16:52:41:000 new player piid:95 uid/pid:1000/719 package:x\n"
+                             "12-01 16:52:41:120 player piid:95 event:started")
+        self.assertEqual(ec.sound_gap(later, {"87"}, "1000"), 323)
+
+    def test_the_17_avds_own_log(self):
+        # Headed otherwise, its lines indented: read all the same.
+        dump = "\n".join(fixture("avd17-audio-player-events.txt"))
+        self.assertIsNone(ec.sound_gap(dump, {"39"}, "1000"))
+        later = dump.replace("  12-01 17:06:34:156 releasing player piid:39, uid:1000",
+                             "  12-01 17:06:34:156 releasing player piid:39, uid:1000\n"
+                             "  12-01 17:06:34:300 new player piid:47 uid/pid:1000/641 package:x\n"
+                             "  12-01 17:06:34:410 player piid:47 event:started")
+        self.assertEqual(ec.sound_gap(later, {"39"}, "1000"), 254)
+
+    def test_a_late_start_is_no_going_back(self):
+        ec.assert_went_on((10, -560, 452), "switched")
+        with self.assertRaisesRegex(AssertionError, "went 560 ms back"):
+            ec.assert_went_on((10, -560), "switched")
+        with self.assertRaisesRegex(AssertionError, "went 400 ms back"):
+            ec.assert_went_on((10, -560, 160), "switched")
+        with self.assertRaisesRegex(AssertionError, "silent 1200 ms"):
+            ec.assert_went_on((10, -1250, 1200), "switched")
+        with self.assertRaisesRegex(AssertionError, "skipped"):
+            ec.assert_went_on((10, 50, 160), "switched")
+
+
 class SaveLineLost(unittest.TestCase):
     REC = "jemrec_rec_1795994239385_out.dat"
     WROTE = f"11-30 01:17:30.370 22167 22203 I JemRec  : save: wrote 528 packets, 10.6s from {REC}"

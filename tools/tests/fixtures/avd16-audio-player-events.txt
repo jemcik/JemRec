@@ -1,0 +1,21 @@
+Events log: playback activity as reported through PlayerBase
+12-01 16:52:14:733 new player piid:55 uid/pid:1000/719 package:com.android.providers.settings type:android.media.SoundPool attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null session:0
+12-01 16:52:20:344 new player piid:63 uid/pid:10191/983 package:com.android.systemui type:android.media.SoundPool attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null session:0
+12-01 16:52:36:816 new player piid:71 uid/pid:1000/719 package:com.android.emulator.multidisplay type:android.media.MediaPlayer attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null session:73
+12-01 16:52:36:857 player piid:71 new AudioAttributes:AudioAttributes: usage=USAGE_NOTIFICATION_RINGTONE content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+12-01 16:52:36:869 new player piid:79 uid/pid:1000/719 package:com.android.emulator.multidisplay type:android.media.MediaPlayer attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null session:81
+12-01 16:52:36:876 player piid:79 new AudioAttributes:AudioAttributes: usage=USAGE_NOTIFICATION_RINGTONE content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+12-01 16:52:36:886 new player piid:87 uid/pid:1000/719 package:com.android.emulator.multidisplay type:android.media.MediaPlayer attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null session:89
+12-01 16:52:36:896 player piid:87 new AudioAttributes:AudioAttributes: usage=USAGE_NOTIFICATION_RINGTONE content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+12-01 16:52:36:903 player piid:87 event:started
+12-01 16:52:36:939 port updated portId:[16] mapped to player piid:87
+12-01 16:52:36:939 player piid:87 format update:FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-01 16:52:36:945 player piid:87 event:device updated deviceIds:[2]
+12-01 16:52:39:041 releasing player piid:71, uid:1000
+12-01 16:52:39:043 releasing player piid:79, uid:1000
+12-01 16:52:40:701 player piid:87 format update:FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-01 16:52:40:745 player piid:87 format update:FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-01 16:52:40:791 player piid:87 format update:FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-01 16:52:40:797 releasing player piid:87, uid:1000
+
+  allowed capture policies:

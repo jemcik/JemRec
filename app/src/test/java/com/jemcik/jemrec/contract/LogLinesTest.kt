@@ -372,6 +372,17 @@ class LogLinesTest {
                     "\"another app's call is up\"",
                     "Ln.i(\"recording: audio mode \" + mode + \", but \" + why + \"; the call capture stays\")",
                 ),
+                // Telecom's yes about an app's call, answered by its list
+                // (Checks.appCallUp, PhoneCapture.telecomSaid): the stand-in
+                // app's package named (app_call_ringing, app_call_not_listed).
+                "recording: Telecom said com.jemcik.jemrec is in a call of its own; its list shows none in front" to
+                    listOf(
+                        "Ln.i(\"recording: \" + said)",
+                        "\"Telecom said \" + String.join(\", \", saidYes)",
+                        "\" is in a call of its own\"",
+                        "asked + \"; \" + shows",
+                        "\"its list shows none in front\"",
+                    ),
                 // The call report's timeline (CallReport), as Copy a report gives it.
                 "audio mode 3" to listOf("report.note(\"audio mode \" + mode)", ".append(\"  audio mode \").append(mode)"),
                 // A USB state's run (1.6) of the cable's watch.
