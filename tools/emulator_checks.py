@@ -1926,6 +1926,142 @@ def app_call_in_front():
     return "the phone call kept on the call capture under the app's call" + ("" if copies else " (no copy before 14)")
 
 
+def app_call_ringing():
+    """An app's call ringing over a phone call that was put on the mixer
+    mid-call, as a WhatsApp call rings over a Samsung Wi-Fi call: a ringing
+    call does not hold the audio mode while another is active (Telecom's
+    focus is the active call's, CallAudioModeStateMachine), so the
+    recording stays on the mixer, Telecom's yes for the ringing app answered
+    by its list. Until 1.13.4 any app's call Telecom counted took the
+    recording back to the call capture at the next look, and kept it there
+    (issue #159's plan, rows 11-12). From Android 14: no copy before."""
+    sdk = int(sh("getprop ro.build.version.sdk").strip())
+    if sdk < 34:
+        return "no copy of a call's audio before Android 14: nothing to check here"
+    rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(")
+    try:
+        adb("emu", "gsm", "call", CONTACT)
+        wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
+        time.sleep(2)
+        answer_ring(f"the call from {CONTACT}")
+        wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
+        wait_log(r"recording: the call's voice path \(audio mode 2", 10, "the call to start on its voice path")
+        time.sleep(2)
+        fake_call_up(tone=True)
+        wait_log(r"recording: the call plays through the mixer now \(audio mode 3\)", 10, "the switch to the mixer")
+        report = diag("appcall", "--es", "do", "ring")
+        assert "ringing through Telecom" in report, report
+        wait_for(lambda: f"tpac=ComponentInfo{{{PKG}/" in sh("dumpsys telecom | grep 'state=RINGING'"), 10,
+                 "the stand-in app's call to ring in Telecom's list")
+        # The mixer is looked at again each second: from Android 15 its
+        # looks during the ring ask Telecom, which says yes for the ringing
+        # app. Android 14 refuses the question and its list is read at every
+        # look - said once, as the call went to the mixer, before the ring.
+        if sdk >= 35:
+            wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
+                     r"its list shows none in front", 10, "Telecom's yes for the ringing app answered by its list")
+        time.sleep(4)
+        assert "another app's call is up" not in log(), "the ringing app's call took the phone call off the mixer"
+        modes = sorted(set(re.findall(r"mode=(\d)", sh(f"cat {FAKE_CALL_LOG}"))))
+        assert modes == ["3"], f"the audio mode left 3 while the app's call rang: {modes}"
+        end_app_call()
+        time.sleep(2)
+        fake_call_down()
+        wait_log(r"recording: the call is back on the modem's voice path \(audio mode 2\)", 10,
+                 "the switch back to the call capture")
+        time.sleep(2)
+        adb("emu", "gsm", "cancel", CONTACT)
+        recorded = exact("_in_TestKept")
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}") from e
+    finally:
+        quietly(end_app_call)
+        quietly(fake_call_down)
+        adb("emu", "gsm", "cancel", CONTACT)
+        try:
+            wait_for(phone_idle, 10, "")
+        except TimeoutError:
+            print("     (the call would not end after app_call_ringing)")
+    report = diag("callreport")
+    stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
+    assert stretches == ["the call capture", "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
+    assert "its list shows none in front" in report, f"the report does not say what Telecom said:\n{report}"
+    return f"{recorded}; the mixer kept while the app's call rang over it"
+
+
+def app_call_not_listed():
+    """Telecom saying an app is in a call when none is (issue #159): an app's
+    incoming call that failed to connect stays counted by
+    isInSelfManagedCall until a restart - AOSP's onFailedIncomingCall never
+    takes it out of the calls being set up (CallsManager; the Android 17 AVD,
+    2026-12-01). The stand-in's incoming call is refused by the stand-in, as
+    an app refuses a call it cannot take, and Telecom says yes for it from
+    then on with nothing in its list. A phone call that turns "communication" mid-call then goes
+    to the mixer, its report naming what Telecom said; until 1.13.4 it
+    stayed on the call capture, as the reporter's Samsung Wi-Fi call did,
+    silent. Only a restart clears Telecom's answer, so the emulator is
+    booted afresh after. From Android 15: Android 14 lets only the system
+    ask Telecom whether an app is in a call, so the recorder reads its list
+    alone there, and no yes can be wrong (no copy at all before 14)."""
+    if int(sh("getprop ro.build.version.sdk").strip()) < 35:
+        return ("Telecom answers whether an app is in a call only from Android 15: before, its list alone is read, "
+                "which a failed call is not in")
+    answers = count(r"off-hook \(")
+    try:
+        prepare_fake_call()
+        report = diag("appcall", "--es", "do", "ring", "--ez", "fail", "true")
+        assert "refused by the app" in report, report
+        # Telecom's own line that it failed the call (CallsManager, on the
+        # 15, 16 and 17 AVDs alike): the yes below is a failed call's, not
+        # one still being set up. This try's: diag() cleared the device's
+        # log as it sent the ring.
+        wait_for(lambda: "onFailedIncomingCall for call" in adb("logcat", "-d", "-s", "Telecom:I"), 10,
+                 "Telecom to fail the stand-in's refused call")
+        probe = adb("shell", "CLASSPATH=/data/local/tmp/voip-probe.jar app_process / "
+                    "com.jemcik.jemrec.probe.TelecomProbe 1", timeout=30)
+        assert f"{PKG}/UserHandle{{0}}=true" in probe and "mCalls: (none)" in probe, \
+            f"Telecom does not say yes for the failed call with nothing listed:\n{probe}"
+        rings = count(r"callwatch: ringing")
+        adb("emu", "gsm", "call", CONTACT)
+        wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
+        time.sleep(2)
+        answer_ring(f"the call from {CONTACT}")
+        wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
+        wait_log(r"recording: the call's voice path \(audio mode 2", 10, "the call to start on its voice path")
+        time.sleep(2)
+        fake_call_up(tone=True)
+        wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
+                 r"its list shows none in front", 10, "Telecom's yes for the failed call answered by its list")
+        wait_log(r"recording: the call plays through the mixer now \(audio mode 3\)", 10, "the switch to the mixer")
+        time.sleep(4)
+        fake_call_down()
+        wait_log(r"recording: the call is back on the modem's voice path \(audio mode 2\)", 10,
+                 "the switch back to the call capture")
+        time.sleep(2)
+        adb("emu", "gsm", "cancel", CONTACT)
+        recorded = exact("_in_TestKept")
+        report = diag("callreport")
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}") from e
+    finally:
+        # Telecom says yes for the stand-in app until a restart: every check
+        # after would ask Telecom with it there. Booted afresh by the runner
+        # before the next check, this one's evidence kept: booted here, a
+        # failure's dumpsys telecom would be the fresh boot's. Asked first,
+        # so a cleanup step that fails cannot skip it.
+        boot_after_check("Telecom's answer for the stand-in's failed call, which only a restart clears")
+        quietly(fake_call_down)
+        adb("emu", "gsm", "cancel", CONTACT)
+        try:
+            wait_for(phone_idle, 10, "")
+        except TimeoutError:
+            print("     (the call would not end after app_call_not_listed)")
+    stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
+    assert stretches == ["the call capture", "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
+    assert "its list shows none in front" in report, f"the report does not say what Telecom said:\n{report}"
+    return f"{recorded}; the mixer, Telecom's yes for a failed app's call not in its list"
+
+
 def messenger_recorder_lost():
     """The recorder ended in the middle of a messenger call and brought back
     by the call's own watch: the call saved as one - both parts, one
@@ -2559,14 +2695,91 @@ SKIPPED_MS = 100
 # it landed short of where the sound was - by more than an inexact seek's
 # own error - and the call played on from earlier (review, 2026-11-18).
 WENT_BACK_MS = -400
+# Where the silence between the old player and the new one is known
+# (sound_gap), across less it is where the new one began against where the
+# sound was: about 0 for a move done right. Below this it began earlier, by
+# more than the 240 to 325 ms WENT_BACK_MS left past the -75 to -160 a move
+# done right reads.
+LANDED_SHORT_MS = -250
+# A silence the move left past this is a stall of its own, not a move: a
+# second is when PlayClock takes the sound for stalled (MOST_AHEAD_MS).
+SILENT_MS = 1000
 
 
 def assert_went_on(skipped, what):
-    """[skipped]: (aim, across), as skipped_across returns them."""
-    aim, across = skipped
+    """[skipped]: (aim, across) or (aim, across, the silence between the
+    players), as skipped_across returns them. Without the silence, across
+    alone: a late start reads as going back, as it did for both_ears on
+    the Android 16 AVD, 2026-12-01 (-560 ms, its new player's track made
+    372 ms after the reopen, against about 30 ms on 12)."""
+    aim, across, gap = (tuple(skipped) + (None,))[:3]
     assert abs(aim) <= AIM_MS, f"{what}, it opened again {aim:.0f} ms from where the sound was"
-    assert across < SKIPPED_MS, f"{what}, {across:.0f} ms of the recording skipped"
-    assert across > WENT_BACK_MS, f"{what}, it went {-across:.0f} ms back"
+    if gap is None:
+        assert across < SKIPPED_MS, f"{what}, {across:.0f} ms of the recording skipped"
+        assert across > WENT_BACK_MS, f"{what}, it went {-across:.0f} ms back"
+        return
+    assert gap < SILENT_MS, f"{what}, silent {gap:.0f} ms between its players"
+    began = across + gap
+    assert began < SKIPPED_MS, f"{what}, {began:.0f} ms of the recording skipped (silent {gap:.0f} ms)"
+    assert began > LANDED_SHORT_MS, f"{what}, it went {-began:.0f} ms back (silent {gap:.0f} ms)"
+
+
+def jemrec_players_started(uid):
+    """The piids of JemRec's players sounding now, by `dumpsys audio`."""
+    return set(re.findall(rf"AudioPlaybackConfiguration piid:(\d+) .*?u/pid:{uid}/\d+ state:started",
+                          sh("dumpsys audio")))
+
+
+def sound_gap(dump, old, uid):
+    """The silence a move left, in ms, from the audio service's own log of
+    players ("playback activity as reported through PlayerBase", AOSP
+    PlaybackActivityMonitor, its times "MM-dd HH:mm:ss:SSS"): from the
+    first stop of one of [old] - JemRec's players sounding before the move -
+    after its last start (paused, stopped, released) to the first start of
+    a player of [uid]'s made after it. "state:started" on Android 12,
+    "event:started" from 14 (android12-release and android15-release, read
+    2026-12-01); the 17 AVD heads it "### Playback activity", its lines
+    indented (2026-12-01: the first reading found no log there). None where
+    the log does not say both: the same player playing on, or the lines gone
+    from its last 100."""
+    log_part = re.split(r"playback activity as reported through PlayerBase|### Playback activity", dump, maxsplit=1)
+    if len(log_part) < 2:
+        return None
+    events = []
+    for line in log_part[1].splitlines():
+        m = re.match(r"\s*\d\d-\d\d (\d\d):(\d\d):(\d\d):(\d{3}) (.*)", line)
+        if not m:
+            if events:
+                break  # the log's end
+            continue
+        h, mi, s, ms, text = m.groups()
+        events.append(((int(h) * 3600 + int(mi) * 60 + int(s)) * 1000 + int(ms), text))
+    stop, begin = None, len(events)
+    for piid in old:
+        starts = [i for i, (_, t) in enumerate(events)
+                  if re.match(rf"player piid:{piid} (?:state|event):started", t)]
+        after = starts[-1] + 1 if starts else 0
+        begin = min(begin, after)
+        for i in range(after, len(events)):
+            t = events[i][1]
+            if (re.match(rf"player piid:{piid} (?:state|event):(?:paused|stopped|released)", t)
+                    or re.match(rf"releasing player piid:{piid}\b", t)):
+                stop = i if stop is None or i < stop else stop
+                break
+    if stop is None:
+        return None
+    # The new player may be made before the old one goes: any made since the
+    # old one's last start.
+    new = set()
+    for i, (at, t) in enumerate(events[begin:], begin):
+        made = re.match(rf"new player piid:(\d+) uid/pid:{uid}/", t)
+        if made and made.group(1) not in old:
+            new.add(made.group(1))
+        started = re.match(r"player piid:(\d+) (?:state|event):started", t)
+        if i > stop and started and started.group(1) in new:
+            gap = at - events[stop][0]
+            return gap + 86_400_000 if gap < -43_200_000 else gap  # across midnight
+    return None
 
 
 def reopen_aim(before):
@@ -2598,7 +2811,11 @@ def skipped_across(move, settle_s=4.0):
     from the next buffer (review, 2026-11-18): a raise skipped 390 ms of the
     call, on this branch before the move became a reopen. Read [settle_s]
     after the move, past the session's next update (every 3 s while
-    playing); each read's time is its own dump's."""
+    playing); each read's time is its own dump's. And the silence between
+    the old player and the new one, from the audio service's own log
+    (sound_gap), or None: a late start is no going back."""
+    uid = app_uid()
+    old = jemrec_players_started(uid)
     before = session_read()
     assert before, "no media session of JemRec's to read"
     move()
@@ -2606,7 +2823,8 @@ def skipped_across(move, settle_s=4.0):
     time.sleep(settle_s)
     after = session_read()
     assert after, "JemRec's media session went with the move"
-    return aim, (after["position"] - before["position"]) - (after["now"] - before["now"])
+    gap = sound_gap(sh("dumpsys audio"), old, uid) if old else None
+    return aim, (after["position"] - before["position"]) - (after["now"] - before["now"]), gap
 
 
 def session_is(state):
@@ -2766,7 +2984,8 @@ def both_ears():
             # From where it was: measured as a move to the earpiece is.
             skipped = skipped_across(switch)
             assert_went_on(skipped, f"switched to {words}")
-            said.append(f"{words}, aimed {skipped[0]:+.0f} ms, {skipped[1]:.0f} ms against the clock")
+            said.append(f"{words}, aimed {skipped[0]:+.0f} ms, {skipped[1]:.0f} ms against the clock"
+                        + (f", silent {skipped[2]:.0f} ms" if skipped[2] is not None else ""))
         said.append(stalled_sound())
     finally:
         quietly(set_prefs, both_ears=None)
@@ -3074,9 +3293,11 @@ def raise_to_listen():
             quietly(diag, "earpiece", "--ez", "on", "false")
         finally:
             sh(f"am force-stop {PKG}")
-    return (f"{fresh}; raised: voice-call audio, aimed {skipped[0]:+.0f} ms, {skipped[1]:.0f} ms ahead of the clock, "
-            f"screen covered, mode NORMAL, lock held; "
-            f"lowered: the loudspeaker, aimed {skipped_down[0]:+.0f} ms, {skipped_down[1]:.0f} ms, playing on; "
+    silent = (f" (silent {skipped[2]:.0f} ms)" if skipped[2] is not None else "")
+    silent_down = (f" (silent {skipped_down[2]:.0f} ms)" if skipped_down[2] is not None else "")
+    return (f"{fresh}; raised: voice-call audio, aimed {skipped[0]:+.0f} ms, {skipped[1]:.0f} ms ahead of the clock"
+            f"{silent}, screen covered, mode NORMAL, lock held; "
+            f"lowered: the loudspeaker, aimed {skipped_down[0]:+.0f} ms, {skipped_down[1]:.0f} ms{silent_down}, playing on; "
             f"paused, moved and played: aimed {skipped_paused[0]:+.0f} ms, {skipped_paused[1]:.0f} ms; "
             "raised under a call: the earpiece while held back, playing on there; "
             "the button moves it; Earpiece in Settings opens it there")
@@ -4865,6 +5086,10 @@ def usb_mode():
         if shut:
             quietly(su, f"iptables -D {rule}")
         quietly(sh, "settings put global adb_wifi_enabled 0")
+        # Charging alone again, as before the check: left after the function
+        # set here, every lock with a PIN later restarted adbd
+        # (usb_charging_only).
+        quietly(usb_charging_only)
         start_recorder_after()
 
 
@@ -4883,6 +5108,31 @@ def usb_default(functions=""):
         pass  # adbd going away under the command is the point
     adb("wait-for-device", timeout=60)
     wait_for(adb_ready, 60, "adb back after the USB default's change")
+
+
+def usb_charging_only():
+    """The current USB functions set to charging alone as Settings' chooser
+    sets them (`svc usb setFunctions`, no function), in an adb call of its
+    own, as usb_default's - which restarts adbd, and the recorder in its
+    cgroup, once. After a data function, every lock with a PIN restarted
+    them until then: AOSP's UsbDeviceManager sets none at a lock without a
+    cable (MSG_UPDATE_SCREEN_LOCK), and a change of "USB data unlocked"
+    forces the restart (setEnabledFunctions). The emulator cannot apply MTP
+    or PTP and falls back to none at once (Failsafe 1, which leaves that
+    flag set), so `svc usb getFunctions` says none either way: no reading
+    tells the flag, and this is set whatever it says. On the Android 14 AVD,
+    2026-12-01: a PIN lock on a fresh boot kept adbd; after setFunctions
+    mtp the next one restarted it; after setFunctions mtp and this, two
+    locks kept it. usb_mode left it so, and ask_button's lock ended the
+    recorder on the 13, 14, 15 and 17 AVDs that day, where no
+    usb_default_lock ran between. Shizuku's users met the lock's restart on
+    phones: its #277, solved by USB "charging only"."""
+    try:
+        adb("shell", "svc usb setFunctions", timeout=15)
+    except subprocess.TimeoutExpired:
+        pass  # adbd going away under the command is the point
+    adb("wait-for-device", timeout=60)
+    wait_for(adb_ready, 60, "adb back after the USB functions' change")
 
 
 def usb_default_now():
@@ -5197,6 +5447,11 @@ def ask_button():
         quietly(diag, "callbutton", "--ez", "on", "false")
         quietly(sh, f"appops set {PKG} SYSTEM_ALERT_WINDOW default")
         quietly(set_prefs, recording_mode="AUTOMATIC", call_button=None, call_button_place=None)
+        # Its PIN lock can end the recorder (usb_charging_only): left down, the
+        # checks after it that start none found no recorder - opus_valid's
+        # call on the Android 13 AVD, 2026-12-01, where new_messengers, next,
+        # had nothing to do before Android 14.
+        start_recorder_after()
 
 
 def usb_default_lock():
@@ -5412,6 +5667,13 @@ def ogg_problem(path):
             if packets == 2:
                 tags_ended_on = n
             if packets > 2:  # after OpusHead and OpusTags
+                # Said, not an IndexError of this reader's: 122 empty
+                # packets ended one on the Android 17 AVD, 2026-12-01, and
+                # opus_valid failed with "index out of range".
+                if not partial:
+                    return f"page {n}: packet {packets} is empty - RFC 6716 3.4 [R1]: at least one byte"
+                if partial[0] & 3 == 3 and len(partial) < 2:
+                    return f"page {n}: packet {packets} is code 3 without its frame count - RFC 6716 3.4 [R6], [R7]"
                 toc = partial[0]
                 frames = 1 if toc & 3 == 0 else 2 if toc & 3 in (1, 2) else partial[1] & 0x3F
                 config = toc >> 3
@@ -7374,6 +7636,7 @@ def self_test():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
+          app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, process_death,
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, usb_debugging, adbd_stopped,
@@ -7445,12 +7708,13 @@ CORE = ("ringing", "unanswered", "incoming", "self_test", "answering", "opus_val
 TAGS = {
     "call": ("ringing", "ringing_gap", "unanswered", "incoming", "rules", "succession", "caller_id",
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
-             "app_call_in_front", "stopped_early", "early_end", "doze", "audio_server_restart", "stall_told"),
+             "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
+             "audio_server_restart", "stall_told"),
     "answer": ("answering", "greeting_hangup", "message_recorder_lost", "answer_rules", "answer_during_voip",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture"),
-    "messenger": ("answer_during_voip", "app_call", "mode_switch", "app_call_in_front", "messenger_recorder_lost",
-                  "new_messengers"),
+    "messenger": ("answer_during_voip", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
+                  "app_call_not_listed", "messenger_recorder_lost", "new_messengers"),
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
@@ -7491,7 +7755,8 @@ BREADTH_SDKS = tuple(sdk for sdk in SDKS if sdk not in DEPTH_SDKS)
 # differ are in VERSIONED_UNREAD, with why. In breadth, a platform change
 # runs those of its checks named here, beside the core.
 VERSIONED = {
-    "greeting_moves": (33, 34), "mode_switch": (34,), "app_call_in_front": (34,),
+    "greeting_moves": (33, 34), "mode_switch": (34,), "app_call_in_front": (34,), "app_call_ringing": (34, 35),
+    "app_call_not_listed": (35,),
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
@@ -9228,14 +9493,37 @@ def run(checks, no_rerun=False):
         # A fresh boot after it is set up anew: nothing of it left for the next.
         previous, seen = (None, None) if booted_after else (check, seen)
         results.append((name, tries))
+    if fresh_boot_asked:
+        print(f"     (to boot afresh before using this emulator again: {fresh_boot_asked})")
     return results
+
+
+# Why a check asked for its emulator to be booted afresh before the next one
+# (boot_after_check), or None.
+fresh_boot_asked = None
+
+
+def boot_after_check(why):
+    """This emulator to be booted afresh before the next check, the running
+    one's evidence kept by then (_tries): for what only a restart clears. A
+    boot that fails there is the next check's, as at any check's start - not
+    the asking check's, which may have passed. The last check's is not
+    booted: --avds shuts its emulator down, and an emulator given with
+    --serial is said to need it (run)."""
+    global fresh_boot_asked
+    fresh_boot_asked = why
 
 
 def _tries(check, tries, previous, seen, began, no_rerun):
     """The tries of one check (run), appended to [tries]: (the check run
     just before on this boot, the crashes the last try ended at, whether it
     was booted afresh after the check)."""
+    global fresh_boot_asked
     name, booted_after = check.__name__, False
+    if fresh_boot_asked:
+        why, fresh_boot_asked = fresh_boot_asked, None
+        boot_afresh(why)
+        previous, seen = None, None
     while True:
         if emulator_gone():
             print(f"GONE        the emulator ended before {name}: "
@@ -9250,6 +9538,21 @@ def _tries(check, tries, previous, seen, began, no_rerun):
                 previous, seen = None, None
         # A call ringing in that the modem kept, whatever left it.
         cancel_rings_in()
+        # And a call dialled out that a check left up - dial raised before
+        # its hang-up - which the console's cancel does not end. Up, it made
+        # the next check's call one waiting over it, and the app rightly let
+        # adbd be mid-call: on the Android 13 AVD, 2026-12-01, opus_valid's
+        # failed dial stayed up five minutes, and start_without_wifi and
+        # battery_restricted failed under it.
+        try:
+            wait_for(phone_idle, 5, "")
+        except TimeoutError:
+            print(f"     (a call left up before {name}: ended)")
+            try:
+                hang_up()
+            except RuntimeError:
+                boot_afresh("a call left up would not end")
+                previous, seen = None, None
         if KEEPER:
             KEEPER.begin()
         start, crashes = time.time(), None

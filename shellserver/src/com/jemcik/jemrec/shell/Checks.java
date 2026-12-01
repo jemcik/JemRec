@@ -258,24 +258,47 @@ final class Checks {
     }
 
     /**
-     * Whether another app is in a call of its own: a call in `dumpsys
-     * telecom`'s list of the calls there are now (CallsManager's "mCalls:")
-     * marked self-managed, "prop=[ self_mng]" - Telecom's short mark for
-     * PROPERTY_SELF_MANAGED (Connection.propertiesToStringInternal). It is
-     * most of what TelecomManager.isInSelfManagedCall answers from, in any
-     * state (CallsManager.isInSelfManagedCall, android14-release): that also
-     * counts a call still being set up (mSelfManagedCallsBeingSetup), which
-     * the dump does not list - read as none until it is, a second later at
-     * most at the capture's next look (review round 1 of 1.13.3). For Android 14,
-     * where that call lets only the system ask (TelecomServiceImpl: "Only
-     * the system can call this API"; from 15 READ_PRIVILEGED_PHONE_STATE,
-     * the shell's, will do). On the Android 14 AVD (2026-11-30) a stand-in
-     * app call over a held phone call carried the mark, and the phone call
-     * alone none. Null where it cannot be told: no dump, no list, or a call
-     * listed with no marks at all - a build that printed none would read as
-     * no app's call, the side that records an app's call with the phone's.
+     * Whether an app's own call is in front, from `dumpsys telecom`'s list of
+     * the calls there are now (CallsManager's "mCalls:"): a call marked
+     * self-managed, "prop=[ self_mng]" - Telecom's short mark for
+     * PROPERTY_SELF_MANAGED (Connection.propertiesToStringShort) - in a state
+     * that can hold the phone's audio. This is what "communication" mode in the
+     * middle of a phone call needs to know: whether it is an app's call.
+     *
+     * NOT IN ANY STATE. While a call is active or dialing, Telecom's audio
+     * focus is that call's; held calls come next, ringing ones after them
+     * (CallAudioModeStateMachine.calculateProperStateFromArgs; Telecom's
+     * android15- and android17-release, read 2026-12-01). So while a phone
+     * call is active or dialing, an app's call that only rings, waits on hold
+     * or is ending - RINGING, SIMULATED_RINGING, ON_HOLD, DISCONNECTING,
+     * DISCONNECTED, ABORTED - is not the one the mode is for; any other state,
+     * or none printed, counts (the safe side: the call capture). Until 1.13.4
+     * a call in any state counted, as isInSelfManagedCall counts them: a
+     * WhatsApp call ringing over a Samsung Wi-Fi call put on the mixer took
+     * the recording back to the silent call capture at the next look.
+     *
+     * THE LIST, NOT isInSelfManagedCall ALONE (issue #159). Telecom also
+     * counts there a self-managed call still being set up, and one it never
+     * lists never leaves that count: only addCall and removeCall take a call
+     * out (CallsManager, android15- and android17-release, read 2026-12-01),
+     * and neither runs for an incoming call that fails to connect
+     * (onFailedIncomingCall) or that Telecom refuses before listing it
+     * (notifyCreateConnectionFailed: not permitted beside another call, too
+     * many ringing, an emergency call up). On the Android 17 AVD (2026-12-01) a stand-in
+     * app's incoming call whose connection came after Telecom's 5 s left it
+     * answering yes, with nothing listed, at idle a minute later and after
+     * that app's next call ended - until a restart. A call being set up is
+     * read as none until it is listed: a second later at most, at the
+     * capture's next look (as on Android 14 since 1.13.3).
+     *
+     * The dumps measured: the Android 14 AVD's (2026-11-30), the Android 17
+     * AVD's and a Galaxy S23's on One UI 9 (2026-12-01), where Samsung adds
+     * "caps=[...], props=[...]" after the bracket with the short marks. Null
+     * where it cannot be told: no dump, no list, or a call listed with no
+     * marks at all - a build that printed none would read as no app's call,
+     * the side that records an app's call with the phone's.
      */
-    static @Nullable Boolean appCallInTelecom(@Nullable String telecom) {
+    static @Nullable Boolean appCallInFront(@Nullable String telecom) {
         if (telecom == null) {
             return null;
         }
@@ -295,11 +318,125 @@ final class Checks {
                 if (!props.find()) {
                     return null;
                 }
-                app |= java.util.Arrays.asList(props.group(1).trim().split("\\s+")).contains("self_mng");
+                if (!java.util.Arrays.asList(props.group(1).trim().split("\\s+")).contains("self_mng")) {
+                    continue;
+                }
+                java.util.regex.Matcher state = CALL_STATE.matcher(call);
+                app |= !state.find() || !NOT_IN_FRONT.contains(state.group(1));
             }
             return app;
         }
         return null;
+    }
+
+    /** A call's state in Telecom's list, its first ", state=": "[Call id=TC@3,
+     *  state=DIALING, ..." on Android 14 and a Galaxy S23, "[Call id=TC@2,
+     *  tId=1538, state=RINGING, ..." on the Android 17 AVD (2026-12-01). */
+    private static final java.util.regex.Pattern CALL_STATE =
+            java.util.regex.Pattern.compile(", state=([A-Z_]+)");
+
+    /** The states of a call that do not hold the phone's audio while another
+     *  is active or dialing (appCallInFront); Telecom's names (CallState). */
+    private static final java.util.Set<String> NOT_IN_FRONT = java.util.Set.of(
+            "RINGING", "SIMULATED_RINGING", "ON_HOLD", "DISCONNECTING", "DISCONNECTED", "ABORTED");
+
+    /**
+     * What Telecom answered to "is the communication mode an app's call?"
+     * (Platform.appCallOfItsOwn): [up] true, false, or null where it cannot
+     * be told - each caller takes null for its own safe side - and [said],
+     * for the log and the call's report, empty where Telecom simply said no.
+     */
+    static final class AppCallAnswer {
+        final @Nullable Boolean up;
+        final String said;
+        /** Telecom said yes for an app (isInSelfManagedCall), whatever its
+         *  list then showed. */
+        final boolean saidYes;
+
+        AppCallAnswer(@Nullable Boolean up, String said) {
+            this(up, said, false);
+        }
+
+        AppCallAnswer(@Nullable Boolean up, String said, boolean saidYes) {
+            this.up = up;
+            this.said = said;
+            this.saidYes = saidYes;
+        }
+    }
+
+    /**
+     * Whether a read of Telecom's list under way, begun at [startedAtMs], may
+     * be joined by a caller whose mode changed at [notBeforeMs]: only if it
+     * began then or after. One begun before is a list of before the change -
+     * an app's call the user is answering still RINGING in it, read as none
+     * in front, would outweigh Telecom's live yes: the greeting cut and
+     * played again in the user's app call (review round 2 of 1.13.4). Not
+     * joined, a read is asked for anew, queued after it. Reads are stamped
+     * as they are asked for, never later than they begin.
+     */
+    static boolean listReadJoinable(long startedAtMs, long notBeforeMs) {
+        return startedAtMs >= notBeforeMs;
+    }
+
+    /**
+     * Whether a finished read of Telecom's list, begun at [startedAtMs] and
+     * done at [finishedAtMs], answers in place of one not finished in time
+     * at [nowMs]: begun at or after [notBeforeMs], the caller's mode change
+     * (listReadJoinable), and done within [freshMs] - older, it may be a
+     * call before this one's (review round 2 of 1.13.3).
+     */
+    static boolean listAnswerUsable(long startedAtMs, long finishedAtMs, long notBeforeMs, long nowMs,
+                                    long freshMs) {
+        return startedAtMs >= notBeforeMs && nowMs - finishedAtMs <= freshMs;
+    }
+
+    /**
+     * The answering machine's reading of [answer] (AnswerEffects.phoneCallOnMixer),
+     * whose safe side differs from the capture's: an app's call, true or
+     * false - or null for Telecom's yes that its list has not borne out yet,
+     * taken as an app's call for now and looked at again once the list has
+     * landed (AnswerMachine.LIST_LOOK_MS).
+     *
+     * As 1.13.3 read it where the list cannot tell: Telecom's yes was an app's
+     * call (Android 15 and later, where it answers), its refusal the phone
+     * call's (Android 14) - no call is answered while another app's is up
+     * (otherAppCallUp), so "communication" mid-greeting is the phone call's
+     * but for one the user took since, which Telecom's yes says. Waiting for
+     * the list on the looper the call watch shares, at most
+     * Platform.MAIN_LIST_WAIT_MS, missed often on a Galaxy S23 (57 to 253 ms
+     * to read it, 2026-12-01), and read as the phone call's an app's call
+     * the user took over the greeting: the greeting cut, played again on the
+     * call-screening route in their app's call, the microphone muted again
+     * (review round 1 of 1.13.4).
+     */
+    static @Nullable Boolean machineSeesAppCall(AppCallAnswer answer) {
+        if (answer.up != null) {
+            return answer.up;
+        }
+        return answer.saidYes ? null : Boolean.FALSE;
+    }
+
+    /**
+     * The answer from Telecom's two: [saidYes], the packages isInSelfManagedCall
+     * said yes for, or [refused] if it would not say (Android 14 lets only the
+     * system ask); and [listed], appCallInFront on its list. A no from
+     * isInSelfManagedCall is the answer, and the list is not read: it counts
+     * every self-managed call, so no means none. Its yes, or a refusal, is
+     * only what the list then shows (appCallInFront: a yes can be a call that
+     * failed long ago, issue #159).
+     */
+    static AppCallAnswer appCallUp(java.util.List<String> saidYes, boolean refused, @Nullable Boolean listed) {
+        if (!refused && saidYes.isEmpty()) {
+            return new AppCallAnswer(Boolean.FALSE, "");
+        }
+        // A yes, then a refusal for a later account: the yes still named.
+        String asked = saidYes.isEmpty() ? "Telecom would not say whether an app is in a call"
+                : "Telecom said " + String.join(", ", saidYes)
+                        + (saidYes.size() == 1 ? " is in a call of its own" : " are in calls of their own")
+                        + (refused ? ", and would not say for the rest" : "");
+        String shows = listed == null ? "its list of calls could not be read"
+                : listed ? "its list shows an app's call in front" : "its list shows none in front";
+        return new AppCallAnswer(listed, asked + "; " + shows, !saidYes.isEmpty());
     }
 
     /** The spaces [line] starts with. */
@@ -558,7 +695,7 @@ final class Checks {
      * ONLY ON TOP OF WHAT 0.23 DID. A call that began on the mixer is left
      * there whatever else plays, as 0.23 left it, and leaves it only for the
      * modem's voice path. A call that began on the call capture goes to the
-     * mixer only while no app's own call is up [appInCall] - in the middle of
+     * mixer only while no app's own call is in front [appCall] - in the middle of
      * a call, "communication" can also be another app's call brought to the
      * front over a phone call on hold, as Telecom gives Google Meet's that
      * mode, and the mixer would record it - and only while Telecom holds a
@@ -567,16 +704,54 @@ final class Checks {
      * the mode is taken at its word. Kept off the mixer by these, the call is
      * recorded as 0.23 recorded it. Any other mode - normal at the end,
      * ringtone, call screening - changes nothing.
+     *
+     * WHERE IT CANNOT BE TOLD [appCall null] whether an app's call is in
+     * front, the call stays where it is (1.13.4): off the mixer as 0.23 kept
+     * it, or on the mixer a change put it on, looked at again a second later
+     * (CallPath.recheck). Until then a look that could not tell took a call
+     * on the mixer back to the call capture, where nothing looks again until
+     * the mode changes: with a stale yes from Telecom every look reads its
+     * list (issue #159), and one read that failed or ran past its 2 s left a
+     * Samsung Wi-Fi call silent for the rest of it (review round 1 of 1.13.4).
      */
     static boolean mixerAfterModeChange(boolean onMixer, boolean startedOnMixer, int mode, int sdk,
-                                        @Nullable Boolean phoneCallInTelecom, boolean appInCall) {
+                                        @Nullable Boolean phoneCallInTelecom, @Nullable Boolean appCall) {
         if (mode == MODE_IN_CALL) {
             return false;
         }
         if (!phoneCallInMixer(mode, sdk)) {
             return onMixer;
         }
-        return startedOnMixer || (!appInCall && !Boolean.FALSE.equals(phoneCallInTelecom));
+        if (startedOnMixer) {
+            return true;
+        }
+        // No phone call left in Telecom: off the mixer whatever else is told,
+        // as 1.13.3 took it (review round 2 of 1.13.4).
+        if (Boolean.FALSE.equals(phoneCallInTelecom)) {
+            return false;
+        }
+        if (appCall == null) {
+            return onMixer;
+        }
+        return !appCall;
+    }
+
+    /**
+     * Whether a call kept off the mixer by [appCall] null - it could not be
+     * told whether an app's call is in front - is looked at again, as a mixer
+     * wanted and not had is (CallPath.recheck, MIXER_TRIES a second apart):
+     * mode [mode] on Android [sdk] says the call plays through the mixer,
+     * and it did not begin there. Otherwise one read of Telecom's list that
+     * failed as the mode turned "communication" left a Samsung Wi-Fi call on
+     * the silent call capture for the rest of it, nothing looking again till
+     * the mode changed - on Android 14, where every look reads the list,
+     * since 1.13.3 (review round 2 of 1.13.4; AudioService looks again at a
+     * mode owner it cannot judge yet, MSG_CHECK_MODE_FOR_UID).
+     */
+    static boolean lookAgainUntold(@Nullable Boolean appCall, @Nullable Boolean phoneCallInTelecom, boolean onMixer,
+                                   boolean startedOnMixer, int mode, int sdk) {
+        return appCall == null && !Boolean.FALSE.equals(phoneCallInTelecom) && !onMixer && !startedOnMixer
+                && phoneCallInMixer(mode, sdk);
     }
 
     /**

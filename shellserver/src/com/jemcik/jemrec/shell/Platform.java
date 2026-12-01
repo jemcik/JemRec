@@ -264,21 +264,6 @@ final class Platform {
         }
     }
 
-    /**
-     * Whether an app is in a call of its own through Telecom (a self-managed
-     * call, as Google Meet's are): what "communication" mode means in the
-     * middle of a phone call when it is not the phone call's - an app outside
-     * Telecom cannot take the mode from Telecom. Every app with an account in
-     * Telecom is asked, whatever it plays: the stand-in call of the emulator
-     * check could not always make a sound (the Android 17 AVD, 2026-10-27),
-     * and an app's call held off the mixer by what it plays alone would have
-     * left the microphone recording it. True when it cannot be told - the
-     * call then stays as 0.23 recorded it.
-     */
-    static boolean appInCall() {
-        return !Boolean.FALSE.equals(appCallOfItsOwn(LIST_WAIT_MS));
-    }
-
     /** How long a caller off the main looper waits for Telecom's list:
      *  dumpsys's own cap, and a little. */
     static final long LIST_WAIT_MS = Shell.DUMP_TIMEOUT_MS + 500L;
@@ -287,51 +272,76 @@ final class Platform {
      *  no more than this, then the list's last answer. */
     static final long MAIN_LIST_WAIT_MS = 100L;
 
-    /** appInCall's question, null where it cannot be told - for a caller
-     *  whose safe side is the other one (AnswerEffects.phoneCallOnMixer).
-     *  Where Telecom's list is read instead (Android 14), the caller waits
-     *  for it at most [listWaitMs]. */
-    static @Nullable Boolean appCallOfItsOwn(long listWaitMs) {
+    /**
+     * Whether an app is in a call of its own through Telecom (a self-managed
+     * call, as Google Meet's are) and in front of the phone call: what
+     * "communication" mode means in the middle of a phone call when it is not
+     * the phone call's - an app outside Telecom cannot take the mode from
+     * Telecom. Every app with an account in Telecom is asked, whatever it
+     * plays: the stand-in call of the emulator check could not always make a
+     * sound (the Android 17 AVD, 2026-10-27), and an app's call held off the
+     * mixer by what it plays alone would have left the microphone recording
+     * it. Asked at [listWaitMs] (LIST_WAIT_MS off the main looper, where the
+     * capture asks; MAIN_LIST_WAIT_MS on it), with a list begun at or after
+     * [notBeforeMs] (SystemClock.elapsedRealtime), when the caller's mode
+     * changed - 0 for any.
+     *
+     * isInSelfManagedCall's no is the answer. Its yes, or a refusal, is what
+     * Telecom's own list of calls then shows (Checks.appCallUp,
+     * Checks.appCallInFront): a yes alone can be a call that failed to connect
+     * long ago, never dropped by Telecom (issue #159, the Android 17 AVD,
+     * 2026-12-01). Every account is asked, so the report names each package
+     * that said yes.
+     */
+    static Checks.AppCallAnswer appCallOfItsOwn(long listWaitMs, long notBeforeMs) {
         TelecomManager t = telecom;
         if (t == null) {
-            return null;
+            return new Checks.AppCallAnswer(null, "no Telecom to ask whether an app is in a call");
         }
+        java.util.List<String> saidYes = new java.util.ArrayList<>();
+        Throwable refused = null;
         try {
             // SystemApis: the accounts under MODIFY_PHONE_STATE, the calls
             // from Android 15 under READ_PRIVILEGED_PHONE_STATE - the
             // shell's both; the mixer is never asked about before 14. Android
             // 14 lets only the system ask whether a package is in a call
             // (TelecomServiceImpl, android14-release): there Telecom's own
-            // list of its calls is read instead, below.
+            // list of its calls decides alone.
             java.util.List<?> accounts = (java.util.List<?>) TelecomManager.class
                     .getMethod("getAllPhoneAccountHandles").invoke(t);
             java.lang.reflect.Method inCall = TelecomManager.class.getMethod("isInSelfManagedCall",
                     String.class, android.os.UserHandle.class);
             if (accounts == null) {
-                return null;
+                return new Checks.AppCallAnswer(null, "Telecom gave no list of its accounts");
             }
             for (Object account : accounts) {
                 android.telecom.PhoneAccountHandle handle = (android.telecom.PhoneAccountHandle) account;
                 String pkg = handle.getComponentName().getPackageName();
-                if (Boolean.TRUE.equals(inCall.invoke(t, pkg, handle.getUserHandle()))) {
-                    return true;
+                if (Boolean.TRUE.equals(inCall.invoke(t, pkg, handle.getUserHandle())) && !saidYes.contains(pkg)) {
+                    saidYes.add(pkg);
                 }
             }
-            return false;
         } catch (Throwable e) {
-            Throwable why = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null
+            refused = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null
                     ? e.getCause() : e;
-            // Telecom's list of its calls (Checks.appCallInTelecom).
-            Boolean listed = telecomList(listWaitMs);
-            if (listed == null) {
-                Ln.w("recording: could not tell whether another app's call is up: " + why);
-            } else if (!readTelecomList) {
-                readTelecomList = true;
-                Ln.i("recording: Telecom would not say whether another app's call is up (" + why
-                        + "); reading its list of calls instead");
-            }
-            return listed;
         }
+        if (refused == null && saidYes.isEmpty()) {
+            return Checks.appCallUp(saidYes, false, null);
+        }
+        // Telecom's list of its calls (Checks.appCallInFront).
+        Boolean listed = telecomList(listWaitMs, notBeforeMs);
+        if (listed == null && listWaitMs >= LIST_WAIT_MS) {
+            // Not for the main looper's short wait: on a Galaxy S23 the list
+            // took 57 to 253 ms (2026-12-01), so its miss is routine there,
+            // and the answering machine looks again (LIST_LOOK_MS).
+            Ln.w("recording: could not tell whether another app's call is up: "
+                    + (refused != null ? refused : "Telecom said " + saidYes + ", and its list could not be read"));
+        } else if (listed != null && refused != null && !readTelecomList) {
+            readTelecomList = true;
+            Ln.i("recording: Telecom would not say whether another app's call is up (" + refused
+                    + "); reading its list of calls instead");
+        }
+        return Checks.appCallUp(saidYes, refused != null, listed);
     }
 
     /** Whether appCallOfItsOwn has said it reads Telecom's list: once a recorder. */
@@ -347,16 +357,21 @@ final class Platform {
         return t;
     });
 
-    /** The read under way or last made; guarded by Platform.class. */
+    /** The read under way or last made, and when it was asked for
+     *  (SystemClock.elapsedRealtime); guarded by Platform.class. */
     private static @Nullable Future<?> listing;
+    private static long listingStartedAt;
 
-    /** The last read's answer, and when it was read (SystemClock's uptime). */
+    /** The last read's answer, when it was asked for and when it was done
+     *  (SystemClock.elapsedRealtime, the answering machine's clock too). */
     private static final class Listed {
         final @Nullable Boolean appCall;
+        final long startedAtMs;
         final long atMs;
 
-        Listed(@Nullable Boolean appCall, long atMs) {
+        Listed(@Nullable Boolean appCall, long startedAtMs, long atMs) {
             this.appCall = appCall;
+            this.startedAtMs = startedAtMs;
             this.atMs = atMs;
         }
     }
@@ -368,20 +383,25 @@ final class Platform {
      *  call before this one's (review round 2 of 1.13.3). */
     static final long LIST_FRESH_MS = 1_000L;
 
-    /** Telecom's list read afresh - joining a read already under way - waited
-     *  on at most [waitMs]; past that, the last read's answer if it is fresh
-     *  (LIST_FRESH_MS), else null: cannot tell, which each caller takes for
-     *  its own safe side. */
-    private static @Nullable Boolean telecomList(long waitMs) {
+    /** Telecom's list read afresh - joining a read already under way if it
+     *  began at or after [notBeforeMs], the caller's mode change
+     *  (Checks.listReadJoinable) - waited on at most [waitMs]; past that, the
+     *  last read's answer if it began then or after and is fresh
+     *  (Checks.listAnswerUsable), else null: cannot tell, which each caller
+     *  takes for its own safe side. */
+    private static @Nullable Boolean telecomList(long waitMs, long notBeforeMs) {
         Future<?> read;
         synchronized (Platform.class) {
             Future<?> now = listing;
-            if (now == null || now.isDone()) {
+            if (now == null || now.isDone() || !Checks.listReadJoinable(listingStartedAt, notBeforeMs)) {
+                // Queued after any read under way: the list's one thread.
+                long asked = android.os.SystemClock.elapsedRealtime();
                 now = TELECOM_LIST.submit(() -> {
-                    Boolean appCall = Checks.appCallInTelecom(Shell.dump("telecom"));
-                    listed = new Listed(appCall, android.os.SystemClock.uptimeMillis());
+                    Boolean appCall = Checks.appCallInFront(Shell.dump("telecom"));
+                    listed = new Listed(appCall, asked, android.os.SystemClock.elapsedRealtime());
                 });
                 listing = now;
+                listingStartedAt = asked;
             }
             read = now;
         }
@@ -396,7 +416,8 @@ final class Platform {
             return null;
         }
         Listed last = listed;
-        if (last == null || android.os.SystemClock.uptimeMillis() - last.atMs > LIST_FRESH_MS) {
+        if (last == null || !Checks.listAnswerUsable(last.startedAtMs, last.atMs, notBeforeMs,
+                android.os.SystemClock.elapsedRealtime(), LIST_FRESH_MS)) {
             return null;
         }
         return last.appCall;

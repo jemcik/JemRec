@@ -1,0 +1,7 @@
+CallsManager: 
+  mCalls: 
+    [Call id=TC@26, state=ON_HOLD, tpac=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, cmgr=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, handle=tel:*************, vidst=A, childs(0), has_parent(false), cap=[ hld sup_hld mutdis_cnf !v2a], prop=[ HD wifi]], voip=falsecaps=[Capabilities: CAPABILITY_HOLD CAPABILITY_SUPPORT_HOLD CAPABILITY_MUTE CAPABILITY_DISCONNECT_FROM_CONFERENCE CAPABILITY_CANNOT_DOWNGRADE_VIDEO_TO_AUDIO], props=[Properties: PROPERTY_HIGH_DEF_AUDIO PROPERTY_WIFI], conf(false), had_child(false)
+    [Call id=e6cacfcb-8b42-4d10-bb0d-2f8576a1c6b2, state=ACTIVE, tpac=ComponentInfo{com.google.android.apps.tachyon/com.google.android.apps.tachyon}, ***, UserHandle{0}, cmgr=null, handle=***, vidst=A, childs(0), has_parent(false), cap=[ hld sup_hld], prop=[ self_mng]], voip=truecaps=[Capabilities: CAPABILITY_HOLD CAPABILITY_SUPPORT_HOLD], props=[Properties: PROPERTY_SELF_MANAGED], conf(false), had_child(false), RINGING, false, null, true, false, false, true, 1, false, false, SamsungCallLog.Loggable { state : UNKNOWN / okayToLog : false
+  mCallAudioManager:
+    All calls:
+      TC@26

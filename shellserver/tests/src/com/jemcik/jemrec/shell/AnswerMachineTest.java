@@ -47,9 +47,12 @@ public class AnswerMachineTest {
         /** The way the call's audio took as each greeting was started. */
         final List<Integer> paths = new ArrayList<>();
         final List<String> logs = new ArrayList<>();
-        /** Communication mode is the phone call's, not another app's call. */
-        boolean phoneCallOnMixer = true;
+        /** Communication mode is the phone call's, not another app's call;
+         *  null: Telecom said an app is in a call, its list not in yet. */
+        @Nullable Boolean phoneCallOnMixer = true;
         int mixerAsks;
+        /** The time Telecom's list was asked to be read since, at the last ask. */
+        long mixerAskedSince = -1;
 
         @Override
         public long now() {
@@ -126,8 +129,9 @@ public class AnswerMachineTest {
         }
 
         @Override
-        public boolean phoneCallOnMixer() {
+        public @Nullable Boolean phoneCallOnMixer(long sinceMs) {
             mixerAsks++;
+            mixerAskedSince = sinceMs;
             return phoneCallOnMixer;
         }
 
@@ -1432,6 +1436,118 @@ public class AnswerMachineTest {
         world.phoneCallOnMixer = true;
         world.advance(AnswerMachine.AUDIO_POLL_MS);
         assertDid("greeting");
+    }
+
+    @Test
+    public void aYesNotYetListedIsAnAppsCallTillTheListLands() {
+        // Telecom says an app is in a call and its list has not come within
+        // the looper's wait (a Galaxy S23 took 57 to 253 ms, 2026-12-01): an
+        // app's call for now, as 1.13.3 took Telecom's yes on Android 15+.
+        // The list then shows none in front - a stale yes, issue #159 - and
+        // the move is the phone call's: the greeting plays again for the mixer.
+        answeredWithGreeting();
+        world.did.clear();
+        world.phoneCallOnMixer = null;
+        movesToTheMixer();
+        world.advance(AnswerMachine.LIST_LOOK_MS - 1);
+        assertDid();
+        world.phoneCallOnMixer = true;
+        world.advance(1);
+        assertDid("stop greeting");
+        assertTrue(world.logs.contains("answer: the mixer looked at again, for Telecom's list of calls"));
+        // Said once, as Android's word came once.
+        assertEquals(1, world.logs.stream().filter(l -> l.equals("answer: Android applied the call's mode: the mixer"))
+                .count());
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertDid("stop greeting", "greeting");
+        assertEquals(Checks.PATH_MIXER, (int) world.paths.get(world.paths.size() - 1));
+    }
+
+    @Test
+    public void aYesTheListBearsOutStaysAnAppsCall() {
+        // An app's call the user took over the greeting: Telecom's yes, its
+        // list late, then showing the app's call in front - nothing moves,
+        // nothing plays into the app's call (review round 1 of 1.13.4).
+        answeredWithGreeting();
+        world.did.clear();
+        world.phoneCallOnMixer = null;
+        movesToTheMixer();
+        world.phoneCallOnMixer = false;
+        world.advance(10 * AnswerMachine.AUDIO_POLL_MS + AnswerMachine.LIST_LOOK_MS);
+        assertDid();
+        assertEquals(0, movedLogs());
+    }
+
+    @Test
+    public void theListIsLookedAgainForAFewTimesAMode() {
+        // A list that never lands: looked again for LIST_LOOKS times, then
+        // the answer stands - no look after look while it stays out.
+        answeredWithGreeting();
+        world.did.clear();
+        world.phoneCallOnMixer = null;
+        movesToTheMixer();
+        world.advance(20 * AnswerMachine.LIST_LOOK_MS);
+        assertDid();
+        assertEquals(AnswerMachine.LIST_LOOKS,
+                world.logs.stream().filter(l -> l.startsWith("answer: the mixer looked at again")).count());
+        // A mode applied anew may look again as many more.
+        machine.pathApplied(Checks.PATH_MIXER);
+        world.advance(20 * AnswerMachine.LIST_LOOK_MS);
+        assertEquals(2 * AnswerMachine.LIST_LOOKS,
+                world.logs.stream().filter(l -> l.startsWith("answer: the mixer looked at again")).count());
+    }
+
+    @Test
+    public void aListThatLandsLateIsStillHeard() {
+        // A read slower than one look: the second look has it.
+        answeredWithGreeting();
+        world.did.clear();
+        world.phoneCallOnMixer = null;
+        movesToTheMixer();
+        world.advance(AnswerMachine.LIST_LOOK_MS);
+        assertDid();
+        world.phoneCallOnMixer = true;
+        world.advance(AnswerMachine.LIST_LOOK_MS);
+        assertDid("stop greeting");
+    }
+
+    @Test
+    public void theListIsAskedForAsReadSinceTheModeWasApplied() {
+        // A list read before the mode applied may hold the user's app call
+        // still ringing, read as none in front (review round 2 of 1.13.4):
+        // every ask, the looks again too, wants one read since Android
+        // applied the mode - not since the look.
+        answeredWithGreeting();
+        world.phoneCallOnMixer = null;
+        long applied = world.now;
+        movesToTheMixer();
+        assertEquals(applied, world.mixerAskedSince);
+        world.advance(AnswerMachine.LIST_LOOK_MS);
+        assertEquals(applied, world.mixerAskedSince);
+        world.advance(AnswerMachine.LIST_LOOK_MS);
+        assertEquals(applied, world.mixerAskedSince);
+        // A mode applied anew asks from then.
+        world.advance(1_000L);
+        long again = world.now;
+        machine.pathApplied(Checks.PATH_MIXER);
+        assertEquals(again, world.mixerAskedSince);
+    }
+
+    @Test
+    public void aModeAppliedBeforeTheLookAgainTakesItsPlace() {
+        // Back on the voice path before the list landed: the look again for
+        // the mixer is dropped, and the voice path is the call's.
+        answeredWithGreeting();
+        world.did.clear();
+        world.phoneCallOnMixer = null;
+        movesToTheMixer();
+        world.mixerCall = false;
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.phoneCallOnMixer = true;
+        world.advance(2 * AnswerMachine.LIST_LOOK_MS);
+        assertEquals(0, world.logs.stream().filter(l -> l.startsWith("answer: the mixer looked at again")).count());
+        assertDid();
     }
 
     @Test

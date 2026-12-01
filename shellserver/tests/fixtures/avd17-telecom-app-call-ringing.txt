@@ -1,0 +1,6 @@
+CallsManager: 
+  mCalls: 
+    [Call id=TC@2, tId=1538, state=RINGING, tpac=ComponentInfo{com.jemcik.jemrec/com.jemcik.jemrec.diag.FakeAppCallService}, ***, UserHandle{0}, cmgr=ComponentInfo{com.jemcik.jemrec/com.jemcik.jemrec.diag.FakeAppCallService}, ***, UserHandle{0}, handle=null, vidst=A, childs(0), has_parent(false), cap=[ hld sup_hld], prop=[ self_mng]], voip=true
+  mCallAudioManager:
+    All calls:
+      TC@2

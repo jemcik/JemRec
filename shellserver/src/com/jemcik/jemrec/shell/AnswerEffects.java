@@ -133,19 +133,25 @@ final class AnswerEffects implements AnswerMachine.Effects {
     }
 
     @Override
-    public boolean phoneCallOnMixer() {
+    public @Nullable Boolean phoneCallOnMixer(long sinceMs) {
         // As the capture asks (PhoneCapture.decide): Telecom's binder calls,
-        // made only as a call moves, or waits for its way back - on Android
-        // 14 its list, read on a thread of its own and waited on here, on
-        // the main looper, at most MAIN_LIST_WAIT_MS. Where Telecom
+        // made only as a call moves, or waits for its way back - and where
+        // Telecom says an app is in a call, or will not say (Android 14), its
+        // list of calls, read on a thread of its own and waited on here, on
+        // the main looper, at most MAIN_LIST_WAIT_MS (a Galaxy S23 took 57 to
+        // 253 ms to give it, 2026-12-01: past that, the last answer if it is
+        // fresh, else "cannot tell", which is the phone call's). Where Telecom
         // cannot be asked whether an app is in a call of its own, that counts
         // as no app's call here, and as one for the capture: no call is
         // answered while another app's is up
         // (otherAppCallUp), so communication mid-greeting is the phone call's
         // but for one the user took since - and a greeting not played again
         // would hang up on the caller.
-        return !Boolean.TRUE.equals(Platform.appCallOfItsOwn(Platform.MAIN_LIST_WAIT_MS))
-                && !Boolean.FALSE.equals(Platform.phoneCallInTelecom());
+        Boolean appCall = Checks.machineSeesAppCall(Platform.appCallOfItsOwn(Platform.MAIN_LIST_WAIT_MS, sinceMs));
+        if (appCall == null) {
+            return null;
+        }
+        return !appCall && !Boolean.FALSE.equals(Platform.phoneCallInTelecom());
     }
 
     @Override

@@ -70,6 +70,14 @@ final class AnswerMachine {
      *  shares; on Android 14 its list, read elsewhere and waited on at most
      *  Platform.MAIN_LIST_WAIT_MS - and afresh at each mode Android applies. */
     static final long MIXER_ASK_MS = 500L;
+    /** A move to the mixer Telecom's list had not answered for yet
+     *  (Effects.phoneCallOnMixer null) is looked at again after this, up to
+     *  LIST_LOOKS times: the list took 57 to 253 ms to read on a Galaxy S23
+     *  (2026-12-01), and its answer stays fresh for a second
+     *  (Platform.LIST_FRESH_MS) - so a read up to about 1.3 s long still
+     *  answers, without a timing taken from one phone (review round 2). */
+    static final long LIST_LOOK_MS = 400L;
+    static final int LIST_LOOKS = 3;
     /** -45 dBFS, the level JemRec's silence check calls speech. */
     static final double SOUND_RMS = 32768 * Math.pow(10, -45 / 20.0);
     /** With no limit on the message, it ends after this long without a sound
@@ -164,8 +172,12 @@ final class AnswerMachine {
          *  questions (Checks.mixerAfterModeChange), though where Telecom
          *  cannot be asked whether an app is in a call of its own, that counts
          *  as no app's call here, and as one for the capture
-         *  (AnswerEffects.phoneCallOnMixer). */
-        boolean phoneCallOnMixer();
+         *  (AnswerEffects.phoneCallOnMixer). Null: Telecom said an app is in
+         *  a call, and its list has not said yet whether that call is in
+         *  front - an app's call for now, looked at again (LIST_LOOK_MS).
+         *  Telecom's list is taken only as read at or after [sinceMs] (now()'s
+         *  clock): when Android applied the mode asked about. */
+        @Nullable Boolean phoneCallOnMixer(long sinceMs);
 
         /** Mute or unmute the microphone - and remember holding the mute,
          *  so a restart can undo it. */
@@ -377,6 +389,14 @@ final class AnswerMachine {
     /** Telecom's last answer to phoneCallOnMixer, and when (MIXER_ASK_MS). */
     private boolean mixerIsPhoneCall;
     private long mixerAskedAt;
+    /** The look again at a mode applied whose answer waited on Telecom's
+     *  list (LIST_LOOK_MS), and how many were had: LIST_LOOKS a mode
+     *  applied, never more. */
+    private @Nullable Object listLook;
+    private int listLooks;
+    /** When Android last applied a mode (pathApplied), or 0: the list of
+     *  Telecom's calls is taken only as read since (Effects.phoneCallOnMixer). */
+    private long appliedAt;
     /** The way the mode Android last applied gives a phone call (pathApplied),
      *  or PATH_UNKNOWN before it has said: on any call, not only this
      *  machine's, as the listener is the call watch's. */
@@ -681,9 +701,21 @@ final class AnswerMachine {
      * a third cut in a call (GREETING_RESTARTS), the hang-up.
      */
     void pathApplied(int path) {
+        cancel(listLook);
+        listLook = null;
+        listLooks = 0;
+        modeApplied(path, true);
+    }
+
+    /** pathApplied's work - [told]: Android's word on it, said in the log;
+     *  or not, for the look again at it once Telecom's list has landed. */
+    private void modeApplied(int path, boolean told) {
         appliedPath = path;
         mixerAskedAt = 0;
-        if (state == State.ANSWERING || state == State.GREETING) {
+        if (told) {
+            appliedAt = effects.now();
+        }
+        if (told && (state == State.ANSWERING || state == State.GREETING)) {
             // Whether a greeting waited for it, the log tells.
             effects.log("answer: Android applied the call's mode: " + (path == Checks.PATH_MIXER ? "the mixer"
                     : path == Checks.PATH_VOICE ? "its voice path" : "neither way"));
@@ -736,14 +768,34 @@ final class AnswerMachine {
         return asked == Checks.PATH_MIXER && !mixerIsPhoneCall();
     }
 
-    /** Effects.phoneCallOnMixer, asked at most each MIXER_ASK_MS. */
+    /** Effects.phoneCallOnMixer, asked at most each MIXER_ASK_MS - an
+     *  answer still waiting on Telecom's list an app's call for now, and the
+     *  mode applied looked at again once it has landed (lookAgain). */
     private boolean mixerIsPhoneCall() {
         long now = effects.now();
         if (mixerAskedAt == 0 || now - mixerAskedAt >= MIXER_ASK_MS) {
-            mixerIsPhoneCall = effects.phoneCallOnMixer();
+            Boolean said = effects.phoneCallOnMixer(appliedAt);
+            mixerIsPhoneCall = Boolean.TRUE.equals(said);
             mixerAskedAt = now;
+            if (said == null && listLook == null && listLooks < LIST_LOOKS) {
+                listLook = effects.schedule(this::lookAgain, LIST_LOOK_MS);
+            }
         }
         return mixerIsPhoneCall;
+    }
+
+    /** The mode applied looked at again for Telecom's list, which may have
+     *  landed since: as Android applying it anew, asked afresh, but not said
+     *  in the log as Android's word. Only for the mixer: the voice path asks
+     *  nothing. */
+    private void lookAgain() {
+        listLook = null;
+        listLooks++;
+        if (appliedPath != Checks.PATH_MIXER || ending) {
+            return;
+        }
+        effects.log("answer: the mixer looked at again, for Telecom's list of calls");
+        modeApplied(appliedPath, false);
     }
 
     /** Mute - and hang up if that does not take: the caller would hear the
@@ -1383,7 +1435,8 @@ final class AnswerMachine {
         cancel(muteWatch);
         cancel(messageLimit);
         cancel(silenceWatch);
-        answerTimer = audioPoll = muteWatch = messageLimit = silenceWatch = null;
+        cancel(listLook);
+        answerTimer = audioPoll = muteWatch = messageLimit = silenceWatch = listLook = null;
     }
 
     private void cancel(@Nullable Object handle) {
