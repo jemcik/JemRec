@@ -1,0 +1,6 @@
+CallsManager: 
+  mCalls: 
+    [Call id=TC@26, state=ACTIVE, tpac=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, cmgr=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, handle=tel:*************, vidst=A, childs(0), has_parent(false), cap=[ hld sup_hld mutdis_cnf !v2a], prop=[ HD wifi]], voip=falsecaps=[Capabilities: CAPABILITY_HOLD CAPABILITY_SUPPORT_HOLD CAPABILITY_MUTE CAPABILITY_DISCONNECT_FROM_CONFERENCE CAPABILITY_CANNOT_DOWNGRADE_VIDEO_TO_AUDIO], props=[Properties: PROPERTY_HIGH_DEF_AUDIO PROPERTY_WIFI], conf(false), had_child(false)
+  mCallAudioManager:
+    All calls:
+      TC@26

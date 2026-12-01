@@ -1,24 +1,38 @@
 package com.jemcik.jemrec.shell;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.Test;
 
 /**
- * Whether another app is in a call of its own, read from Telecom's list of
- * calls (Checks.appCallInTelecom) - what the recorder asks on Android 14,
- * where isInSelfManagedCall lets only the system ask. The dumps are the
- * Android 14 AVD's own (2026-11-30, `dumpsys telecom` during the emulator
- * checks app_call_in_front and mode_switch): a stand-in app call - the debug
- * build's FakeAppCallService, a self-managed account - over a phone call on
- * hold; the phone call alone; and no call.
+ * Whether an app's own call is in front, read from Telecom's list of calls
+ * (Checks.appCallInFront), and the answer made of it with isInSelfManagedCall's
+ * (Checks.appCallUp) - what the recorder asks before it puts a phone call
+ * turned "communication" on the mixer (issue #159). The dumps:
+ * - the Android 14 AVD's own (2026-11-30, `dumpsys telecom` during the
+ *   emulator checks app_call_in_front and mode_switch): a stand-in app call -
+ *   the debug build's FakeAppCallService, a self-managed account - over a
+ *   phone call on hold; the phone call alone; and no call;
+ * - the Android 17 AVD's after a stand-in incoming call failed to connect
+ *   (2026-12-01): Telecom said yes for the app from then on, its list empty,
+ *   the failed call only in its history;
+ * - a Galaxy S23's Wi-Fi call on One UI 9 (2026-12-01): its call line as
+ *   TelecomProbe read it, numbers masked, in the section's AOSP shape -
+ *   Samsung adds "caps=[...], props=[...]" after the bracket;
+ * - the same S23's line for a real Google Meet call (2026-12-01, its final
+ *   test), from Telecom's history, masked: a UUID for its id, not "TC@n".
+ *   Answered over a VoLTE call put on hold, the recorder read the list as
+ *   an app's call in front and kept the call capture.
  */
 public class ChecksTelecomListTest {
 
@@ -34,23 +48,88 @@ public class ChecksTelecomListTest {
 
     @Test
     public void anAppsCallOverAPhoneCallOnHold() throws IOException {
-        assertEquals(Boolean.TRUE, Checks.appCallInTelecom(dump("avd14-telecom-app-call.txt")));
+        // Dialling over the held phone call: in front.
+        assertEquals(Boolean.TRUE, Checks.appCallInFront(dump("avd14-telecom-app-call.txt")));
     }
 
     @Test
     public void thePhoneCallAloneIsNoAppsCall() throws IOException {
-        assertEquals(Boolean.FALSE, Checks.appCallInTelecom(dump("avd14-telecom-phone-call.txt")));
-        assertEquals(Boolean.FALSE, Checks.appCallInTelecom(dump("avd14-telecom-no-call.txt")));
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(dump("avd14-telecom-phone-call.txt")));
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(dump("avd14-telecom-no-call.txt")));
     }
 
     @Test
-    public void anAppsCallCountsInAnyState() throws IOException {
-        // As Telecom's own isInSelfManagedCall counts its list
-        // (CallsManager, android14-release): no state asked.
+    public void onlyAnAppsCallInFrontCounts() throws IOException {
+        // Until 1.13.4 every state counted, as isInSelfManagedCall counts
+        // them. While a call is active or dialing, Telecom's audio focus is
+        // that call's; held ones come next, ringing ones after them
+        // (CallAudioModeStateMachine.calculateProperStateFromArgs): a ringing,
+        // held or ending app's call does not hold the mode. Every state
+        // Telecom names (CallState), and one it might name later.
         String dialling = dump("avd14-telecom-app-call.txt");
-        for (String state : new String[] {"ACTIVE", "ON_HOLD", "RINGING", "DISCONNECTING"}) {
+        String[] inFront = {"NEW", "CONNECTING", "SELECT_PHONE_ACCOUNT", "DIALING", "ACTIVE", "PULLING", "ANSWERED",
+            "AUDIO_PROCESSING", "SOMETHING_NEW"};
+        String[] notInFront = {"RINGING", "SIMULATED_RINGING", "ON_HOLD", "DISCONNECTING", "DISCONNECTED", "ABORTED"};
+        for (String state : inFront) {
             String now = dialling.replace("[Call id=TC@3, state=DIALING,", "[Call id=TC@3, state=" + state + ",");
-            assertEquals(state, Boolean.TRUE, Checks.appCallInTelecom(now));
+            assertEquals(state, Boolean.TRUE, Checks.appCallInFront(now));
+        }
+        for (String state : notInFront) {
+            String now = dialling.replace("[Call id=TC@3, state=DIALING,", "[Call id=TC@3, state=" + state + ",");
+            assertEquals(state, Boolean.FALSE, Checks.appCallInFront(now));
+        }
+    }
+
+    @Test
+    public void android17sLineHasItsTelecomIdBeforeTheState() throws IOException {
+        // "[Call id=TC@2, tId=1538, state=RINGING, ...": the Android 17
+        // AVD's own line (2026-12-01, TelecomProbe). The first pattern looked
+        // for the state right after the id, found none there, and counted
+        // the ringing call in front: app_call_ringing failed on the 17 AVD.
+        String ringing = dump("avd17-telecom-app-call-ringing.txt");
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(ringing));
+        assertEquals(Boolean.TRUE, Checks.appCallInFront(ringing.replace(", state=RINGING,", ", state=ACTIVE,")));
+    }
+
+    @Test
+    public void anAppsCallWithNoStateCountsInFront() throws IOException {
+        // The safe side, the call capture, where a build prints no state.
+        String noState = dump("avd14-telecom-app-call.txt").replace("[Call id=TC@3, state=DIALING,", "[Call id=TC@3,");
+        assertEquals(Boolean.TRUE, Checks.appCallInFront(noState));
+    }
+
+    @Test
+    public void aFailedAppCallIsNotInTheList() throws IOException {
+        // Telecom said yes for this app from then on; its list says no. The
+        // failed call is in the dump's history ("SelfMgd CallTC@1", "Pending
+        // destruction"), not in the list of calls there are now.
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(dump("avd17-telecom-failed-app-call.txt")));
+    }
+
+    @Test
+    public void aSamsungWifiCallIsNoAppsCall() throws IOException {
+        String wifi = dump("s23-telecom-wifi-call.txt");
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(wifi));
+        // Samsung's line read as AOSP's: an app's call beside it, in front, counts.
+        String withApp = wifi.replace("  mCallAudioManager:",
+                "    [Call id=TC@27, state=ACTIVE, tpac=ComponentInfo{com.whatsapp/Calls}, ***, UserHandle{0},"
+                        + " cap=[ hld sup_hld], prop=[ self_mng]], voip=truecaps=[Capabilities:],"
+                        + " props=[Properties: PROPERTY_SELF_MANAGED], conf(false), had_child(false)\n"
+                        + "  mCallAudioManager:");
+        assertEquals(Boolean.TRUE, Checks.appCallInFront(withApp));
+    }
+
+    @Test
+    public void aSamsungMeetCallInFrontOfAHeldPhoneCall() throws IOException {
+        // Samsung's own line for a self-managed call, its id a UUID: in
+        // front while active, not while ringing or held.
+        String meet = dump("s23-telecom-meet-over-held-call.txt");
+        assertEquals(Boolean.TRUE, Checks.appCallInFront(meet));
+        String meetLine = "[Call id=e6cacfcb-8b42-4d10-bb0d-2f8576a1c6b2, state=ACTIVE,";
+        assertTrue(meet.contains(meetLine));
+        for (String state : new String[] {"RINGING", "ON_HOLD"}) {
+            String now = meet.replace(meetLine, meetLine.replace("ACTIVE", state));
+            assertEquals(state, Boolean.FALSE, Checks.appCallInFront(now));
         }
     }
 
@@ -61,16 +140,91 @@ public class ChecksTelecomListTest {
         String history = dump("avd14-telecom-phone-call.txt") + "\n  mCallAudioManager:\n"
                 + "    [Call id=TC@9, state=ACTIVE, tpac=ComponentInfo{com.example.chat/Calls}, ***, UserHandle{0},"
                 + " cap=[ hld sup_hld], prop=[ self_mng]], voip=true\n";
-        assertEquals(Boolean.FALSE, Checks.appCallInTelecom(history));
+        assertEquals(Boolean.FALSE, Checks.appCallInFront(history));
     }
 
     @Test
     public void whatCannotBeToldIsNull() throws IOException {
-        assertNull(Checks.appCallInTelecom(null));
-        assertNull(Checks.appCallInTelecom("CallsManager: \n  mCallAudioManager:\n"));
+        assertNull(Checks.appCallInFront(null));
+        assertNull(Checks.appCallInFront("CallsManager: \n  mCallAudioManager:\n"));
         // A build whose list prints no marks: no app's call would be the side
         // that records an app's call with the phone call's.
         String unmarked = dump("avd14-telecom-phone-call.txt").replaceAll(", prop=\\[[^\\]]*\\]", "");
-        assertNull(Checks.appCallInTelecom(unmarked));
+        assertNull(Checks.appCallInFront(unmarked));
+    }
+
+    @Test
+    public void telecomsNoIsTheAnswerAndTheListIsNotRead() {
+        for (Boolean listed : new Boolean[] {Boolean.TRUE, Boolean.FALSE, null}) {
+            Checks.AppCallAnswer answer = Checks.appCallUp(List.of(), false, listed);
+            assertEquals(Boolean.FALSE, answer.up);
+            assertEquals("", answer.said);
+        }
+    }
+
+    @Test
+    public void telecomsYesIsWhatTheListShows() {
+        List<String> yes = List.of("com.whatsapp", "com.google.android.apps.tachyon");
+        Checks.AppCallAnswer inFront = Checks.appCallUp(yes, false, Boolean.TRUE);
+        assertEquals(Boolean.TRUE, inFront.up);
+        assertEquals("Telecom said com.whatsapp, com.google.android.apps.tachyon are in calls of their own;"
+                + " its list shows an app's call in front", inFront.said);
+        Checks.AppCallAnswer none = Checks.appCallUp(yes, false, Boolean.FALSE);
+        assertEquals(Boolean.FALSE, none.up);
+        assertEquals("Telecom said com.whatsapp, com.google.android.apps.tachyon are in calls of their own;"
+                + " its list shows none in front", none.said);
+        Checks.AppCallAnswer unread = Checks.appCallUp(yes, false, null);
+        assertNull(unread.up);
+        assertTrue(unread.said.endsWith("; its list of calls could not be read"));
+    }
+
+    @Test
+    public void aYesThenARefusalStillNamesTheYes() {
+        // One account answered yes, a later one would not say: the list
+        // decides, and the package that said yes is still named (row 4).
+        Checks.AppCallAnswer answer = Checks.appCallUp(List.of("com.whatsapp"), true, Boolean.FALSE);
+        assertEquals(Boolean.FALSE, answer.up);
+        assertEquals("Telecom said com.whatsapp is in a call of its own, and would not say for the rest;"
+                + " its list shows none in front", answer.said);
+    }
+
+    @Test
+    public void theMachineTakesALateListAfterAYesAsAnAppsCallForNow() {
+        // 1.13.3's reading where the list cannot tell: Telecom's yes an app's
+        // call (Android 15+), its refusal the phone call's (Android 14) - and
+        // a yes whose list is late looked at again (null).
+        assertNull(Checks.machineSeesAppCall(Checks.appCallUp(List.of("com.whatsapp"), false, null)));
+        assertNull(Checks.machineSeesAppCall(Checks.appCallUp(List.of("com.whatsapp"), true, null)));
+        assertEquals(Boolean.FALSE, Checks.machineSeesAppCall(Checks.appCallUp(List.of(), true, null)));
+        assertEquals(Boolean.FALSE, Checks.machineSeesAppCall(new Checks.AppCallAnswer(null, "no Telecom")));
+        // The list, read in time, decides.
+        assertEquals(Boolean.TRUE, Checks.machineSeesAppCall(Checks.appCallUp(List.of("com.whatsapp"), false, true)));
+        assertEquals(Boolean.FALSE, Checks.machineSeesAppCall(Checks.appCallUp(List.of("com.whatsapp"), false, false)));
+        assertEquals(Boolean.FALSE, Checks.machineSeesAppCall(Checks.appCallUp(List.of(), false, null)));
+    }
+
+    @Test
+    public void onlyAListReadSinceTheModeChangedCounts() {
+        // Joined only if begun at or after the change; else asked for anew.
+        assertTrue(Checks.listReadJoinable(1_000L, 1_000L));
+        assertTrue(Checks.listReadJoinable(1_200L, 1_000L));
+        assertFalse(Checks.listReadJoinable(999L, 1_000L));
+        assertTrue("no change known: any", Checks.listReadJoinable(5L, 0L));
+        // A finished read answers in place of a late one only if begun since
+        // the change and done within the freshness.
+        assertTrue(Checks.listAnswerUsable(1_000L, 1_250L, 1_000L, 1_400L, 1_000L));
+        assertFalse("begun before the change", Checks.listAnswerUsable(900L, 1_250L, 1_000L, 1_400L, 1_000L));
+        assertFalse("too old", Checks.listAnswerUsable(1_000L, 1_250L, 1_000L, 2_300L, 1_000L));
+        assertTrue(Checks.listAnswerUsable(1_000L, 1_250L, 1_000L, 2_250L, 1_000L));
+    }
+
+    @Test
+    public void aRefusalIsWhatTheListShows() {
+        // Android 14 lets only the system ask: its list decides alone.
+        assertEquals(Boolean.TRUE, Checks.appCallUp(List.of(), true, Boolean.TRUE).up);
+        assertEquals(Boolean.FALSE, Checks.appCallUp(List.of(), true, Boolean.FALSE).up);
+        assertNull(Checks.appCallUp(List.of(), true, null).up);
+        assertEquals("Telecom would not say whether an app is in a call; its list shows none in front",
+                Checks.appCallUp(List.of(), true, Boolean.FALSE).said);
     }
 }

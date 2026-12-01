@@ -65,8 +65,8 @@ final class RecordingSession {
             }
 
             @Override
-            public boolean appInCall() {
-                return Platform.appInCall();
+            public Checks.AppCallAnswer appCall(long notBeforeMs) {
+                return Platform.appCallOfItsOwn(Platform.LIST_WAIT_MS, notBeforeMs);
             }
 
             @Override
