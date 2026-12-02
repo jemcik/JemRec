@@ -298,6 +298,23 @@ public class ChecksTest {
         assertTrue(Checks.callerAllowed(10200, -1));
     }
 
+    @Test
+    public void aRefusedClientWhoseSocketIsClosedIsNotCalledRoot() {
+        // Its owner there: the row's uid, whatever the state.
+        assertEquals("uid 10305", Checks.peerOf("01", 10305));
+        assertEquals("uid 10305", Checks.peerOf("05", 10305));
+        assertEquals("uid 2000", Checks.peerOf("01", Checks.SHELL_UID));
+        // Root with its socket open is root; so is the other side's close.
+        assertEquals("uid 0", Checks.peerOf("01", 0));
+        assertEquals("uid 0", Checks.peerOf("08", 0));
+        // Closed by its owner: Linux says 0, and no owner is left.
+        for (String closing : new String[]{"04", "05", "06", "07", "09", "0B", "0b"}) {
+            assertEquals(closing, "a client already gone (its socket closed)", Checks.peerOf(closing, 0));
+        }
+        // No row: unknown, as before.
+        assertEquals("uid -1", Checks.peerOf(null, -1));
+    }
+
     /** Cut from the Honor's dump (Snapdragon SM8850, Android 17). */
     private static final String HONOR_POLICY = String.join("\n",
             " Available output devices (3):",

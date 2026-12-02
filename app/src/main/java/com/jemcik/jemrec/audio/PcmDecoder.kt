@@ -14,7 +14,7 @@ import java.nio.ShortBuffer
  */
 internal object PcmDecoder {
 
-    private const val TIMEOUT_US = 10_000L
+    private const val TIMEOUT_MS = 10L
     private const val OPUS = "audio/opus"
 
     /** A recording's audio track, as the file describes it. */
@@ -77,7 +77,7 @@ internal object PcmDecoder {
         join: Boolean = false,
     ) {
         val extractor = MediaExtractor()
-        var decoder: MediaCodec? = null
+        var decoder: BlockCodec? = null
         try {
             extractor.setDataSource(context, uri, null)
             val track = audioTrack(extractor) ?: error("no audio track")
@@ -88,62 +88,45 @@ internal object PcmDecoder {
             // Held before it is configured, so the finally releases it if
             // configure or start throws: it leaked until garbage collection,
             // and the list's fill-in met the same file at every refresh.
-            val dec = MediaCodec.createDecoderByType(mime)
+            val dec = BlockCodec(MediaCodec.createDecoderByType(mime), "decode")
             decoder = dec
-            dec.configure(format, null, null, 0)
-            dec.start()
+            dec.configure(format, encode = false)
             val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             onFormat(format.getInteger(MediaFormat.KEY_SAMPLE_RATE), channels)
             val packets = FilePackets(extractor)
             // More than two channels are several streams to a packet, framed
             // otherwise: those go as they come.
             val input = if (join && mime == OPUS && channels <= 2) Joining(packets, untilUs) else Plain(packets, untilUs)
-            val feeder = Feeder(input, MediaCodecInput(dec, 0))
+            val feeder = Feeder(input, dec.input)
             val copy = PcmCopy()
 
-            val info = MediaCodec.BufferInfo()
             // A decoder that has taken the end of the input and then goes
-            // quiet must not hold this loop for ever.
+            // quiet must not hold this loop for ever: 5 s, as before.
             var idleAfterInput = 0
-            // EVERY FREE INPUT BUFFER AT ONCE, then every chunk that is
-            // ready. The decoder runs in a process of its own: handed one
-            // packet and waited on for that packet's sound, it stood idle in
-            // between. Only when neither side has anything does this wait.
+            // EVERY FREE INPUT SLOT AT ONCE, then every chunk that is ready.
+            // The decoder runs in a process of its own: handed one packet and
+            // waited on for that packet's sound, it stood idle in between.
+            // Only when neither side has anything does this wait.
             decoding@ while (idleAfterInput < 500) {
-                var worked = feeder.feed()
-                while (true) {
-                    val out = dec.dequeueOutputBuffer(info, if (worked) 0 else TIMEOUT_US)
-                    when {
-                        out == MediaCodec.INFO_TRY_AGAIN_LATER -> {
-                            if (feeder.done && !worked) idleAfterInput++
-                            break
-                        }
-                        out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            val actual = dec.outputFormat
-                            onFormat(
-                                actual.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                                actual.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
-                            )
-                            worked = true
-                        }
-                        out >= 0 -> {
-                            // Copied out and given back before anything
-                            // reads it.
-                            val pcm = if (info.size > 0) copy.of(info.offset, info.size) { dec.getOutputBuffer(out)!! } else null
-                            dec.releaseOutputBuffer(out, false)
-                            if (pcm != null) beforePcm?.invoke()
-                            val goOn = pcm == null || onPcm(pcm, info.presentationTimeUs)
-                            if (!goOn || info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break@decoding
-                            worked = true
-                        }
-                        // The deprecated INFO_OUTPUT_BUFFERS_CHANGED: nothing
-                        // to do with getOutputBuffer(index).
-                        else -> worked = true
+                val worked = feeder.feed()
+                when (val event = dec.next(if (worked) 0 else TIMEOUT_MS)) {
+                    null -> if (feeder.done && !worked) idleAfterInput++
+                    is BlockCodec.Event.Format -> onFormat(
+                        event.format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                        event.format.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
+                    )
+                    is BlockCodec.Event.Output -> {
+                        // Copied out of the frame's own block and handed back
+                        // before anything reads it.
+                        val pcm = dec.take(event) { buffer -> copy.of(event.info.offset, event.info.size, buffer) }
+                        if (pcm != null) beforePcm?.invoke()
+                        val goOn = pcm == null || onPcm(pcm, event.info.presentationTimeUs)
+                        if (!goOn || event.info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break@decoding
                     }
+                    else -> Unit
                 }
             }
         } finally {
-            runCatching { decoder?.stop() }
             runCatching { decoder?.release() }
             runCatching { extractor.release() }
         }

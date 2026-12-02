@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import com.jemcik.jemrec.audio.AudioStream
 import com.jemcik.jemrec.audio.OggSink
 import com.jemcik.jemrec.audio.OpusOggWriter
+import com.jemcik.jemrec.audio.OpusPackets
 import com.jemcik.jemrec.audio.PacketClock
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallLedger
@@ -858,7 +859,16 @@ object RecordingSaver {
                     if (stream.codecId == GONE) {
                         read = WriteOutcome.Read.GONE
                     } else {
-                        val config = stream.readPacket()
+                        // Torn at its first record, all the file come: no
+                        // config packet, as an empty recording - not a week
+                        // of retries and "never saved" (review round 1).
+                        val config = try {
+                            stream.readPacket()
+                        } catch (e: AudioStream.OutOfSync) {
+                            if (!stream.restArrived()) throw e
+                            Log.w(TAG, "save: $recfile is torn at its first record (length ${e.length})")
+                            null
+                        }
                         if (config == null && stream.cutShort) {
                             Log.w(TAG, "save: the transfer of $recfile was cut short; the recorder's copy is kept")
                         } else if (config == null || !config.isConfig) {
@@ -867,9 +877,34 @@ object RecordingSaver {
                             read = WriteOutcome.Read.COMPLETE
                         } else {
                             var nowhere = false
+                            var torn: Int? = null
+                            var malformed = 0
+                            var firstMalformed: String? = null
                             while (true) {
-                                val packet = stream.readPacket() ?: break
+                                // A record that cannot be a packet, all the
+                                // file come: the file torn there, saved up to
+                                // it. Taken for a transfer cut short, it
+                                // failed at every collection and was deleted
+                                // after a week, the whole call lost
+                                // (tmp/torn-tail, row 7).
+                                val packet = try {
+                                    stream.readPacket()
+                                } catch (e: AudioStream.OutOfSync) {
+                                    if (!stream.restArrived()) throw e
+                                    torn = e.length
+                                    null
+                                } ?: break
                                 if (packet.isConfig) continue
+                                // One Android's decoder would stop the whole
+                                // recording at (OpusPackets.problem): passed
+                                // over, as an empty record is - a torn file's
+                                // stale bytes, read as a packet (review
+                                // round 1 of 1.13.5). No encoder writes one.
+                                val wrong = OpusPackets.problem(packet.data)
+                                if (wrong != null) {
+                                    if (malformed++ == 0) firstMalformed = wrong
+                                    continue
+                                }
                                 val slot = clock?.next(packet.pts) ?: seen
                                 seen++
                                 lastSlot = maxOf(lastSlot, slot)
@@ -890,6 +925,21 @@ object RecordingSaver {
                                 into.writer.write(packet.data, packet.pts)
                                 // Written, not read: a call's ringing is read and cut.
                                 if (into.writer.packets == SaveHold.TRANSFER_PACKETS) SaveHold.reached(SaveHold.At.TRANSFER, recfile)
+                            }
+                            if (stream.emptySkipped > 0) {
+                                // An older recorder wrote one for an empty
+                                // encoder buffer too, mid-call (Streamer
+                                // skips them since 1.13.5).
+                                Log.w(TAG, "save: $recfile had ${stream.emptySkipped} empty record(s), not written: " +
+                                    "a part that never reached the disk (the phone off or crashed mid-call?), " +
+                                    "or an older recorder's empty one")
+                            }
+                            if (malformed > 0) {
+                                Log.w(TAG, "save: $recfile had $malformed packet(s) no Opus decoder takes, not " +
+                                    "written; the first: $firstMalformed")
+                            }
+                            if (torn != null) {
+                                Log.w(TAG, "save: $recfile is torn (a record of length $torn); saved up to its last whole packet")
                             }
                             read = when {
                                 nowhere -> WriteOutcome.Read.NOWHERE

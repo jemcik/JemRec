@@ -1,8 +1,7 @@
 package com.jemcik.jemrec.adb
 
+import com.jemcik.jemrec.system.LoopbackSocket
 import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -83,14 +82,14 @@ internal object AdbdCheck {
 
     /** Asks 127.0.0.1:[port]; never throws. */
     fun check(port: Int, connectMs: Int = CONNECT_MS, answerMs: Int = ANSWER_MS): Answer {
-        Socket().use { socket ->
-            try {
-                socket.connect(InetSocketAddress(AdbTransport.LOOPBACK, port), connectMs)
-            } catch (e: SocketTimeoutException) {
-                return Answer.TIMED_OUT
-            } catch (e: IOException) {
-                return Answer.CLOSED
-            }
+        val connected = try {
+            LoopbackSocket.connect(port, connectMs)
+        } catch (e: SocketTimeoutException) {
+            return Answer.TIMED_OUT
+        } catch (e: IOException) {
+            return Answer.CLOSED
+        }
+        connected.use { socket ->
             return try {
                 socket.soTimeout = answerMs
                 socket.getOutputStream().run {

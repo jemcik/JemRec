@@ -22,7 +22,8 @@ this one is - or to check that it does what it says.
   [coming back without you](#coming-back-without-you) ·
   [Wireless debugging, only to start](#wireless-debugging-only-to-start) ·
   [finding Wireless debugging's port](#finding-wireless-debuggings-port) ·
-  [stopped in the background](#stopped-in-the-background)
+  [stopped in the background](#stopped-in-the-background) ·
+  [a phone that dies mid-call](#a-phone-that-dies-mid-call)
 - The features: [recording and being asked](#recording-and-being-asked) ·
   [the button over calls](#the-button-over-calls) ·
   [quality and size](#quality-and-size) ·
@@ -198,7 +199,37 @@ the daemon is down and a scheme that sent the token as a password would hand it
 over. The token never crosses the socket, and both nonces are fresh, so nothing
 can be replayed. A bare ping needs no handshake and answers with the protocol
 version and the daemon's build hash — which is how the app spots a daemon left
-behind by an older install, and replaces it.
+behind by an older install, and replaces it. A connection turned away is logged
+with the uid that made it, read from `/proc/net/tcp`. A TIME_WAIT row says uid
+0, and up to Linux 6.16 so does a socket its owner has already closed, so since
+1.13.5 such a client is logged as gone instead of as uid 0: JemRec stopped by a check mid-connection read "uid 0"
+on the Android 15 and 16 AVDs (2026-12-02). On the app's side, a command that
+reached the recorder and failed - before its first byte, during the handshake,
+or sending it - is logged with its reason, for every command: the best-effort
+pushes dropped theirs. The two sent on a timer - the apps'-calls picture each
+second of a call, the ping until a recorder answers - are logged once a minute
+each, with a count of the ones held back.
+
+Every connection the app opens with a time limit to the phone's own loopback -
+the recorder's commands, the look for a recorder on its port, the checks for
+adbd - goes through one function (`LoopbackSocket`) that tries a connect again,
+on a fresh socket, when it said EAGAIN. A timed connect can say it though the
+kernel goes on to connect: Android's `IoBridge` makes the socket non-blocking
+for a timed connect, throws on anything but EINPROGRESS, and the socket is
+closed. The EAGAIN is not the kernel's answer - Linux answers a non-blocking
+connect it goes on with by EINPROGRESS (connect(2)) - and which layer on the
+way up to Java puts it there was not traced. On the Android 12 AVD
+(2026-12-02), a probe of 150 recorder starts saw
+4, each within a second of a start: three reached the recorder and closed
+before their first byte, one found nothing listening. In the emulator checks'
+runs such closes sat in the slot of a push the app never knew it had lost -
+once the Off, which left the recorder recording with JemRec off until the next
+push. The run after the fix saw one more on the Android 15 AVD, a check for
+adbd seconds after adbd's restart, found on the next try; the runs before
+could not say, as every such failure was dropped unsaid. Three tries; every other
+failure (a refused port, a time limit) is the caller's, as before. libadb's own
+connect to adbd is a blocking one, which does not take that path; its retry
+rule tries an EAGAIN again too.
 
 ## Inside the recorder
 
@@ -1653,6 +1684,81 @@ below, and Android's App Standby Buckets page. A first measurement,
 
 The release check `battery_restricted` keeps each of these so.
 
+## A phone that dies mid-call
+
+A battery that runs out, a crash or a forced restart in the middle of a call
+cuts the recorder off with its file half written. Since 1.13.5 such a call is
+saved up to a few seconds before the cut; before, the whole call could be
+lost.
+
+**What a cut leaves.** The recorder writes each packet straight to its file,
+and until 1.13.5 nothing asked for it to reach the disk: the kernel writes a
+file back when it chooses. Where the data partition is f2fs, AOSP sets its
+checkpoint to every 200 s, with its own warning that this "may bring userdata
+loss" for those not using fsync (`init.rc`, android15-release).
+`power_cut`, a release check, kills the emulator 16 to 21 s into a recorded
+call - drawn each run, so the cut lands anywhere between two syncs, and late
+enough that a recorder syncing only once would fail it - and boots
+it cold (the emulators' `/data` is ext4). With the syncs planted out, at 12 s,
+the call was lost: its file gone after the boot on Android 12, there but
+empty on 17 (2026-12-01).
+
+**Now.**
+- **The recorder syncs its file every 5 s**, and once more as the recording
+  stops (`Syncer`). The stop's line in the recorder's log says how many
+  syncs there were and the longest, and how many failed with the first
+  failure; a failed sync does not stop the recording. In `power_cut` on 12
+  and 17, at 12 s, 9.5 to 9.9 s were saved, the call kept; the check holds
+  the saved length to within the sync of where the cut came. One more sync
+  comes as soon as the encoder ends before the call does, not only at the
+  stop. The stop's sync and its close of the file are one step under the
+  sync's own lock, and no sync comes after it: that early sync could land
+  after the close, and count as failed a sync of a closed file (review
+  round 2 of 1.13.5; read in the code, not seen in a run).
+- **The recorder's names are put on the disk too.** A finished file is
+  renamed - stopped early, a message, a call taken over from the answering
+  machine - and a file's own sync does not carry a new name: "an explicit
+  fsync() on a file descriptor for the directory is also needed" (fsync(2)),
+  and f2fs follows POSIX by default (`fsync_mode=posix`). So the folder is
+  synced after each rename (`Paths.syncNames`), and the greeting is written,
+  synced, renamed and its name synced. Without it a message could come back
+  under its old name after a cut, saved as an ordinary recording, greeting
+  and all (inferred from the file system's design, not measured).
+- **The app saves what reached the disk.** A file whose end never got there
+  reads back as zeros, and each 12 of them as a packet of no bytes: 256 to
+  273 at the end of the 17 emulator's file. An Opus packet is at least one
+  byte (RFC 6716, 3.4 [R1]), and scrcpy's own reader of this format refuses
+  a length of 0, so the app skips them and writes none into the recording
+  (`AudioStream`, `OpusOggWriter`). Up to 1.13.4 they went into the
+  recording as they came: ffmpeg calls such a recording invalid, though
+  Android's decoder steps over them. The decoder's input passes over them
+  too, in recordings saved before: in the block model (below) Android
+  refuses to be handed one.
+- **Nor a packet no decoder takes.** A torn file's stale bytes can read as a
+  record of a plausible length before the tear is seen. Every packet is held
+  to RFC 6716 3.4's rules, [R1] to [R7] (`OpusPackets.problem`), and one
+  that breaks them is not written and is said: at one breaking [R2] to [R7]
+  Android's Opus decoder stops the whole recording (`C2SoftOpusDec`), so the
+  waveform, the silence check and Share would all lose it ([R1]'s empty one
+  it steps over, measured above). No encoder writes one.
+- **A file torn mid-packet** - a length no recorder writes - is saved up to
+  its last whole packet when the whole file arrived; one torn at its very
+  first record is an empty recording. A transfer cut short is still fetched
+  again, as before.
+- **The recorder writes no empty packet itself:** an encoder buffer with
+  nothing in it is skipped (`Streamer`, a change to scrcpy's of this
+  release's).
+
+Other recorders do less here: BCR syncs once, as a recording ends, and leaves
+a torn file as it is; ShizuCallRecorder and CallVault sync nothing (read
+2026-12-01). What a sync every 5 s costs on a phone is read from the
+recorder's log line above. The stop's sync and the names' run under the
+lock a next call's start waits on, and on f2fs a folder's fsync is a
+checkpoint of the whole file system (`fs/f2fs/file.c`, android15-6.6): not
+measured - the emulators' `/data` is ext4 - so the recorder logs how long
+each took, the stop's in the longest sync of that line, the names' in a line
+of their own.
+
 ## Recording, and being asked
 
 Automatic mode records every call from the moment it goes off-hook. Ask-first
@@ -1939,6 +2045,11 @@ way each phone call went, when it was answered, and when it ended. With that:
 - **Whose calls to keep decides before recording** - see below.
 - **The end of a call reaches the app directly**, a second way to collect the
   recording beside the daemon's own.
+- **Apps' own calls are told to the recorder** (1.13.5), which then needs no
+  dump of Telecom's list to know whether one is in front of a phone call on
+  the mixer - see [phone calls through the
+  mixer](#phone-calls-that-play-through-the-mixer). They are counted only:
+  JemRec keeps nothing of them.
 
 Call tracking reads. The permission would let an app answer, hold and end
 calls; JemRec's service answers and holds none, shows no screen, and ends one
@@ -2442,17 +2553,72 @@ time.
   and played again on the call-screening route in it, the microphone muted
   again (the same review).
 
-**The cost of a stale yes.** Every look at a call put on the mixer mid-call
-reads the list, once a second, until the phone restarts: 57 to 94 ms of
-Telecom's own work on the S23 during its calls. Telecom dumps without taking
-its lock (`TelecomServiceImpl.dump`, `CallsManager.dump`), so its calls are
-not held up. The cost is CPU time, for the length of such a call.
+**The cost of a stale yes.** Without exact call tracking, every look at a
+call put on the mixer mid-call reads the list, once a second, until the phone
+restarts: 57 to 94 ms of Telecom's own work on the S23 during its calls.
+Telecom dumps without taking its lock (`TelecomServiceImpl.dump`,
+`CallsManager.dump`), so its calls are not held up. The cost is CPU time, for
+the length of such a call.
+
+**The call tracker tells instead (1.13.5).** With exact call tracking on,
+Telecom binds JemRec's call tracker for apps' own calls too
+(`android.telecom.INCLUDE_SELF_MANAGED_CALLS`, as ShizuCallRecorder declares
+it, and BCR since its #812 - its issue #804: without it Telecom logged
+"doesn't support self-mgd calls" and bound nothing for a VoIP call): the
+calls of its list,
+added and removed where the list adds and removes them (`CallsManager.addCall`,
+`removeCall`). From Android 14, where the recorder asks (before it never does),
+while any call is up the app tells a recorder whose pong says `app-calls`,
+over the authenticated loopback, how many apps' calls are in front by the
+list's own rule, how many ring and how many there are - each second, at each
+change, and right after each change of the audio mode (`AppCalls`). A
+recorder that does not answer - down while it is started again mid-call - is
+asked again the next second; one whose pong has no `app-calls`, or that turns
+a picture away, half a minute on (until the full run of 2026-12-02 a recorder
+down counted as one turning it away: half a minute of the list after each
+revive, and a warning). Each
+picture is made on the app's main thread, behind the call states Telecom has
+sent there, and stamped with `SystemClock.elapsedRealtime`, the recorder's
+clock too. The recorder takes it in place of the list (`AppCallPicture`):
+- only a picture made at or after the mode's change, waited for within the
+  list's own wait, and only while pictures keep coming - with none for 2.5 s
+  the list at once, as without tracking, also at a later look at the same
+  change (the first review of 1.13.5);
+- not where an app's call rings and none is in front: Telecom shows an in-call
+  service an ANSWERED call as RINGING (`ParcelableCallUtils`), and the list,
+  which names ANSWERED, counts it in front - there the list is read;
+- not where an app's calls may be kept from the tracker, which the recorder
+  reads from Telecom's accounts first - those Telecom said yes for, every
+  account where it would not say (Android 14): an account of another user or
+  profile (a work profile's WhatsApp; Telecom gives an in-call service only
+  its own user's calls, `InCallController`), one whose
+  `EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE` is false, one that could
+  not be read, or none read at all. There the list, and Copy a report says
+  why after its answer.
+
+Copy a report then says "the call tracker shows" where it said "its list
+shows". The app's own calls go to `AppCalls` alone: never counted, logged,
+ruled or answered as phone calls. `app_call_not_listed` answers a stale yes
+three ways: the tracker's with tracking on - its report holding no list - the
+list's with the stand-in's account kept from trackers, and the list's with
+tracking off; a ringing app's call is still the list's (`app_call_ringing`).
+
+What the picture does not cover, read in AOSP and not produced: a call
+handed over to an app's account (`Call.handoverTo`) is never shown to in-call
+services - Telecom sets the visibility of self-managed calls only where they
+are made, not for a handover's - so the picture misses it where the list has
+it. Not measured: what a picture a second costs on a phone, and what apps do
+with Telecom's word that a service other than their own now follows their
+call (`Connection.onTrackedByNonUiService`), which every app's call gets
+while the tracker is bound - as with ShizuCallRecorder's and BCR's trackers,
+whose issues hold no report of it.
 
 Android 14 lets only the system ask Telecom whether a package is in a call of
 its own (`isInSelfManagedCall` in AOSP's `TelecomServiceImpl`,
 android14-release: "Only the system can call this API"); from 15 the shell's
-`READ_PRIVILEGED_PHONE_STATE` will do. There the recorder reads Telecom's
-list of its calls in `dumpsys telecom`, where an app's own call is marked
+`READ_PRIVILEGED_PHONE_STATE` will do. There, with exact call tracking off
+or where the call tracker's picture cannot answer (above), the recorder reads
+Telecom's list of its calls in `dumpsys telecom`, where an app's own call is marked
 self-managed (`prop=[ self_mng]`, Telecom's mark for `PROPERTY_SELF_MANAGED`) -
 most of what Telecom itself answers from: an app's call still being set up is
 not listed yet, and is read a second later at most. The dump is read on a
@@ -2625,8 +2791,9 @@ off-hook while Telecom holds no phone call is another app's call, and the
 recorder leaves it to the messenger watch (above), which records it only if
 that app is switched on - Google Meet is on the list, off until you turn it
 on; Gmail and Slack are not. The answering machine never counts such a ring
-either - nor could it act on one: JemRec's call tracker is not bound for
-self-managed calls (`dumpsys telecom`, the same day), so no go-ahead comes.
+either - nor could it act on one: JemRec's call tracker was not bound for
+self-managed calls (`dumpsys telecom`, the same day), and since 1.13.5, when
+it is, it hands them to `AppCalls` alone, so no go-ahead comes.
 
 - **A state handled late** is judged by Telecom as it arrived, too. The
   states wait on the recorder's main thread, behind whatever it is doing. On
@@ -2704,8 +2871,10 @@ are not in Telecom, where the recorder answers from. Whether they could be is
 call tracker knows who it is and applies *Whose calls to keep*. Anything it
 cannot be sure of means no answer: a caller it cannot identify, another call
 already up, roaming, recording switched off. So does a messenger or meeting
-call in progress, which the tracker cannot see - Telecom shows it only calls it
-manages - and which the mute would silence: the audio mode says one is up, and
+call in progress, which the tracker does not judge - since 1.13.5 Telecom
+shows it apps' calls too, but it counts them for the recorder and nothing
+more (`AppCalls`), and a messenger outside Telecom it never sees - and which
+the mute would silence: the audio mode says one is up, and
 the recorder asks again before answering, by the app playing and capturing
 call audio, because a phone call ringing over it may take the mode. On Android
 12 the shell is not told whose each player and capture is (it lacks
@@ -4419,7 +4588,7 @@ permission a call recorder does not explain is one its user has to guess at:
 | `READ_MEDIA_AUDIO` | To list recordings made before a reinstall. Refusing it only hides those. |
 | `READ_EXTERNAL_STORAGE` | Android 12 only, which has no `READ_MEDIA_AUDIO`: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those. |
 | `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to keep or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded. |
-| `MANAGE_ONGOING_CALLS` | For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine's call if the recorder is lost mid-message. The machine's answering is the recorder's, as the shell. |
+| `MANAGE_ONGOING_CALLS` | For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine's call if the recorder is lost mid-message. The machine's answering is the recorder's, as the shell. Android also shows it other apps' calls that go through its call service, as WhatsApp's and Meet's do; from Android 14 it counts them for the recorder, to know whether one holds the phone's audio, and keeps nothing of them. |
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |
 | `VIBRATE` | So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install. |
@@ -4819,8 +4988,10 @@ On Android 12 and 13, Android can take a codec away from the app in the middle
 of its work and free the buffers the app is holding. JemRec decodes recordings
 with Android's own decoder - for the waveforms, the silence check after a call
 and Share's .m4a - and until 1.9.1 a thread writing into a decoder's buffer at
-that moment wrote into memory that was gone: the process died of SIGSEGV. Now
-a codec's buffer is held for one copy into it or out of it, and nothing else.
+that moment wrote into memory that was gone: the process died of SIGSEGV.
+1.9.1 held a codec's buffer for one copy only; 1.13.5 gives the codec memory
+the app holds itself (MediaCodec's block model), which a release cannot take
+away.
 
 **What takes it away.** A watchdog in the app's own process (`CCodecWatchdog`)
 looks at each codec 3.3 s after its last message, and on 12 and 13 releases
@@ -4851,7 +5022,7 @@ buffer and handing it back, and the first byte written after the release
 crashed the process. The runs passed: the checks counted crashes and "isn't
 responding"s, not native crashes.
 
-**Now.** Whatever reads the file or works on the sound does it in the app's
+**1.9.1.** Whatever reads the file or works on the sound does it in the app's
 own memory. A free buffer's index is taken and its size read, the next chunk
 read and joined in the app's own array up to that size - as 1.9 joined - and
 only then the buffer taken again, the chunk put in with one copy and the
@@ -4870,13 +5041,31 @@ silence check's numbers and Share's AAC frames are the same as 1.9's, byte for
 byte (40 recordings, and five shared both ways, on the 12 and 17 emulators,
 2026-11-26).
 
-**What is left.** A release landing inside one copy of a few KB: from the
-watchdog's line to MediaCodec's error, which frees the buffers, took 9 and 22
-ms in the two crashes; a copy takes microseconds. Media3, which plays the
-recordings, fills its codec's buffers from memory the same way and narrows the
-rest with a lock (androidx/media c57f96c). The one way to leave nothing is
-MediaCodec's block model, whose memory the app holds itself; it works only in
-async mode, a rewrite of every decode loop for those microseconds.
+**What 1.9.1 left, and 1.13.5.** A release landing inside one copy of a few
+KB: from the watchdog's line to MediaCodec's error, which frees the buffers,
+took 9 and 22 ms in the two crashes; a copy takes microseconds. Media3, which
+plays the recordings, fills its codec's buffers from memory the same way and
+narrows the rest with a lock (androidx/media c57f96c). It came: in 1.13.4's
+last full run the 13 emulator's app died of it in `decoder_pause`'s seventh
+stop, in that one `put` (2026-12-01). So since 1.13.5 every decoder and
+Share's encoder run in MediaCodec's block model
+(`CONFIGURE_FLAG_USE_BLOCK_MODEL`, `BlockCodec`): the input is written into
+memory the app obtains and holds (`MediaCodec.LinearBlock`), each output read
+from its frame's own block, both held by references of their own in native
+code, so a release cannot unmap them under a copy. The order is AOSP's own
+test's (CTS `MediaCodecBlockModelHelper`): inputs follow one another in one
+block, a new one obtained once the next would not fit; each output's block
+recycled before its frame is released. The block model wants async
+callbacks: they wait in a queue on a thread of the codec's own, which the
+loops take from. Android refuses to be handed an input of no bytes there,
+which the buffers before took, so a recording's empty packets (above) are
+passed over before the codec. Measured on the 17 emulator (2026-12-01): six
+recordings decoded plain and joined and shared both ways, by main's build
+and this one - the samples and Share's AAC frames the same, 24 of 24, CRC
+for CRC; again after the first review's changes to Share's encoder (its
+end's time, its arrays kept for reuse), 2026-12-02, five of them, 20 of 20,
+both debug builds; `decoder_pause` passed on 12 and 13 on the shrunk build (the
+watchdog fired 5 times on each, the app lived).
 
 **Checked.** The release check `decoder_pause` stops the app for 4 s while the
 list works out its waveforms, and holds its decoders' reads, and each chunk
@@ -4899,9 +5088,9 @@ emulator's UWB HAL crashes every few seconds and that tag's entries are left
 "contents lost" (2026-11-26). Planted, a SIGSEGV of the app or of the recorder
 passed 1.9's checks on 12 and 17 and fails them now.
 
-The recorder's own encoder holds its buffers the same way, and is left so: it
-runs as the shell user, and Android's freezer acts on apps only; no trigger is
-known for it on a phone.
+The recorder's own encoder still holds its buffers in the old way, and is left
+so: it runs as the shell user, and Android's freezer acts on apps only; no
+trigger is known for it on a phone.
 ---
 
 Everything else that would have gone in a document is in the code, beside the

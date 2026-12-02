@@ -2,7 +2,9 @@ package com.jemcik.jemrec.recorder
 
 import com.jemcik.jemrec.audio.AudioStream
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.answering.AnsweringMachine
@@ -13,6 +15,7 @@ import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.hex
 import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
+import com.jemcik.jemrec.system.LoopbackSocket
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -21,7 +24,6 @@ import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.IOException
-import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -46,7 +48,6 @@ object DaemonClient {
     private const val PORT_PROBE_MS = 200
 
     const val PORT = 28472
-    private const val LOOPBACK = "127.0.0.1"
 
     /**
      * THE PROTOCOL THIS APP SPEAKS, AND WHY THERE IS A VERSION.
@@ -89,6 +90,10 @@ object DaemonClient {
     /** Exact call tracking on or off (CallTracking): the daemon allows or
      *  withdraws MANAGE_ONGOING_CALLS for this app's uid. */
     private const val COMMAND_SET_TRACKING = 'T'.code.toByte()
+    /** Apps' own calls as CallTracker sees them (AppCalls, 1.13.5): how many
+     *  in front, how many ringing, how many in all. Lower case: every capital
+     *  is taken. */
+    private const val COMMAND_APP_CALLS = 'a'.code.toByte()
     /** How many bits a second the next recording is given (QualitySetting):
      *  a name frame, "32000". A daemon older than 1.2 hangs up on it. */
     private const val COMMAND_SET_QUALITY = 'Z'.code.toByte()
@@ -139,6 +144,52 @@ object DaemonClient {
     private val EMPTY = ByteArray(0)
     private val random = SecureRandom()
 
+    /**
+     * The commands sent on a timer, whose failure after connecting is said
+     * once a minute each: AppCalls pushes a picture ('a') each second of a
+     * call and pings ('P') each second until a recorder answers, and
+     * DaemonLauncher's start pings every 250 ms until one does. A port holder that fails every handshake -
+     * an old recorder's token after Clear data - said one line a second for
+     * the whole call (review round 3, 2026-12-02). The next line said counts
+     * the ones held back, as the recorder's own refusals do. Every other
+     * command's failure is said each time: a line held back there could be
+     * the Off's, all the app says of a lost Off (the review of the round's
+     * fixes, 2026-12-02).
+     */
+    private val SAID_ONCE_A_MINUTE = setOf(COMMAND_APP_CALLS, COMMAND_PING)
+    internal const val FAILURE_SAID_EVERY_MS = 60_000L
+
+    /** A timer command's last failure line: when, and how many held back since. */
+    private class FailureSaid(val at: Long, val held: Int)
+    private val failureSaid = java.util.concurrent.ConcurrentHashMap<Byte, FailureSaid>()
+
+    /** For the tests: each starts with nothing said. */
+    @VisibleForTesting
+    internal fun forgetFailuresSaid() = failureSaid.clear()
+
+    /** Says [line], a failure of [command] after connecting - for a timer
+     *  command once a minute (SAID_ONCE_A_MINUTE). */
+    private fun sayFailure(command: Byte, line: String) {
+        if (command !in SAID_ONCE_A_MINUTE) {
+            Log.w(TAG, line)
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        var heldBefore = -1
+        failureSaid.compute(command) { _, last ->
+            if (last == null || now - last.at >= FAILURE_SAID_EVERY_MS) {
+                heldBefore = last?.held ?: 0
+                FailureSaid(now, 0)
+            } else {
+                FailureSaid(last.at, last.held + 1)
+            }
+        }
+        when {
+            heldBefore > 0 -> Log.w(TAG, "$line (and $heldBefore more since the last one said)")
+            heldBefore == 0 -> Log.w(TAG, line)
+        }
+    }
+
     /** Header reads: the handshake, and the short replies most commands send. */
     private const val REPLY_MS = 3_000
 
@@ -169,6 +220,10 @@ object DaemonClient {
         val fetchLength: Boolean = false,
         /** Its LIST ends with how many it sent (Wire.LIST_END). */
         val listEnd: Boolean = false,
+        /** It takes the call tracker's pictures of apps' calls
+         *  (Wire.APP_CALLS, 1.13.5): an older recorder closes each with a
+         *  warning. */
+        val appCalls: Boolean = false,
     )
 
     /** The build a recorder says it runs when it cannot read its own jar
@@ -180,6 +235,9 @@ object DaemonClient {
 
     /** And for a LIST that ends with its count. */
     private const val LIST_END_WORD = "list-end"
+
+    /** And for taking the call tracker's pictures. */
+    private const val APP_CALLS_WORD = "app-calls"
 
     /** "PONG" (version 1), "PONG 2", "PONG 2 1a2b3c4d", "PONG 2 1a2b3c4d
      *  fetch-length list-end" - what the recorder does besides, by word,
@@ -195,6 +253,7 @@ object DaemonClient {
             build = parts.getOrNull(1),
             fetchLength = FETCH_LENGTH in parts.drop(2),
             listEnd = LIST_END_WORD in parts.drop(2),
+            appCalls = APP_CALLS_WORD in parts.drop(2),
         )
     }
 
@@ -216,8 +275,7 @@ object DaemonClient {
      */
     internal fun version(): Answer? =
         try {
-            Socket().use { socket ->
-                socket.connect(InetSocketAddress(LOOPBACK, PORT), PING_CONNECT_MS)
+            LoopbackSocket.connect(PORT, PING_CONNECT_MS).use { socket ->
                 socket.soTimeout = PING_READ_MS
                 socket.getOutputStream().apply { write(byteArrayOf(COMMAND_PING)); flush() }
                 parsePong(socket.getInputStream().bufferedReader().readLine())
@@ -229,10 +287,7 @@ object DaemonClient {
     /** Whether anything at all holds the port, answering or not. */
     internal fun portInUse(): Boolean =
         try {
-            Socket().use {
-                it.connect(InetSocketAddress(LOOPBACK, PORT), PORT_PROBE_MS)
-                true
-            }
+            LoopbackSocket.connect(PORT, PORT_PROBE_MS).use { true }
         } catch (_: Exception) {
             false
         }
@@ -263,9 +318,11 @@ object DaemonClient {
         connectMs: Int = 1_500,
         readMs: Int = REPLY_MS,
     ): Socket {
-        val socket = Socket()
+        // A connect that fails is thrown unsaid: a recorder that was not there
+        // is said by each caller in its own words.
+        val socket = LoopbackSocket.connect(PORT, connectMs)
+        var stage = "before its first byte"
         try {
-            socket.connect(InetSocketAddress(LOOPBACK, PORT), connectMs)
             socket.soTimeout = REPLY_MS
             val key = token(context).toByteArray()
             val ours = ByteArray(NONCE_BYTES).also(random::nextBytes)
@@ -273,6 +330,7 @@ object DaemonClient {
             out.write(byteArrayOf(COMMAND_HELLO))
             out.write(ours)
             out.flush()
+            stage = "during the handshake"
 
             // Unbuffered on purpose: whatever the daemon sends after the
             // handshake belongs to the caller's reader, byte for byte.
@@ -289,6 +347,7 @@ object DaemonClient {
                 throw SecurityException("whatever answers on port $PORT does not know this app's token")
             }
 
+            stage = "sending the command"
             out.write(clientProof(key, ours, theirs))
             out.write(byteArrayOf(command))
             out.write(payload)
@@ -297,6 +356,13 @@ object DaemonClient {
             return socket
         } catch (t: Throwable) {
             runCatching { socket.close() }
+            // A recorder that took the connection and lost it was said
+            // nowhere: every best-effort push drops its failure. Said here,
+            // for every command - a timer's once a minute (sayFailure). (The
+            // Android 12 pushes that the recorder saw close before their
+            // first byte, 2026-12-02, were not this: their connect said
+            // EAGAIN - LoopbackSocket.)
+            sayFailure(command, "recorder: command '${command.toInt().toChar()}' failed after connecting, $stage: $t")
             throw t
         }
     }
@@ -572,6 +638,37 @@ object DaemonClient {
         val default = words.firstOrNull { it.startsWith("default=") }?.substringAfter('=')?.ifEmpty { null }
         val all = words.filter { '|' in it }.map { it.substringBefore('|') to it.substringAfter('|').replace('_', ' ') }
         return Sims(default, all)
+    }
+
+    /** Apps' own calls, as CallTracker sees them, told to the recorder
+     *  (AppCalls): in place of its read of Telecom's list. The three counts,
+     *  then [madeAtMs] - SystemClock.elapsedRealtime, the recorder's clock
+     *  too - eight bytes big-endian. Best effort: true taken, false refused
+     *  - another reply - and null with no answer: no recorder up, as while
+     *  one is started again mid-call (the 1.13.5 run, 2026-12-02), or a
+     *  hang-up after the command. A recorder hangs up on it when it dies on
+     *  it, or when it is too old for it (Commands) - and that one its pong
+     *  has already told (takesAppCalls): AppCalls asks the pong again on a
+     *  null, so an old one is still left alone and a dying one is told as
+     *  soon as it is back (review round 3, 2026-12-02). */
+    suspend fun appCalls(context: Context, inFront: Int, ringing: Int, total: Int, madeAtMs: Long): Boolean? =
+        withContext(Dispatchers.IO) {
+            val payload = java.nio.ByteBuffer.allocate(3 + 8)
+            intArrayOf(inFront, ringing, total).forEach { payload.put(it.coerceIn(0, 127).toByte()) }
+            payload.putLong(madeAtMs)
+            val socket = runCatching { open(context, COMMAND_APP_CALLS, payload.array()) }.getOrNull()
+                ?: return@withContext null
+            socket.use {
+                runCatching { it.getInputStream().bufferedReader().readLine() }
+                    .getOrNull()
+                    ?.startsWith("APPCALLS ")
+            }
+        }
+
+    /** Whether the recorder now running takes apps' calls (its pong's
+     *  APP_CALLS_WORD), asked by a ping; null with no recorder answering. */
+    suspend fun takesAppCalls(context: Context): Boolean? = withContext(Dispatchers.IO) {
+        probe(context)?.appCalls
     }
 
     /** Tell the daemon whether exact call tracking is on; it allows or

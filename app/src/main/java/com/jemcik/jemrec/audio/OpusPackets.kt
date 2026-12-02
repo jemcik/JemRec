@@ -58,6 +58,83 @@ internal object OpusPackets {
     /** 2.5 ms at 48 kHz. */
     private const val SAMPLES_PER_UNIT = 120
 
+    /** The most bytes one frame may hold (RFC 6716 3.4 [R2]). */
+    private const val MAX_FRAME_BYTES = 1275
+
+    /**
+     * Which of RFC 6716 3.4's rules [R1] to [R7] [packet] breaks, in words, or
+     * null for a packet a decoder must take. Android's own Opus decoder stops
+     * the whole stream at one breaking [R2] to [R7] (C2SoftOpusDec sets its
+     * error and decodes nothing more, android12-release), so the waveform, the
+     * silence check and Share all lose the recording; [R1]'s empty one it
+     * steps over (the 17 AVD, 2026-12-01). No encoder writes one;
+     * a file torn by a power cut can read as one (1.13.5's review round 1).
+     */
+    fun problem(packet: ByteArray): String? {
+        val n = packet.size
+        if (n < 1) return "empty [R1]"
+        val toc = packet[0].toInt() and 0xff
+        when (toc and 3) {
+            0 -> if (n - 1 > MAX_FRAME_BYTES) return "a frame over $MAX_FRAME_BYTES bytes [R2]"
+            1 -> {
+                if ((n - 1) % 2 != 0) return "code 1 with frames of two lengths [R3]"
+                if ((n - 1) / 2 > MAX_FRAME_BYTES) return "a frame over $MAX_FRAME_BYTES bytes [R2]"
+            }
+            2 -> {
+                val first = frameLength(packet, 1) ?: return "code 2 cut in its first frame's length [R4]"
+                val rest = n - 1 - first.second
+                if (first.first > rest) return "code 2's first frame longer than the packet [R4]"
+                if (rest - first.first > MAX_FRAME_BYTES) return "a frame over $MAX_FRAME_BYTES bytes [R2]"
+            }
+            else -> {
+                if (n < 2) return "code 3 without its frame count [R6], [R7]"
+                val count = packet[1].toInt() and 0xff
+                val frames = count and 0x3f
+                if (frames == 0 || frames * frameUnits(toc) > MAX_UNITS) return "code 3 with $frames frames [R5]"
+                var at = 2
+                var padding = 0
+                if (count and 0x40 != 0) {
+                    while (true) {
+                        if (at >= n) return "code 3 cut in its padding's length [R6], [R7]"
+                        val b = packet[at++].toInt() and 0xff
+                        if (b == 255) {
+                            padding += 254
+                        } else {
+                            padding += b
+                            break
+                        }
+                    }
+                }
+                if (count and 0x80 != 0) {
+                    var lengths = 0
+                    repeat(frames - 1) {
+                        val f = frameLength(packet, at) ?: return "code 3 cut in its frames' lengths [R7]"
+                        at += f.second
+                        lengths += f.first
+                    }
+                    val last = n - at - padding - lengths
+                    if (last < 0) return "code 3 shorter than its frames and padding [R7]"
+                    if (last > MAX_FRAME_BYTES) return "a frame over $MAX_FRAME_BYTES bytes [R2]"
+                } else {
+                    val rest = n - at - padding
+                    if (rest < 0) return "code 3 shorter than its padding [R6]"
+                    if (rest % frames != 0 || rest / frames > MAX_FRAME_BYTES) return "code 3 of frames of unequal length [R6]"
+                }
+            }
+        }
+        return null
+    }
+
+    /** A frame's length coded at [at] (RFC 6716 3.2.1) and the bytes the
+     *  code takes, or null where the packet ends first. */
+    private fun frameLength(packet: ByteArray, at: Int): Pair<Int, Int>? {
+        if (at >= packet.size) return null
+        val first = packet[at].toInt() and 0xff
+        if (first < 252) return first to 1
+        if (at + 1 >= packet.size) return null
+        return (packet[at + 1].toInt() and 0xff) * 4 + first to 2
+    }
+
     /** Whether a packet [size] bytes long, with this [toc] byte, is one
      *  frame with sound in it: one that can be joined. */
     fun joinable(toc: Int, size: Int): Boolean = size >= 2 && toc and 3 == 0

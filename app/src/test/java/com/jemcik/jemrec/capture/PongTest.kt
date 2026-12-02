@@ -24,6 +24,12 @@ class PongTest {
             CaptureDaemon.Answer(2, "1a2b3c4d", fetchLength = true, listEnd = true),
             CaptureDaemon.parsePong("PONG 2 1a2b3c4d fetch-length list-end"),
         )
+        // And taking the call tracker's pictures (1.13.5): an older
+        // recorder, without the word, is sent none.
+        assertEquals(
+            CaptureDaemon.Answer(2, "1a2b3c4d", fetchLength = true, listEnd = true, appCalls = true),
+            CaptureDaemon.parsePong("PONG 2 1a2b3c4d fetch-length list-end app-calls"),
+        )
         assertEquals(CaptureDaemon.Answer(2, "1a2b3c4d"), CaptureDaemon.parsePong("PONG 2 1a2b3c4d something-later"))
     }
 

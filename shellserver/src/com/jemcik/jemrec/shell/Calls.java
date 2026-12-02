@@ -264,6 +264,7 @@ final class Calls {
                     String renamed = Checks.messageRecfile(base, part.messageStart(), captureStartedAt, false,
                             false);
                     if (file.renameTo(new File(Paths.REC_DIR, renamed))) {
+                        Paths.syncNames();
                         Ln.i("answer: the call was taken; the message so far -> " + renamed);
                     } else {
                         Ln.w("answer: the call was taken; could not name " + rec.name + " as a message");
@@ -294,6 +295,7 @@ final class Calls {
                 String early = Checks.earlyRecfile(name, rec.missedMs);
                 if (new File(Paths.REC_DIR, name).renameTo(new File(Paths.REC_DIR, early))) {
                     name = early;
+                    Paths.syncNames();
                 } else {
                     Ln.w("recording: could not name " + name + " as stopped early");
                 }
@@ -323,6 +325,7 @@ final class Calls {
                                 outcome.greetingFailed);
                 if (new File(Paths.REC_DIR, name).renameTo(new File(Paths.REC_DIR, renamed))) {
                     name = renamed;
+                    Paths.syncNames();
                 } else {
                     Ln.w("answer: could not name " + name + (taken ? " with where the call was taken" : " as a message"));
                 }

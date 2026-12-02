@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.shell;
 
+import com.genymobile.scrcpy.util.Ln;
+
 import java.io.File;
 
 /**
@@ -16,6 +18,43 @@ final class Paths {
     static final String LOG_PATH = "/data/local/tmp/jemrec-capture.out";
 
     static final String REC_DIR = "/data/local/tmp";
+
+    /**
+     * A name given in REC_DIR put on the disk: the folder synced. A file's
+     * own sync (Syncer) does not carry its new name - "an explicit fsync() on
+     * a file descriptor for the directory is also needed" (fsync(2)), and f2fs,
+     * Android's usual data file system, follows POSIX by default
+     * (fsync_mode=posix, the kernel's f2fs documentation). Without it a power
+     * cut after the hang-up could leave a message under its old name, saved as
+     * an ordinary recording, greeting and all (review round 1 of 1.13.5;
+     * inferred from the file system's design, not measured). A failure is
+     * said, never thrown: the name stands, only not yet on the disk. Its time
+     * is said too: on f2fs a folder's fsync is a checkpoint of the whole file
+     * system (fs/f2fs/file.c need_do_checkpoint, android15-6.6), run here
+     * under Calls.LOCK, which a next call's start waits on (review round 2).
+     */
+    static void syncNames() {
+        java.io.FileDescriptor fd = null;
+        long from = android.os.SystemClock.elapsedRealtime();
+        try {
+            // Read-only: Linux opens a folder so (O_DIRECTORY is not in
+            // Android's public OsConstants).
+            fd = android.system.Os.open(REC_DIR, android.system.OsConstants.O_RDONLY, 0);
+            android.system.Os.fsync(fd);
+            Ln.i("recording: the folder's names put on the disk in "
+                    + (android.os.SystemClock.elapsedRealtime() - from) + " ms");
+        } catch (android.system.ErrnoException | RuntimeException e) {
+            Ln.w("recording: the folder's names could not be put on the disk: " + e);
+        } finally {
+            if (fd != null) {
+                try {
+                    android.system.Os.close(fd);
+                } catch (android.system.ErrnoException ignored) {
+                    // Synced or not, nothing more to do.
+                }
+            }
+        }
+    }
     static final String REC_PREFIX = "jemrec_rec_";
     static final String REC_SUFFIX = ".dat";
 

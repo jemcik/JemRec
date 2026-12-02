@@ -192,7 +192,7 @@ final class LoopbackServer {
                 return;
             }
             lastRefusalLog = now;
-            Ln.w("session: refused (" + refusals + " so far) from uid " + peerUid(client) + " - " + why);
+            Ln.w("session: refused (" + refusals + " so far) from " + peer(client) + " - " + why);
         }
     }
 
@@ -204,6 +204,20 @@ final class LoopbackServer {
      * raises. -1 if the table cannot be read or the socket is not in it.
      */
     private static int peerUid(Socket client) {
+        String[] row = clientRow(client);
+        return row == null ? -1 : uidOf(row);
+    }
+
+    /** The refusal's peer, said: peerUid, and whether its socket is closed
+     *  already (Checks.peerOf). */
+    private static String peer(Socket client) {
+        String[] row = clientRow(client);
+        return row == null ? Checks.peerOf(null, -1) : Checks.peerOf(row[3], uidOf(row));
+    }
+
+    /** The client's row of /proc/net/tcp or tcp6, in its columns; null if
+     *  the tables cannot be read or the socket is not in them. */
+    private static @Nullable String[] clientRow(Socket client) {
         int clientPort = client.getPort();
         for (String table : new String[]{"/proc/net/tcp", "/proc/net/tcp6"}) {
             try (BufferedReader reader = new BufferedReader(
@@ -217,14 +231,22 @@ final class LoopbackServer {
                     // The CLIENT's row: its local port is what we see as the
                     // remote one, and its remote port is ours.
                     if (portOf(f[1]) == clientPort && portOf(f[2]) == listenPort) {
-                        return Integer.parseInt(f[7]);
+                        return f;
                     }
                 }
             } catch (Throwable ignored) {
                 // Not readable, or not in the shape expected: unknown it is.
             }
         }
-        return -1;
+        return null;
+    }
+
+    private static int uidOf(String[] row) {
+        try {
+            return Integer.parseInt(row[7]);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /**

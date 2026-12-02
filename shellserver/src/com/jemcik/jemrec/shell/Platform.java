@@ -298,8 +298,15 @@ final class Platform {
         if (t == null) {
             return new Checks.AppCallAnswer(null, "no Telecom to ask whether an app is in a call");
         }
+        long asked = android.os.SystemClock.elapsedRealtime();
         java.util.List<String> saidYes = new java.util.ArrayList<>();
         Throwable refused = null;
+        // Every account, and those Telecom said yes for: where the app's
+        // call tracker cannot see an app's calls (hiddenFromTrackers), only
+        // Telecom's list has them. All gathered before the first question:
+        // Android 14 refuses it, at the first account (review round 1).
+        java.util.List<android.telecom.PhoneAccountHandle> handles = new java.util.ArrayList<>();
+        java.util.List<android.telecom.PhoneAccountHandle> yesHandles = new java.util.ArrayList<>();
         try {
             // SystemApis: the accounts under MODIFY_PHONE_STATE, the calls
             // from Android 15 under READ_PRIVILEGED_PHONE_STATE - the
@@ -315,10 +322,15 @@ final class Platform {
                 return new Checks.AppCallAnswer(null, "Telecom gave no list of its accounts");
             }
             for (Object account : accounts) {
-                android.telecom.PhoneAccountHandle handle = (android.telecom.PhoneAccountHandle) account;
+                handles.add((android.telecom.PhoneAccountHandle) account);
+            }
+            for (android.telecom.PhoneAccountHandle handle : handles) {
                 String pkg = handle.getComponentName().getPackageName();
-                if (Boolean.TRUE.equals(inCall.invoke(t, pkg, handle.getUserHandle())) && !saidYes.contains(pkg)) {
-                    saidYes.add(pkg);
+                if (Boolean.TRUE.equals(inCall.invoke(t, pkg, handle.getUserHandle()))) {
+                    yesHandles.add(handle);
+                    if (!saidYes.contains(pkg)) {
+                        saidYes.add(pkg);
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -328,8 +340,23 @@ final class Platform {
         if (refused == null && saidYes.isEmpty()) {
             return Checks.appCallUp(saidYes, false, null);
         }
-        // Telecom's list of its calls (Checks.appCallInFront).
-        Boolean listed = telecomList(listWaitMs, notBeforeMs);
+        // The app's call tracker first, where it is telling and has told
+        // since the change: no dump (AppCallPicture, 1.13.5). Else Telecom's
+        // list of its calls (Checks.appCallInFront), as before - also where an
+        // app's calls are kept from the tracker.
+        // No accounts read at all - Telecom refused the list itself: whose
+        // calls the tracker misses cannot be told, so the list (review round 2).
+        String hidden = handles.isEmpty() ? "Telecom's accounts could not be read"
+                : hiddenFromTrackers(t, refused != null ? handles : yesHandles);
+        Boolean tracked = hidden != null ? null : AppCallPicture.CURRENT.await(notBeforeMs, listWaitMs,
+                android.os.SystemClock::elapsedRealtime, Thread::sleep);
+        if (tracked != null) {
+            return Checks.appCallUp(saidYes, refused != null, tracked, true);
+        }
+        // What is left of the one wait (review round 1): the main looper's
+        // 100 ms are no more than that with the picture waited for first.
+        long left = Math.max(0L, listWaitMs - (android.os.SystemClock.elapsedRealtime() - asked));
+        Boolean listed = telecomList(left, notBeforeMs);
         if (listed == null && listWaitMs >= LIST_WAIT_MS) {
             // Not for the main looper's short wait: on a Galaxy S23 the list
             // took 57 to 253 ms (2026-12-01), so its miss is routine there,
@@ -341,7 +368,59 @@ final class Platform {
             Ln.i("recording: Telecom would not say whether another app's call is up (" + refused
                     + "); reading its list of calls instead");
         }
-        return Checks.appCallUp(saidYes, refused != null, listed);
+        // Why the list, where the tracker could not answer for an app: in the
+        // words Copy a report keeps, each call (review round 2).
+        return Checks.appCallUp(saidYes, refused != null, listed).because(hidden);
+    }
+
+    /**
+     * Why the app's call tracker cannot see the calls of one of [handles] -
+     * those Telecom said yes for, or all where it would not say - in words
+     * for the log; null where it sees them all. Its picture misses such a
+     * call, Telecom's list does not (android17-release, read 2026-12-01):
+     * - an account of another user or profile - a work profile's WhatsApp:
+     *   Telecom gives an in-call service only its own user's calls
+     *   (InCallController.addCallToConnectedServices), and binds one for
+     *   another profile's only with INTERACT_ACROSS_PROFILES, which JemRec
+     *   does not hold (review round 1);
+     * - an account whose EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE is
+     *   false (CallsManager setVisibleToInCallService, InCallController);
+     * - an account that could not be read.
+     * The shell may read any account (TelecomServiceImpl.getPhoneAccount lets
+     * SHELL_UID past its check).
+     */
+    private static @Nullable String hiddenFromTrackers(TelecomManager t,
+            java.util.List<android.telecom.PhoneAccountHandle> handles) {
+        android.os.UserHandle ours = android.os.Process.myUserHandle();
+        for (android.telecom.PhoneAccountHandle handle : handles) {
+            String pkg = handle.getComponentName().getPackageName();
+            boolean otherUser = !ours.equals(handle.getUserHandle());
+            try {
+                android.telecom.PhoneAccount account = t.getPhoneAccount(handle);
+                if (account == null) {
+                    if (otherUser) {
+                        return pkg + " has an account in another user, not readable";
+                    }
+                    continue;
+                }
+                // The SIMs' and other managed accounts' calls are phone calls,
+                // never counted as an app's.
+                if (!account.hasCapabilities(android.telecom.PhoneAccount.CAPABILITY_SELF_MANAGED)) {
+                    continue;
+                }
+                if (otherUser) {
+                    return pkg + " has an account in another user or profile";
+                }
+                android.os.Bundle extras = account.getExtras();
+                if (extras != null && !extras.getBoolean(
+                        android.telecom.PhoneAccount.EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE, true)) {
+                    return pkg + " keeps its calls from call trackers";
+                }
+            } catch (Throwable e) {
+                return pkg + "'s account in Telecom could not be read (" + e.getClass().getSimpleName() + ")";
+            }
+        }
+        return null;
     }
 
     /** Whether appCallOfItsOwn has said it reads Telecom's list: once a recorder. */

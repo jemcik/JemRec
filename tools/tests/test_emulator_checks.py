@@ -303,6 +303,14 @@ class OggProblem(unittest.TestCase):
         self.assertEqual(self.problem(self.stream([frame, b"", frame])),
                          "page 3: packet 4 is empty - RFC 6716 3.4 [R1]: at least one byte")
 
+    def test_a_code_3_packet_of_no_frames_or_too_long_is_said(self):
+        # RFC 6716 3.4 [R5]: at least one frame, 120 ms at most - six 20 ms ones.
+        frame = bytes([0xF8]) + bytes(10)
+        self.assertEqual(self.problem(self.stream([frame, bytes([0xFB, 0]) + bytes(4)])),
+                         "page 3: packet 4 is code 3 with 0 frames - RFC 6716 3.4 [R5]: at least one, and 120 ms at most")
+        self.assertEqual(self.problem(self.stream([frame, bytes([0xFB, 7]) + bytes(7)])),
+                         "page 3: packet 4 is code 3 with 7 frames - RFC 6716 3.4 [R5]: at least one, and 120 ms at most")
+
     def test_a_code_3_packet_without_its_frame_count_is_said(self):
         frame = bytes([0xF8]) + bytes(10)
         self.assertEqual(self.problem(self.stream([frame, bytes([0xFB])])),
@@ -384,6 +392,40 @@ class SoundGap(unittest.TestCase):
             ec.assert_went_on((10, -1250, 1200), "switched")
         with self.assertRaisesRegex(AssertionError, "skipped"):
             ec.assert_went_on((10, 50, 160), "switched")
+
+
+class DiskFill(unittest.TestCase):
+    """early_end's full disk: an app's or the shell's room, the reserve left
+    to system_server (the 1.13.5 full run, 2026-12-02)."""
+
+    def test_the_room_is_the_unprivileged_blocks_times_their_size(self):
+        # The Android 16 AVD's /data, 2026-12-02: 2080085 blocks free to the
+        # shell of 2116949 free in all.
+        self.assertEqual(ec.room_to_fill_k("2080085 4096\n"), 8320340)
+
+    def test_the_fill_is_sized_by_stat_not_roots_df(self):
+        said = []
+        real = ec.su
+        ec.su = lambda command: said.append(command) or ("2080085 4096" if command.startswith("stat") else "")
+        try:
+            ec.fill_data("/data/local/tmp/jemrec-fill")
+        finally:
+            ec.su = real
+        self.assertEqual(said, ["stat -f -c '%a %S' /data", "fallocate -l 8320340k /data/local/tmp/jemrec-fill"])
+
+
+class RadioInService(unittest.TestCase):
+    """set_up's wait for the radio: the 15 AVD booted once with it out of
+    service for the whole boot (2026-12-02)."""
+
+    def test_in_service_as_the_12_and_15_avds_print_it(self):
+        self.assertTrue(ec.voice_in_service(
+            "    mServiceState={mVoiceRegState=0(IN_SERVICE), mDataRegState=1(OUT_OF_SERVICE), mChannelNumber=-1"))
+
+    def test_out_of_service_or_nothing_read_is_not(self):
+        self.assertFalse(ec.voice_in_service(
+            "    mServiceState={mVoiceRegState=1(OUT_OF_SERVICE), mDataRegState=1(OUT_OF_SERVICE)"))
+        self.assertFalse(ec.voice_in_service(""))
 
 
 class SaveLineLost(unittest.TestCase):
@@ -590,11 +632,36 @@ class History(unittest.TestCase):
     def test_a_row(self):
         row = ec.history_row("2026-11-29 18:00", "46acb30", "37", "rules", tries("EMU", "PASS"), "changed").split("\t")
         self.assertEqual(row, ["2026-11-29 18:00", "46acb30", "37", "rules", "EMU", "PASS", "12", "radio_race",
-                               "a b", "changed"])
+                               "a b", "changed", "-"])
 
     def test_a_pass(self):
         row = ec.history_row("2026-11-29 18:00", "46acb30", "37", "rules", tries("PASS"), "full").split("\t")
-        self.assertEqual(row[4:], ["PASS", "-", "12", "-", "a b", "full"])
+        self.assertEqual(row[4:], ["PASS", "-", "12", "-", "a b", "full", "-"])
+
+    def test_a_check_that_left_a_call_up_is_a_failure_in_its_row(self):
+        results = ec.with_left_up([("opus_valid", tries("PASS")), ("caller_id", tries("PASS")),
+                                   ("rules", tries("EMU", "PASS")), ("dial", tries("FAIL"))],
+                                  {"opus_valid", "rules", "dial"})
+        row = ec.history_row("2026-12-02 12:00", "8aed19e", "33", "opus_valid", results[0][1], "full").split("\t")
+        self.assertEqual(row[4:], ["FAIL", "-", "12", "left_up", "a call left up after it, ended before the next check",
+                                   "full", "-"])
+        rerun = ec.history_row("2026-12-02 12:00", "8aed19e", "33", "rules", results[2][1], "full").split("\t")
+        self.assertEqual(rerun[4:6] + rerun[7:8] + rerun[10:], ["EMU", "FAIL", "radio_race", "left_up"],
+                         "passed on its rerun, then left one up: said in its row")
+        self.assertEqual([t["status"] for t in results[1][1]], ["PASS"], "only the checks that left one up")
+        self.assertEqual([t["status"] for t in results[2][1]], ["EMU", "FAIL"], "its last try, not one added")
+        self.assertEqual(results[3][1][-1]["message"], "a\tb\nmore", "a failed try keeps its own reason")
+
+    def test_the_summary_counts_it_once(self):
+        results = ec.with_left_up([("opus_valid", tries("PASS")), ("caller_id", tries("PASS"))], {"opus_valid"})
+        kept = list(ec.LEFT_UP)
+        ec.LEFT_UP[:] = ["opus_valid"]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(ec.summary("33", results, set(), []))
+        finally:
+            ec.LEFT_UP[:] = kept
+        self.assertIn("API 33: 1 of 2 passed; failed: opus_valid\n", out.getvalue())
 
     def full_runs(self, stamp, tier=None, count=74):
         rows = []
@@ -803,6 +870,10 @@ class Spread(unittest.TestCase):
         self.assertTrue(ec.sdk_change("--- a/app/build.gradle.kts\n+++ b/app/build.gradle.kts\n"
                                       "-        targetSdk = 36\n+        targetSdk = 37\n"))
         self.assertTrue(ec.sdk_change("-    compileSdk = 37\n+    compileSdk = 38\n"))
+        # AGP 9.5's block form (1.13.5): a bump edits only its version line.
+        self.assertTrue(ec.sdk_change("-        version = release(37) { minorApiLevel = 1 }\n"
+                                      "+        version = release(38)\n"))
+        self.assertTrue(ec.sdk_change("+    compileSdk {\n"))
         self.assertFalse(ec.sdk_change("-    // targetSdk 36 - which platform behaviour\n"
                                        "+    // targetSdk 36 - what platform behaviour\n"))
         self.assertFalse(ec.sdk_change("+    implementation(libs.media3)\n"))

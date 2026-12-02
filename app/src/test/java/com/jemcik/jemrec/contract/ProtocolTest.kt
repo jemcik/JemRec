@@ -60,7 +60,10 @@ class ProtocolTest {
         fun example(command: String, startingWith: String) =
             replies.first { it.command == command && it.example.startsWith(startingWith) }.example
 
-        assertEquals(CaptureDaemon.Answer(2, "1a2b3c4d", fetchLength = true, listEnd = true), CaptureDaemon.parsePong(example("P", "PONG")))
+        assertEquals(
+            CaptureDaemon.Answer(2, "1a2b3c4d", fetchLength = true, listEnd = true, appCalls = true),
+            CaptureDaemon.parsePong(example("P", "PONG")),
+        )
         assertEquals(CaptureDaemon.QuitReply.BYE, CaptureDaemon.parseQuitReply(example("Q", "BYE")))
         assertEquals(CaptureDaemon.QuitReply.BUSY, CaptureDaemon.parseQuitReply(example("Q", "BUSY")))
         // A take's start, its refusal for a call said apart (1.13.1).

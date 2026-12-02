@@ -43,6 +43,7 @@ import android.telecom.TelecomManager
  *   --es op appcall --es do start
  *   --es op appcall --es do ring [--ez fail true]
  *   --es op appcall --es do end
+ *   --es op appcall --es do hide [--ez on false]   (its account kept from call trackers, or not)
  */
 object FakeAppCall {
 
@@ -107,6 +108,12 @@ object FakeAppCall {
     /** Whether the next incoming call is refused (ring). */
     @Volatile internal var failNext = false
 
+    /** Whether the account keeps its calls from in-call services, as an app
+     *  may (PhoneAccount.EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE
+     *  false): the recorder then reads Telecom's list for it, the call
+     *  tracker's picture missing its calls (Platform.hiddenFromTrackers). */
+    @Volatile internal var hidden = false
+
     private fun handle(context: Context) =
         PhoneAccountHandle(ComponentName(context, FakeAppCallService::class.java), ACCOUNT)
 
@@ -117,7 +124,12 @@ object FakeAppCall {
         telecom.registerPhoneAccount(
             PhoneAccount.builder(handle, "JemRec stand-in call")
                 .setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED)
-                .setExtras(Bundle().apply { putBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, true) })
+                .setExtras(
+                    Bundle().apply {
+                        putBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, true)
+                        putBoolean(PhoneAccount.EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE, !hidden)
+                    },
+                )
                 .build(),
         )
         return telecom to handle
@@ -139,6 +151,13 @@ object FakeAppCall {
         }
         return if (fail) "an incoming call through Telecom, self-managed, refused by the app" else
             "ringing through Telecom, self-managed"
+    }
+
+    /** The account registered again, kept from in-call services or not. */
+    fun hide(context: Context, on: Boolean): String {
+        hidden = on
+        register(context)
+        return if (on) "account hidden from call trackers" else "account shown to call trackers"
     }
 
     fun start(context: Context): String {

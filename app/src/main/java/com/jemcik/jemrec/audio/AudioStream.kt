@@ -123,33 +123,74 @@ class AudioStream(private val socket: Socket, lengthFirst: Boolean? = false) : A
         override fun hashCode(): Int = 31 * pts.hashCode() + data.contentHashCode()
     }
 
-    /** Next packet, or null once the daemon closes the stream. */
+    /**
+     * Records of no bytes skipped so far. No encoder output gives one, and an
+     * empty Opus packet is not one (RFC 6716 3.4 [R1]); scrcpy's own reader
+     * refuses a length of 0 (app/src/demuxer.c). A file whose end never
+     * reached the disk reads back as zeros, each 12 of them such a record at
+     * pts 0: on the Android 17 AVD, 2026-12-01, a cold boot mid-call left
+     * 122 at a recording's end, saved as empty packets (tmp/torn-tail).
+     */
+    var emptySkipped = 0
+        private set
+
+    /** Next packet, or null once the daemon closes the stream. A record that
+     *  cannot be one throws [OutOfSync]. */
     fun readPacket(): Packet? {
-        val raw = try {
-            input.readLong()
-        } catch (_: EOFException) {
-            return null
+        while (true) {
+            val raw = try {
+                input.readLong()
+            } catch (_: EOFException) {
+                return null
+            }
+            val length = try {
+                input.readInt()
+            } catch (_: EOFException) {
+                return null
+            }
+            if (length < 0 || length > MAX_PACKET) throw OutOfSync(length)
+            val isConfig = raw and FLAG_CONFIG != 0L
+            if (length == 0 && !isConfig) {
+                emptySkipped++
+                continue
+            }
+            val data = ByteArray(length)
+            try {
+                input.readFully(data)
+            } catch (_: EOFException) {
+                return null
+            }
+            return Packet(
+                pts = raw and PTS_MASK,
+                isConfig = isConfig,
+                isKeyFrame = raw and FLAG_KEY_FRAME != 0L,
+                data = data,
+            )
         }
-        val length = try {
-            input.readInt()
-        } catch (_: EOFException) {
-            return null
-        }
-        if (length < 0 || length > MAX_PACKET) {
-            error("implausible packet length $length; the stream is out of sync")
-        }
-        val data = ByteArray(length)
+    }
+
+    /** A record no recorder writes: its length below 0 or past
+     *  [MAX_PACKET] - the stream out of step, or the file torn there. */
+    class OutOfSync(val length: Int) :
+        IllegalStateException("implausible packet length $length; the stream is out of sync")
+
+    /**
+     * After [OutOfSync]: the rest of the reply read and dropped, and whether
+     * all the recorder said came - the file itself torn there, as a power cut
+     * can leave its end, not a transfer cut short. False where the recorder
+     * said no length (older than 1.2), or the rest would not come.
+     */
+    fun restArrived(): Boolean {
+        val want = expected ?: return false
+        val rest = ByteArray(8192)
         try {
-            input.readFully(data)
-        } catch (_: EOFException) {
-            return null
+            do {
+                val n = input.read(rest)
+            } while (n >= 0)
+        } catch (_: java.io.IOException) {
+            return false
         }
-        return Packet(
-            pts = raw and PTS_MASK,
-            isConfig = raw and FLAG_CONFIG != 0L,
-            isKeyFrame = raw and FLAG_KEY_FRAME != 0L,
-            data = data,
-        )
+        return counting.taken >= want
     }
 
     override fun close() {

@@ -58,7 +58,7 @@ public class WireTest {
     /** Each example as Wire builds it, keyed "command example". */
     private static Map<String, Supplier<String>> built() {
         Map<String, Supplier<String>> b = new HashMap<>();
-        b.put("P PONG 2 1a2b3c4d fetch-length list-end", () -> Wire.pong("1a2b3c4d"));
+        b.put("P PONG 2 1a2b3c4d fetch-length list-end app-calls", () -> Wire.pong("1a2b3c4d"));
         b.put("Q BYE", () -> Wire.BYE);
         b.put("Q BUSY", () -> Wire.BUSY);
         b.put("O OFF NOW", () -> Wire.OFF_NOW);
@@ -66,6 +66,7 @@ public class WireTest {
         b.put("O OFF TOO LATE", () -> Wire.OFF_TOO_LATE);
         b.put("O OFF CANCELLED", () -> Wire.OFF_CANCELLED);
         b.put("T TRACK on", () -> Wire.track(true));
+        b.put("a APPCALLS 1 0 1", () -> Wire.appCalls(1, 0, 1));
         b.put("B LISTENER ok", () -> Wire.listener(true));
         b.put("B LISTENER failed", () -> Wire.listener(false));
         b.put("J PAIRING ok", () -> Wire.pairing(true));

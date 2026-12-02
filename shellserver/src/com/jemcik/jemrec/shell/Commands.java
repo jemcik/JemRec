@@ -279,6 +279,27 @@ final class Commands {
             Wire.reply(client.getOutputStream(), Wire.callForm(CallForm.current));
             return;
         }
+        if (command == Wire.COMMAND_APP_CALLS) {
+            // Three counts, then when the app made them: eight bytes,
+            // big-endian, its SystemClock.elapsedRealtime (Wire.COMMAND_APP_CALLS).
+            java.io.DataInputStream in = new java.io.DataInputStream(client.getInputStream());
+            int inFront = in.read();
+            int ringing = in.read();
+            int total = in.read();
+            long madeAt;
+            try {
+                madeAt = in.readLong();
+            } catch (java.io.EOFException e) {
+                madeAt = -1L;
+            }
+            if (inFront >= 0 && ringing >= 0 && total >= 0 && madeAt >= 0) {
+                // Never later than now: one clock, so only a stamp gone wrong.
+                AppCallPicture.CURRENT.received(inFront, ringing, total,
+                        Math.min(madeAt, SystemClock.elapsedRealtime()));
+            }
+            Wire.reply(client.getOutputStream(), Wire.appCalls(inFront, ringing, total));
+            return;
+        }
         if (command == Wire.COMMAND_SET_TRACKING) {
             int value = client.getInputStream().read();
             Tracking.trackingOn = value == 1;

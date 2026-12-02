@@ -39,9 +39,11 @@ import com.jemcik.jemrec.capture.RecordingMode
  *   told of, only once JemRec was opened. With tracking on a phone call
  *   was saved at once: Telecom binds JemRec's call service for the call
  *   (CallTracker), which brings it out of the background first. A messenger
- *   call has no such bind - CallTracker does not take self-managed calls -
- *   so it is held back as tracking off is (inferred, not measured). In Ask
- *   first a call whose question cannot be put is not recorded.
+ *   call outside Telecom has no such bind, so it is held back as tracking off
+ *   is (inferred, not measured). Since 1.13.5 Telecom also binds CallTracker
+ *   for apps' calls through it - WhatsApp's, Meet's (AppCalls); whether that
+ *   lifts the hold for their recordings is not measured. In Ask first a call
+ *   whose question cannot be put is not recorded.
  *
  * JemRec cannot lift the setting itself, and does not go round it - the
  * shell could allow each wake past it, and that would be undoing the user's
@@ -66,8 +68,9 @@ object BatteryHealth {
      *  exact call tracking off Android refuses every call's wake (measured,
      *  above): in Ask first no call can be asked about, in Record every call
      *  every call is saved only once JemRec is opened. With it on, a phone
-     *  call goes through and a messenger call most likely does not
-     *  (inferred) - "some". */
+     *  call goes through and a messenger call outside Telecom most likely
+     *  does not (inferred); one through Telecom binds the tracker since
+     *  1.13.5, not measured either way - "some". */
     fun words(askFirst: Boolean, trackingOff: Boolean): String {
         val cost = when {
             askFirst && trackingOff -> "no call can be asked about, so none is recorded"

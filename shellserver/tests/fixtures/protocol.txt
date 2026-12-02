@@ -17,7 +17,7 @@
 # C's free text; a LIST's end, "end N", is built).
 # An installed app talks to whatever recorder is running, possibly an older
 # one for days off Wi-Fi, so a reply changes only with both sides at once.
-P	"PONG"	"PONG "	PONG 2 1a2b3c4d fetch-length list-end
+P	"PONG"	"PONG "	PONG 2 1a2b3c4d fetch-length list-end app-calls
 Q	"BYE"	"BYE"	BYE
 Q	"BUSY"	"BUSY"	BUSY
 O	"OFF NOW"	"OFF NOW"	OFF NOW
@@ -25,6 +25,7 @@ O	"OFF AFTER CALL"	"OFF AFTER CALL"	OFF AFTER CALL
 O	"OFF TOO LATE"	"OFF TOO LATE"	OFF TOO LATE
 O	startsWith("OFF")	"OFF CANCELLED"	OFF CANCELLED
 T	startsWith("TRACK ")	"TRACK "	TRACK on
+a	startsWith("APPCALLS ")	"APPCALLS "	APPCALLS 1 0 1
 B	"LISTENER ok"	"LISTENER "	LISTENER ok
 B	"LISTENER failed"	"LISTENER "	LISTENER failed
 J	"PAIRING ok"	"PAIRING "	PAIRING ok

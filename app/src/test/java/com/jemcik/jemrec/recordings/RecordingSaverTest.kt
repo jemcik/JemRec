@@ -849,6 +849,11 @@ class RecordingSaverTest {
     }
 
     @Test fun aTransferThatBreaksOffKeepsTheRecordersCopy() {
+        // From a recorder that says no length, a record out of step cannot be
+        // told from a transfer gone wrong: kept for the next try. With the
+        // length said and all of it come, it is the file's own tear, saved up
+        // to it (aTornFileWithTheWholeTransferIsSavedUpToItsTear, 1.13.5).
+        fakes.lengthFirst = false
         val file = recfile()
         fakes.files[file] = stream(10, tail = { outOfStep() })
         assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
@@ -1653,5 +1658,56 @@ class RecordingSaverTest {
 
     private companion object {
         const val DAY = 24 * 60 * 60 * 1000L
+    }
+
+
+    /** A recording whose end never reached the disk - the phone off or
+     *  crashed mid-call - reads its tail as records of no bytes: none of
+     *  them written (RFC 6716 3.4 [R1]), the rest saved (tmp/torn-tail). */
+    @Test fun aTailOfZerosIsSavedWithoutEmptyPackets() {
+        val file = recfile()
+        fakes.files[file] = stream(50, tail = { repeat(122) { writeLong(0); writeInt(0) } })
+        assertEquals(1.0, (save(file) as Outcome.Saved).seconds, 1e-9)
+        assertEquals(50L, fakes.sinks.single().packets)
+        assertTrue(logged("save: $file had 122 empty record(s), not written: a part that never reached the " +
+            "disk (the phone off or crashed mid-call?), or an older recorder's empty one"))
+        assertEquals(listOf(file), fakes.deleted)
+    }
+
+    /** A record no Opus decoder takes - a torn file's stale bytes read as a
+     *  packet - is not written: Android's decoder stops the whole recording
+     *  at one (OpusPackets.problem; review round 1 of 1.13.5). */
+    @Test fun aPacketNoDecoderTakesIsNotWritten() {
+        val file = recfile()
+        // Code 1 - two frames of one length - with an even length: [R3].
+        fakes.files[file] = stream(50, tail = { writeLong(1_000_000); writeInt(4); write(byteArrayOf(0xFD.toByte(), 1, 2, 3)) })
+        assertEquals(1.0, (save(file) as Outcome.Saved).seconds, 1e-9)
+        assertEquals(50L, fakes.sinks.single().packets)
+        assertTrue(logged("save: $file had 1 packet(s) no Opus decoder takes, not written; the first: " +
+            "code 1 with frames of two lengths [R3]"))
+        assertEquals(listOf(file), fakes.deleted)
+    }
+
+    /** A torn record with all of the file come: saved up to it. Before
+     *  1.13.5 the save broke off at every collection and the recorder's copy
+     *  was deleted after a week - the whole call lost. */
+    @Test fun aTornFileWithTheWholeTransferIsSavedUpToItsTear() {
+        val file = recfile()
+        fakes.files[file] = stream(50, tail = { writeLong(7); writeInt(Int.MAX_VALUE); write(ByteArray(300) { 5 }) })
+        assertEquals(1.0, (save(file) as Outcome.Saved).seconds, 1e-9)
+        assertTrue(logged("save: $file is torn (a record of length ${Int.MAX_VALUE}); saved up to its last whole packet"))
+        assertEquals(listOf(file), fakes.deleted)
+    }
+
+    /** The same record in a transfer cut short is no torn file: kept for
+     *  the next try, as any transfer cut short. */
+    @Test fun aTornRecordInATransferCutShortIsKeptForTheNextTry() {
+        val file = recfile()
+        val whole = stream(50, tail = { writeLong(7); writeInt(Int.MAX_VALUE); write(ByteArray(300) { 5 }) })
+        fakes.files[file] = whole
+        fakes.cutAfter = 8 + whole.size - 100
+        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertTrue(fakes.deleted.isEmpty())
+        assertTrue(fakes.published.isEmpty())
     }
 }

@@ -101,6 +101,33 @@ final class Checks {
     }
 
     /**
+     * Who a refused connection came from, for the refusal's log line, read
+     * from its client's row in /proc/net/tcp: [state] is the row's st column
+     * (hex), [uid] its uid; null and -1 for no row. "uid N" while the socket
+     * has an owner. A TIME_WAIT row always says 0, and up to Linux 6.16 a
+     * socket its owner has already closed is listed under root too
+     * (sock_i_uid with no socket file left; 6.17 prints sk_uid, the owner's
+     * uid kept) - so a closing row that says 0 is a client already gone, not
+     * root: on the Android 15 and 16 AVDs, 2026-12-02, JemRec force-stopped
+     * by a check mid-connection was "uid 0" 16 ms later. The closing states
+     * are those after a socket's own close (FIN_WAIT1, FIN_WAIT2, TIME_WAIT,
+     * CLOSE, CLOSING, and LAST_ACK for the side that closed second;
+     * include/net/tcp_states.h); CLOSE_WAIT is the other side's close, its
+     * owner still there.
+     */
+    static String peerOf(@Nullable String state, int uid) {
+        if (uid == 0 && state != null) {
+            switch (state.toUpperCase(java.util.Locale.ROOT)) {
+                case "04": case "05": case "06": case "07": case "09": case "0B":
+                    return "a client already gone (its socket closed)";
+                default:
+                    break;
+            }
+        }
+        return "uid " + uid;
+    }
+
+    /**
      * Whether `dumpsys media.audio_policy` shows what the answering machine's
      * greeting needs: 1 for the call's uplink device among the outputs
      * available now and an output with AUDIO_OUTPUT_FLAG_INCALL_MUSIC - the
@@ -362,6 +389,17 @@ final class Checks {
             this.said = said;
             this.saidYes = saidYes;
         }
+
+        /** The same, saying [why] Telecom's list was read and not the call
+         *  tracker's picture (Platform.hiddenFromTrackers): "...; its list
+         *  shows none in front (com.whatsapp keeps its calls from call
+         *  trackers)". As it is for no reason, or where nothing was said. */
+        AppCallAnswer because(@Nullable String why) {
+            if (why == null || said.isEmpty()) {
+                return this;
+            }
+            return new AppCallAnswer(up, said + " (" + why + ")", saidYes);
+        }
     }
 
     /**
@@ -426,6 +464,13 @@ final class Checks {
      * failed long ago, issue #159).
      */
     static AppCallAnswer appCallUp(java.util.List<String> saidYes, boolean refused, @Nullable Boolean listed) {
+        return appCallUp(saidYes, refused, listed, false);
+    }
+
+    /** As above, [listed] from the app's call tracker if [tracked]
+     *  (AppCallPicture, 1.13.5) - said so - not from Telecom's list. */
+    static AppCallAnswer appCallUp(java.util.List<String> saidYes, boolean refused, @Nullable Boolean listed,
+            boolean tracked) {
         if (!refused && saidYes.isEmpty()) {
             return new AppCallAnswer(Boolean.FALSE, "");
         }
@@ -434,7 +479,10 @@ final class Checks {
                 : "Telecom said " + String.join(", ", saidYes)
                         + (saidYes.size() == 1 ? " is in a call of its own" : " are in calls of their own")
                         + (refused ? ", and would not say for the rest" : "");
+        // Each said whole: the emulator checks wait for these (LogLinesTest).
         String shows = listed == null ? "its list of calls could not be read"
+                : tracked ? (listed ? "the call tracker shows an app's call in front"
+                        : "the call tracker shows none in front")
                 : listed ? "its list shows an app's call in front" : "its list shows none in front";
         return new AppCallAnswer(listed, asked + "; " + shows, !saidYes.isEmpty());
     }

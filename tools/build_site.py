@@ -1868,6 +1868,10 @@ SETUP = [
     ("p", "Tracking reads this: it never answers or holds a call, and shows no "
           "screen of its own during one, and ends one only for the answering "
           "machine - its call, if the recorder is lost while it takes a message. "
+          "Android also shows it other apps' calls that go through its call "
+          "service, as WhatsApp's and Meet's do: from Android 14 it counts them, "
+          "so the recorder knows whether one holds the phone's audio, and keeps "
+          "nothing of them. "
           "The one thing that ever answers a call is the answering machine, "
           "below, when you switch it on. Turned off, JemRec records from the moment the phone goes "
           "off-hook, as it did before 0.14, and the answering machine, which "
@@ -3760,6 +3764,13 @@ FAQ = [
      "as they were, once you let it read them (it asks): each recording "
      "carries its own marks &mdash; a message, kept, who a messenger call was "
      "with &mdash; inside the file."),
+    ("Is a call kept if my phone dies in the middle of it?",
+     "Up to a few seconds before it went off, since 1.13.5: the recorder puts "
+     "what it has recorded on the phone&rsquo;s storage every 5 seconds, and "
+     "JemRec saves it once the phone is on again and the recorder is back. "
+     "Before, a battery that ran out or a crash mid-call could lose the whole "
+     "call. On the emulator, cut 12 seconds into a call and started again, 9.5 "
+     "to 9.9 seconds were saved."),
     ("Setup stays on Finish connecting",
      "JemRec is paired, and now has to find the port Wireless debugging listens "
      "on &mdash; a new one each time it is switched on. Android announces it "
@@ -4310,7 +4321,7 @@ HOW_BODY = f"""
     <tr><td><code>READ_MEDIA_AUDIO</code></td><td>To list recordings made before a reinstall. Refusing it only hides those.</td></tr>
     <tr><td><code>READ_EXTERNAL_STORAGE</code></td><td>Android 12 only, which has no <code>READ_MEDIA_AUDIO</code>: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those.</td></tr>
     <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to keep or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded.</td></tr>
-    <tr><td><code>MANAGE_ONGOING_CALLS</code></td><td>For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine&rsquo;s call if the recorder is lost mid-message. The machine&rsquo;s answering is the recorder&rsquo;s, as the shell.</td></tr>
+    <tr><td><code>MANAGE_ONGOING_CALLS</code></td><td>For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine&rsquo;s call if the recorder is lost mid-message. The machine&rsquo;s answering is the recorder&rsquo;s, as the shell. Android also shows it other apps&rsquo; calls that go through its call service, as WhatsApp&rsquo;s and Meet&rsquo;s do; from Android 14 it counts them for the recorder, to know whether one holds the phone&rsquo;s audio, and keeps nothing of them.</td></tr>
     <tr><td><code>USE_FULL_SCREEN_INTENT</code></td><td>Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks.</td></tr>
     <tr><td><code>SYSTEM_ALERT_WINDOW</code></td><td>For Ask first's <em>Record button over calls</em>, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (<em>Display over other apps</em>); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed.</td></tr>
     <tr><td><code>VIBRATE</code></td><td>So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install.</td></tr>
@@ -4462,7 +4473,9 @@ PRIVACY_DATA = [
      "way it went, and how far apart the phone&rsquo;s two clocks were during it "
      "&mdash; and its number, only if you allowed JemRec to read the call log, "
      "which has it anyway. In the app&rsquo;s private storage, to cut each "
-     "recording to its call and name it. Turning tracking off deletes it."),
+     "recording to its call and name it. Turning tracking off deletes it. "
+     "Other apps&rsquo; calls that go through Android&rsquo;s call service are "
+     "only counted while they last, for the recorder: nothing of them is kept."),
     ("Messenger callers", "the app&rsquo;s private storage, and the recording", "the last 60 call notifications; by file name longer", "only if Show who called is on",
      "Only if you turn on Show who called for messenger calls: from the call "
      "notifications of the apps whose calls you record &mdash; the messengers "

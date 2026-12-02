@@ -244,8 +244,11 @@ internal class SaverFakes(private val context: Context) {
         )
         private const val CONFIG = 1L shl 62
 
-        /** Packet [i]'s bytes: two, so a file's content reads back as the packets it got. */
-        fun payload(i: Int) = byteArrayOf((i shr 8).toByte(), i.toByte())
+        /** Packet [i]'s bytes, so a file's content reads back as the packets
+         *  it got: a TOC byte as the recorder's encoder writes it (CELT 20 ms
+         *  stereo, one frame - an Opus packet by RFC 6716, which the saver
+         *  holds them to: OpusPackets.problem), then [i] in two bytes. */
+        fun payload(i: Int) = byteArrayOf(0xFC.toByte(), (i shr 8).toByte(), i.toByte())
 
         /**
          * A recording as the recorder streams it (AudioStream): the codec id,
