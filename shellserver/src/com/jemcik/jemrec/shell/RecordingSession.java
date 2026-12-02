@@ -118,6 +118,8 @@ final class RecordingSession {
         /** The stall watch and its thread, ended with the recording. */
         volatile @Nullable Thread watching;
         volatile @Nullable StallWatch stalls;
+        /** The file put on the disk every few seconds, and at the stop. */
+        volatile @Nullable Syncer syncer;
         /** What the recording misses to its end: an early end of the
          *  encoder's, or a stall never back from (RecordingLoss). */
         final RecordingLoss loss = new RecordingLoss();
@@ -292,11 +294,22 @@ final class RecordingSession {
                         told.delivered(atMs);
                     }
                 });
+        // On the watch's own thread, as it looks each second: a sync takes a
+        // few ms to tens of ms, never on the encoder's thread (Syncer).
+        Syncer syncer = new Syncer(() -> out.getFD().sync(), SystemClock::elapsedRealtime);
+        ending.syncer = syncer;
         Thread watching = new Thread(() -> {
             try {
                 while (!ending.stopping && !ending.ended) {
                     Thread.sleep(1_000L);
                     stalls.look();
+                    syncer.look();
+                }
+                // The encoder ended early, the call still up: what it wrote
+                // on the disk now, not at the stop - which may be much later
+                // in the call (review round 1).
+                if (ending.ended && !ending.stopping) {
+                    syncer.finish();
                 }
             } catch (InterruptedException ignored) {
                 // The recording stopped.
@@ -343,14 +356,24 @@ final class RecordingSession {
         } catch (Throwable t) {
             Ln.w("recording: error while stopping the encoder: " + t.getMessage());
         }
-        Shell.closeQuietly(out);
+        // The encoder has stopped writing: what it wrote put on the disk
+        // before the file is closed and offered to the app - closed by the
+        // syncer, under its lock, so no sync of the watch's comes after
+        // (Syncer.last).
+        Syncer syncer = ending.syncer;
+        if (syncer != null) {
+            syncer.last(() -> Shell.closeQuietly(out));
+        } else {
+            Shell.closeQuietly(out);
+        }
         long early = ending.loss.since();
         if (early >= 0) {
             missedMs = Math.max(0, stoppedAt - early);
             report.note("the recording had stopped " + missedMs + " ms before it was stopped (ended, or nothing reached it)");
         }
         Ln.i("recording: stopped -> " + name + " (" + file.length() + " bytes)"
-                + (early >= 0 ? "; it had stopped " + missedMs + " ms before" : ""));
+                + (early >= 0 ? "; it had stopped " + missedMs + " ms before" : "")
+                + (syncer != null ? "; " + syncer.words() : ""));
         report.ended();
         Reports.keepReport(report);
     }

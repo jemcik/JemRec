@@ -292,10 +292,13 @@ Android tells JemRec when each phone call is answered and when it ends, and so:
 
 Tracking reads this: it never answers or holds a call, and shows no screen of
 its own during one, and ends one only for the answering machine - its call, if
-the recorder is lost while it takes a message. The one thing that ever answers
-a call is the answering machine, below, when you switch it on. Turned off,
-JemRec records from the moment the phone goes off-hook, as it did before 0.14,
-and the answering machine, which needs it, answers nothing.
+the recorder is lost while it takes a message. Android also shows it other
+apps' calls that go through its call service, as WhatsApp's and Meet's do: from
+Android 14 it counts them, so the recorder knows whether one holds the phone's
+audio, and keeps nothing of them. The one thing that ever answers a call is the
+answering machine, below, when you switch it on. Turned off, JemRec records
+from the moment the phone goes off-hook, as it did before 0.14, and the
+answering machine, which needs it, answers nothing.
 
 ## Whose calls to keep
 

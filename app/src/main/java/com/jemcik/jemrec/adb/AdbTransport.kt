@@ -9,6 +9,7 @@ import android.util.Log
 import com.jemcik.jemrec.recorder.NetworkRevive
 import com.jemcik.jemrec.recorder.PortChange
 import com.jemcik.jemrec.system.GlobalSettings
+import com.jemcik.jemrec.system.LoopbackSocket
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbConnection
 import io.github.muntashirakon.adb.AdbStream
@@ -56,6 +57,21 @@ private class JemAdbConnectionManager(context: Context) : AbsAdbConnectionManage
 
     /** Shown on the phone's "paired devices" list in Wireless debugging. */
     override fun getDeviceName(): String = "JemRec"
+
+    /**
+     * The connection closed, the key left alone. libadb's close (3.1.1)
+     * begins with getPrivateKey().destroy(), which Android's RSA keys do not
+     * implement: it threw DestroyFailedException and printed its stack trace
+     * at every close - 402 W lines in one day's emulator runs (2026-12-02),
+     * the connection closed after it all the same. And the key is
+     * AdbIdentity's cached one: a destroy that worked would break every
+     * connection after. The rest of its close is disconnect()'s, which is
+     * what libadb's own app, App Manager, ends a session with - but
+     * disconnect() takes libadb's lock and close() did not: a close during
+     * another caller's connect now waits for that connect (its 10 s at most)
+     * instead of pulling the connection from under it.
+     */
+    override fun close() = disconnect()
 }
 
 /**
@@ -511,11 +527,15 @@ object AdbTransport {
      * listens on the port, which a retry half a second later does not
      * change: on the emulators with 5555 shut, each look tried it three
      * times, a second longer (2026-11-28). A slow failure - no answer - is
-     * not tried again either.
+     * not tried again either. A connect that said EAGAIN is: Android says it
+     * of a connect that may well go ahead (LoopbackSocket).
      */
     internal fun againAfter(failure: Throwable?, tookMs: Long): Boolean =
-        tookMs < QUICK_FAILURE_MS && generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }
-            .none { it is java.net.ConnectException }
+        tookMs < QUICK_FAILURE_MS && (
+            LoopbackSocket.isEagain(failure) ||
+                generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }
+                    .none { it is java.net.ConnectException }
+            )
 
     /**
      * One [autoConnect] as it went, for a log line and the setup report.

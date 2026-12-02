@@ -179,6 +179,25 @@ public class ChecksTelecomListTest {
     }
 
     @Test
+    public void theTrackersAnswerAndWhyNotAreSaid() {
+        // 1.13.5: the app's call tracker answers in the list's place, said
+        // so; where it cannot see an app's calls, the list, and why.
+        List<String> yes = List.of("com.whatsapp");
+        assertEquals("Telecom said com.whatsapp is in a call of its own; the call tracker shows none in front",
+                Checks.appCallUp(yes, false, Boolean.FALSE, true).said);
+        Checks.AppCallAnswer hidden = Checks.appCallUp(yes, false, Boolean.FALSE)
+                .because("com.whatsapp has an account in another user or profile");
+        assertEquals("Telecom said com.whatsapp is in a call of its own; its list shows none in front"
+                + " (com.whatsapp has an account in another user or profile)", hidden.said);
+        assertEquals(Boolean.FALSE, hidden.up);
+        assertTrue(hidden.saidYes);
+        // No reason, or nothing said (Telecom's no): the words as they were.
+        Checks.AppCallAnswer plain = Checks.appCallUp(yes, false, Boolean.TRUE);
+        assertEquals(plain.said, plain.because(null).said);
+        assertEquals("", Checks.appCallUp(List.of(), false, null).because("anything").said);
+    }
+
+    @Test
     public void aYesThenARefusalStillNamesTheYes() {
         // One account answered yes, a later one would not say: the list
         // decides, and the package that said yes is still named (row 4).

@@ -74,11 +74,13 @@ class AudioStreamTest {
     }
 
     @Test fun endsCleanlyOnAPacketBoundaryAndStaysEnded() {
+        // A record of no bytes is no packet since 1.13.5 (RFC 6716 3.4 [R1]):
+        // skipped, the end read after it.
         val s = stream { codec("opus"); packet(0, byteArrayOf(9)); packet(20_000, byteArrayOf()) }
         assertEquals(0L, s.readPacket()!!.pts)
-        assertEquals(0, s.readPacket()!!.data.size)
         assertNull(s.readPacket())
         assertNull(s.readPacket())
+        assertEquals(1, s.emptySkipped)
     }
 
     @Test fun eofInsideAHeaderOrPayloadReadsAsEndOfStream() {
@@ -114,5 +116,68 @@ class AudioStreamTest {
         // 1 MiB is the limit itself, not past it.
         val largest = ByteArray(1 shl 20)
         assertEquals(1 shl 20, stream { codec("opus"); packet(0, largest) }.readPacket()!!.data.size)
+    }
+
+
+    /** A file whose end never reached the disk reads back as zeros: each 12
+     *  of them a record of no bytes at pts 0. None is a packet (RFC 6716 3.4
+     *  [R1]); the Android 17 AVD saved 122 such at a recording's end,
+     *  2026-12-01 (tmp/torn-tail). */
+    @Test fun aTailOfZerosIsSkippedAndCounted() {
+        val s = stream {
+            codec("opus"); packet(20_000, byteArrayOf(1, 2, 3))
+            repeat(5) { writeLong(0); writeInt(0) }
+        }
+        assertEquals(20_000L, s.readPacket()!!.pts)
+        assertNull(s.readPacket())
+        assertEquals(5, s.emptySkipped)
+    }
+
+    @Test fun anEmptyRecordMidStreamIsSkippedAndTheNextRead() {
+        val s = stream {
+            codec("opus"); packet(20_000, byteArrayOf(1)); packet(40_000, ByteArray(0)); packet(60_000, byteArrayOf(2))
+        }
+        assertEquals(20_000L, s.readPacket()!!.pts)
+        assertEquals(60_000L, s.readPacket()!!.pts)
+        assertEquals(1, s.emptySkipped)
+    }
+
+    private fun withLength(build: DataOutputStream.() -> Unit, lengthOff: Int = 0): AudioStream {
+        val body = ByteArrayOutputStream()
+        DataOutputStream(body).apply { build(); flush() }
+        val bytes = body.toByteArray()
+        val out = ByteArrayOutputStream()
+        DataOutputStream(out).apply { writeLong(bytes.size.toLong() + lengthOff); write(bytes); flush() }
+        return AudioStream(CannedSocket(out.toByteArray()), lengthFirst = true)
+    }
+
+    /** A record that cannot be a packet, every byte the recorder said
+     *  come: the file itself torn there - not a transfer cut short. */
+    @Test fun aTornRecordWithTheWholeFileComeSaysSo() {
+        val s = withLength({
+            codec("opus"); packet(20_000, byteArrayOf(1))
+            writeLong(7); writeInt((1 shl 20) + 1); write(ByteArray(40) { 9 })
+        })
+        assertEquals(20_000L, s.readPacket()!!.pts)
+        val e = assertThrows(AudioStream.OutOfSync::class.java) { s.readPacket() }
+        assertEquals((1 shl 20) + 1, e.length)
+        assertTrue(s.restArrived())
+    }
+
+    @Test fun aTornRecordInATransferCutShortIsNoTornFile() {
+        // The recorder said 100 bytes more than came.
+        val s = withLength({
+            codec("opus"); packet(20_000, byteArrayOf(1))
+            writeLong(7); writeInt(-5)
+        }, lengthOff = 100)
+        s.readPacket()
+        assertThrows(AudioStream.OutOfSync::class.java) { s.readPacket() }
+        assertFalse(s.restArrived())
+    }
+
+    @Test fun aTornRecordFromARecorderThatSaysNoLengthIsNoTornFile() {
+        val s = stream { codec("opus"); writeLong(7); writeInt(-5) }
+        assertThrows(AudioStream.OutOfSync::class.java) { s.readPacket() }
+        assertFalse(s.restArrived())
     }
 }

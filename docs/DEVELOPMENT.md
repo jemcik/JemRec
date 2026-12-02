@@ -9,7 +9,7 @@ put together, see the [README](../README.md) and [How JemRec works](ARCHITECTURE
 
 Needs **JDK 21** - that major, not "or newer" - and an Android SDK with:
 
-    platforms;android-37       the app's compileSdk
+    platforms;android-37.1     the app's compileSdk (37.1)
     platforms;android-36       what the shell daemon links against
     build-tools;36.0.0         d8, for dexing the daemon
 
@@ -94,7 +94,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3116 JVM tests, no device needed - 2590 for the app and 526 for the daemon:
+3176 JVM tests, no device needed - 2631 for the app and 545 for the daemon:
 
     ./gradlew test
 
@@ -319,7 +319,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 95 tests cover the picks it would have made for releases on main (1.10
+Those 102 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
 each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
@@ -327,7 +327,8 @@ tracked file held to a pattern, the diffs read from where the branch left
 main, the readers of the emulator's faults on real lines kept from the 17
 and 16 AVDs (`tools/tests/fixtures`), Android 14's refusal of the question's
 window on its own lines, every version's job line for wifi_back's retry,
-a diag broadcast Android never took, the history's rows, the Ogg reader
+a diag broadcast Android never took, the history's rows - a check that
+left a call up failed in its own - the Ogg reader
 naming an empty packet and a code 3 one without its frame count (RFC 6716
 3.4) where it once failed on its own reading, the silence a move of a
 playing recording left read from the audio service's own log of players
@@ -337,6 +338,12 @@ the kept logcat joined again after adbd restarts: what it prints again
 dropped once, two lines alike in one millisecond both kept, and a stream
 adb leaves hanging ended and joined again, on the emulator's own transport
 when it answers.
+
+The same command runs `test_store_text.py`: the store's texts within
+F-Droid's limits - the title 50 characters, the short description 80, the
+full one 4000, each changelog 500 - which F-Droid cuts without a word
+(fdroidserver's `update.py` keeps the first `char_limits` characters of
+each file, read 2026-12-02).
 
 Each one is started with `-no-snapshot -memory 4096 -no-boot-anim -camera-back
 none -camera-front none -no-window -crash-report-mode never` (`EMULATOR_FLAGS`, with
@@ -389,7 +396,9 @@ the run goes on, and it exits 1, the failure's evidence named - unless it
 carries the signature of one of the emulator's own faults (below). Then the
 script puts the emulator right, checks that it did, and runs the check once
 more on that boot: `EMU` in the output, the fault named. Twice; the third
-time on a fresh boot; and a fourth fault fails it, naming the fault. Android's
+time on a fresh boot; and a fourth fault fails it, naming the fault. A call a
+check left up, found before the next, is ended and fails the check that left
+it (`LEFT_UP`, 1.13.5): a passing check's cleanup that leaves one is a bug. Android's
 guide to big tests retries at the device level - a lost connection, an
 emulator that stops answering - and says to fix flaky tests. The blanket
 rerun before (to 1.13.1) failed runs on a repeating emulator fault as
@@ -404,7 +413,8 @@ put right.
 
 Every check's tries are kept across runs (`~/.cache/jemrec/emulator-checks.tsv`,
 with the tree, the first try's seconds, its fault and its message's first
-line, and the run's tier; a `--no-retry` run is not kept) - Android's guide:
+line, the run's tier, and the last try's fault after a rerun; a
+`--no-retry` run is not kept) - Android's guide:
 "keep track of and fix flaky tests". Three past "flakes" here were bugs
 (answer_during_voip on Android 12 failed 4 runs of 5, 0.24).
 
@@ -466,6 +476,15 @@ repair that is checked:
   turned it off and then died reading the reply, a FATAL in every run's log.
 - **The emulator ending** (GONE, LOST): booted afresh, the check under way
   run on it, and the Mac's crash report named.
+- **A radio that never comes up**, caught at set up: on the Android 15 AVD,
+  2026-12-02, a boot afresh came up with the emulator's radio daemon
+  dropping every answer ("radioService[0]->mRadioResponse == NULL", rild
+  answering "sState: 0"), the radio unavailable and out of service for the
+  whole boot. Every call after it was "Mobile network not available", and
+  the five checks with a phone call after it failed. Set up now waits up to
+  60 s for Telephony's voice service to be in service (`dumpsys
+  telephony.registry`), and a boot whose radio never comes is booted again,
+  as a failed setup is. No check turns the radio or airplane mode off.
 
 **Quarantined** (`QUARANTINE`): a check not run on one image for a defect of
 its emulator, by the user's decision, each listed in every run's summary;
@@ -575,7 +594,15 @@ through the call capture again once the mode is back, saved exactly, and
 Diagnostics' *Copy a report* saying each way (before Android 14, kept on the
 call capture); and the stand-in app call placed over a phone call being
 recorded, as a Meet call taken with the phone call on hold, keeping that phone
-call on the call capture; and a messenger call - a stand-in app named as
+call on the call capture; the stand-in app's call ringing over a phone call put
+on the mixer mid-call leaving it there, Telecom's yes for the ringing app
+answered by its list (`app_call_ringing`, Android 14 and later); an app's
+incoming call that failed to connect, Telecom saying yes for it from then on
+with nothing listed, not keeping a phone call turned "communication" off the
+mixer - the yes answered by the call tracker with exact call tracking on, by
+the list with the stand-in's account kept from trackers and with tracking off,
+the emulator booted afresh after (`app_call_not_listed`, Android 15 and later;
+issue #159, 1.13.5); and a messenger call - a stand-in app named as
 Telegram's telegram.org build (`shellserver/probe/standin`, built by the script
 with javac and d8), holding a call as a messenger does - whose recorder is
 ended mid-call and brought back by the call's own watch, both parts saved as
@@ -874,8 +901,16 @@ the save there (`SaveHold`), and the process ending itself straight after
 the save journal's writes (before the first publish, and after the
 recorder's copy went) - in the standard folder and a picked one, the call
 saved whole and once at the next open, nothing left pending
-(`killed_mid_save`); the
-recorder's encoder ended mid-call by a full phone, with exact call tracking
+(`killed_mid_save`); the emulator killed 16 to 21 s into a recorded call and
+booted cold, as a battery that dies does - the file's synced part saved once
+at the next start, within 8 s of where the cut came (the sync's 5 s, its
+look's second, 2 s for the capture's start and the clock), the zeros the
+17 image keeps passed over, no empty packet written and nothing left pending
+(`power_cut`, 1.13.5); the
+recorder's encoder ended mid-call by a full phone - filled as far as an app
+or the shell can write, Android's own reserve left: filled to what root's `df`
+says, which takes the reserve too, Android 16's system server died of it
+(2026-12-02) - with exact call tracking
 off, the call's notification saying so during the call, its file named with
 what it missed and the app saying it stopped early from that alone, in one
 notification for the call, and a
@@ -1033,7 +1068,7 @@ To release, bump the version in a pull request and merge it. Nobody types a
 tag:
 
     # gradle.properties: jemrecVersionName=0.9, jemrecVersionCode=900
-    # fastlane/metadata/android/en-US/changelogs/900.txt: what changed
+    # fastlane/metadata/android/en-US/changelogs/900.txt: what changed, 500 characters at most
     # ...merged to main as a PR, like everything else; main takes no direct push
 
 The version lives in `gradle.properties` and nowhere else, because that is

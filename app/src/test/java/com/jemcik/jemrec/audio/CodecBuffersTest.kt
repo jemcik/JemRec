@@ -116,7 +116,7 @@ class CodecBuffersTest {
             open = null
         }
 
-        override fun end(index: Int) {
+        override fun end(index: Int, atUs: Long) {
             queued += Queued(emptyList(), 0, true)
             open = null
         }
@@ -339,6 +339,24 @@ class CodecBuffersTest {
         val packets = stream(List(300) { 1 + random.nextInt(4000) })
         assertSame(packets, join = false)
         assertEquals(300, after(packets, join = false).count { !it.end })
+    }
+
+    /** A file whose end never reached the disk, saved before 1.13.5, ends
+     *  in packets of no bytes (tmp/torn-tail); the block model refuses to
+     *  queue one ("Queuing an empty BufferInfo", the Android 17 AVD,
+     *  2026-12-01). Passed over, the chunks are those of the file without
+     *  them. */
+    @Test
+    fun `empty packets are passed over, joined or not`() {
+        val real = call(40)
+        val empty = ByteArray(0)
+        val withEmpties = listOf(0L to empty) + real.take(20) + listOf(400_000L to empty, 400_000L to empty) +
+            real.drop(20) + List(25) { 800_000L to empty }
+        for (join in listOf(true, false)) {
+            assertEquals("join=$join", after(real, join), after(withEmpties, join))
+            assertTrue("join=$join", after(withEmpties, join).none { !it.end && it.bytes.isEmpty() })
+        }
+        assertEquals(listOf(Queued(emptyList(), 0, true)), after(List(5) { 0L to empty }, join = true))
     }
 
     @Test

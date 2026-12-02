@@ -95,6 +95,10 @@ class OpusOggWriter(
      */
     override fun write(data: ByteArray, @Suppress("UNUSED_PARAMETER") pts: Long) {
         if (!started) return
+        // Never an empty packet: RFC 6716 3.4 [R1] - and none counted, so no
+        // place is kept for it. The saver skips them before here
+        // (AudioStream.emptySkipped); this is the file format's own rule.
+        if (data.isEmpty()) return
 
         val ptsUs = packets * FRAME_US
 

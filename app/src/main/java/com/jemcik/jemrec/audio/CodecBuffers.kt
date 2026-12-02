@@ -28,13 +28,14 @@ import java.nio.ShortBuffer
  * memory, and a codec's buffer is held for one bulk copy: input made in a
  * [Chunk] with no buffer in hand ([Feeder]), output copied out at once and
  * the buffer given back before anything reads it ([PcmCopy]). What is
- * left is a release that lands inside one copy of a few KB; the watchdog's
- * own line to MediaCodec's error, whose handler frees the buffers, took 9 and
- * 22 ms in the two crashes. Media3 reads samples from memory into its codec's
- * buffer the same way, and narrows the rest with a lock (androidx/media
- * c57f96c). The
- * one way to leave nothing is the block model (MediaCodec.LinearBlock), only
- * in async mode: a rewrite of every decode loop for those microseconds.
+ * left after 1.9.1 was a release landing inside one copy of a few KB - and on
+ * the Android 13 AVD, 2026-12-01, decoder_pause crashed through it. Since
+ * 1.13.5 the copies are into and out of memory a release cannot unmap: the
+ * block model, our own MediaCodec.LinearBlock for each input and each output
+ * frame's own block, held by references of their own (BlockCodec). Media3
+ * narrows the same window with a lock (androidx/media c57f96c); only the block
+ * model closes it. The discipline here stays: the file read and the sound
+ * worked on in our own memory, a codec's block touched for one copy.
  */
 
 /** The calls of MediaExtractor packets are read by: an interface, so what is
@@ -68,8 +69,10 @@ internal interface CodecInput {
 
     fun queue(index: Int, size: Int, atUs: Long)
 
-    /** The end of the input, in buffer [index]. */
-    fun end(index: Int)
+    /** The end of the input, in buffer [index], stamped [atUs]: the
+     *  decoder's at 0, as 1.9 did; Share's encoder at the decoder's last
+     *  time, as it was before 1.13.5 (review round 1). */
+    fun end(index: Int, atUs: Long = 0L)
 }
 
 /** What goes into one of the decoder's input buffers, made in our own
@@ -130,11 +133,23 @@ internal class Feeder(private val input: Input, private val codec: CodecInput) {
     }
 }
 
+/**
+ * Packets of no bytes passed over: an empty Opus packet is not one (RFC 6716
+ * 3.4 [R1]), and the block model refuses to queue one ("Queuing an empty
+ * BufferInfo") where the buffers before took it. A recording saved before
+ * 1.13.5 from a file whose end never reached the disk ends in such packets
+ * (tmp/torn-tail): on the Android 17 AVD, 2026-12-01, it then decoded no more.
+ */
+internal fun Packets.skipEmpty() {
+    while (sampleTime >= 0 && sampleSize == 0L) advance()
+}
+
 /** The file's packets, one to a chunk, as they are. */
 internal class Plain(private val packets: Packets, private val untilUs: Long) : Input {
     private var into = ByteBuffer.allocate(0)
 
     override fun next(chunk: Chunk, room: Int): Boolean {
+        packets.skipEmpty()
         val atUs = packets.sampleTime
         if (atUs < 0 || atUs >= untilUs) return false
         val bytes = chunk.room(packets.sampleSize.toInt())
@@ -167,6 +182,7 @@ internal class Joining(private val packets: Packets, private val untilUs: Long) 
      *  where there is no room for it after the others, to be read first
      *  the next time. */
     private fun readAt(at: Int): Int {
+        packets.skipEmpty()
         val atUs = packets.sampleTime
         if (atUs < 0 || atUs >= untilUs) return -1
         if (at > 0 && packets.sampleSize > read.capacity() - at) return -1
@@ -183,6 +199,7 @@ internal class Joining(private val packets: Packets, private val untilUs: Long) 
             atUs = heldAtUs
             held = 0
         } else {
+            packets.skipEmpty()
             atUs = packets.sampleTime
             val size = readAt(0)
             if (size < 0) return false
@@ -199,6 +216,9 @@ internal class Joining(private val packets: Packets, private val untilUs: Long) 
         var heldAt = 0
         if (OpusPackets.joinable(firstToc, sizes[0])) {
             while (true) {
+                // Past any empty one first: its time is not the packet's
+                // (review round 1).
+                packets.skipEmpty()
                 val nextAtUs = packets.sampleTime
                 val size = readAt(end)
                 if (size < 0) break

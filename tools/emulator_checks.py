@@ -93,6 +93,15 @@ through the real app and daemon, checking what each one leaves behind:
               recorded, as a Meet call taken with the phone call on hold:
               its "communication" mode keeps the phone call on the call
               capture, so the app's call is not recorded with it
+  app-call-ringing  the stand-in app's call ringing over a phone call put on
+              the mixer mid-call leaves it there: Telecom's yes for the
+              ringing app answered by its list (Android 14 and later)
+  app-call-not-listed  an app's incoming call that failed to connect, Telecom
+              saying yes for it from then on with nothing listed: a phone
+              call turned "communication" goes to the mixer, the yes answered
+              by the call tracker with exact call tracking on, by the list
+              with the stand-in's account kept from trackers and with
+              tracking off (Android 15 and later; booted afresh after)
   messenger-recorder-lost  the recorder ended in the middle of a messenger
               call (a stand-in app named as Telegram's telegram.org build,
               built here with javac and d8, holding a call as a messenger
@@ -243,6 +252,10 @@ through the real app and daemon, checking what each one leaves behind:
               Wi-Fi off, not brought back - the call's end read from the
               audio mode at once, its notification gone after the call, and
               the recording said to have stopped early
+  power-cut   the emulator killed 16 to 21 s into a recorded call and booted
+              cold, as a battery that dies does: the file's synced part saved
+              once at the next start, within 8 s of the cut, no empty packet
+              written, the zeros the 17 image keeps passed over
   killed-mid-save  the app's process killed while it saves a call - a second
               into the transfer, written but not published, published but
               the recorder's copy not yet deleted (held there by the debug
@@ -299,15 +312,16 @@ put right on the device, the repair checked, and the check run once more on
 that boot (EMU) - twice, then on a fresh boot, then a FAIL naming the fault.
 One during which JemRec crashed or stopped responding - the app, natively
 too, or its recorder - fails whatever a try after it does (CRASHED): a rerun
-is for the emulator's faults, not the app's. Setting JemRec up, before any
-check, is tried once more on a fresh boot. An emulator that ends - crashed,
-or ended by its own hang detector - is booted afresh and the check under way
-run on it, the Mac's crash report named (GONE, LOST). A check quarantined on
-an Android version (QUARANTINE) is not run there, and said. --no-retry names
-a fault and leaves it, for working on a check. Every check's tries are kept
-across runs (HISTORY, ~/.cache/jemrec/emulator-checks.tsv, with the tree, the
-seconds, the fault and the message), and every run's summary says when a full
-run is due.
+is for the emulator's faults, not the app's. A call a check left up is ended
+before the next and fails that check (LEFT_UP), in HISTORY too. Setting JemRec
+up, before any check, is tried once more on a fresh boot. An emulator that
+ends - crashed, or ended by its own hang detector - is booted afresh and the
+check under way run on it, the Mac's crash report named (GONE, LOST). A check
+quarantined on an Android version (QUARANTINE) is not run there, and said.
+--no-retry names a fault and leaves it, for working on a check. Every check's
+tries are kept across runs (HISTORY, ~/.cache/jemrec/emulator-checks.tsv, with
+the tree, the seconds, the fault and the message), and every run's summary
+says when a full run is due.
 
 Exit status: 0 if no check failed.
 """
@@ -772,6 +786,14 @@ def quieten():
           + (f" - NOT turned down: {loud}" if loud else ""))
 
 
+def voice_in_service(said):
+    """Telephony's first service state, as `dumpsys telephony.registry`
+    prints it ("mServiceState={mVoiceRegState=0(IN_SERVICE), ..." on the
+    12 and 15 AVDs, 2026-12-02): its voice service in service."""
+    state = re.search(r"mServiceState=\{mVoiceRegState=(\d+)", said)
+    return bool(state) and state.group(1) == "0"
+
+
 def set_up(apk):
     # Animations off, as Android's testing guide sets a device up for UI
     # tests (Espresso setup: window, transition and animator scales), so a
@@ -815,6 +837,20 @@ def set_up(apk):
         quietly(sh, f"locksettings clear --old {LOCK_PIN}")
         quietly(sh, "locksettings set-disabled true")
         raise RuntimeError("the user was locked: a PIN left by a check cut short, cleared - boot again")
+    # And the phone's radio in service. On the Android 15 AVD, 2026-12-02, a
+    # boot afresh came up with the emulator's radio daemon dropping every
+    # answer ("radioService[0]->mRadioResponse == NULL" in its log, rild
+    # answering "sState: 0"), the radio unavailable and out of service for
+    # the whole boot: every call after it "Mobile network not available",
+    # five checks failed for it. No check turns the radio or airplane mode
+    # off, so out of service here is that fault: booted again, as a failed
+    # setup is.
+    try:
+        wait_for(lambda: voice_in_service(sh("dumpsys telephony.registry | grep -m1 'mServiceState='")), 60, "",
+                 step=2)
+    except TimeoutError:
+        raise RuntimeError("the phone's radio not in service 60 s after the boot (the emulator's radio daemon) "
+                           "- boot again") from None
     # And the call service, which caller_id and number_names turn off
     # (logged_as) and their `finally` back on: a reinstall keeps a
     # component's off. On the Android 16 AVD, 2026-11-29, a run stopped in
@@ -1203,7 +1239,12 @@ def ringing_gap():
     #
     # Both from the emulator itself, not over adb: a stop sent from here
     # landed up to a second late, past the daemon's two seconds, and a late
-    # cut passed.
+    # cut passed. dumpsys says nothing to the run: grep leaves at its first
+    # line, and dumpsys's next write printed "Failed to write while dumping
+    # service telephony.registry: Broken pipe" into the run's log at every
+    # run of this check (from 2026-11-30 at least; read on 2026-12-02). A
+    # dumpsys that fails outright still fails the check: no idle is read,
+    # and the wait gives up at its 40 s.
     pid = daemon_pid()
     quiet = subprocess.Popen(
         ["adb", "-s", serial, "shell",
@@ -1213,7 +1254,7 @@ def ringing_gap():
          "end=$(( $(date +%s) + 40 )); "
          "until ls /data/local/tmp | grep -q '^jemrec_rec_.*_out.dat$'; do [ $(date +%s) -gt $end ] && exit 1; done; "
          f"kill -STOP {pid}; a=$(date +%s%3N); sleep 1.4; kill -CONT {pid}; b=$(date +%s%3N); "
-         "until dumpsys telephony.registry | grep -m1 -q mCallState=0; do [ $(date +%s) -gt $end ] && exit 1; done; sleep 0.3; "
+         "until dumpsys telephony.registry 2>/dev/null | grep -m1 -q mCallState=0; do [ $(date +%s) -gt $end ] && exit 1; done; sleep 0.3; "
          f"kill -STOP {pid}; c=$(date +%s%3N); sleep 2.5; kill -CONT {pid}; d=$(date +%s%3N); "
          "echo $a $b $c $d"],
         stdout=subprocess.PIPE, text=True)
@@ -1652,6 +1693,18 @@ def _greeting_hangup():
     # The off-hook handled only after the caller hung up (CallWatch.arrive):
     # on the Android 13 AVD, 2026-11-30, the answering machine's mute held
     # the recorder's main thread past the hang-up, and this check failed.
+    # A FATAL in the run's logcat, not JemRec's: on the Android 13 AVD,
+    # 2026-12-02, the hang-up reached Telecom 1.1 s after its answer and
+    # 33 ms after the recorder's mute. After the mute Google's dialer
+    # updated its call's CallStyle notification, 12 ms before its
+    # stopForeground as the call ended; Android 13 hands a foreground
+    # service's notification on later (ServiceRecord.postNotification, on
+    # the activity manager's handler), so it arrived 30 ms after the stop, no
+    # longer a foreground service's, and was refused ("CallStyle
+    # notifications must either be for a foreground Service or use a
+    # fullScreenIntent"): the dialer was killed for it ("Bad notification
+    # for startForeground"). JemRec handled the call as it should: nothing
+    # kept, the microphone given back.
     late = "; its off-hook handled after the call ended, still the phone call's" \
         if "and none now: the phone call's, ended since" in log() else ""
     if m.group(3) == "the caller hung up during the greeting":
@@ -1955,13 +2008,23 @@ def app_call_ringing():
                  "the stand-in app's call to ring in Telecom's list")
         # The mixer is looked at again each second: from Android 15 its
         # looks during the ring ask Telecom, which says yes for the ringing
-        # app. Android 14 refuses the question and its list is read at every
-        # look - said once, as the call went to the mixer, before the ring.
+        # app. Android 14 refuses the question: before the ring the call
+        # tracker answers (1.13.5, tracking on), and during it the list - a
+        # ringing app's call is the list's to judge (AppCallPicture), and its
+        # words, new, are said then. Either way the list answers the ring.
         if sdk >= 35:
             wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
                      r"its list shows none in front", 10, "Telecom's yes for the ringing app answered by its list")
         time.sleep(4)
-        assert "another app's call is up" not in log(), "the ringing app's call took the phone call off the mixer"
+        # The line a move off the mixer says, for any reason (PhoneCapture's
+        # swap), not the words "another app's call is up" alone: on Android 14
+        # the recorder's first read of the list says "Telecom would not say
+        # whether another app's call is up (...)", and since 1.13.5 that first
+        # read is this check's, the tracker having answered the checks before
+        # (the full run of 2026-12-02). An answer that cannot be told leaves
+        # the call where it is (Checks.mixerAfterModeChange): no line.
+        moved = re.search(r"recording: [^\n]*recording it through the call capture again", log())
+        assert not moved, f"the ringing app's call took the phone call off the mixer: {moved and moved.group(0)}"
         modes = sorted(set(re.findall(r"mode=(\d)", sh(f"cat {FAKE_CALL_LOG}"))))
         assert modes == ["3"], f"the audio mode left 3 while the app's call rang: {modes}"
         end_app_call()
@@ -2001,12 +2064,19 @@ def app_call_not_listed():
     stayed on the call capture, as the reporter's Samsung Wi-Fi call did,
     silent. Only a restart clears Telecom's answer, so the emulator is
     booted afresh after. From Android 15: Android 14 lets only the system
-    ask Telecom whether an app is in a call, so the recorder reads its list
-    alone there, and no yes can be wrong (no copy at all before 14)."""
+    ask Telecom whether an app is in a call, so no yes can be wrong there -
+    the call tracker or the list answers every look (no copy at all before
+    14).
+
+    Three calls: with exact call tracking on, the yes answered by the app's
+    call tracker, which sees every app's call (1.13.5) - no dump of Telecom's
+    list; with the stand-in's account kept from in-call services, as an app
+    may keep its own (EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE false), by
+    the list, the tracker unable to see its calls (Platform.hiddenFromTrackers);
+    then with tracking off, by the list, as 1.13.4 did."""
     if int(sh("getprop ro.build.version.sdk").strip()) < 35:
-        return ("Telecom answers whether an app is in a call only from Android 15: before, its list alone is read, "
-                "which a failed call is not in")
-    answers = count(r"off-hook \(")
+        return ("Telecom answers whether an app is in a call only from Android 15: before, the call tracker or its "
+                "list answers, neither holding a failed call")
     try:
         prepare_fake_call()
         report = diag("appcall", "--es", "do", "ring", "--ez", "fail", "true")
@@ -2021,26 +2091,60 @@ def app_call_not_listed():
                     "com.jemcik.jemrec.probe.TelecomProbe 1", timeout=30)
         assert f"{PKG}/UserHandle{{0}}=true" in probe and "mCalls: (none)" in probe, \
             f"Telecom does not say yes for the failed call with nothing listed:\n{probe}"
-        rings = count(r"callwatch: ringing")
-        adb("emu", "gsm", "call", CONTACT)
-        wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
-        time.sleep(2)
-        answer_ring(f"the call from {CONTACT}")
-        wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
-        wait_log(r"recording: the call's voice path \(audio mode 2", 10, "the call to start on its voice path")
-        time.sleep(2)
-        fake_call_up(tone=True)
-        wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
-                 r"its list shows none in front", 10, "Telecom's yes for the failed call answered by its list")
-        wait_log(r"recording: the call plays through the mixer now \(audio mode 3\)", 10, "the switch to the mixer")
-        time.sleep(4)
-        fake_call_down()
-        wait_log(r"recording: the call is back on the modem's voice path \(audio mode 2\)", 10,
-                 "the switch back to the call capture")
-        time.sleep(2)
-        adb("emu", "gsm", "cancel", CONTACT)
-        recorded = exact("_in_TestKept")
-        report = diag("callreport")
+        reports = []
+        for tracking, hidden in ((True, False), (True, True), (False, False)):
+            if hidden:
+                said = diag("appcall", "--es", "do", "hide", "--ez", "on", "true")
+                assert "hidden" in said, said
+            elif not tracking:
+                said = diag("appcall", "--es", "do", "hide", "--ez", "on", "false")
+                assert "shown" in said, said
+                # Its own call: switched off mid-call, tracking would drop
+                # the call's account from Telecom, which exact() reads. The
+                # tracker tells nothing then, and its last picture goes stale
+                # in 2.5 s (AppCallPicture.LIVE_MS); Telecom's yes stays.
+                set_prefs(call_tracking=False)
+                time.sleep(4)
+            answers = count(r"off-hook \(")
+            rings = count(r"callwatch: ringing")
+            adb("emu", "gsm", "call", CONTACT)
+            wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
+            time.sleep(2)
+            answer_ring(f"the call from {CONTACT}")
+            wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
+            wait_log(r"recording: the call's voice path \(audio mode 2", 10, "the call to start on its voice path")
+            time.sleep(2)
+            fake_call_up(tone=True)
+            # Each line whole, for LogLinesTest to hold to the sources.
+            # The list's reason in the call's own words, each call: a rerun on
+            # the same recorder says it again (review round 2).
+            if hidden:
+                wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
+                         r"its list shows none in front \(com\.jemcik\.jemrec keeps its calls from call trackers\)",
+                         10, "the hidden account's yes answered by the list, and said why")
+            elif tracking:
+                wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
+                         r"the call tracker shows none in front", 10,
+                         "Telecom's yes for the failed call answered by the call tracker")
+            else:
+                wait_log(r"recording: Telecom said com\.jemcik\.jemrec is in a call of its own; "
+                         r"its list shows none in front", 10, "Telecom's yes for the failed call answered by its list")
+            wait_log(r"recording: the call plays through the mixer now \(audio mode 3\)", 10, "the switch to the mixer")
+            time.sleep(4)
+            fake_call_down()
+            wait_log(r"recording: the call is back on the modem's voice path \(audio mode 2\)", 10,
+                     "the switch back to the call capture")
+            time.sleep(2)
+            adb("emu", "gsm", "cancel", CONTACT)
+            if tracking:
+                recorded = (recorded + "; " if reports else "") + exact("_in_TestKept")
+            else:
+                # No Telecom account with tracking off: saved, and named.
+                _, seconds, name = saved()
+                assert "_in_TestKept" in name, f"saved as {name}"
+                recorded += f"; {name}: {seconds:.2f} s"
+            reports.append(diag("callreport"))
+            wait_for(phone_idle, 10, f"the call from {CONTACT} to end")
     except Exception as e:
         raise RuntimeError(f"{e}\n{what_happened()}") from e
     finally:
@@ -2050,16 +2154,29 @@ def app_call_not_listed():
         # failure's dumpsys telecom would be the fresh boot's. Asked first,
         # so a cleanup step that fails cannot skip it.
         boot_after_check("Telecom's answer for the stand-in's failed call, which only a restart clears")
+        quietly(set_prefs, call_tracking=True)
+        quietly(diag, "appcall", "--es", "do", "hide", "--ez", "on", "false")
         quietly(fake_call_down)
         adb("emu", "gsm", "cancel", CONTACT)
         try:
             wait_for(phone_idle, 10, "")
         except TimeoutError:
             print("     (the call would not end after app_call_not_listed)")
-    stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
-    assert stretches == ["the call capture", "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
-    assert "its list shows none in front" in report, f"the report does not say what Telecom said:\n{report}"
-    return f"{recorded}; the mixer, Telecom's yes for a failed app's call not in its list"
+    for report in reports:
+        stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
+        assert stretches == ["the call capture", "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
+    # Each said whole, for LogLinesTest to hold to the sources.
+    report = reports[0]
+    assert "the call tracker shows none in front" in report, f"tracking on, the report says otherwise:\n{report}"
+    # No dump with the tracker answering: the list's words nowhere in it.
+    assert "its list shows" not in report, f"tracking on, the list was read:\n{report}"
+    report = reports[1]
+    assert "its list shows none in front" in report and "keeps its calls from call trackers" in report, \
+        f"the account hidden, the report says otherwise:\n{report}"
+    report = reports[2]
+    assert "its list shows none in front" in report, f"tracking off, the report says otherwise:\n{report}"
+    return (f"{recorded}; the mixer each time, Telecom's yes for a failed app's call not in its list answered by "
+            "the call tracker, by the list with the account hidden from trackers, and with tracking off by the list")
 
 
 def messenger_recorder_lost():
@@ -5127,11 +5244,26 @@ def usb_charging_only():
     recorder on the 13, 14, 15 and 17 AVDs that day, where no
     usb_default_lock ran between. Shizuku's users met the lock's restart on
     phones: its #277, solved by USB "charging only"."""
+    old = adb("shell", "pidof adbd", timeout=15).strip()
     try:
         adb("shell", "svc usb setFunctions", timeout=15)
     except subprocess.TimeoutExpired:
         pass  # adbd going away under the command is the point
     adb("wait-for-device", timeout=60)
+
+    def restarted():
+        # adb may return before adbd goes down: its new process waited for,
+        # so a recorder started next is not the restart's (review round 1).
+        try:
+            now = adb("shell", "pidof adbd", timeout=10).strip()
+        except Exception:  # noqa: BLE001 - adbd going down under it
+            return False
+        return bool(now) and now != old and adb_ready()
+
+    try:
+        wait_for(restarted, 15, "")
+    except TimeoutError:
+        print("     (adbd kept its process across the USB functions' change)")
     wait_for(adb_ready, 60, "adb back after the USB functions' change")
 
 
@@ -5678,6 +5810,9 @@ def ogg_problem(path):
                 frames = 1 if toc & 3 == 0 else 2 if toc & 3 in (1, 2) else partial[1] & 0x3F
                 config = toc >> 3
                 units = [4, 8, 16, 24][config & 3] if config < 12 else [4, 8][config & 1] if config < 16 else [1, 2, 4, 8][config & 3]
+                if frames == 0 or frames * units > 48:
+                    return (f"page {n}: packet {packets} is code 3 with {frames} frames - RFC 6716 3.4 [R5]: at least "
+                            "one, and 120 ms at most")
                 total += frames * units * 120
                 if first_end is None:
                     first_plays += frames * units * 120
@@ -5778,9 +5913,24 @@ def opus_valid():
     ours = [f for f, size in found if size > 0]
     empty = len(found) - len(ours)
     bad = [(f, w) for f in ours if (w := ogg_problem(f"{RECORDINGS}/{f}"))]
+    # Empty packets saved before 1.13.5 from a file a power cut tore (an
+    # emulator killed mid-call): the app writes none since, and mends none
+    # saved before - the user's choice, 2026-12-01 (tmp/torn-tail/PLAN.md,
+    # option D not built). Listed, not failed: this check's own recording and
+    # power_cut's hold 1.13.5 to it (review round 1).
+    # Older than this install's build only: one saved since is this build's,
+    # and fails (review round 2). Names begin with when the call was.
+    updated = re.search(r"lastUpdateTime=(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)",
+                        sh(f"dumpsys package {PKG} | grep -m1 lastUpdateTime="))
+    since = "".join(updated.groups()[:3]) + "_" + "".join(updated.groups()[3:]) if updated else "99999999_999999"
+    torn = [(f, w) for f, w in bad if "is empty - RFC 6716 3.4 [R1]" in w and f[:15] < since]
+    bad = [(f, w) for f, w in bad if (f, w) not in torn]
     assert not bad, f"{len(bad)} of this install's {len(ours)} after the pass: {bad[:3]}"
-    return f"{name} valid; all {len(ours)} of this install's recordings valid after the pass over older ones" + (
-        f" ({empty} empty from before saves were synced)" if empty else "")
+    return (f"{name} valid; {len(ours) - len(torn)} of this install's {len(ours)} recordings valid after the pass "
+            "over older ones") + (
+        f" ({empty} empty from before saves were synced)" if empty else "") + (
+        f"; {len(torn)} with empty packets from before 1.13.5, left as they are: {[f for f, _ in torn][:3]}"
+        if torn else "")
 
 
 def notifications_off():
@@ -6219,6 +6369,119 @@ def stopped_early():
         start_recorder_after()
 
 
+
+def power_cut():
+    """A recording cut by a power loss mid-call (1.13.5, tmp/torn-tail/PLAN.md):
+    a call rung in, answered and recorded about 12 s, then the emulator killed
+    (`emu kill`: no shutdown, nothing flushed - what left a recording ending in
+    122 empty Opus packets on the Android 17 AVD, 2026-12-01), booted cold, and
+    the recorder's file saved at the app's next start. Before the save, the
+    file as the disk kept it - its size and how much of its end is zeros - is
+    said (the plan's piece 0); after it, the recording must be a valid Ogg
+    Opus file (ogg_problem: no empty packet, RFC 6716 3.4 [R1]), saved once,
+    hold the call to within the recorder's sync (Syncer, every 5 s, looked at
+    each second) of where the cut came - read from the recording's start in
+    its name and the device's clock just before the kill - and leave nothing
+    pending. The cut lands anywhere between two syncs: 16 to 21 s in, drawn
+    each run - late enough that a recorder syncing once, at 5 s, fails the
+    bound (review rounds 1 and 2: at a fixed 12 s, one sync alone passed).
+    Where the disk kept zeros at the file's end, the app must have passed
+    over them (the 17 AVD, which kept 256 to 273 records of them)."""
+    talk = random.uniform(16, 21)
+    start_recorder()
+    sh("logcat -c")
+    rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_more(r"callwatch: ringing", rings, 15, "the call to ring")
+    time.sleep(1)
+    answer_ring("the call to be cut")
+    wait_more(r"off-hook \(", answers, 15, "the call to be answered")
+    # The file's name: its direction tag and suffix are joined in the
+    # recorder, so not matched as one piece (LogLinesTest).
+    name = wait_log(r"recording: started at .* -> (jemrec_rec_\d+_in)\.dat", 10,
+                    "the recording to start").group(1) + ".dat"
+    started_ms = int(re.search(r"jemrec_rec_(\d+)_", name).group(1))
+    time.sleep(talk)
+    # From here on: JemRec's own start at boot can save the file before the
+    # check reads it (the 17 AVD, 2026-12-01, 18 s after the boot), and
+    # set_up clears logcat after - the save read from the run's keeper.
+    mark = KEEPER.mark() if KEEPER else None
+    # The recording's length at the cut: the device's clock (whole seconds)
+    # against its start, just before the kill.
+    recorded = (device_ms() - started_ms) / 1000
+    began = time.time()
+    # The cut: the emulator killed, then booted cold - set up only after the
+    # file is read, as the disk kept it, if it is still there.
+    for attempt in (1, 2):
+        try:
+            cold_boot()
+            only_an_emulator()
+            break
+        except Exception as e:
+            if attempt == 2:
+                raise BootFailed(f"{home_serial} could not be booted after the cut: {e}") from e
+            print(f"     (the boot after the cut failed, booting again: {e})")
+    # Errors kept out: a file gone between the look and the read is no bytes.
+    # Said, not raised: a read that fails here must not leave the emulator
+    # booted and not set up for the next check (review round 2).
+    try:
+        kept = adb("exec-out", f"cat /data/local/tmp/{name} 2>/dev/null", text=False)
+        there = name in sh("ls /data/local/tmp/")
+        fs = (re.search(r" on /data type (\w+)", sh("mount")) or re.search(r"(?m)^\S+ /data (\w+)", sh("mount")))
+        fs = fs.group(1) if fs else "?"
+    except Exception as e:  # noqa: BLE001 - adb's TimeoutExpired too
+        print(f"     (the kept file could not be read after the boot: {e})")
+        kept, there, fs = b"", False, "?"
+    zeros = len(kept) - len(kept.rstrip(b"\0"))
+    wrote = rf"save: wrote (\d+) packets, ([\d.]+)s from {re.escape(name)}"
+
+    def saved_line():
+        log_text = "\n".join(KEEPER.since(mark)["logcat"]) if KEEPER else log()
+        return re.search(wrote, log_text)
+
+    # JemRec's own start at boot saves it, if it is set up from before: let
+    # that save end before set_up's install ends the app mid-save (a path of
+    # its own, killed_mid_save's; review round 1).
+    try:
+        wait_for(saved_line, 60, "", step=2)
+    except TimeoutError:
+        pass
+    try:
+        set_up(APK)
+    except Exception as e:
+        boot_afresh(f"a setup after the cut that failed: {e}")
+    m = wait_for(saved_line, 90, "the cut call to be saved", step=2)
+    seconds = float(m.group(2))
+    log_text = "\n".join(KEEPER.since(mark)["logcat"]) if KEEPER else log()
+    empties = re.search(rf"save: {re.escape(name)} had (\d+) empty record", log_text)
+    empties = int(empties.group(1)) if empties else 0
+    if there and zeros >= 12:
+        assert empties > 0, f"the disk kept {zeros} zeros at the file's end, and no empty record was passed over"
+    newest = sh(f"ls -t {RECORDINGS}/").splitlines()[0].strip()
+    wrong = ogg_problem(f"{RECORDINGS}/{newest}")
+    assert wrong is None, f"the cut call's recording {newest}: {wrong}"
+    # A sync every 5 s, looked at each second; 2 s for the capture's first
+    # packet after the name's time and the clock's whole seconds.
+    assert seconds >= recorded - 5 - 1 - 2, \
+        f"{seconds:.1f} s kept of {recorded:.0f} s recorded at the cut, the sync every 5 s"
+    assert seconds <= recorded + 2, (f"{seconds:.1f} s saved for {recorded:.0f} s recorded at the cut: the kill came "
+                                     f"late? the cut and the boot took {time.time() - began:.0f} s")
+    # The delete follows the save line (RecordingSaver), and may wait for
+    # the next collection: waited for, as between checks.
+    try:
+        wait_for(lambda: "jemrec_rec_" not in sh("ls /data/local/tmp/"), 20, "")
+    except TimeoutError:
+        raise AssertionError("the recorder's file left pending 20 s after the save")
+    # Saved once: counted after the pending wait, so a second save that came
+    # with a later collection is counted too (review round 2).
+    log_text = "\n".join(KEEPER.since(mark)["logcat"]) if KEEPER else log()
+    saves = len(re.findall(wrote, log_text))
+    assert saves == 1, f"the cut call saved {saves} times"
+    disk = (f"the disk ({fs}) kept {len(kept)} bytes of the recorder's file, the last {zeros} of them zeros"
+            if there else f"saved by JemRec's own start before the check read it ({fs})")
+    return (f"{disk}; {empties} empty record(s) not written; {seconds:.1f} s saved of {recorded:.0f} s recorded "
+            f"at the cut ({talk:.1f} s after the start), saved once, a valid Ogg Opus file, nothing pending")
+
 def killed_mid_save():
     """The app's process killed in the middle of saving a call, as Android
     kills one it needs the memory of. CLAUDE.md lists "a process killed
@@ -6370,6 +6633,27 @@ def doze():
         start_recorder_after()
 
 
+def room_to_fill_k(said):
+    """/data's room in KB from `stat -f -c '%a %S'`: the blocks left to an
+    app or the shell (f_bavail) times their size."""
+    available, size = said.split()
+    return int(available) * int(size) // 1024
+
+
+def fill_data(fill):
+    """/data filled at [fill], as root, to what an app or the shell can
+    write: the recorder's next write fails, and the reserve stays. ext4's
+    reserved blocks (fstab's reservedsize=128M, mounted resgid=1065) are
+    reserved_disk's - system_server's, not the shell's or an app's. Sized by
+    root's `df`, which toybox gives f_bfree, the fill took the reserve too,
+    and on the Android 16 AVD system_server died of ENOSPC writing battery
+    stats in the middle of early_end (the 1.13.5 full run, 2026-12-02;
+    the 16 AVD: 144 MiB reserved, system_server in 1065, the shell not) - a
+    full phone its apps can never make."""
+    room_k = room_to_fill_k(su("stat -f -c '%a %S' /data"))
+    su(f"fallocate -l {room_k}k {fill}")
+
+
 def early_end():
     """The recorder's encoder ended in the middle of a call - its file's
     write failing, the phone's storage filled as root for a few seconds -
@@ -6404,8 +6688,7 @@ def early_end():
         # that may end before it starts (review round 9).
         wait_for(lambda: "recording: started" in capture_log(), 15, "the recording to start")
         time.sleep(2)
-        free_k = int(su("df -k /data | tail -1").split()[3])
-        su(f"fallocate -l {free_k}k {fill}")
+        fill_data(fill)
         # Said during the call, in its own notification.
         wait_for(lambda: "The rest of this call is not recorded" in sh("dumpsys notification --noredact"), 15,
                  "the call's notification to say the recording stopped")
@@ -6449,8 +6732,7 @@ def early_end():
         adb("emu", "gsm", "call", STRANGER_IN)
         wait_log(r"answer: greeting played", 30, "the greeting to play")
         time.sleep(2)
-        free_k = int(su("df -k /data | tail -1").split()[3])
-        su(f"fallocate -l {free_k}k {fill}")
+        fill_data(fill)
         began = time.time()
         wait_for(lambda: "answer: the recording stopped - nothing more of the message can be kept; hanging up" in since(),
                  20, "the answering machine to hang up on a message it can no longer keep")
@@ -7646,7 +7928,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_
           refused_grant,
           listener_grant, keep_paired, pairing_card,
           new_messengers, newest_version, opus_valid, notifications_off, folder_lost,
-          killed_mid_save, early_end, doze,
+          killed_mid_save, power_cut, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check
           # after them - so the checks after them start the recorder themselves.
@@ -7709,7 +7991,7 @@ TAGS = {
     "call": ("ringing", "ringing_gap", "unanswered", "incoming", "rules", "succession", "caller_id",
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
-             "audio_server_restart", "stall_told"),
+             "audio_server_restart", "stall_told", "power_cut"),
     "answer": ("answering", "greeting_hangup", "message_recorder_lost", "answer_rules", "answer_during_voip",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture"),
@@ -7727,7 +8009,7 @@ TAGS = {
                   "hide_developer_options"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "audio_server_restart", "opus_valid", "recently_deleted",
-             "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end"),
+             "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
     "screens": ("looks", "one_window", "process_death", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card"),
 }
@@ -7760,6 +8042,7 @@ VERSIONED = {
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
+    "power_cut": (37,),
 }
 VERSIONED_UNREAD = {
     # It reads JobScheduler's dump, which says it by version: a job's line
@@ -7770,6 +8053,10 @@ VERSIONED_UNREAD = {
     # and run by its namespace from 14: it failed on 14 and 15 until the line
     # was read as they print it (2026-11-30).
     "wifi_back": "JobScheduler's dump differs at 14 and 16",
+    # What the disk keeps at a cut differs: the 17 AVD kept the file's end
+    # as zeros (256 to 273 records of them), where the app's skip is proved;
+    # 12 lost the file whole without the syncs (2026-12-01, tmp/torn-tail).
+    "power_cut": "the 17 image keeps a cut file's end as zeros, which the app must pass over",
 }
 
 # A core check left out of a run that takes the checks making its every
@@ -7828,8 +8115,10 @@ FILE_TAGS = [
     # The daemon. Its protocol files are held both ways by their own unit
     # tests (WireTest, ProtocolTest, HandshakeTest), and every check talks
     # through them: the core checks.
-    *[(_S + f + ".java", ("core",)) for f in ("Main", "Wire", "Commands", "Handshake", "LoopbackServer", "Hop",
-                                               "Nullable", "Closing")],
+    *[(_S + f + ".java", ("core",)) for f in ("Main", "Handshake", "LoopbackServer", "Hop", "Nullable", "Closing")],
+    # And these carry the call tracker's pictures since 1.13.5 (the 'a'
+    # command), which only the call, answer and messenger checks read.
+    *[(_S + f + ".java", ("core", "call", "answer", "messenger")) for f in ("Wire", "Commands")],
     # Not protocol files: Android asked for the call path, the answering
     # machine and USB (Platform: Telecom's calls, the audio mode, the USB
     # default), and the dumps they read (Shell.dump: Telecom's list, the
@@ -7839,6 +8128,9 @@ FILE_TAGS = [
     *[(_S + f + ".java", ("answer",)) for f in ("AnswerEffects", "AnswerMachine", "AnswerSettings", "AnswerTest",
                                                  "Answering", "Greeting", "GreetingPlayer", "Forwarding")],
     (_S + "SideCapture.java", ("call", "answer")),
+    # The app call tracker's picture, read where the capture and the
+    # answering machine ask whether an app's call is in front (1.13.5).
+    (_S + "AppCallPicture.java", ("call", "answer", "messenger")),
     *[(_S + f + ".java", ("messenger", "call")) for f in ("Voip", "PolicyUse", "NotTaken", "Reports")],
     *[(_S + f + ".java", ("revive",)) for f in ("CableWatch", "KillWatch", "RestartLoop", "RestartPolicy",
                                                  "Restarting", "Wakes", "Shield", "Custodian")],
@@ -7846,12 +8138,12 @@ FILE_TAGS = [
                                                              "Listener")],
     (_S + "UsbDefault.java", ("debugging", "ask")),
     (_S + "Overlay.java", ("ask",)),
-    (_S + "Paths.java", ("call", "save")),
+    (_S + "Paths.java", ("call", "save", "answer")),  # syncNames: the message's and greeting's names
     *[(_S + f + ".java", ("call",)) for f in ("AudioScene", "CallCapture", "CallDecisions", "CallForm", "CallPath",
                                                "CallReport", "CallStates", "CallWatch", "Arrivals", "Calls", "Checks",
                                                "LevelTap",
                                                "MonoCallCapture", "Pcm", "PhoneCapture", "Quality", "RecordingLoss",
-                                               "RecordingSession", "StallWatch", "Tracking", "Upsampler")],
+                                               "RecordingSession", "StallWatch", "Syncer", "Tracking", "Upsampler")],
     ("shellserver/src/com/genymobile/scrcpy/*", ("call",)),  # scrcpy's capture, as JemRec's recorder runs it
     ("shellserver/src/android/content/IContentProvider.java", ("core",)),  # a stub to compile against
     # The app.
@@ -7874,13 +8166,15 @@ FILE_TAGS = [
     (_A + "capture/LastCallReport.kt", ("call", "messenger")),
     (_A + "capture/CallNotice.kt", ("call", "ask")),
     (_A + "capture/AudioCheck.kt", ("call", "save")),
+    # Bound for apps' calls too since 1.13.5, which it tells the recorder of.
+    *[(_A + f"capture/{f}.kt", ("call", "answer", "messenger")) for f in ("CallTracker", "AppCalls")],
     (_A + "capture/*", ("call",)),
     (_A + "playback/*", ("play",)),
     *[(_A + f"recorder/{f}.kt", ("debugging", "revive")) for f in ("PortChange", "StartWithoutWifi",
                                                                     "DebugSwitchesOff", "KeepPaired")],
     # The protocol's client, as the daemon's own protocol files: the core
     # checks, which talk through it, and ProtocolTest and HandshakeTest.
-    (_A + "recorder/DaemonClient.kt", ("core",)),
+    (_A + "recorder/DaemonClient.kt", ("core", "call", "answer", "messenger")),
     (_A + "recorder/SelfTest.kt", ("call",)),
     (_A + "recorder/RecorderSwitch.kt", ("call", "revive")),
     (_A + "recorder/*", ("revive",)),
@@ -8027,7 +8321,9 @@ def sdk_change(diff):
 
 
 SDK_FILES = ("app/build.gradle.kts", "build.gradle.kts", "shellserver/build.sh")
-SDK_LINE = re.compile(r"\s*(compileSdk|targetSdk|minSdk)\w*\s*[=(]")
+# And AGP 9.5's block form, which 1.13.5 moved compileSdk to: `compileSdk {`,
+# `version = release(37) { minorApiLevel = 1 }` (review round 2).
+SDK_LINE = re.compile(r"\s*((compileSdk|targetSdk|minSdk)\w*\s*[=({]|version\s*=\s*(release|preview)\(|.*\bminorApiLevel\b)")
 RECORDER_SDK = re.compile(r"\bANDROID_PLATFORM=|--min-api\b")
 
 
@@ -9224,6 +9520,9 @@ FULL_DUE_RELEASES = 5  # or after this many releases
 # the emulator's own faults, not the app's (review, 2026-11-18; Gradle's
 # test-retry plugin keeps failOnPassedAfterRetry for the same).
 CRASHED = []
+# The checks after which the runner found a call still up and ended it:
+# each fails, its cleanup did not end its call (review round 1 of 1.13.5).
+LEFT_UP = []
 
 # The APK this run installs, for a set_up after a fresh boot (boot_afresh).
 APK = None
@@ -9243,14 +9542,18 @@ def history_row(stamp, tree, sdk, name, tries, tier):
     """One check's line in HISTORY, tab-separated: the run's time, tree and
     API level; the check; its first try (PASS, FAIL, EMU - an emulator fault,
     handled - or LOST, the emulator ended); the last try after it, or "-";
-    the first try's seconds, its fault and its message's first line; and
-    the run's tier (core, changed or full). Rows before 2026-11-29 have
-    the first six alone, and their second try was a blanket retry."""
+    the first try's seconds, its fault and its message's first line; the
+    run's tier (core, changed or full); and the last try's fault, when a
+    try came after the first, or "-": a check that passed its rerun and
+    then left a call up said "left_up" nowhere in its row (review round 3
+    of 1.13.5). Rows before 2026-11-29 have the first six alone, and their
+    second try was a blanket retry; rows before 2026-12-02 the first ten."""
     first = tries[0]
     again = tries[-1]["status"] if len(tries) > 1 else "-"
+    again_fault = (tries[-1]["fault"] or "-") if len(tries) > 1 else "-"
     said = (first["message"].strip().splitlines() or ["-"])[0].replace("\t", " ")[:200]
     return "\t".join([stamp, tree, str(sdk), name, first["status"], again, f"{first['seconds']:.0f}",
-                      first["fault"] or "-", said, tier])
+                      first["fault"] or "-", said, tier, again_fault])
 
 
 def remember(sdk, results, tier):
@@ -9544,15 +9847,31 @@ def _tries(check, tries, previous, seen, began, no_rerun):
         # adbd be mid-call: on the Android 13 AVD, 2026-12-01, opus_valid's
         # failed dial stayed up five minutes, and start_without_wifi and
         # battery_restricted failed under it.
+        # A cleanup that left one up fails the check before, which passed
+        # with it (review round 1 of 1.13.5); and an adb that hangs here is a
+        # call that cannot be ended, not the run's end.
         try:
             wait_for(phone_idle, 5, "")
         except TimeoutError:
-            print(f"     (a call left up before {name}: ended)")
+            # Before a rerun, the call is this check's own failed try's -
+            # failed or put right already, not the check before's; and a call
+            # state that could not be read is no call proved up (review
+            # round 2).
+            state = re.search(r"mCallState=(\d)", sh("dumpsys telephony.registry | grep -m1 mCallState=") or "")
+            leaver = None if tries or not state else previous.__name__ if previous else None
+            by = (f"{name}'s own try before" if tries else "unknown: the call state could not be read"
+                  if not state else leaver or "a step before this boot")
+            print(f"     (a call left up before {name}, by {by}: ended)")
+            if leaver:
+                LEFT_UP.append(leaver)
             try:
                 hang_up()
-            except RuntimeError:
-                boot_afresh("a call left up would not end")
+            except Exception as e:  # noqa: BLE001 - adb's TimeoutExpired too
+                boot_afresh(f"a call left up would not end ({type(e).__name__})")
                 previous, seen = None, None
+        except Exception as e:  # noqa: BLE001 - adb's TimeoutExpired too
+            boot_afresh(f"whether a call was left up could not be read ({type(e).__name__})")
+            previous, seen = None, None
         if KEEPER:
             KEEPER.begin()
         start, crashes = time.time(), None
@@ -9645,12 +9964,29 @@ def _tries(check, tries, previous, seen, began, no_rerun):
     return previous, seen, booted_after
 
 
+def with_left_up(results, left_up):
+    """[results] with each check in [left_up] failed: the runner found its call
+    still up after it and ended it. The summary failed such a check, but its
+    HISTORY row said PASS (review round 2 of 1.13.5, S7-history). Its passed
+    try is the failure now - as pytest records a test whose teardown failed
+    against that test ("failed on teardown", _pytest/junitxml.py) - not a try
+    added after it, which would read as a failed rerun. A try already failed
+    keeps its own reason."""
+    marked = []
+    for name, tries in results:
+        if name in left_up and tries and tries[-1]["status"] == "PASS":
+            tries = tries[:-1] + [dict(tries[-1], status="FAIL", fault="left_up",
+                                       message="a call left up after it, ended before the next check")]
+        marked.append((name, tries))
+    return marked
+
+
 def summary(sdk, results, quarantined_run, quarantined_left):
     """The run's last lines, the first of them "API <n>: <passed> of <run>
     passed" (check_avds reads it); and whether it failed."""
     counted = [(n, t) for n, t in results if n not in quarantined_run]
     failed = [n for n, t in counted if t[-1]["status"] in ("FAIL", "LOST")]
-    for name in sorted(set(CRASHED)):
+    for name in sorted(set(CRASHED)) + sorted(set(LEFT_UP)):
         if name not in failed and name not in quarantined_run:
             failed.append(name)
     unrun = [n for n, t in counted if t[-1]["status"] == "EMU"]  # --no-retry
@@ -9670,6 +10006,9 @@ def summary(sdk, results, quarantined_run, quarantined_left):
     crashed = sorted(set(CRASHED))
     if crashed:
         print(f"API {sdk}: failed - JemRec crashed or stopped responding during: {', '.join(crashed)}")
+    left_up = sorted(set(LEFT_UP))
+    if left_up:
+        print(f"API {sdk}: failed - a call left up after: {', '.join(left_up)}")
     return bool(failed)
 
 
@@ -9805,7 +10144,7 @@ def check_here(args, only, tier):
     quarantined_run = {name for name, _ in left} if args.with_quarantined else set()
     if not args.with_quarantined:
         checks = [c for c in checks if (c.__name__, sdk) not in QUARANTINE]
-    results = run(checks, no_rerun=args.no_retry)
+    results = with_left_up(run(checks, no_rerun=args.no_retry), set(LEFT_UP))
     try:
         set_prefs(rules_other_numbers=True)
     except (TimeoutError, subprocess.TimeoutExpired) as e:  # after every check has reported: not in place of the count

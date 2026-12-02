@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
+import com.jemcik.jemrec.system.LoopbackSocket
 
 // Does an untrusted_app SELinux domain get to connect to
 // an abstract socket published by the shell domain? If yes,
@@ -28,10 +29,7 @@ internal object ProbeOp : DiagOp {
 
         val port = intent.getIntExtra("tcp", 28471)
         val tcpResult = runCatching {
-            java.net.Socket().use { sock ->
-                sock.connect(
-                    java.net.InetSocketAddress("127.0.0.1", port), 3_000,
-                )
+            LoopbackSocket.connect(port, 3_000).use { sock ->
                 sock.getInputStream().bufferedReader().readLine()
                     ?: "<connected, no data>"
             }

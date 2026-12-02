@@ -184,16 +184,17 @@ jobs:
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
-      # AGP 9 numbers the newest platform with a minor version, so compileSdk 37
-      # is "platforms;android-37.0" and NOT "platforms;android-37" - which is
-      # what the first run here failed on: "Failed to find package". Older
+      # AGP 9 numbers the newest platforms with a minor version, so compileSdk
+      # 37.1 is "platforms;android-37.1" (37 was "android-37.0", and NOT
+      # "android-37" - what the first run here failed on: "Failed to find
+      # package"). Older
       # platforms keep their plain names, so the daemon's android-36 is asked
       # for both ways and whichever exists wins. The check afterwards is the
       # part that matters: build.sh reads android.jar and d8 by path, and a
       # missing one fails deep inside a Gradle task rather than here.
       - name: Install the SDK the app and the daemon need
         run: |
-          sdkmanager --install "platforms;android-37.0" || sdkmanager --install "platforms;android-37"
+          sdkmanager --install "platforms;android-37.1"
           sdkmanager --install "platforms;android-36" || sdkmanager --install "platforms;android-36.0"
           sdkmanager --install "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-36/android.jar" \

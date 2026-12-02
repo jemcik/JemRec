@@ -172,4 +172,47 @@ class OpusPacketsTest {
         assertEquals(120, OpusPackets.samples(0x80, 0))          // CELT NB 2.5 ms
         assertEquals(0, OpusPackets.samples(0xFC or 3, 0))       // a code 3 packet with no frames
     }
+
+    // RFC 6716 3.4's rules, [R1] to [R7]: a packet that breaks one stops
+    // Android's decoder for the whole recording (OpusPackets.problem).
+
+    @Test fun theRecordersPacketsKeepTheRules() {
+        assertEquals(null, OpusPackets.problem(packet(80)))
+        assertEquals(null, OpusPackets.problem(packet(1)))  // a TOC alone: a frame of no bytes, a gap
+    }
+
+    @Test fun joinedPacketsKeepTheRules() {
+        // What the decoder is handed: code 3, with lengths (VBR) or without.
+        assertEquals(null, OpusPackets.problem(join(List(6) { packet(80) })))
+        assertEquals(null, OpusPackets.problem(join(listOf(packet(40), packet(300), packet(2)))))
+    }
+
+    @Test fun eachRuleIsHeld() {
+        assertEquals("empty [R1]", OpusPackets.problem(ByteArray(0)))
+        assertTrue(OpusPackets.problem(packet(1277))!!.endsWith("[R2]"))
+        // Code 1: two frames of one length, so an odd total.
+        val code1 = toc or 1
+        assertEquals(null, OpusPackets.problem(packet(81, code1)))
+        assertTrue(OpusPackets.problem(packet(80, code1))!!.endsWith("[R3]"))
+        // Code 2: its first frame's length, then both frames.
+        val code2 = toc or 2
+        assertEquals(null, OpusPackets.problem(byteArrayOf(code2.toByte(), 3, 1, 2, 3, 4, 5)))
+        assertTrue(OpusPackets.problem(byteArrayOf(code2.toByte(), 9, 1, 2))!!.endsWith("[R4]"))
+        assertTrue(OpusPackets.problem(byteArrayOf(code2.toByte()))!!.endsWith("[R4]"))
+        // Code 3: at least one frame, no more than 120 ms (six of 20 ms).
+        val code3 = toc or 3
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte()))!!.contains("[R6]"))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 0))!!.endsWith("[R5]"))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 7, 1, 2, 3, 4, 5, 6, 7))!!.endsWith("[R5]"))
+        // CBR: what is left splits into the frames evenly.
+        assertEquals(null, OpusPackets.problem(byteArrayOf(code3.toByte(), 2, 1, 2, 3, 4)))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 2, 1, 2, 3))!!.endsWith("[R6]"))
+        // Padding: one byte saying 2, and two bytes of it; more than is there.
+        assertEquals(null, OpusPackets.problem(byteArrayOf(code3.toByte(), 0x42, 2, 1, 2, 0, 0)))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 0x42, 9, 1, 2))!!.endsWith("[R6]"))
+        // VBR: the lengths of all frames but the last, then the frames.
+        assertEquals(null, OpusPackets.problem(byteArrayOf(code3.toByte(), 0x82.toByte(), 2, 1, 2, 3)))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 0x82.toByte(), 9, 1, 2))!!.endsWith("[R7]"))
+        assertTrue(OpusPackets.problem(byteArrayOf(code3.toByte(), 0x83.toByte(), 2))!!.endsWith("[R7]"))
+    }
 }

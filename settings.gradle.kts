@@ -1,5 +1,11 @@
 pluginManagement {
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    // Google's and Maven Central only, every plugin here being on one of
+    // them: with the Gradle Plugin Portal after them, a Central that did not
+    // answer in time sent Gradle there, whose marker POM for the Kotlin
+    // Compose plugin 2.4.21 is other bytes than Central's (2fbd59de...
+    // against the verified ee66712b..., both fetched 2026-12-01), and
+    // dependency verification stopped 1.13.4's release build on main twice.
+    repositories { google(); mavenCentral() }
 }
 
 dependencyResolutionManagement {

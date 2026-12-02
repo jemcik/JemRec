@@ -130,6 +130,9 @@ class LogLinesTest {
             "NotificationRecord(",
             // The check's own contact, made by the check (add_contact).
             "TestKept",
+            // Telephony's registry dump, read by set_up's wait for the radio
+            // (voice_in_service, 1.13.5): Android's, not ours.
+            "mServiceState={mVoiceRegState=",
         )
 
         /** The text of [LITERALS]' pieces, joined as Python joins them. */
@@ -382,6 +385,29 @@ class LogLinesTest {
                         "\" is in a call of its own\"",
                         "asked + \"; \" + shows",
                         "\"its list shows none in front\"",
+                    ),
+                // An app whose account keeps its calls from call trackers
+                // (Platform.hiddenFromTrackers, 1.13.5), the reason said in
+                // the call's words (AppCallAnswer.because):
+                // app_call_not_listed.
+                "recording: Telecom said com.jemcik.jemrec is in a call of its own; its list shows none in front " +
+                    "(com.jemcik.jemrec keeps its calls from call trackers)" to
+                    listOf(
+                        "Ln.i(\"recording: \" + said)",
+                        "\" is in a call of its own\"",
+                        "\"its list shows none in front\"",
+                        "said + \" (\" + why + \")\"",
+                        "pkg + \" keeps its calls from call trackers\"",
+                    ),
+                // The same answered by the app's call tracker (1.13.5,
+                // AppCallPicture): app_call_not_listed, tracking on.
+                "recording: Telecom said com.jemcik.jemrec is in a call of its own; the call tracker shows none in front" to
+                    listOf(
+                        "Ln.i(\"recording: \" + said)",
+                        "\"Telecom said \" + String.join(\", \", saidYes)",
+                        "\" is in a call of its own\"",
+                        "asked + \"; \" + shows",
+                        "\"the call tracker shows none in front\"",
                     ),
                 // The call report's timeline (CallReport), as Copy a report gives it.
                 "audio mode 3" to listOf("report.note(\"audio mode \" + mode)", ".append(\"  audio mode \").append(mode)"),

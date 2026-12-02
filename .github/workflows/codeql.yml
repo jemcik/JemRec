@@ -43,7 +43,7 @@ jobs:
 
       - name: Install the SDK the app and the daemon need
         run: |
-          sdkmanager --install "platforms;android-37.0" || sdkmanager --install "platforms;android-37"
+          sdkmanager --install "platforms;android-37.1"
           sdkmanager --install "platforms;android-36" || sdkmanager --install "platforms;android-36.0"
           sdkmanager --install "build-tools;36.0.0"
 

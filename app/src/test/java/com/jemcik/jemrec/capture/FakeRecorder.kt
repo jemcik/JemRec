@@ -143,6 +143,8 @@ internal class FakeRecorder(
     private fun payload(command: Char, input: DataInputStream): ByteArray = when (command) {
         'O', 'E', 'T', 'K', 'H', 'J', 'U', 'M' -> ByteArray(1).also(input::readFully)
         'Y' -> ByteArray(12).also(input::readFully)
+        // Apps' calls: three counts and when they were made.
+        'a' -> ByteArray(3 + 8).also(input::readFully)
         'V', 'N', 'F', 'D', 'Z', 'f' -> frame(input)
         'G' -> {
             val op = input.readUnsignedByte()

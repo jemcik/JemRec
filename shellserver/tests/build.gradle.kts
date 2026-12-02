@@ -16,6 +16,7 @@ sourceSets {
         java {
             setSrcDirs(listOf("../src"))
             include("com/jemcik/jemrec/shell/AnswerMachine.java")
+            include("com/jemcik/jemrec/shell/AppCallPicture.java")
             include("com/jemcik/jemrec/shell/AnswerSettings.java")
             include("com/jemcik/jemrec/shell/Arrivals.java")
             include("com/jemcik/jemrec/shell/CallDecisions.java")
@@ -37,6 +38,7 @@ sourceSets {
             include("com/jemcik/jemrec/shell/RestartPolicy.java")
             include("com/jemcik/jemrec/shell/SideCapture.java")
             include("com/jemcik/jemrec/shell/StallWatch.java")
+            include("com/jemcik/jemrec/shell/Syncer.java")
             include("com/jemcik/jemrec/shell/Upsampler.java")
             include("com/jemcik/jemrec/shell/UsbDefault.java")
             include("com/jemcik/jemrec/shell/Wire.java")
@@ -91,7 +93,7 @@ dependencies {
 val errorprone: Configuration = configurations.create("errorprone")
 
 dependencies {
-    errorprone("com.google.errorprone:error_prone_core:2.52.0")
+    errorprone("com.google.errorprone:error_prone_core:2.53.0")
     errorprone("com.uber.nullaway:nullaway:0.14.4")
 }
 

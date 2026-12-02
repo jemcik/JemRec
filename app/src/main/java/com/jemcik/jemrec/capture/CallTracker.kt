@@ -37,9 +37,13 @@ import kotlinx.coroutines.launch
  * It reads; it never answers or holds a call - the answering machine is the
  * recorder's doing, on a go-ahead from here (decideAnswer) - and ends one
  * only for the machine whose recorder was lost mid-message, that call and no
- * other, by the call's own service (MessageHangUp, LiveCalls). Messenger calls are not
- * here: they are self-managed, and Telecom keeps them from a service like
- * this one unless it asks, which it does not.
+ * other, by the call's own service (MessageHangUp, LiveCalls).
+ *
+ * Apps' own calls - self-managed: WhatsApp, Meet - come here too, since
+ * 1.13.5 (android.telecom.INCLUDE_SELF_MANAGED_CALLS): each is handed to
+ * AppCalls, which tells the recorder, before anything else sees it, and is
+ * never counted, logged, ruled or answered as a phone call. [phoneCalls] is
+ * Telecom's list without them.
  */
 class CallTracker : InCallService() {
 
@@ -53,7 +57,25 @@ class CallTracker : InCallService() {
     /** Emergency calls under way, so their end restarts the pause. */
     private val emergencyCalls = mutableSetOf<Long>()
 
+    override fun onCreate() {
+        super.onCreate()
+        AppCalls.start(this)
+    }
+
+    override fun onDestroy() {
+        AppCalls.stop(this)
+        super.onDestroy()
+    }
+
+    /** Telecom's calls but apps' own (AppCalls). */
+    private fun phoneCalls(): Int = calls.count { !AppCalls.isAppCall(it) }
+
     override fun onCallAdded(call: Call) {
+        // An app's own call: AppCalls's alone.
+        if (AppCalls.isAppCall(call)) {
+            AppCalls.added(call)
+            return
+        }
         call.registerCallback(callback)
         LiveCalls.added(call)
         // Before anything else, tracking on or not: the answering machine
@@ -90,7 +112,7 @@ class CallTracker : InCallService() {
         // since boot, the same in both processes, and a wall-clock step
         // before the go-ahead lands does not move it.
         val rangAt = android.os.SystemClock.elapsedRealtime()
-        val others = calls.size - 1
+        val others = phoneCalls() - 1
         val handle = call.details.handle
         val account = call.details.accountHandle?.id
         val emergencyCallback = EmergencyPause.isCallback(call.details)
@@ -144,8 +166,9 @@ class CallTracker : InCallService() {
             delay = AnsweringMachine.delay(context),
             dndShort = AnsweringMachine.dndShort(context),
             simAllowed = AnswerConditions.simAllowed(context, account),
-            // Messenger calls are invisible to this service (Telecom shows it
-            // only calls it manages); the audio mode is theirs while they run.
+            // Read from the audio mode, which is theirs while they run: since
+            // 1.13.5 apps' calls through Telecom reach this service too, but
+            // AppCalls alone, and messengers outside Telecom never do.
             otherAppCall = runCatching {
                 context.getSystemService(android.media.AudioManager::class.java).mode ==
                     android.media.AudioManager.MODE_IN_COMMUNICATION
@@ -154,6 +177,7 @@ class CallTracker : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
+        if (AppCalls.removed(call)) return
         call.unregisterCallback(callback)
         LiveCalls.removed(call)
         // Telecom's last call gone: the call up is over, whatever the audio
@@ -193,7 +217,7 @@ class CallTracker : InCallService() {
             val tracked = CallTracking.calls(this).firstOrNull { it.id == id }
             CallLedger.noteSkipped(this, id, tracked?.incoming ?: true, tracked?.seconds ?: 0)
         }
-        if (calls.isEmpty()) collectSoon()
+        if (phoneCalls() == 0) collectSoon()
     }
 
     /** A state change: note an answer or a hang-up. */
@@ -225,9 +249,14 @@ class CallTracker : InCallService() {
         // message's limit hang it up. Talking takes the message over, as
         // Talk to them does; with no message being taken the recorder
         // ignores it.
-        if (becameActive && calls.size > 1) {
+        if (becameActive && phoneCalls() > 1) {
             val context = applicationContext
-            scope.launch { CaptureDaemon.handOver(context, talk = true) }
+            scope.launch {
+                // Said as the notification's Talk says it (CallMonitorService):
+                // unsaid, a Talk the recorder never took left no trace.
+                val ok = CaptureDaemon.handOver(context, talk = true)
+                Log.i(TAG, "calltrack: a second call answered: talk -> $ok")
+            }
         }
     }
 
@@ -267,7 +296,7 @@ class CallTracker : InCallService() {
         val id = call.details.creationTimeMillis
         val skip = TelecomAccount.skipEarly(
             id = id,
-            callsUp = calls.size,
+            callsUp = phoneCalls(),
             now = System.currentTimeMillis(),
             tracked = { CallTracking.calls(context) },
             automatic = { CoverageHistory.automatic(context) },

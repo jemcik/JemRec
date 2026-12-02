@@ -12,7 +12,8 @@ android {
     // compileSdk and targetSdk are deliberately different, and so is minSdk.
     // Three separate decisions that must not be collapsed:
     //
-    //   compileSdk 37  - what we compile and lint against. Newest installed.
+    //   compileSdk 37.1 - what we compile and lint against. Compose 1.13
+    //                    asks for it (AGP's checkAarMetadata, 2026-12-01).
     //   targetSdk  36  - which platform behaviour changes we opt into: the
     //                    newest whose changes have been gone through here. The
     //                    phones and the newest AVD run Android 17 (37) by now;
@@ -26,7 +27,11 @@ android {
     // build.sh), pinned because its bytes depend on it, not because a phone
     // must run 36 - one jar runs on Android 12 and later. The two sharing the
     // number today is a coincidence.
-    compileSdk = 37
+    // AGP 9.5 writes a minor version in the compileSdk block: its compileSdk
+    // and compileSdkMinor "will be removed in AGP 10.0" (their own notes).
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     // Pinned because shellserver/build.sh reads d8 out of build-tools/36.0.0 by
     // path, and until now that worked only because 36.0.0 happens to be AGP's
@@ -291,9 +296,9 @@ dependencies {
     // reads 16384-byte pages and pageSizeCompat=0 with it, and
     // tools/check_16k_pages.py passes its libconscrypt_jni.so; paired and
     // connected through it on the Honor from a fresh setup.
-    implementation("org.conscrypt:conscrypt-android:2.9.0")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
 
-    implementation(platform("androidx.compose:compose-bom:2026.08.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.material3:material3")
     // Play and Share glyphs for the recordings list. The -core set, not
     // -extended: extended is thousands of vectors for the two we use.
@@ -343,16 +348,16 @@ dependencies {
     // CallTrackerTest). The inline mock maker in Mockito 5 mocks abstract and
     // final classes without extra setup. Nothing else in the tests needs a
     // framework.
-    testImplementation("org.mockito:mockito-core:5.24.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
 
     // The screen tests: Robolectric runs the real Compose UI on the JVM, and
     // Roborazzi turns what it draws into a PNG to compare. Test-only, so the
     // release APK - and F-Droid's reproducible build of it - is untouched;
     // no Gradle plugin either, so a release build resolves nothing new.
-    testImplementation("org.robolectric:robolectric:4.18")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
-    testImplementation(platform("androidx.compose:compose-bom:2026.08.00"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // WorkManager's test driver, for the keep-alive's and the USB watch's
     // doWork and for what each trigger enqueues: an in-process WorkManager

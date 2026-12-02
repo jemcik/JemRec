@@ -125,6 +125,14 @@ final class Wire {
      */
     static final int COMMAND_SET_TRACKING = 'T';
 
+    /** Apps' own calls as the app's call tracker sees them (AppCallPicture,
+     *  1.13.5): three bytes, how many are in front, how many ringing and how
+     *  many in all, then eight, big-endian, when the app made them (its
+     *  SystemClock.elapsedRealtime). Sent only to a recorder whose pong says
+     *  APP_CALLS. Lower
+     *  case: every capital letter is taken. */
+    static final int COMMAND_APP_CALLS = 'a';
+
     /**
      * The rules on whose calls to keep said no to a phone call while it was
      * still ringing or being dialled (the app's CallTracker knows the number
@@ -284,10 +292,15 @@ final class Wire {
      *  round 11: an older recorder's every list was no answer). */
     static final String LIST_END = "list-end";
 
+    /** And it takes the app call tracker's pictures (COMMAND_APP_CALLS,
+     *  1.13.5): an app sends none to an older recorder, which would close
+     *  each with a warning, once a second of every call (review round 1). */
+    static final String APP_CALLS = "app-calls";
+
     /** The answer to a ping, bare or proved: the protocol, this jar's
-     *  build, and what it does besides (FETCH_LENGTH, LIST_END). */
+     *  build, and what it does besides (FETCH_LENGTH, LIST_END, APP_CALLS). */
     static String pong(String build) {
-        return "PONG " + PROTOCOL_VERSION + " " + build + " " + FETCH_LENGTH + " " + LIST_END;
+        return "PONG " + PROTOCOL_VERSION + " " + build + " " + FETCH_LENGTH + " " + LIST_END + " " + APP_CALLS;
     }
 
     /** QUIT: going, or not while a call or a fetch is in progress. */
@@ -303,6 +316,11 @@ final class Wire {
     /** SET_ENABLED: the mode in force after it. */
     static String mode(int mode) {
         return String.valueOf(mode);
+    }
+
+    /** APP_CALLS: the picture taken. */
+    static String appCalls(int inFront, int ringing, int total) {
+        return "APPCALLS " + inFront + " " + ringing + " " + total;
     }
 
     static String track(boolean on) {

@@ -119,6 +119,11 @@ object CaptureDaemon {
     suspend fun sendMode(context: Context): Boolean = DaemonClient.sendMode(context)
     suspend fun setVoipApps(context: Context): Boolean = DaemonClient.setVoipApps(context)
     suspend fun setTracking(context: Context): Boolean = DaemonClient.setTracking(context)
+
+    /** Apps' own calls as CallTracker sees them, for the recorder (AppCalls). */
+    suspend fun appCalls(context: Context, inFront: Int, ringing: Int, total: Int, madeAtMs: Long): Boolean? =
+        DaemonClient.appCalls(context, inFront, ringing, total, madeAtMs)
+    suspend fun takesAppCalls(context: Context): Boolean? = DaemonClient.takesAppCalls(context)
     suspend fun setQuality(context: Context): Boolean = DaemonClient.setQuality(context)
     suspend fun setCallForm(context: Context): Boolean = DaemonClient.setCallForm(context)
     suspend fun allowListener(context: Context): Boolean? = DaemonClient.allowListener(context)

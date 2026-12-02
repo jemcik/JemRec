@@ -492,6 +492,11 @@
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_UI"
                 android:value="false" />
+            <!-- Apps' own calls too (AppCalls, 1.13.5): what the recorder
+                 read from Telecom's list, told without the dump. -->
+            <meta-data
+                android:name="android.telecom.INCLUDE_SELF_MANAGED_CALLS"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>

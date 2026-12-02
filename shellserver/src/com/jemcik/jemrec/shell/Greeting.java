@@ -163,7 +163,7 @@ final class Greeting {
             throw new IOException("implausible greeting length " + length);
         }
         File next = new File(FILE.getPath() + ".new");
-        try (OutputStream out = new FileOutputStream(next)) {
+        try (FileOutputStream out = new FileOutputStream(next)) {
             byte[] buf = new byte[64 * 1024];
             int left = length;
             while (left > 0) {
@@ -174,10 +174,14 @@ final class Greeting {
                 out.write(buf, 0, n);
                 left -= n;
             }
+            // Written, synced, renamed, the name synced: a power cut leaves
+            // the old greeting or the new one whole (Paths.syncNames).
+            out.getFD().sync();
         }
         if (!next.renameTo(FILE)) {
             throw new IOException("could not store the greeting");
         }
+        Paths.syncNames();
         Ln.i("greeting: stored " + length + " bytes");
     }
 
