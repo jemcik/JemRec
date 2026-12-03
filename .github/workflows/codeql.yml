@@ -56,6 +56,17 @@ jobs:
           # from a Gradle task, and only a traced build of our own sees it.
           build-mode: manual
           queries: security-and-quality
+          # One query off: java/field-masks-super-field, which here can only
+          # misfire. The Compose compiler adds a static $stable field to the
+          # app's classes, so a class over another class seems to hide its
+          # parent's (alerts 87, 88 and 152, all false). A real case cannot
+          # get in: Kotlin refuses a property that hides one in a superclass,
+          # and Error Prone's HidingField fails the daemon's Java under -Werror
+          # (both planted, 2026-12-03).
+          config: |
+            query-filters:
+              - exclude:
+                  id: java/field-masks-super-field
 
       # CodeQL reads the code by watching the compilers run, so every compile
       # has to happen here, in this process tree: no Gradle daemon, no build
