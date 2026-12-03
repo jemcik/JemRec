@@ -1008,7 +1008,11 @@ listing to its lengths (`ListingLimitsTest`).
   `new`.
 - **CodeQL.** `.github/workflows/codeql.yml`: GitHub's code scanning with the
   security-and-quality queries, on pushes to `main`, pull requests and weekly.
-  Findings go to the Security tab.
+  Findings go to the Security tab. One query is off, field-masks-super-field:
+  it took the static `$stable` field the Compose compiler adds to the app's
+  classes for a field hidden by hand. Kotlin refuses a real one, and Error
+  Prone's `HidingField` fails `:daemon-tests:errorProne` on one (both planted,
+  2026-12-03).
 - **The app's pure code, alone.** `./gradlew :pure-tests:test`, part of
   `./gradlew test` and so of CI, compiles the app's files listed in
   `app/pure-tests/build.gradle.kts` - those that use nothing of Android -
