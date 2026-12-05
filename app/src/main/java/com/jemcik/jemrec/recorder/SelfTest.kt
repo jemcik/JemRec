@@ -296,6 +296,17 @@ object SelfTest {
                 "not \"${modeName(wanted)}\""
         }
 
+        // The other settings, as the keep-alive keeps them (SettingsSync):
+        // the quality and the call form, which nothing below looks at, and
+        // a messenger list or an answering machine switched off here but
+        // still on in the recorder - sent again. The checks below then read
+        // the recorder as it is after, and do not put it right twice.
+        val sync = keepSettings(context, watch, lines)
+        notTaken(sync, SettingsSync.wanted(context).answeringOn).takeIf { it.isNotEmpty() }?.let { failed ->
+            return "the recorder would not take JemRec's ${failed.joinToString { it.word }}. $RESTART"
+        }
+        val now = if (sync == null || sync.stale.isEmpty()) watch else CaptureDaemon.watch(context) ?: watch
+
         // A daemon that believes a call is up when none is has lost the end of
         // one - unless it ended a moment ago and the daemon is still confirming
         // it, which takes about two seconds. So it is asked twice.
@@ -309,9 +320,9 @@ object SelfTest {
             }
         }
 
-        messengerCalls(context, watch, lines)?.let { return it }
-        callTracking(context, watch, lines)?.let { return it }
-        answeringMachine(context, watch, lines)?.let { return it }
+        messengerCalls(context, now, lines)?.let { return it }
+        callTracking(context, now, lines)?.let { return it }
+        answeringMachine(context, now, lines)?.let { return it }
 
         when {
             !CallLogLookup.granted(context) ->
@@ -335,6 +346,35 @@ object SelfTest {
         }
         return null
     }
+
+    /**
+     * The settings but the mode sent again where the recorder holds them
+     * otherwise (SettingsSync), said on a line; null where nothing was
+     * compared. Not with a recorder before 1.14, which says none of them:
+     * each would read as sent again with nothing out of step, and a revive
+     * replaces it, settings and all (1.14's review round 1, A L7).
+     */
+    internal suspend fun keepSettings(
+        context: Context,
+        watch: CaptureDaemon.Watch,
+        lines: MutableList<String>,
+    ): SettingsSync.Outcome? {
+        if (watch.quality == null) {
+            lines += "settings:  not compared - the recorder is older than this app"
+            return null
+        }
+        val sync = SettingsSync.keepInStep(context, watch, skip = setOf(SettingsSync.Setting.MODE))
+        sync?.words()?.let { lines += "settings:  $it" }
+        return sync
+    }
+
+    /** What the recorder would not take that fails the test: a greeting
+     *  not taken with the answering machine off costs no call - said on the
+     *  settings line, and the test passes, as before 1.14. Off as the
+     *  keep-alive reads it ([SettingsSync.Wanted.answeringOn]: switched on
+     *  with a greeting), so the two never judge one recorder apart. */
+    internal fun notTaken(sync: SettingsSync.Outcome?, answeringOn: Boolean): List<SettingsSync.Setting> =
+        sync?.failed.orEmpty().filterNot { it == SettingsSync.Setting.GREETING && !answeringOn }
 
     /**
      * Messenger calls (VoipApps): switched on here, armed in the daemon? A
@@ -396,8 +436,10 @@ object SelfTest {
         if (!watch.tracking && !corrected) {
             return "exact call tracking is on, but the recorder could not allow it. ${trackingFix()}"
         }
+        // checkOpNoThrow: unsafeCheckOpNoThrow's name again from Android 16,
+        // the same call underneath on 12 and since (AOSP AppOpsManager).
         val inForce = runCatching {
-            context.getSystemService(android.app.AppOpsManager::class.java).unsafeCheckOpNoThrow(
+            context.getSystemService(android.app.AppOpsManager::class.java).checkOpNoThrow(
                 "android:manage_ongoing_calls", android.os.Process.myUid(), context.packageName,
             ) == android.app.AppOpsManager.MODE_ALLOWED
         }.getOrDefault(false)

@@ -309,7 +309,9 @@ A check that fails is a FAIL: it is not run again on a fresh boot. But a
 failure with the signature of one of the emulator's own faults (FAULTS: the
 16 and 17 images' radio race, the 17 image's audio server crash, adb lost) is
 put right on the device, the repair checked, and the check run once more on
-that boot (EMU) - twice, then on a fresh boot, then a FAIL naming the fault.
+that boot (EMU) - or on a fresh boot, where the failed try asked for one
+(boot_after_check) - twice, then on a fresh boot, then a FAIL naming the
+fault.
 One during which JemRec crashed or stopped responding - the app, natively
 too, or its recorder - fails whatever a try after it does (CRASHED): a rerun
 is for the emulator's faults, not the app's. A call a check left up is ended
@@ -347,6 +349,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from xml.etree import ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -417,13 +420,20 @@ def sh(command):
 
 
 def wait_for(predicate, timeout, what, step=0.5):
-    end = time.time() + timeout
-    while time.time() < end:
-        value = predicate()
+    """[predicate] until it gives something, for [timeout] s. A screen not
+    read (DumpFailed) is "not yet", for a wait for words to come or to go
+    alike; the time up, the message says the last read failed."""
+    end = time.monotonic() + timeout
+    failed = None
+    while time.monotonic() < end:
+        try:
+            value, failed = predicate(), None
+        except DumpFailed as e:
+            value, failed = None, e
         if value:
             return value
         time.sleep(step)
-    raise TimeoutError(what)
+    raise TimeoutError(what if failed is None else f"{what} ({failed})")
 
 
 def log():
@@ -461,13 +471,13 @@ def build_lock():
     os.makedirs(os.path.join(ROOT, "app", "build"), exist_ok=True)
     path = os.path.join(ROOT, "app", "build", "emulator_checks.lock")
     with open(path, "w") as lock:
-        deadline, told = time.time() + LOCK_WAIT_S, False
+        deadline, told = time.monotonic() + LOCK_WAIT_S, False
         while True:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
-                if time.time() > deadline:
+                if time.monotonic() > deadline:
                     raise TimeoutError(f"waited {LOCK_WAIT_S // 60} min for {path}: "
                                        "another run is building, or stuck holding it")
                 if not told:
@@ -978,6 +988,16 @@ def count(pattern):
 def wait_more(pattern, before, timeout, what):
     """Wait for one more line matching [pattern] than the [before] there were."""
     wait_for(lambda: count(pattern) > before, timeout, what)
+
+
+def calls_told():
+    """The saved calls the after-call notice has told of: its notice posted,
+    or kept off for a newer call's - since 1.14 an earlier call's never takes
+    a newer call's place (AfterCall.show). Counted by posts alone, a call's
+    two parts told as two calls could read as one told, the second kept off;
+    and in stopped_early's redial pass, two calls told apart read as one (the
+    full run of 2026-12-04, every AVD)."""
+    return count(r"aftercall: (?:posted for \S+|\S+ is an earlier call's|\S+ has a problem; a newer call's warning kept)")
 
 
 def phone_idle():
@@ -2150,7 +2170,8 @@ def app_call_not_listed():
     finally:
         # Telecom says yes for the stand-in app until a restart: every check
         # after would ask Telecom with it there. Booted afresh by the runner
-        # before the next check, this one's evidence kept: booted here, a
+        # before the emulator is used again - the next check, or this one's
+        # rerun after a repair - this one's evidence kept: booted here, a
         # failure's dumpsys telecom would be the fresh boot's. Asked first,
         # so a cleanup step that fails cannot skip it.
         boot_after_check("Telecom's answer for the stand-in's failed call, which only a restart clears")
@@ -2211,13 +2232,14 @@ def messenger_recorder_lost():
         wait_for(lambda: "Recording call" in notes(), 20, "the call's notification to say it records")
         time.sleep(4)
         seen, saves, told = count(found), count(r"save: wrote \d+ packets"), count(r"aftercall: posted for")
+        told_any = calls_told()
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
-        killed = time.time()
+        killed = time.monotonic()
         wait_for(lambda: "Trying again - this part of the call is not recorded" in notes(), 30,
                  "the call's notification to say the recorder is gone")
         wait_for(recorder_answers, 90, "the recorder brought back during the call", step=1)
         wait_more(found, seen, 30, "the brought-back recorder to find the call")
-        back = time.time() - killed
+        back = time.monotonic() - killed
         wait_for(lambda: "Recording call" in notes(), 30, "the call's notification back to recording")
         time.sleep(4)
         # Ended as a messenger killed mid-call ends: Android puts the mode back.
@@ -2225,8 +2247,8 @@ def messenger_recorder_lost():
         wait_log(rf"voip: call in {STANDIN} ended", 30, "the call's end")
         wait_more(r"save: wrote \d+ packets", saves + 1, 90, "the call's two parts to be saved")
         wait_more(r"aftercall: posted for", told, 60, "the call's after-call notice")
-        time.sleep(10)  # a second notice, if the parts were told as two calls
-        notices = count(r"aftercall: posted for") - told
+        time.sleep(10)  # a second notice, if the parts were told as two calls - or one kept off
+        notices = calls_told() - told_any
         assert notices == 1, f"the call told {notices} times - its parts saved as calls of their own"
         assert re.search(r"part: saved \S+, a part of its call", log()), "neither part saved as the call's part"
         said = f"the recorder back {back:.0f} s after its end, mid-call; both parts saved as one call, told once"
@@ -2354,10 +2376,59 @@ def _answer_takeover_ask_first():
     return "the message kept, the rest asked about"
 
 
+DUMP_SPLIT = "jemrec_dump_ends_here"  # between what uiautomator said and the file
+
+
+class DumpFailed(Exception):
+    """uiautomator gave no screen, three tries running (dump_screen)."""
+
+
+def dump_screen(path=None, timeout=ADB_TIMEOUT_S):
+    """The screen as uiautomator sees it, as this dump saw it: the file is
+    removed first, since a dump that fails - often while a window changes -
+    leaves the last one's in place, an older screen read as this one (1.14's
+    review round 22). Tried three times, half a second apart; then
+    DumpFailed, with what uiautomator said - never an empty screen, which a
+    read for words that must be gone would take as their absence (round
+    23). As openatx/adbutils' dump_hierarchy does (shell.py, 2026-08-10):
+    rm -f first, and an error when the dump fails. [path]: by default a
+    file for the main thread and one for the others - let_android_wait runs
+    on both, and the watcher's beside a check's read - so neither removes
+    the other's. Two dumps at once still meet in Android, which takes one
+    UiAutomation at a time (uiautomator's "already registered!", the 16
+    AVD, 2026-12-04): the tries are there for that (not yet seen doing it).
+    In /data/local/tmp, where adbutils keeps its own: in /sdcard, the
+    dump's own new file - made after uiautomator waits for the screen to
+    settle and before it reads it (AccessibilityNodeInfoDumper.
+    dumpWindowToFile), new each time as the removal before it made it -
+    changed the storage's top folder, which Android's folder picker showed
+    and listed again as the dump read it, and uiautomator crashed on the
+    changing list (a null child in childNafCheck, unchecked there on
+    Android 12, 13 and 14, checked from 15; AOSP frameworks/base):
+    one_window failed on it (the 12 AVD, run 20261204-152802)."""
+    if path is None:
+        path = ("/data/local/tmp/ui.xml" if threading.current_thread() is threading.main_thread()
+                else "/data/local/tmp/ui-watch.xml")
+    said = ""
+    for attempt in range(3):
+        if attempt:
+            time.sleep(0.5)
+        out = adb("shell", f"rm -f {path}; uiautomator dump {path} 2>&1; echo {DUMP_SPLIT}; cat {path} 2>/dev/null",
+                  timeout=timeout)
+        said, answered, xml = out.partition(DUMP_SPLIT)
+        if "<hierarchy" in xml:
+            return xml.strip()
+        # What uiautomator said - or, with no marker, the shell itself never
+        # ran to it (adb's own error goes to stderr, not read here).
+        said = " ".join(said.split())[:200] or ("uiautomator said nothing" if answered else "adb's shell gave no answer")
+    raise DumpFailed(f"no screen in 3 tries: {said}")
+
+
 def ui():
-    """The screen as uiautomator sees it."""
-    sh("uiautomator dump /sdcard/ui.xml")
-    return sh("cat /sdcard/ui.xml")
+    """The screen as uiautomator sees it (dump_screen). A wait (wait_for,
+    tap_until, scroll_to) takes a failed dump as "not yet"; a single read
+    fails on it, saying so."""
+    return dump_screen()
 
 
 def waveform_file(name):
@@ -2421,16 +2492,16 @@ def decoder_pause():
         sh(f"am force-stop {PKG}")
         su(f"rm -rf {cache}")
         sh(f"am start -n {PKG}/.MainActivity")
-        end, last, since = time.time() + 60, -1, time.time()
-        while time.time() < end:
+        end, last, since = time.monotonic() + 60, -1, time.monotonic()
+        while time.monotonic() < end:
             if want is None:
                 first = set(su(f"ls -tr {cache} 2>/dev/null | grep '[.]lvl$' | head -10").split())
                 if len(first) >= 10:
                     return first
                 # Fewer recordings than ten: all of them, once none come.
                 if len(first) != last:
-                    last, since = len(first), time.time()
-                elif first and time.time() - since > 5:
+                    last, since = len(first), time.monotonic()
+                elif first and time.monotonic() - since > 5:
                     return first
             elif want <= set(su(f"ls {cache} 2>/dev/null").split()):
                 return want
@@ -2468,8 +2539,8 @@ def decoder_pause():
             su(f"rm -f {DECODER_FLAG}")
             # A thread of 1.9's wrote as the hold ended; a crash's dump takes
             # a moment, and a force-stop in the middle of it could lose it.
-            end = time.time() + 3
-            while time.time() < end and sh(f"pidof {PKG}").strip() == pid:
+            end = time.monotonic() + 3
+            while time.monotonic() < end and sh(f"pidof {PKG}").strip() == pid:
                 time.sleep(0.25)
             # This process's queued-work release only: a missed deadline
             # (a codec call not back in 1.5 s) is no test of the buffers.
@@ -2587,7 +2658,7 @@ def _quality(said):
 
 
 MONO_ON = "Both sides in one channel. Turn off if calls come out silent"
-MONO_OFF = "Turn on if phone calls come out with only your voice"
+MONO_OFF = "Turn on if phone calls have only your voice"
 
 
 def mono_capture():
@@ -2610,6 +2681,51 @@ def mono_capture():
         # broadcast, which a force-stopped app does not take (quality).
         quietly(set_prefs, phone_calls_mono=None)
         sh(f"am force-stop {PKG}")
+        start_recorder_after()
+
+
+def settings_drift():
+    """A setting the recorder missed is sent again by the next keep-alive run
+    (1.14; 1.13.5's review, low 3: an Off lost to a busy recorder left it
+    recording with JemRec off until something else sent the mode). Made here
+    by writing the app's own settings through the diag's pref, which sends
+    the recorder nothing: JemRec switched off and the quality changed, the
+    recorder still on the old ones. The keep-alive's run (the kick) must
+    send both - the recorder's own lines say it took them, the revive log
+    what was sent - and the run after must send nothing: the recorder's
+    reply in the app's own forms, every setting read alike (a form that
+    differed would be sent again at every run)."""
+    set_prefs(recorder_enabled=True, recording_quality=None)
+    start_recorder()
+    lines = len(sh("cat /data/local/tmp/jemrec-capture.out").splitlines())
+    capture_log = lambda: "\n".join(sh("cat /data/local/tmp/jemrec-capture.out").splitlines()[lines:])
+    log_before = revive_log()
+    try:
+        set_prefs(recorder_enabled=False, recording_quality="HIGH")
+        diag("monitor")
+        sent = lambda: re.search(r"revive: settings sent again: ([^\n]*)", revive_since(log_before))
+        found = wait_for(sent, 60, "the keep-alive's run to send the settings again", step=1)
+        assert "mode" in found[1] and "quality" in found[1], f"sent again: {found[1]}"
+        assert "not taken" not in found[1], f"the recorder did not take them: {found[1]}"
+        took = capture_log()
+        assert re.search(r"session: recording mode = 0\s*$", took, re.M), f"the recorder not switched off:\n{took[-1500:]}"
+        assert re.search(r"recording: quality 64 kbps from the app\s*$", took, re.M), \
+            f"the recorder not at 64 kbps:\n{took[-1500:]}"
+        # In step now: the next run reads them all as the app has them.
+        again = revive_log()
+        diag("monitor")
+        # Its end, noted once the revive is done: any settings line is
+        # written before it. A fixed wait after "recorder answers" could end
+        # before a slow send's line - tracking's waits 10 s for two cmd
+        # appops - and pass with a setting sent at every run (1.14's review
+        # round 1).
+        wait_for(lambda: re.search(r"revive: recorder (up|down)", revive_since(again)), 60, "the next keep-alive run to end", step=1)
+        after = revive_since(again)
+        assert "revive: recorder up" in after, f"the next run did not find the recorder up:\n{after[-1500:]}"
+        assert "revive: settings" not in after, f"the next run sent again what was in step:\n{after[-1500:]}"
+        return f"sent again: {found[1]}; the next run sent nothing"
+    finally:
+        quietly(set_prefs, recorder_enabled=True, recording_quality=None)
         start_recorder_after()
 
 
@@ -3183,16 +3299,26 @@ def tap_recording(number, name, seconds):
     takes the new one in, the first such row is one of them - on the Android
     12 AVD, 2026-11-29, background_playback played another call's 6 s
     recording, and failed as it ended. False with no such row on screen."""
+    node = recording_row(number, name, seconds)
+    if node is None:
+        return False
+    x1, y1, x2, y2 = bounds(node)
+    sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    return True
+
+
+def recording_row(number, name, seconds, dump=None):
+    """The node of the row of the recording [name] that shows [number], by
+    the three words tap_recording looks for; None with no such row on
+    screen."""
     at = f"{name[9:11]}:{name[11:13]}"
     lengths = {f"{t // 60}:{t % 60:02d}" for t in (int(seconds) - 1, int(seconds), int(seconds) + 1)}
-    nodes = [(n, re.search(r' text="([^"]*)"', n)) for n in re.findall(r"<node [^>]*>", ui())]
+    nodes = [(n, re.search(r' text="([^"]*)"', n)) for n in re.findall(r"<node [^>]*>", dump if dump is not None else ui())]
     nodes = [(n, m.group(1)) for n, m in nodes if m and m.group(1)]
     for i in range(len(nodes) - 2):
         if number in digits(nodes[i][1]) and nodes[i + 1][1] == at and nodes[i + 2][1] in lengths:
-            x1, y1, x2, y2 = bounds(nodes[i][0])
-            sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
-            return True
-    return False
+            return nodes[i][0]
+    return None
 
 
 def play_row(number, name, seconds):
@@ -3226,42 +3352,48 @@ def proximity(cm):
 
 
 def seek_preroll():
-    """Where the sound after a seek begins, against where it was sent (1.4).
-    Android's Opus decoder drops its 80 ms pre-roll after every flush, and
-    Media3 feeds it from the target's own packet: until 1.4 the sound after a
-    seek began 53.5-73.5 ms after the target on the Android 12 AVD and
-    73.5-92.5 ms after it on 17 (2026-11-20, 20 seeks each, a probe matching
-    the sink's input against a straight decode). OpusPreRoll sends the player
-    80 ms early once its decoder is up, so the decoder's own drop ends there;
-    a seek before the decoder is up (a reopen) goes where it is sent. The diag
-    op SeekCheckOp encodes 20 s of noise with Android's own Opus encoder,
+    """Where the sound after a seek begins, against where it was sent (1.4,
+    1.14). Android's Opus decoder drops its 80 ms pre-roll after every flush,
+    and Media3 feeds it from the target's own packet: until 1.4 the sound
+    after a seek began up to 93 ms after the target (the 12 and 17 AVDs,
+    2026-11-20). OpusPreRoll sends the player its pre-roll early once its
+    decoder has decoded, and a seek that cannot be sent it - into the first
+    90 ms, a replay among them, or before the decoder has decoded - gets a
+    fresh decoder, sent a little early, as a file opened at a place is. The
+    diag op SeekCheckOp encodes 20 s of noise with Android's own Opus encoder,
     writes it with the app's Ogg writer, decodes it straight for the
-    reference, and plays it through an ExoPlayer built as RecordingPlayer
-    builds its own, sent as OpusPreRoll says: six seeks while it plays, three
-    while paused and then played, and three files opened at a place, as a
-    reopen is (opened and then sent there, as reopens were, one of three in a
-    run lost 74 ms on the 17 AVD, 2026-11-20). Each seek's sound, matched against the
-    reference from 20 ms in, begins between 40 ms before its target and 30 ms
-    after it. Before, as the early send can leave it: the decoder's drop ends
-    at a packet's start, up to a packet and the stream's 6.5 ms pre-skip
-    short of the target - measured -13 to -32 ms on 12 (2026-11-20), a
-    repeat, not a loss. From 20 ms in: a fresh decoder decodes its first
-    packet with no pre-roll, not quite as a straight decode does - matched
-    0.85-0.87 from its first sample on a packet's start, 12 and 17 - said as
-    r0, not judged. RecordingPlayer's own use of the rule is unit-tested;
-    this is Android's decoder doing what the rule counts on."""
+    reference, and plays it through RecordingPlayer itself, a tee after its
+    processors (until 1.14 a player of the op's own, built alike: 1.4's
+    review round 2, #11): six seeks while it plays, three while paused and
+    then played, four files opened at a place, seeks to 0 and 40 ms, and six
+    seeks sent 0, 40, 80 ... 200 ms after the file opens, each in a player
+    of its own. Each seek's sound, matched against the
+    reference from 20 ms in, begins between 45 ms before its target and the
+    target itself: a little heard twice, nothing lost. All but a seek to 0,
+    whose sound began 13.5 ms in on 12 and 17 (r 0.94, 2026-12-03) with its
+    fresh decoder, where a file opened at 0 began at 0 (r 1.00): up to 15 ms
+    is allowed there, so it cannot grow back unseen. Before 1.14
+    (2026-12-03, the same op on the old player): to 0 and 40 ms, 87 and 47 ms
+    lost on 12 and 17; a reopen 8 to 28 ms lost; a seek before the decoder
+    had decoded 13.5 ms; a pre-rolled seek up to 2 ms on 17 (13 to 32 early on
+    12). From 20 ms in: a fresh decoder decodes its first packet with no
+    pre-roll, not quite as a straight decode does - matched 0.83-0.87 from
+    its first sample - said as r0, not judged. RecordingPlayer's own use of
+    the rule is unit-tested; this is Android's decoder doing what the rule
+    counts on."""
     fresh = fresh_audio_server()
     said = diag("seekcheck", wait=300)
     assert "seekcheck: done" in said, f"the seek check did not finish: {said[-400:]}"
     rows = [(way, int(target), float(skip), float(r), float(r0))
             for way, target, skip, r, r0 in
             re.findall(r"seek (\w+) (\d+) skip (-?[\d.]+) r ([\d.]+) r0 ([\d.]+)", said)]
-    assert len(rows) == 12, f"12 seeks measured, not {len(rows)}: {said[-600:]}"
+    assert len(rows) == 21, f"21 seeks measured, not {len(rows)}: {said[-600:]}"
+    print("      " + "\n      ".join(re.findall(r"seek \w+ \d+ .*segments [\d,]*", said)))
     every = "every seek (way, target ms, skip ms, r, r0): " + ", ".join(str(row) for row in rows)
     unmatched = [row for row in rows if row[3] < 0.9]
     assert not unmatched, f"seeks whose sound matched no place near their target: {unmatched}; {every}"
-    off = [row for row in rows if not -40 <= row[2] <= 30]
-    assert not off, f"seeks whose sound began more than 40 ms before or 30 ms after their target: {off}; {every}"
+    off = [row for row in rows if not -45 <= row[2] <= (15 if row[1] == 0 and row[0] == "start" else 0)]
+    assert not off, f"seeks whose sound began more than 45 ms before their target, or after it (15 ms for a seek to 0): {off}; {every}"
     by_way = {}
     for way, _, skip, _, _ in rows:
         by_way.setdefault(way, []).append(skip)
@@ -3465,8 +3597,98 @@ def one_window():
         wait_for(lambda: not on_screen_any_case("Use this folder"), 10, "JemRec's own way in to finish the picker")
         assert windows() == 1, f"{windows()} windows after JemRec's way in over the picker"
     finally:
+        quietly(leave_androids_screens)
         sh(f"am force-stop {PKG}")
     return "one window: its own way in, the tile's long press, the launcher over a picker (kept), its way in (picker gone)"
+
+
+def keyboard_up():
+    """Whether Android shows the on-screen keyboard: `mInputShown` in
+    `dumpsys input_method` (InputMethodManagerService on 12 and 13,
+    ImeVisibilityStateComputer from 14, AOSP). Not found at all, the dump
+    has changed: a failure of its own, never read as down."""
+    found = re.findall(r"mInputShown=(true|false)", sh("dumpsys input_method"))
+    assert found, "no mInputShown in dumpsys input_method: read the keyboard another way"
+    return found[-1] == "true"
+
+
+def search_field():
+    """The list's search, as the user meets it: opened, its field takes the
+    keyboard; the call's own number typed in keeps its row, and a word no
+    recording has leaves "No matches"; Clear empties it, the row back and
+    the keyboard still up for the next word. Then six turns: the words kept,
+    the keyboard up after each, and the next word typed at their end. 1.14
+    moved the field to a TextFieldState, and foundation 1.13's field waits
+    for its window's focus before it connects to the keyboard - after a
+    turn too late for Android to bring the keyboard back: it was down after
+    4 turns of 12 on the 17 AVD and 2 of 2 on the Honor, and after none of 8
+    on the 12 AVD (2026-12-04), so it is VERSIONED, for 17. JemRecApp turns
+    that wait off. Each turn is read from the screen's own
+    shape in the same dump as the words, so no screen from before it
+    passes. Robolectric, where the rest of it is
+    tested (BehaviourTest theSearchFieldNarrowsTheListAndClears), has no
+    keyboard. The plain seek bar it moved too is not dragged here: the list
+    fills in each row's waveform as it is shown (WaveformFill), which takes
+    its place, and its drag is Compose's own input, which Robolectric runs
+    (aDragOnThePlainSliderSeeksWhereItEnds)."""
+    seconds, name = played_recording()
+
+    def field_says(words):
+        return any(f'text="{words}"' in n and "EditText" in n for n in re.findall(r"<node [^>]*>", ui()))
+
+    try:
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity -f {OPEN_FLAGS}")
+        wait_for(lambda: recording_row(STRANGER_OUT, name, seconds) is not None, 30, "the call's row")
+        assert not keyboard_up(), "the keyboard up before the search opened"
+        # Tapped again until the field is there, never for the keyboard: a
+        # second tap on the open search folds it away.
+        tap_until("Search recordings", lambda: "EditText" in ui(), 15, "the search field")
+        wait_for(keyboard_up, 10, "the keyboard as the search opens")
+        sh("input text 1234")
+        wait_for(lambda: field_says("1234"), 10, "1234 in the field")
+        wait_for(lambda: recording_row(STRANGER_OUT, name, seconds) is not None, 10, "the call's row, its number searched")
+        sh("input text zq")
+        wait_for(lambda: on_screen("No matches"), 10, "No matches for 1234zq")
+        assert recording_row(STRANGER_OUT, name, seconds) is None, "the call's row still there for 1234zq"
+        tap_until("Clear search", lambda: not on_screen("No matches"), 15, "the list back as Clear empties the search")
+        wait_for(lambda: recording_row(STRANGER_OUT, name, seconds) is not None, 10, "the call's row back")
+        assert not field_says("1234zq"), "the field still says 1234zq after Clear"
+        assert keyboard_up(), "the keyboard went with Clear"
+        # Turned by hand's setting, not the sensor: on its side and back,
+        # three times. Each turn makes MainActivity anew (no configChanges),
+        # its search drawn in the side panel on its side, the header upright.
+        sh("input text 1234")
+        wait_for(lambda: field_says("1234"), 10, "1234 in the field again")
+        rotation = {key: sh(f"settings get system {key}").strip() for key in ("accelerometer_rotation", "user_rotation")}
+
+        def turned_and_says(words, side):
+            # One dump for both: the words, and the screen's shape - wider
+            # than tall on its side - so it is the screen after the turn.
+            x = ui()
+            frame = re.search(r'<node [^>]*bounds="\[0,0\]\[(\d+),(\d+)\]"', x)
+            return bool(frame) and (int(frame.group(1)) > int(frame.group(2))) == side and \
+                any(f'text="{words}"' in n and "EditText" in n for n in re.findall(r"<node [^>]*>", x))
+
+        try:
+            sh("settings put system accelerometer_rotation 0")
+            for turn in range(1, 7):
+                sh(f"settings put system user_rotation {turn % 2}")
+                wait_for(lambda: turned_and_says("1234", turn % 2 == 1), 15, f"1234 kept after turn {turn}")
+                wait_for(keyboard_up, 10, f"the keyboard up after turn {turn}")
+            sh("input text zq")
+            wait_for(lambda: field_says("1234zq"), 10, "zq typed at the end of 1234 after the turns")
+        finally:
+            # As it was; a setting never set before is deleted, not written
+            # as "null".
+            for key, was in rotation.items():
+                sh(f"settings put system {key} {was}" if was.isdigit() else f"settings delete system {key}")
+    finally:
+        sh(f"am force-stop {PKG}")
+    return ("keyboard up as it opened; 1234 kept the call's row, 1234zq left No matches; Clear brought it back, "
+            "keyboard up; six turns kept 1234 and the keyboard, zq typed at its end")
 
 
 def process_death():
@@ -3551,8 +3773,10 @@ def tap_id(resource_id):
     return tap_node(lambda node: f'resource-id="{resource_id}"' in node)
 
 
-def on_screen(label):
-    return f'"{label}"' in ui()
+def on_screen(label, dump=None):
+    """[label] a node's whole text or description - in [dump], a screen
+    already read, or a new one."""
+    return f'"{label}"' in (dump if dump is not None else ui())
 
 
 def header_says(words, dump=None):
@@ -3574,12 +3798,28 @@ def tap_until(label, shown, timeout, what):
     read after the check's cleanup has moved it on. On the Android 13 AVD,
     2026-11-27, an "Application Error" window of Android's Bluetooth, which
     had crashed in a loop, sat over JemRec and took every tap on the gear,
-    and the report said only "the Settings gear" over the launcher."""
-    end = time.time() + timeout
-    while time.time() < end:
-        if tap(label):
+    and the report said only "the Settings gear" over the launcher.
+
+    Once a tap has landed, each look first asks for [shown]: the screen it
+    brings may come after the tap's 3 s, with [label] gone from it, and no
+    tap again would ever look. one_window's picker, 2026-12-04 (the 12
+    AVD): the one look in the tap's 3 s failed in all three of its tries,
+    6 s in all; the next, for "Change" alone, found the picker without it,
+    the one after failed again, and the 15 s ran out."""
+    came = shown if callable(shown) else lambda: on_screen(shown)
+    end = time.monotonic() + timeout
+    landed = False
+    while time.monotonic() < end:
+        try:
+            if landed and (found := came()):
+                return found
+            tapped = tap(label)
+        except DumpFailed:
+            tapped = False  # the screen not read: look again
+        if tapped:
+            landed = True
             try:
-                return wait_for(shown if callable(shown) else lambda: on_screen(shown), 3, what)
+                return wait_for(came, 3, what)
             except TimeoutError:
                 continue
         time.sleep(0.5)
@@ -3606,9 +3846,17 @@ def scroll_to(label):
     swipes, so a row cannot jump past that window. Never listed at all, it
     is a failure of its own, not of the tap after it."""
     width, height = (int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
-    seen = False
+    seen, failed = False, None
     for _ in range(12):
-        node = next((n for n in re.findall(r"<node [^>]*>", ui()) if label in labels(n)), None)
+        try:
+            dump, failed = ui(), None
+        except DumpFailed as e:
+            # Not read: read again, with no swipe that could carry the row
+            # past the window unseen.
+            failed = e
+            time.sleep(0.5)
+            continue
+        node = next((n for n in re.findall(r"<node [^>]*>", dump) if label in labels(n)), None)
         if node:
             seen = True
             _, top, _, bottom = bounds(node)
@@ -3617,7 +3865,7 @@ def scroll_to(label):
         sh(f"input swipe {width // 2} {height * 2 // 3} {width // 2} {height // 3} 400")
         time.sleep(0.5)
     if not seen:
-        raise TimeoutError(f"{label} anywhere on the screen")
+        raise TimeoutError(f"{label} anywhere on the screen" + (f" ({failed})" if failed else ""))
 
 
 def open_settings_row(row, shown, what):
@@ -3652,19 +3900,36 @@ def files_named(name, folder):
     return [f for f in sh(f"ls -a {folder}/").split() if name in f]
 
 
+def after_call_ids():
+    """The after-call notifications up, by id: the everyday one (AfterCall's
+    33) and, since 1.14, a silent recording's warning on its own (40). They
+    carry no tag dumpsys shows (the recording is in their extras)."""
+    return set(re.findall(rf"NotificationRecord\(.*pkg={PKG} .*id=(33|40) ", sh("dumpsys notification --noredact")))
+
+
 def after_call_up():
-    """Whether the last call's notification is up (AfterCall's id 33)."""
-    return re.search(rf"NotificationRecord\(.*pkg={PKG} .*id=33 ", sh("dumpsys notification --noredact")) is not None
+    """Whether a call's after-call notification is up, either kind: where a
+    call must have one notice only, a silent warning beside the early one is
+    two (the Honor, 2026-11-19)."""
+    return bool(after_call_ids())
 
 
 def restore_then_delete(name, folder):
     """[name] moved to Recently deleted comes back with Restore all, tapped
     there; moved again, Delete all for good and its question remove it, its
     file in [folder] with it. The file's name while it waited."""
-    wait_for(after_call_up, 20, "the after-call notification")
+    # This call's own notice up before the ids are read: its callers' calls
+    # last 4 s, and one under ten seconds is never called silent, so it is
+    # the everyday one (33). Read before it, a silent warning another check
+    # left up would be all there was, and "one fewer" below would wait for
+    # the wrong one (1.14's review of round 2's fixes; force-stop clears the
+    # app's notices between checks today).
+    up = wait_for(lambda: ids if "33" in (ids := after_call_ids()) else None, 20, "the call's after-call notification")
     place, said = trash_place(name, move=True)
     assert place == (False, True), f"not moved to the trash: {said}"
-    wait_for(lambda: not after_call_up(), 5, "the notification to go with the recording")
+    # Its own goes: one fewer, whichever it was - a silent warning another
+    # check left up stays at 40 unless this call's took its place.
+    wait_for(lambda: len(after_call_ids()) < len(up), 5, "the notification to go with the recording")
     open_trash()
     tap("Restore all")
     wait_for(lambda: trash_place(name)[0] == (True, False), 20, "Restore all to bring it back")
@@ -3697,6 +3962,30 @@ def recently_deleted():
 
 
 PICKED = "JemRecPicked"  # in /sdcard; recently_deleted_folder picks it
+
+
+# Android's own screens the checks open in JemRec's task for an answer: the
+# folder picker and the permission question.
+ANDROIDS_SCREENS = re.compile(r"Hist\s+#\d+: ActivityRecord\{[^}]* ([\w.]*(?:documentsui|permissioncontroller))"
+                              r"/\S*\.(?:PickActivity|GrantPermissionsActivity)\b")
+
+
+def leave_androids_screens():
+    """Android's folder picker and permission question, left open by a
+    failure, closed. Each sits in JemRec's task above JemRec's screen, and
+    a force-stop takes only the stopped app's activities and those under
+    them in a task (RootWindowContainer.FinishDisabledPackageActivitiesHelper,
+    AOSP 12 to 17): the picker outlived JemRec's force-stop and sat over the
+    next screens (the 12 AVD, 2026-10-26); left by one_window's failure, a
+    later check's start brought it to the front (the 12 AVD, 2026-12-04).
+    The question, by the same rule, inferred: not produced. Their apps
+    stopped, as newest_version stops the browser, wherever they are:
+    focused, under another window - a second main screen of JemRec's, the
+    fault one_window looks for - or behind home; Back while the picker had
+    the focus, until 1.14, missed the last two. By the same rule the stop
+    takes JemRec's screen under them too."""
+    for package in sorted(set(ANDROIDS_SCREENS.findall(sh("dumpsys activity activities")))):
+        sh(f"am force-stop {package}")
 
 
 def on_screen_any_case(label):
@@ -3854,12 +4143,7 @@ def recently_deleted_folder():
         gone = lambda: not [f for place in (RECORDINGS, folder) for f in lines_in(place) if stem in f]
         wait_for(gone, 20, "Delete all for good to leave none")
     finally:
-        # A picker left open by a failure outlives the app's force-stop, and
-        # sat over the next screens (the Android 12 AVD, 2026-10-26).
-        for _ in range(3):
-            if "documentsui" in sh("dumpsys window | grep mCurrentFocus"):
-                sh("input keyevent KEYCODE_BACK")
-                time.sleep(1)
+        quietly(leave_androids_screens)
         # Said, not raised: raised, it would stand in for whatever failed
         # above, and skip the rest. set_up clears it on the next run.
         quietly(set_prefs, recordings_tree_uri=None)
@@ -3984,6 +4268,7 @@ def reinstall():
         wait_for(lambda: on_screen("Kept - tap to stop keeping") and on_screen("Message"), 15,
                  "the row to show it kept and a message")
     finally:
+        quietly(leave_androids_screens)
         sh(f"am force-stop {PKG}")
     _, duration = media_row(name)
     assert abs(duration / 1000 - seconds) < 1, f"Android's index reads {duration} ms of {seconds:.1f} s"
@@ -4018,8 +4303,123 @@ def cable():
         back = wait_log(r"cable: the recorder is back", 40, "the recorder started again")
         after = wait_for(daemon_pid, 10, "a recorder process")
         assert after != before, "the same recorder process"
+        # Nothing held it back: no tick told a freeze (CableWatch.ticking).
+        assert "the phone held JemRec back" not in log(), "a restart nothing held back was told as held back"
         return f"left alone when it lived; started again when killed ({back.group(0)})"
     finally:
+        sh("dumpsys usb reset")
+        start_recorder_after()
+
+
+def cable_held_back():
+    """The phone holding JemRec back mid-restart, as the Honor's power manager
+    did (2026-10-25: frozen, not killed, the recorder down 8.5 minutes): the
+    recorder killed after an unplug, as a computer's cable does, and JemRec
+    stopped (SIGSTOP: its threads stand, as a freezer's do, and the clock
+    since boot runs on) for 65 s inside the restart's switch cycle. The tick
+    tells it the moment JemRec runs again, and the recorder comes back -
+    unless the recorder ran through the stop: it answers then, started before
+    the stop (a start sent just before it), and only JemRec starts it, so the
+    tick says so instead (1.14's third review of fixes, B n5). Which of the
+    two is read from the recorder just before the CONT: its process, and its
+    answer, which must agree - the app's look is a ping (1.14's fourth review
+    of fixes, B n2). The app's other reading, a recorder started after the
+    gap's first two ticks (CableWatch.ranThrough), cannot differ here but
+    in one window: a stopped JemRec launches nothing, so one up at the CONT
+    was launched before the stop, within a tick of the gap's start (a tick
+    held back a second or more before the stop would part them, and fail
+    the wait unnamed; 1.14's fifth review of fixes, B n4) - unless the stop
+    fell after its launch command reached adbd and before it returned, read
+    from the revive log, where either line is the app's (1.14's sixth
+    review of fixes, B L1). A stock phone has no
+    start-up settings to send the user to (AutoStart), so
+    no warning is posted here: the tick's line, which calls it, is what is
+    read (1.14's review of round 2's fixes, L3). SIGSTOP does not freeze
+    binder as Android's freezer does, where a synchronous call into a frozen
+    app ends it (source.android.com, binder freezer): here such a call waits
+    for the CONT instead, so JemRec still running after is asked of the
+    stop, not of the freezer.
+
+    Nothing Android would deliver to JemRec in those 65 s, which would wait
+    for the CONT and could raise an ANR of the check's own making (review of
+    round 2's fixes, L5): a job coming due is run first (run_jobs_due); a
+    simulated port as a device (ufp) changing sends no USB_STATE, which
+    UsbDeviceManager sends at a port change only with a host connected,
+    before or after (MSG_UPDATE_PORT_STATE); the USB debugging watch, a
+    content trigger on that setting, is left by run_jobs_due and hears
+    nothing then - the restart writes the setting only where it reads off,
+    or, where Android 17 hides it, writes the value JemRec itself wrote last
+    (at the app's open, its kick's revive), and a write that changes neither
+    value nor writer notifies no one (AOSP SettingsState.Setting.update,
+    "Is something gonna change?"); JemRec sets no alarm of its own, and
+    WorkManager's one is ten years out (ForceStopRunnable); and the
+    recorder, which wakes the app, is down - or, started just before the
+    stop, has nothing to wake it for: its port watch takes its first read as
+    the baseline (Checks.cableChange), no call comes, and its shield finds
+    USB debugging on (1.14's fourth review of fixes, B n1)."""
+    daemon_log = "cat /data/local/tmp/jemrec-capture.out"
+    sh("dumpsys usb add-port cable dual")
+    sh("dumpsys usb connect-port cable ufp sink device")
+    stopped = None
+    try:
+        start_recorder()
+        wait_for(lambda: "cable: watching USB port(s) [cable" in sh(daemon_log), 10, "the daemon to watch the port")
+        # From here to the CONT: the unplug's 10 s, the recorder's going 10,
+        # the restart's start 15, the stop 65 - and room.
+        ran = run_jobs_due(150)
+        sh("logcat -c")
+        mark = revive_log()
+        sh("dumpsys usb disconnect-port cable")
+        wait_log(r"cable: unplugged; watching the recorder", 10, "the app woken by the unplug")
+        sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
+        wait_log(r"cable: the recorder went", 10, "the app to see the recorder go")
+        wait_log(r"switching Wireless debugging off and on", 15, "the restart under way")
+        stopped = sh(f"pidof {PKG}").strip()
+        assert stopped, "no JemRec process to stop"
+        su(f"kill -STOP {stopped}")
+        time.sleep(65)
+        ran_through = bool(daemon_pid())
+        answers = recorder_answers()
+        assert answers == ran_through, \
+            "a recorder process up 65 s that does not answer" if ran_through else "an answer with no recorder process"
+        # The app notes its launch once the command has returned
+        # (DaemonLauncher). A recorder up with no such note: the stop fell
+        # after the command reached adbd and before it returned, which the app
+        # reads either way at the thaw - told where the command's return runs
+        # before the tick, run through where the tick reads first (1.14's
+        # sixth review of fixes, B L1).
+        either = ran_through and "start: launch command returned" not in revive_since(mark)
+        su(f"kill -CONT {stopped}")
+        pid, stopped = stopped, None
+        if either:
+            told = wait_log(r"cable: (\d+) s went by between two reads of the clock; the (?:recorder answers, so it ran "
+                            r"through them|phone held JemRec back)", 15, "the tick to read the stop, inside the launch")
+        elif ran_through:
+            told = wait_log(r"cable: (\d+) s went by between two reads of the clock; the recorder answers, so it ran "
+                            r"through them", 15, "the tick to read the stop, the recorder up")
+            assert "held JemRec back" not in log(), "a stop the recorder ran through was told"
+        else:
+            told = wait_log(r"cable: (\d+) s went by between two reads of the clock; the phone held JemRec back", 15,
+                            "the tick to tell the freeze")
+        assert int(told.group(1)) >= 60, told.group(0)
+        back = wait_log(r"cable: the recorder is back", 90, "the recorder started again")
+        if ran_through and not either:
+            # Read in the revive log, not logcat: the tick's told note and the
+            # update's ("held back, ... in all") both begin so, while the
+            # update's warning is logged only on a phone with start-up
+            # settings to send the user to, which a stock image has not
+            # (warnHeldBack). The update's note follows "back" in the same
+            # breath: a beat after it (1.14's sixth review of fixes, B L2).
+            wait_for(lambda: "cable: back (attempt" in revive_since(mark), 10, "the restart's end noted")
+            time.sleep(1)
+            assert "cable: held back" not in revive_since(mark), "a stop the recorder ran through was told by the restart's end"
+        assert sh(f"pidof {PKG}").strip() == pid, "JemRec was killed while stopped, not only held"
+        jobs = f"; jobs run first: {', '.join(ran)}" if ran else ""
+        inside = " (the stop fell inside the launch command's return: either line)" if either else ""
+        return f"stopped 65 s mid-restart{inside}: \"{told.group(0)}\", then \"{back.group(0)}\"{jobs}"
+    finally:
+        if stopped:
+            quietly(su, f"kill -CONT {stopped}")
         sh("dumpsys usb reset")
         start_recorder_after()
 
@@ -4312,21 +4712,41 @@ def _questions():
 def _answer_questions(allow):
     """Cancel each of those questions on screen - or tick Always allow on this
     network and Allow."""
+    failed = None
     for _ in range(6):
         if not _questions():
             return
-        if not on_screen("Allow wireless debugging on this network?"):
+        try:
+            dump, failed = ui(), None
+        except DumpFailed as e:
+            # Not read: looked at again, with no Back, which would be Cancel
+            # on the question (review round 24).
+            failed = e
+            time.sleep(1)
+            continue
+        if not on_screen("Allow wireless debugging on this network?", dump):
             # Behind JemRec's own screen, which the check opened after it:
             # Back closes that, and the question is in front again (the 12
             # AVD, 2026-10-28).
             sh("input keyevent KEYCODE_BACK")
             time.sleep(1)
             continue
-        if allow:
-            tap("Always allow on this network")
-        tap("Allow" if allow else "Cancel")
+        try:
+            # A box, ticked only where it is not: a round again after one
+            # whose Allow was lost would untick it.
+            box = next((n for n in re.findall(r"<node [^>]*>", dump) if "Always allow on this network" in labels(n)), "")
+            if allow and 'checked="true"' not in box:
+                tap("Always allow on this network")
+            tap("Allow" if allow else "Cancel")
+        except DumpFailed as e:
+            failed = e
+            time.sleep(1)
+            continue
+        failed = None
         time.sleep(2)
-    raise RuntimeError("Android's Wi-Fi question would not go")
+    if not _questions():
+        return  # gone after the sixth round, as a seventh round's look would find
+    raise RuntimeError("Android's Wi-Fi question would not go" + (f" (the last look: {failed})" if failed else ""))
 
 
 def _refused_wifi_left_alone(port, own):
@@ -4421,15 +4841,78 @@ def _forget_wifi_allowed():
     # (81 ms in), the first system server after the start died 50 to 60 ms
     # in (DeadSystemException, a dead binder reply) as
     # zygote's restart of the native services was under way; init started
-    # it again about 5 s later.
-    su(f"stop; {rewrite}; chown system:shell {keys}; chmod 600 {keys}; restorecon {keys}; "
-       f"rm -f {tmp}.xml {tmp}-2.xml; start")
+    # it again about 5 s later. Any `stop` and `start` here may leave it:
+    # this one, and _give_keys_back's.
+    kept = f"{tmp}-kept.xml"
+    try:
+        su(f"stop; cp -p {keys} {kept}; {rewrite}; chown system:shell {keys}; chmod 600 {keys}; restorecon {keys}; "
+           f"rm -f {tmp}.xml {tmp}-2.xml; start")
+    except BaseException:
+        # It may have run with adb's answer lost: the allowance taken or not,
+        # the copy made or not - so not given back from a copy that may be
+        # missing or an older one. Booted afresh before the emulator is used
+        # again, where set_up's allow_wifi allows the Wi-Fi (1.14's review
+        # R13, L2).
+        boot_after_check("the Wi-Fi's allowance maybe taken back, adb's answer lost")
+        raise
+    # Taken back from here: a step below that fails gives it back before it
+    # throws, as its callers' cleanups begin only once this returns, and the
+    # checks after it start from it (set_up's allow_wifi; on the Android 15
+    # AVD, 2026-12-04, three failed so). Given back from the file as it was,
+    # not by allow_wifi, which needs Android back and Wi-Fi joined
+    # (_give_keys_back).
+    try:
+        _after_restart("system_server's restart")
+        assert "<wifiAP" not in read_keys(), "the Wi-Fi is still allowed"
+    except BaseException:
+        if not quietly(_give_keys_back, kept):
+            # Android, its storage or Wi-Fi not back, or the list not: the
+            # next check would start on a device it does not expect. Booted
+            # afresh before it, where set_up's allow_wifi allows the Wi-Fi
+            # again (1.14's review R12, L2).
+            boot_after_check("the Wi-Fi's allowance, taken back, not given back with Android as the checks expect it")
+        raise
+    quietly(su, f"rm -f {kept}")  # left, the next take-back copies over it
+    return True
+
+
+def _after_restart(why):
+    """Android as the checks expect it again after the shell's `stop` and
+    `start` of the framework (_forget_wifi_allowed, _give_keys_back): its
+    services up, shared storage mounted and Wi-Fi joined. One wait for both,
+    so a check after either starts on the same device (1.14's review R11,
+    M1). A TimeoutError names the step and [why]."""
     time.sleep(5)
     # "Service activity: found", or "...: not found" while it restarts.
     wait_for(lambda: sh("service check activity").strip().endswith(": found") and "package:" in sh("pm path android"),
-             180, "Android back after system_server's restart")
-    wait_wifi_connected(90, "Wi-Fi connected after the restart")
-    assert "<wifiAP" not in read_keys(), "the Wi-Fi is still allowed"
+             180, f"Android back after {why}")
+    # Shared storage mounted again too: JemRec proves a session through its
+    # external files folder (ShellProof), and stages the recorder's jar
+    # there. On the Android 15 AVD (2026-12-04) the volume's first mount
+    # after the restart failed - MediaProvider's session not up yet - and
+    # allow_this_wifi's connect, made then, could not be proved.
+    wait_for(lambda: "up" in sh("test -d /storage/emulated/0/Android && echo up"), 120,
+             f"shared storage mounted again after {why}")
+    wait_wifi_connected(90, f"Wi-Fi connected after {why}")
+
+
+def _give_keys_back(kept):
+    """Android's list of allowed Wi-Fi networks put back as it was before
+    _forget_wifi_allowed took one out, from its copy [kept], the way it was
+    taken: system_server stopped, as it writes its own copy back at any
+    change - then Android, storage and Wi-Fi waited for (_after_restart)
+    and the list read back. True once all of that holds. For any step after
+    the take-back that failed - Android not back, shared storage not
+    mounted, Wi-Fi not joined again, or the Wi-Fi still listed. Not by
+    allow_wifi: it needs Android's own answer and Wi-Fi to ask over, what
+    the first and third of those found missing (1.14's review R10, L1). Its
+    screen dumps needed shared storage too, until they moved to
+    /data/local/tmp (2026-12-04)."""
+    keys = ADB_KEYS
+    su(f"stop; cp -p {kept} {keys}; chown system:shell {keys}; chmod 600 {keys}; restorecon {keys}; "
+       f"rm -f {kept}; start")
+    _after_restart("the allowance was given back")
+    assert "<wifiAP" in _adb_keys(), "the Wi-Fi's allowance not given back"
     return True
 
 
@@ -4861,12 +5344,16 @@ def allow_this_wifi():
     cancelled: the header is what is checked."""
     label = "Tap to allow this Wi-Fi"  # Memo's wording; set below
     _forget_wifi_allowed()
-    start_recorder()
-    # "userId=10185" on the 13 AVD, "appId=10231" on the 16 (2026-10-28).
-    uid = re.search(r"(?:userId|appId)=(\d+)", sh(f"dumpsys package {PKG}")).group(1)
-    rule = f"OUTPUT -p tcp --dport 5555 -m owner --uid-owner {uid} -j REJECT"
-    su(f"iptables -I {rule}")
+    rule = None
     try:
+        # Inside the try, whose cleanup gives the allowance back: a start that
+        # failed here left the Wi-Fi not allowed, and the three checks after
+        # it failed so (the Android 15 AVD, 2026-12-04).
+        start_recorder()
+        # "userId=10185" on the 13 AVD, "appId=10231" on the 16 (2026-10-28).
+        uid = re.search(r"(?:userId|appId)=(\d+)", sh(f"dumpsys package {PKG}")).group(1)
+        rule = f"OUTPUT -p tcp --dport 5555 -m owner --uid-owner {uid} -j REJECT"
+        su(f"iptables -I {rule}")
         set_prefs(look="MEMO")
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
         sh(f"am force-stop {PKG}")  # the screen opened afresh, and its revive with it
@@ -4895,15 +5382,21 @@ def allow_this_wifi():
         log_before = revive_log()
         # Tapped until Android asks: a tap at the first dump can be lost (#49),
         # and while the tap's revive runs the header says Starting instead.
-        end = time.time() + 40
+        end = time.monotonic() + 40
+        failed = None
         while not _questions():
-            assert time.time() < end, "the tap never put Android's question up"
-            if on_screen(label):
-                tap(label)
+            assert time.monotonic() < end, "the tap never put Android's question up" + (
+                f" (the last look: {failed})" if failed else "")
+            try:
+                if on_screen(label):
+                    tap(label)
+                failed = None
+            except DumpFailed as e:
+                failed = e  # not read: the next round looks again
             time.sleep(1)
-        asked = time.time()
+        asked = time.monotonic()
         _answer_questions(allow=True)
-        answered_in = time.time() - asked
+        answered_in = time.monotonic() - asked
         wait_for(recorder_answers, 45, "the recorder back after Allow")
         # The tap's revive looks for adbd for about 23 s from the question, and
         # an answer later than that is the next revive's. On the Android 13 AVD,
@@ -4936,7 +5429,8 @@ def allow_this_wifi():
         return ("asked on a Wi-Fi not allowed; the tap put the question up, Allow had the recorder back by the "
                 "tap's revive, and Wireless debugging off again after it")
     finally:
-        quietly(su, f"iptables -D {rule}")
+        if rule:
+            quietly(su, f"iptables -D {rule}")
         try:
             _answer_questions(allow=True)
             # The allowance given back where the check did not: the three
@@ -5182,10 +5676,10 @@ def usb_mode():
         adb("wait-for-device", timeout=60)
         wait_for(adb_ready, 60, "adb back after the change")
         assert daemon_pid() != before, f"setFunctions {function} left the recorder up: nothing was tested"
-        began = time.time()
+        began = time.monotonic()
         wait_for(lambda: daemon_pid() not in (None, before) and recorder_answers(), 40,
                  "the recorder back after the USB mode change")
-        took = time.time() - began
+        took = time.monotonic() - began
         text = revive_since(log_before)
         assert "cable: USB state changed; watching" in text, "the change did not wake JemRec's run"
         # The run notes it once the recorder's off is asked, a moment after
@@ -5645,12 +6139,12 @@ def usb_default_lock():
         before = daemon_pid()
         sh("logcat -c")
         log_before = revive_log()
-        tapped = time.time()
+        tapped = time.monotonic()
         assert tap("Set to No data transfer"), "the card's button is not on screen"
         wait_for(lambda: usb_default_now() == "none", 20, "the default none after the tap", step=1)
         wait_for(lambda: daemon_pid() not in (None, before) and recorder_answers(), 40,
                  "the recorder back after the tap", step=1)
-        took = time.time() - tapped
+        took = time.monotonic() - tapped
         assert "cable: USB state changed; watching" in revive_since(log_before), "the tap queued no USB-state watch"
         # Logged before the write: the write can end the recorder at once.
         assert "usb: Default USB configuration asked (1) - USB setting" in log(), "the recorder did not take the set"
@@ -6031,10 +6525,7 @@ def folder_lost():
         sh(f"am start -n {PKG}/.MainActivity")
         wait_for(lambda: on_screen("Your recordings folder cannot be reached"), 20, "home's notice")
     finally:
-        for _ in range(3):
-            if "documentsui" in sh("dumpsys window | grep mCurrentFocus"):
-                sh("input keyevent KEYCODE_BACK")
-                time.sleep(1)
+        quietly(leave_androids_screens)
         quietly(set_prefs, recordings_tree_uri=None)
         sh(f"am force-stop {PKG}")
         sh(f"rm -rf {folder}")
@@ -6057,7 +6548,8 @@ def stopped_early():
     Telecom's end of the call well after its last packet - where until 1.2 it
     was found out by listening. And brought back during an incoming call:
     the new recorder joins it, and its part is saved as that call's,
-    incoming, not as no call's "_out" (review round 10). And lost unnoticed
+    incoming, not as no call's "_out" (review round 10), its two rows in the
+    list saying "Part 1 of 2" and "Part 2 of 2" (1.14). And lost unnoticed
     just before a hang-up, and a redial: the redial a call of its own, the
     call before's file a part of its call (review rounds 24, 25) - three
     times, each with one rule the one that decides: two that tell the calls
@@ -6203,7 +6695,7 @@ def stopped_early():
                 # broken build's - waited for, not asserted.
                 wait_for(lambda: "jemrec_rec_" not in sh("ls /data/local/tmp"), 120, "the first try's calls collected", step=2)
                 try:
-                    wait_for(lambda: count(r"aftercall: posted for") >= (2 if redialled else 1), 60, "")
+                    wait_for(lambda: calls_told() >= (2 if redialled else 1), 60, "")
                 except TimeoutError:
                     pass
                 time.sleep(3)
@@ -6218,8 +6710,20 @@ def stopped_early():
             # and told once. (The redial's file is a part too, rightly, when its
             # recorder joined it part way - "_joined"; round 25's first cut of
             # this check asserted otherwise and failed a healthy run.)
-            wait_for(lambda: count(r"aftercall: posted for") >= 2, 30, "each call's after-call notice - two calls")
-            return f"lost unnoticed before a hang-up, a redial ({how}): two calls, the first's file a part"
+            # Each told: a notice posted for each, or the redial's, and the
+            # call before's kept off as an earlier call's - its file, the lost
+            # recorder's, is collected by the reconcile after the redial's
+            # notice is up (on every AVD in the full run of 2026-12-04), and
+            # an earlier call's notice never takes a newer one's place (1.14,
+            # AfterCall.newerShown). Kept off only for a newer call's notice.
+            wait_for(lambda: calls_told() >= 2, 30, "each call told - two calls")
+            text = log()
+            kept_off = re.findall(r"aftercall: (\S+) is an earlier call's", text)
+            posted = re.findall(r"aftercall: posted for (\S+)", text)
+            for name in kept_off:
+                assert any(other > name for other in posted), f"{name} kept off, though no newer call's notice is up"
+            told = "the call before's notice kept off for the redial's" if kept_off else "a notice for each"
+            return f"lost unnoticed before a hang-up, a redial ({how}): two calls, the first's file a part; {told}"
         finally:
             if how == "mode":
                 # Not into a call left up by a failure (review round 32).
@@ -6234,11 +6738,11 @@ def stopped_early():
         call_with_recorder_killed()
         saves = count(r"save: wrote \d+ packets")
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
-        killed = time.time()
+        killed = time.monotonic()
         wait_for(lambda: "Trying again - this part of the call is not recorded" in notes(), 30,
                  "the call's notification to say the recorder is gone")
         wait_for(recorder_answers, 90, "the recorder brought back during the call", step=1)
-        back = time.time() - killed
+        back = time.monotonic() - killed
         wait_for(lambda: "Recording call" in notes(), 30, "the call's notification back to recording")
         assert not phone_idle(), "the call ended before the recorder was back"
         time.sleep(4)
@@ -6287,6 +6791,33 @@ def stopped_early():
         assert not re.search(r"save: the recording stopped \d+ ms before the call ended(?!;)", log()), \
             "a part of the joined call was said to have stopped early"
         said.append(f"brought back mid-way through an incoming call: joined, both parts saved incoming ({len(parts)})")
+        # The list numbers the call's parts (1.14, PartNumbers): its two rows,
+        # the newest on the Recordings tab, say which each is - the first
+        # two such words from the top "Part 2 of 2", then "Part 1 of 2" (the
+        # first call's above are further down). Until 1.14's review round 1
+        # only the JVM's tests read them.
+        sh(f"am start -W -n {PKG}/.MainActivity -f {OPEN_FLAGS}")
+        seen = []
+        try:
+            def numbered():
+                dump = ui()
+                # Drawn "· Part 2 of 2" (RecordingRows), maybe merged into
+                # the row's other words: the words wherever they stand in a
+                # text (1.14's review round 2).
+                seen[:] = re.findall(r'text="[^"]*?(Part \d+ of \d+)', dump)
+                if not seen:
+                    tap("Recordings")
+                return seen[:2] == ["Part 2 of 2", "Part 1 of 2"] and list(seen)
+            try:
+                shown = wait_for(numbered, 30, "the call's two rows numbered", step=2)
+            except TimeoutError as e:
+                # Its words too: they say whether the last look read a screen
+                # at all (wait_for).
+                raise AssertionError(f"the call's two rows not numbered Part 2 of 2, Part 1 of 2 from the top: {seen}"
+                                     f" ({e})")
+        finally:
+            sh("input keyevent KEYCODE_HOME")
+        said.append(f"its rows numbered: {', '.join(shown[:2])}")
         # One notification id for every early stop: the next pass reads its
         # own, not one left by these (review round 11).
         diag("clearnotes")
@@ -6409,7 +6940,7 @@ def power_cut():
     # The recording's length at the cut: the device's clock (whole seconds)
     # against its start, just before the kill.
     recorded = (device_ms() - started_ms) / 1000
-    began = time.time()
+    began = time.monotonic()
     # The cut: the emulator killed, then booted cold - set up only after the
     # file is read, as the disk kept it, if it is still there.
     for attempt in (1, 2):
@@ -6465,7 +6996,7 @@ def power_cut():
     assert seconds >= recorded - 5 - 1 - 2, \
         f"{seconds:.1f} s kept of {recorded:.0f} s recorded at the cut, the sync every 5 s"
     assert seconds <= recorded + 2, (f"{seconds:.1f} s saved for {recorded:.0f} s recorded at the cut: the kill came "
-                                     f"late? the cut and the boot took {time.time() - began:.0f} s")
+                                     f"late? the cut and the boot took {time.monotonic() - began:.0f} s")
     # The delete follows the save line (RecordingSaver), and may wait for
     # the next collection: waited for, as between checks.
     try:
@@ -6524,10 +7055,7 @@ def killed_mid_save():
         quietly(end_any_call)
         quietly(adb, "emu", "gsm", "cancel", CONTACT)
         quietly(no_call_left)
-        for _ in range(3):
-            if "documentsui" in sh("dumpsys window | grep mCurrentFocus"):
-                sh("input keyevent KEYCODE_BACK")
-                time.sleep(1)
+        quietly(leave_androids_screens)
         quietly(set_prefs, recordings_tree_uri=None)
         sh(f"rm -rf {picked}")
 
@@ -6620,9 +7148,9 @@ def doze():
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
         wait_for(lambda: not recorder_answers(), 10, "the recorder gone")
         diag("monitor")
-        began = time.time()
+        began = time.monotonic()
         wait_for(recorder_answers, 60, "in Doze: the recorder back by a kick", step=1)
-        said.append(f"the recorder ended, back {time.time() - began:.0f} s after a kick")
+        said.append(f"the recorder ended, back {time.monotonic() - began:.0f} s after a kick")
         return "; ".join(said)
     finally:
         quietly(sh, "dumpsys deviceidle unforce")
@@ -6652,6 +7180,26 @@ def fill_data(fill):
     full phone its apps can never make."""
     room_k = room_to_fill_k(su("stat -f -c '%a %S' /data"))
     su(f"fallocate -l {room_k}k {fill}")
+
+
+def full_until(fill, done):
+    """A wait's look: [done], or /data filled again at [fill] to what an app
+    or the shell can write, and not yet. Room comes back after a fill - a
+    cache Android clears, a file another process lets go - and the recorder
+    writes on into it: on the Android 14 AVD (2026-12-04) installd cleared
+    17 MB of caches within a second of the fill, and on 15 the recorder wrote
+    65 KB more after Google's apps had their ENOSPC; neither recorder's write
+    failed, and early_end failed on both. Grown to its size and the room
+    left, one file still, so every cleanup's `rm` takes it all."""
+    def look():
+        if done():
+            return True
+        room_k = room_to_fill_k(su("stat -f -c '%a %S' /data"))
+        if room_k > 0:
+            size_k = int(su(f"stat -c %s {fill}").strip()) // 1024
+            su(f"fallocate -l {size_k + room_k}k {fill}")
+        return False
+    return look
 
 
 def early_end():
@@ -6689,9 +7237,10 @@ def early_end():
         wait_for(lambda: "recording: started" in capture_log(), 15, "the recording to start")
         time.sleep(2)
         fill_data(fill)
-        # Said during the call, in its own notification.
-        wait_for(lambda: "The rest of this call is not recorded" in sh("dumpsys notification --noredact"), 15,
-                 "the call's notification to say the recording stopped")
+        # Said during the call, in its own notification - /data kept full
+        # until it is (full_until).
+        wait_for(full_until(fill, lambda: "The rest of this call is not recorded" in sh("dumpsys notification --noredact")),
+                 15, "the call's notification to say the recording stopped")
         assert not phone_idle(), "the call ended before its notification said so"
         # Past the stall watch's 5 s: its "Trying again" once turned the
         # encoder's end for good into a stop tried again (review round 11).
@@ -6733,10 +7282,11 @@ def early_end():
         wait_log(r"answer: greeting played", 30, "the greeting to play")
         time.sleep(2)
         fill_data(fill)
-        began = time.time()
-        wait_for(lambda: "answer: the recording stopped - nothing more of the message can be kept; hanging up" in since(),
-                 20, "the answering machine to hang up on a message it can no longer keep")
-        took = time.time() - began
+        began = time.monotonic()
+        wait_for(full_until(
+            fill, lambda: "answer: the recording stopped - nothing more of the message can be kept; hanging up" in since()),
+            20, "the answering machine to hang up on a message it can no longer keep")
+        took = time.monotonic() - began
         su(f"rm -f {fill}")
         wait_for(phone_idle, 15, "the message's call to end")
         # At once, as said: the silence watch would have waited 30 s.
@@ -6816,10 +7366,10 @@ def stall_told():
         server = sh("pidof audioserver").strip()
         assert server, "no audio server to hold"
         su(f"kill -STOP {server}")
-        held = time.time()
+        held = time.monotonic()
         wait_for(lambda: "Trying again - this part of the call is not recorded" in notes(), 20,
                  "the stall said in the call's notification")
-        said_after = time.time() - held
+        said_after = time.monotonic() - held
         su(f"kill -CONT {server}")
         server = None
         wait_for(lambda: "Recording call" in notes() and "Trying again - this part" not in notes(), 30,
@@ -7151,9 +7701,9 @@ def battery_restricted():
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
         wait_for(lambda: not recorder_answers(), 10, "the recorder gone")
         diag("monitor")
-        began = time.time()
+        began = time.monotonic()
         wait_for(recorder_answers, 60, "the restricted bucket: the recorder back by a kick", step=1)
-        said.append(f"the restricted bucket: the recorder ended, back {time.time() - began:.0f} s after a kick")
+        said.append(f"the restricted bucket: the recorder ended, back {time.monotonic() - began:.0f} s after a kick")
         release()
     finally:
         release()
@@ -7248,6 +7798,64 @@ def keepalive_retry_job(within_s):
     return min(found)[1:] if found else None
 
 
+def run_jobs_due(within_s):
+    """Run, and wait out, each of JemRec's jobs JobScheduler could start in
+    the next [within_s] seconds - for a check that stops JemRec's process,
+    where a job started meanwhile gets no answer: a service that never binds
+    is an ANR after ActiveServices' timeout, and for an app targeting Android
+    14 or later so is an onStartJob that never returns ("No response to
+    onStartJob": developer.android.com, Android 14 behaviour changes for apps
+    targeting it, "JobScheduler reinforces callback and network behavior").
+    Each is read once, while its delay still runs - a read after can lose it
+    for minutes (keepalive_retry_job) - its time waited out by the clock, and
+    run then with Android's own tool for testing jobs, not sooner:
+    WorkManager does not run a periodic work started before its time ("being
+    executed before schedule", WorkerWrapper, 2.12).
+    Jobs on a content trigger alone wait for the setting they watch, not for
+    a time, and are left. Returns what was run, as "namespace/id": only those
+    Android said it ran ("Running job", JobSchedulerShellCommand) - a
+    one-time job that ended by itself meanwhile is not found."""
+    def jobs():
+        dump = sh(f"dumpsys jobscheduler {PKG}")
+        found = []
+        # "JOB " starts only the registered jobs' lines; the pending queue's
+        # are "Pending #n:" (JobSchedulerService.dumpInternal), so each job
+        # is read once.
+        for m in re.finditer(r"JOB (?:([\w.]+):)?#?u\d+a\d+/(\d+): \S+ \S*com\.jemcik\.jemrec/", dump):
+            block = re.split(r"\n\s+JOB ", dump[m.end():m.end() + 3000])[0]
+            earliest = re.search(r"Run time: earliest=([^,\s]+)", block)
+            due_in = dump_seconds(earliest[1]) if earliest else None
+            if due_in is None and "Trigger content URIs" in block:
+                continue
+            found.append((m[1], int(m[2]), due_in))
+        return found
+
+    ran = []
+    # Read again after the runs: a job that WorkManager did not run, or that
+    # came due meanwhile, is in the window still. Three reads at most: one
+    # still due at the third is the check's to fail, named with its time.
+    for runs in range(3):
+        read_at = time.monotonic()
+        due = [(ns, job, due_in) for ns, job, due_in in jobs() if due_in is None or due_in <= within_s]
+        if not due:
+            return ran
+        if runs == 2:
+            left = ", ".join(f"{ns or ''}/{job} (due in {'?' if due_in is None else due_in} s)"
+                             for ns, job, due_in in due)
+            raise AssertionError(f"JemRec's jobs still due within {within_s} s after two rounds of runs: {left}")
+        for ns, job, due_in in sorted(due, key=lambda j: j[2] or 0):
+            time.sleep(max(0.0, read_at + (due_in or 0) + 3 - time.monotonic()))
+            target = f"{f'-n {ns} ' if ns else ''}{PKG} {job}"
+            if "Running job" not in sh(f"cmd jobscheduler run -f {target}"):
+                continue
+            # Pending or active once `run -f` returns, then, once it ends,
+            # waiting for its next time, or gone; ready if it never started.
+            wait_for(lambda: not re.search(r"\b(active|pending|ready)\b",
+                                           sh(f"cmd jobscheduler get-job-state {target}")),
+                     60, f"JemRec's job {job} to run and end", step=1)
+            ran.append(f"{ns or ''}/{job}")
+
+
 def wifi_back():
     """Wi-Fi coming back starts the recorder within seconds, though a kick of
     the keep-alive is waiting out a long retry. A kick that runs off Wi-Fi -
@@ -7315,20 +7923,20 @@ def wifi_back():
             return tried is not None and "recorder down" in since[tried.end():]
 
         wait_for(failed_try, 120, "the kick to fail off Wi-Fi", step=2)
-        failed_at = time.time()
+        failed_at = time.monotonic()
         # A retry that failed already - the first try seen here a later one:
         # a kick joins one already waiting (KEEP) - is all this waits for.
         failed = failed_retry()
         if failed is None:
             # Its retry, read now - queued a moment after the try that failed,
             # its delay still running - and not again (keepalive_retry_job).
-            namespace, job_id, due_in = wait_for(lambda: keepalive_retry_job(time.time() - failed_at + 10), 15,
+            namespace, job_id, due_in = wait_for(lambda: keepalive_retry_job(time.monotonic() - failed_at + 10), 15,
                                                  "the kick's retry queued in JobScheduler", step=1)
-            read_at = time.time()
+            read_at = time.monotonic()
             # Until it is due, by JobScheduler's own word, and a little more:
             # WorkManager puts off a retry started before its time.
             due_at = read_at + due_in if due_in is not None else failed_at + RETRY_BACKOFF_S
-            time.sleep(max(0.0, due_at + 3 - time.time()))
+            time.sleep(max(0.0, due_at + 3 - time.monotonic()))
             failed = failed_retry()
         if failed is None:
             # Its answer kept for a failure's message only: a retry that ran
@@ -7337,10 +7945,10 @@ def wifi_back():
             failed = wait_for(failed_retry, 60, f"the kick's retry, run once it was due, to fail off "
                               f"Wi-Fi (run -f said: {said[:80] or 'nothing'})", step=2)
         wifi_on(True)
-        on_at = time.time()
+        on_at = time.monotonic()
         wait_wifi_connected()
         wait_for(recorder_answers, 45, "the recorder back while the kick waits out its retry", step=1)
-        took = time.time() - on_at
+        took = time.monotonic() - on_at
         since = revive_since(log_before)
         assert "keepalive: Wi-Fi run" in since, "not started by the Wi-Fi watch's run"
         assert f"keepalive: run (attempt {failed + 1})" not in since, "brought back by the kick's next try"
@@ -7380,35 +7988,39 @@ def start_without_wifi():
     kick to the keep-alive is not taken while it waits out a retry (as for
     _refused_wifi_left_alone), and the port's change restarts adbd under
     any wait for the op's reply (diag_cut_off)."""
-    if int(sh("getprop ro.build.version.sdk").strip()) < 33:
-        _forget_wifi_allowed()
-    own = own_port_for_check()
-    log_before = revive_log()
-
     def port():
         wait_for(adb_ready, 30, "adb to the emulator, by either way")
         return sh("getprop service.adb.tcp.port").strip()
 
-    # Before the switch goes on: from then, any revive - the keep-alive's own
-    # included - may open it, and rightly. One open already is an earlier
-    # run's: a switch-off written just before the emulator was killed can
-    # be lost with the guest's unwritten cache, and set_up's first revive
-    # then opened the port before set_up switched it off (the 12 AVD,
-    # 2026-10-28). Closed from here, as a computer's `adb usb` does.
-    if port() not in ("", "0"):
-        adb("usb", timeout=30)
-        wait_for(lambda: adb_ready() and port() in ("", "0"), 60, "an earlier run's port closed")
-    # Started before the switch goes on, and after any close above (adbd's
-    # restart took the recorder). Opened with the switch on, JemRec has its
-    # keep-alive open the port, restarting adbd under start_recorder's own
-    # commands: since 1.5 that comes once Wireless debugging is switched on,
-    # 4 s in, and took the bootstrap's broadcast with it (the 13, 16 and 17
-    # AVDs, 2026-11-22). The port is opened below, by a revive asked for.
-    start_recorder()
-    set_prefs(own_port=own, own_port_armed_boot=None, port_opened_boot=None, port_failed_boot=None,
-              port_close_failed_boot=None)
-    follow_port(own)
+    took_back = int(sh("getprop ro.build.version.sdk").strip()) < 33 and _forget_wifi_allowed()
     try:
+        # From the take-back's return on, inside the try: its cleanup gives
+        # the allowance back, which a failure before the refusal's part gave
+        # it left gone - and the checks after it failed so (allow_this_wifi
+        # on the Android 15 AVD, 2026-12-04). Before its return, the
+        # take-back gives it back itself.
+        own = own_port_for_check()
+        log_before = revive_log()
+
+        # Before the switch goes on: from then, any revive - the keep-alive's own
+        # included - may open it, and rightly. One open already is an earlier
+        # run's: a switch-off written just before the emulator was killed can
+        # be lost with the guest's unwritten cache, and set_up's first revive
+        # then opened the port before set_up switched it off (the 12 AVD,
+        # 2026-10-28). Closed from here, as a computer's `adb usb` does.
+        if port() not in ("", "0"):
+            adb("usb", timeout=30)
+            wait_for(lambda: adb_ready() and port() in ("", "0"), 60, "an earlier run's port closed")
+        # Started before the switch goes on, and after any close above (adbd's
+        # restart took the recorder). Opened with the switch on, JemRec has its
+        # keep-alive open the port, restarting adbd under start_recorder's own
+        # commands: since 1.5 that comes once Wireless debugging is switched on,
+        # 4 s in, and took the bootstrap's broadcast with it (the 13, 16 and 17
+        # AVDs, 2026-11-22). The port is opened below, by a revive asked for.
+        start_recorder()
+        set_prefs(own_port=own, own_port_armed_boot=None, port_opened_boot=None, port_failed_boot=None,
+                  port_close_failed_boot=None)
+        follow_port(own)
         set_prefs(off_mode="ALL_DEBUGGING_OFF", start_without_wifi=True)
         try:
             sh("settings put global development_settings_enabled 1")
@@ -7495,8 +8107,12 @@ def start_without_wifi():
                  if refused else "")
         if outcome == "left":
             assert port() == str(own), "left open, yet the port is gone"
+            # The cause as the revive's note gives it - one of three since
+            # 1.14 (Revive's note: a session already up, Wireless
+            # debugging's port not taken, none here) - not one assumed.
+            why = re.search(r"left open: connected over it, ([^\n]*)", revive_since(log_close))
             return (first + f"port {own} opened on Wi-Fi; with Wi-Fi off, all debugging off and back on over it; "
-                    "switched off, left open: the revive came over it (no Wireless debugging on this AVD's Wi-Fi)")
+                    f"switched off, left open: the revive came over it ({why[1] if why else 'no cause noted'})")
         return (first + f"port {own} opened on Wi-Fi; with Wi-Fi off, all debugging off and back on over it; "
                 "closed when switched off")
     finally:
@@ -7506,6 +8122,10 @@ def start_without_wifi():
             quietly(adb, "usb", timeout=30)
             quietly(wait_for, lambda: _state(home_serial) == "device", 60, "the emulator's own adb back")
         unfollow_port()
+        # The allowance taken back above given again where the refusal's part
+        # did not: the checks after it start from it (set_up's allow_wifi).
+        if took_back and not quietly(_wifi_allowed):
+            quietly(allow_wifi)
 
 
 def port_opened_elsewhere():
@@ -7525,8 +8145,10 @@ def port_opened_elsewhere():
     the screens read again on every resume, and that is what the second,
     reopened read covers."""
     port = lambda: sh("getprop service.adb.tcp.port").strip()
-    theirs = "A computer or another app opened it"
-    plain = "Turn JemRec back on with no Wi-Fi"
+    # "not JemRec" without its "'s": the raw dump may write the apostrophe
+    # as an entity.
+    theirs = "not JemRec"
+    plain = "Turn JemRec on with no Wi-Fi"
 
     def close_port(what):
         adb("usb", timeout=30)
@@ -7658,10 +8280,10 @@ def port_number_own():
     `adb tcpip 5555`, back to back. 1.10 kept a note per boot instead, took
     that 5555 for its own, said so, and closed it at the next revive on Wi-Fi
     (its review round 1). Now, back on Wi-Fi, JemRec leaves 5555, and
-    Settings says a computer or another app opened it. The number is set by
+    Settings says it is not JemRec's. The number is set by
     the check (own_port_for_check), adb following adbd to it (follow_port)."""
     own = own_port_for_check()
-    theirs = "A computer or another app opened it"
+    theirs = "not JemRec's"
 
     def port():
         wait_for(adb_ready, 30, "adb to the emulator, by either way")
@@ -7711,9 +8333,9 @@ def port_number_own():
         assert port() == "5555", "JemRec closed the port a computer opened"
         assert "closing port" not in revive_since(log_computer), "JemRec asked adbd to close a port it did not open"
         said = _start_without_wifi_line()
-        assert theirs in said and "port 5555" in said, f"Settings did not say whose port 5555 is: {said[:300]}"
+        assert theirs in said and "Port 5555" in said, f"Settings did not say whose port 5555 is: {said[:300]}"
         return (f"JemRec's port {own} opened; away from Wi-Fi, switched off, a computer's adb usb and adb tcpip 5555 "
-                "back to back; on Wi-Fi again JemRec left 5555, and Settings said a computer or another app opened it")
+                "back to back; on Wi-Fi again JemRec left 5555, and Settings said it was not JemRec's")
     finally:
         _port_put_back(port)
 
@@ -7756,7 +8378,7 @@ def port_other_used():
         assert port() == str(other), "JemRec moved a port someone else opened"
         assert "opening port" not in revive_since(log_before), "JemRec asked adbd for its own port over another's"
         said = _start_without_wifi_line()
-        assert f"Debugging port {other} is open" in said and "A computer or another app opened it" in said, \
+        assert f"Port {other} is not JemRec's: open" in said, \
             f"Settings did not name the port in use: {said[:300]}"
         # Away from Wi-Fi, the recorder lost: back over P.
         wifi_on(False)
@@ -7774,13 +8396,60 @@ def port_other_used():
         _port_put_back(port)
 
 
+def port_note_stale():
+    """1.14: this boot's note that JemRec asked adbd for its own port stands
+    in for a port property that does not answer, and only for that
+    (StartWithoutWifi.notesStale). Left by an ask that never took - the app
+    killed between the ask and its read-back, the ask lost on a connection
+    that had just died - it counted as an open port for the rest of the boot
+    wherever the property read empty (1.11's review, round 2 #4): an empty
+    property and one that does not answer were one "cannot be told". Made
+    here as such a kill leaves it - the note written, no port set: the debug
+    op `port` reads no port of JemRec's at once, and the next revive forgets
+    the note and says why."""
+    own = own_port_for_check()
+
+    def port():
+        wait_for(adb_ready, 30, "adb to the emulator, by either way")
+        return sh("getprop service.adb.tcp.port").strip()
+
+    _port_checked_cleanly(port)
+    start_recorder()
+    boot = int(sh("settings get global boot_count").strip())
+    try:
+        set_prefs(own_port=own, own_port_armed_boot=boot)
+        said = diag("port")
+        assert "armed=true" in said, f"the note not written: {said}"
+        assert "ours=false" in said, f"a note with no port set taken for JemRec's open port: {said}"
+        diag("check", wait=120)
+        wait_for(lambda: "own_port_armed_boot" not in app_file(PREFS), 30, "the note forgotten by the revive")
+        assert "port: this boot's port notes left, as the property names no port of JemRec's" in log(), \
+            "the revive did not say why it forgot the note"
+        assert port() in ("", "0"), f"a port opened: {port()}"
+    finally:
+        quietly(set_prefs, own_port_armed_boot=None)
+    assert recorder_answers(), "the recorder stopped answering"
+    return f"a note of an ask in boot {boot} with no port set: read as no port of JemRec's, and forgotten by a revive"
+
+
 def session_proof():
     """1.11: every adb session JemRec makes shows it is the phone's shell
     before anything goes over it (AdbTransport.prove, ShellProof): it reads
     back a value JemRec has just written to its own external files folder,
     which the phone's shell can read. The debug build's stand-in
     (diag standin) answers as a session that is not the shell would: with it
-    on, a revive does not start the recorder, and its log says why. A connect
+    on, a revive does not start the recorder, and its log says why.
+
+    1.14 (WirelessConnect): a port whose session is not the shell is passed
+    over and looked past, and a revive that found no session shown on any
+    port says UNPROVED - not NOT_FOUND, which the header read as a Wi-Fi not
+    allowed, and after which a revive could switch Wireless debugging off and
+    on. With the stand-in on every session, adbd's own port is the one passed
+    over: an AVD has one adbd, so the look after it finds nothing more, and
+    the outcome is UNPROVED - the attempt names the port, no off and on is
+    made, and the header's cause is CANNOT_START. A look past another app's
+    port that finds adbd needs a second listener an AVD does not have: it is
+    WirelessConnectTest's and AdbdFinderTest's. A connect
     on the classic door - every start off Wi-Fi, and the reconnect after the
     port changes - is let go the same way, and so is a session that answers
     nothing, once the proof's time is up. With the stand-in off, the next
@@ -7811,8 +8480,15 @@ def session_proof():
         diag("check", wait=120)
         time.sleep(3)
         assert not recorder_answers(), "the recorder was started over a session that did not show itself as the shell"
-        assert "did not show itself as the phone's shell" in revive_since(log_before), \
-            "the revive did not say why it started nothing"
+        said = revive_since(log_before)
+        assert "did not show itself as the phone's shell" in said, "the revive did not say why it started nothing"
+        assert "revive: no ADB session (UNPROVED)" in said, f"not said UNPROVED: {said[-600:]}"
+        assert "switching off and on" not in said, "Wireless debugging was switched off and on after UNPROVED"
+        passed = re.findall(r"autoConnect: UNPROVED; not the phone's shell: (\d+)", log())
+        assert passed, "no attempt named the port passed over"
+        cause = re.search(r'<string name="recorder_down_cause">(\w+)</string>', app_file(PREFS))
+        assert cause and cause.group(1) == "CANNOT_START", \
+            f"the header's cause: {cause.group(1) if cause else 'none'}, not CANNOT_START"
     finally:
         quietly(diag, "standin", "--es", "as", "none")
     diag("check", wait=120)
@@ -7834,7 +8510,8 @@ def session_proof():
     finally:
         quietly(diag, "standin", "--es", "as", "none")
     assert recorder_answers(), "the recorder stopped answering during the connects"
-    return (f"with the debug stand-in, a revive started nothing and said why; a connect on {door} was let go, "
+    return (f"with the debug stand-in, a revive passed over {passed[-1]}, started nothing and said UNPROVED "
+            f"(no off and on, header CANNOT_START); a connect on {door} was let go, "
             f"one answering wrong at once and one silent after {int(took.group(1)) / 1000:.1f} s; without it, "
             "the next revive started the recorder")
 
@@ -7880,6 +8557,50 @@ def background():
     return watching + "; a Force stop's open read as started stopped, not warned of"
 
 
+def update_not_a_kill():
+    """JemRec updated while it plays a recording - a foreground service, so
+    working - is not told as stopped in the background. Where a restart of
+    the process was already on its way, Android files the update's exit as
+    reason 13 at the restart's time (AOSP: ProcessList's invalid start,
+    AppExitInfoTracker overwriting the update's record), and on the Honor
+    JemRec said it was stopped in the background after a reinstall (1.4).
+    Read from the app's own exit-record checks after the update, in its
+    revive log: an AVD has no vendor screen, so a warning is only noted
+    here, never posted. Only where the image files the update as reason 13
+    is the update's rule (BackgroundKill.UPDATE_MS) what passed it, and the
+    result says which of three it read: a reason-13 exit taken for the
+    update's; the update filed by its own reason, the rule not reached; or
+    a newest exit outside the update's minute, the update's exit not read at
+    all (1.14's review rounds 1 and 2). A reason-13 exit at the update not
+    taken for it fails."""
+    seconds, name = played_recording()
+    before = revive_log()
+    checks = lambda: [l for l in revive_since(before).splitlines() if "backgroundkill:" in l]
+    try:
+        sh(f"am start -n {PKG}/.MainActivity")
+        wait_for(lambda: tap_recording(STRANGER_OUT, name, seconds), 30, "the recording's row to tap")
+        wait_for(lambda: session_is("PLAYING"), 10, "the recording to play")
+        adb("install", "-r", APK, check=True, timeout=SLOW_ADB_S)
+        sh(f"am start -n {PKG}/.MainActivity")
+        wait_for(lambda: any("backgroundkill: on open" in l for l in checks()), 20, "the open check after the update")
+    finally:
+        sh(f"am force-stop {PKG}")
+    seen = checks()
+    told = [l for l in seen if "warning of" in l]
+    assert not told, f"the update told as a stop in the background: {told}"
+    newest = re.search(r"newest exit (reason \d+ importance \d+)[^;]*?( \(JemRec's update\))?;", seen[-1])
+    assert newest, seen[-1]
+    if newest.group(1).startswith("reason 13 ") and not newest.group(2):
+        raise AssertionError(f"a reason-13 exit at the update not taken for it: {seen[-1]}")
+    if not newest.group(2):
+        note = "; the update's rule not exercised: the newest exit is not within the update's minute"
+    elif newest.group(1).startswith("reason 13 "):
+        note = ""
+    else:
+        note = "; the reason-13 rule not exercised: this image files the update by its own reason"
+    return f"updated while playing: newest exit {newest.group(1)}{newest.group(2) or ''}; not told{note}"
+
+
 def off_just_left():
     """Off from the background, JemRec 20 s off the screen and no call up: the
     process lives. CallMonitorService.stop is a plain start, and the service
@@ -7919,11 +8640,11 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_
           answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
           app_call_ringing, app_call_not_listed,
-          messenger_recorder_lost, decoder_pause, quality, mono_capture, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, process_death,
-          recently_deleted, recently_deleted_folder, looks, reinstall, cable, usb_debugging, adbd_stopped,
+          messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
+          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
+          recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
-          debugging_off, off_just_left, background, allow_this_wifi, wireless_between_starts, mdns_silent, usb_mode,
+          debugging_off, off_just_left, background, update_not_a_kill, allow_this_wifi, wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
           refused_grant,
           listener_grant, keep_paired, pairing_card,
@@ -7937,6 +8658,8 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_
           # first: a computer's 5555, then JemRec's own number and a
           # computer's 5555 after it, then another's number used (1.11).
           port_opened_elsewhere, port_number_own, port_other_used,
+          # A note of an ask that never took, forgotten (1.14).
+          port_note_stale,
           # Every session shown to be the phone's shell before use (1.11).
           session_proof,
           # And after them, this one. Put here when wifi_back, then two checks
@@ -8000,17 +8723,19 @@ TAGS = {
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
-    "revive": ("cable", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off", "off_just_left",
-               "background", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
+    "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off", "off_just_left",
+               "settings_drift",
+               "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost"),
     "debugging": ("allow_this_wifi", "wireless_between_starts", "mdns_silent", "usb_mode", "usb_default_lock",
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
+                  "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
                   "hide_developer_options"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
-    "screens": ("looks", "one_window", "process_death", "notifications_off", "newest_version",
+    "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card"),
 }
 # Where Android's versions differ under the code: a change to it is checked
@@ -8042,7 +8767,7 @@ VERSIONED = {
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
-    "power_cut": (37,),
+    "power_cut": (37,), "search_field": (37,),
 }
 VERSIONED_UNREAD = {
     # It reads JobScheduler's dump, which says it by version: a job's line
@@ -8057,6 +8782,14 @@ VERSIONED_UNREAD = {
     # as zeros (256 to 273 records of them), where the app's skip is proved;
     # 12 lost the file whole without the syncs (2026-12-01, tmp/torn-tail).
     "power_cut": "the 17 image keeps a cut file's end as zeros, which the app must pass over",
+    # Whether Android brings the keyboard back after a turn depends on when
+    # the field connects, against the window's focus: with Compose 1.13's
+    # wait for the window (the switch JemRecApp turns off), the keyboard was
+    # up after all 8 turns on the 12 AVD; on the 17 AVD it was down after 4
+    # of 12 - every loss a turn to the side, 3 of the 5 made with it up -
+    # and on the Honor (Android 17) after 2 of 2; 13 to 16 not measured
+    # (2026-12-04).
+    "search_field": "the keyboard's restore after a turn was lost on 17 and kept on 12 with Compose's wait on",
 }
 
 # A core check left out of a run that takes the checks making its every
@@ -8094,7 +8827,7 @@ _S = "shellserver/src/com/jemcik/jemrec/shell/"
 FILE_TAGS = [
     # The tests' own modules, their build files too: no APK is made from them.
     ("app/src/test/*", ("core",)), ("app/pure-tests/*", ("core",)), ("shellserver/tests/*", ("core",)),
-    ("shellserver/lint/*", ("core",)), ("tools/tests/*", ("core",)),
+    ("shellserver/lint/*", ("core",)), ("tools/tests/*", ("core",)), ("libadb/src/test/*", ("core",)),
     # The build, R8, the manifests. And this script: the checks whose own
     # code a change reaches (script_checks), or every one.
     ("*AndroidManifest.xml", ("full",)),
@@ -8106,6 +8839,11 @@ FILE_TAGS = [
     ("app/lint.xml", ("core",)),
     ("shellserver/build.sh", ("full",)),
     ("tools/emulator_checks.py", ("full",)),
+    # The ADB client, built from source since 1.14 (libadb/PATCHES.md): a
+    # library every check starts the recorder through. Its lint rules, the
+    # tag's hashes and the licence texts run on no phone.
+    ("libadb/src/main/*", ("full",)),
+    ("libadb/lint.xml", ("core",)), ("libadb/UPSTREAM.sha256", ("core",)), ("libadb/COPYING", ("core",)),
     # What no check runs: the core checks alone.
     ("tools/*", ("core",)), ("docs/*", ("core",)), ("fastlane/*", ("core",)), (".gitignore", ("core",)),
     (".github/*", ("core",)), ("*.md", ("core",)), ("*LICENSE*", ("core",)), ("shellprobe/*", ("core",)),
@@ -8115,7 +8853,9 @@ FILE_TAGS = [
     # The daemon. Its protocol files are held both ways by their own unit
     # tests (WireTest, ProtocolTest, HandshakeTest), and every check talks
     # through them: the core checks.
-    *[(_S + f + ".java", ("core",)) for f in ("Main", "Handshake", "LoopbackServer", "Hop", "Nullable", "Closing")],
+    # LogLimit: LoopbackServer's throttled lines (1.14).
+    *[(_S + f + ".java", ("core",)) for f in ("Main", "Handshake", "LoopbackServer", "LogLimit", "Hop", "Nullable",
+                                                 "Closing")],
     # And these carry the call tracker's pictures since 1.13.5 (the 'a'
     # command), which only the call, answer and messenger checks read.
     *[(_S + f + ".java", ("core", "call", "answer", "messenger")) for f in ("Wire", "Commands")],
@@ -8504,13 +9244,15 @@ def let_android_wait():
     try:
         if "Application Not Responding" not in sh("dumpsys window | grep -m1 mCurrentFocus"):
             return
-        ui = sh("uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml")
-    except subprocess.TimeoutExpired:
-        return
+        # On the watcher thread, beside a check's reads, or the main thread
+        # (nothing_pending): each in a file of its own (dump_screen).
+        dump = dump_screen()
+    except (subprocess.TimeoutExpired, DumpFailed):
+        return  # looked at again at the next watch
     # Which app, as the dialog's title says: JemRec's own is answered too, so
     # the check under way can finish, and fails it (app_crashes).
-    who = re.search(r'text="([^"]*) (?:isn\'t|isn&apos;t) responding"', ui)
-    for node in ui.split("<node")[1:]:
+    who = re.search(r'text="([^"]*) (?:isn\'t|isn&apos;t) responding"', dump)
+    for node in dump.split("<node")[1:]:
         box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
         if 'text="Wait"' in node and box:
             x1, y1, x2, y2 = map(int, box.groups())
@@ -8652,10 +9394,20 @@ def where_things_stood():
         except subprocess.TimeoutExpired:
             return f"(no answer in 15 s: {command})"
 
+    def screen():
+        # Read as the checks read it (dump_screen): an older screen would be
+        # recorded as the one at the failure.
+        try:
+            return " | ".join(re.findall(r'text="([^"]+)"', dump_screen(timeout=15)))
+        except subprocess.TimeoutExpired:
+            return "(no answer in 15 s: uiautomator dump)"
+        except DumpFailed as e:
+            return f"(not read: {e})"
+
     if not adb_ready():
         return "       no adb connection, nothing to read over"
     state = {
-        "on screen": " | ".join(re.findall(r'text="([^"]+)"', read("uiautomator dump /sdcard/ui.xml >/dev/null; cat /sdcard/ui.xml"))),
+        "on screen": screen(),
         "adb_enabled": read("settings get global adb_enabled"),
         "adb_wifi_enabled": read("settings get global adb_wifi_enabled"),
         "adbd": read("getprop init.svc.adbd"),
@@ -8805,7 +9557,7 @@ def settle(emulator, name):
     average below the emulator's CPU count - nothing waiting for a CPU - at
     most SETTLE_TIMEOUT_S, and how long it took said, for the runs to show
     whether it is the right wait."""
-    began, read = time.time(), []
+    began, read = time.monotonic(), []
 
     def calm():
         said = on(emulator, "cat /proc/loadavg; nproc").split()
@@ -8813,7 +9565,7 @@ def settle(emulator, name):
         return len(said) >= 6 and float(said[0]) < int(said[-1])
     try:
         wait_for(calm, SETTLE_TIMEOUT_S, "", step=5)
-        print(f"{emulator}: {name} settled {time.time() - began:.0f} s after its boot (load {read[0]}, {read[1]} CPUs)")
+        print(f"{emulator}: {name} settled {time.monotonic() - began:.0f} s after its boot (load {read[0]}, {read[1]} CPUs)")
     except TimeoutError:
         load = on(emulator, "cat /proc/loadavg").split()[:1]
         print(f"{emulator}: {name} not settled after {SETTLE_TIMEOUT_S} s (load {load}): going on")
@@ -8852,9 +9604,9 @@ def boot(name, port, wipe=False):
                     f"before. Answer the dialog, or move the reports out of "
                     f"/tmp/android-$USER/emu-crash-*.db/completed, and run again (see {boot_log})")
         return on(emulator, "getprop sys.boot_completed", timeout=10).strip() == "1"
-    began = time.time()
+    began = time.monotonic()
     wait_for(up, BOOT_TIMEOUT_S, f"{name} to boot", step=2)
-    print(f"{emulator}: {name} booted from nothing in {time.time() - began:.0f} s")
+    print(f"{emulator}: {name} booted from nothing in {time.monotonic() - began:.0f} s")
     settle(emulator, name)
     return emulator
 
@@ -8864,20 +9616,30 @@ def boot(name, port, wipe=False):
 # crash left every failure "not run again" (found 2026-11-18).
 avd = ""
 # Whether its process can be found by that name (avd_process); and the
-# process ids it had, for its crash report: with two AVDs at once the newest
-# report may be the other's (review round 10).
+# process ids it has, for its crash report: with two AVDs at once the newest
+# report may be the other's (review round 10). This boot's, and when it was
+# noted: a report of an earlier boot in the same run is not this one's
+# (why_emulator_ended).
 avd_watched = False
 avd_pids = set()
+# The wall clock, unlike the waits' (time.monotonic): set against the crash
+# reports' file times.
+booted_at = time.time()
 
 
 def note_avd():
-    """This run's AVD process found, its ids kept: at the start, and after
-    every boot of its own."""
-    global avd_watched
+    """This run's AVD process found, its ids kept - this boot's only - and
+    the time: at the start, and after every boot of its own. Every boot's
+    ids kept, and the reports looked for since the run began, a second
+    ending named the first's report, written before the second's
+    (1.14's review R17, L1)."""
+    global avd_watched, booted_at
     found = subprocess.run(["pgrep", "-f", avd_process(avd)], capture_output=True, text=True).stdout.split() \
         if avd else []
+    avd_pids.clear()
     avd_pids.update(int(p) for p in found if p.isdigit())
     avd_watched = bool(found)
+    booted_at = time.time()
 
 
 def avd_name():
@@ -8907,16 +9669,17 @@ def cold_boot():
 
 def emulator_gone():
     """Whether this run's emulator has ended - crashed, or killed by its own
-    hang detector: its process gone. Asked between checks, when nothing of
-    a check restarts adbd, but by the process, not adb, which a check's own
+    hang detector: its process gone. Asked between checks, after a check's
+    failed try, by a fresh boot and at the run's end - when nothing of a
+    check restarts adbd - but by the process, not adb, which a check's own
     adbd restart takes away for seconds."""
     return avd_watched and avd_stopped(avd)
 
 
-def why_emulator_ended(since, wait=15):
-    """What ended the emulator, from the Mac's crash report written after
-    [since] (a time.time()) by one of this AVD's processes (avd_pids), or
-    None - looked for [wait] s, as macOS writes it after the process is gone.
+def why_emulator_ended(wait=15):
+    """What ended the emulator, from the Mac's crash report written since
+    its boot (booted_at) by one of its processes (avd_pids), or None -
+    looked for [wait] s, as macOS writes it after the process is gone.
     Four of the ten reports between 2026-11-12 and 2026-11-18 were one
     deadlock: a virtual CPU starting the Mac's sound output
     (AudioDeviceStart) under qemu's lock and its voice lock, CoreAudio's
@@ -8929,7 +9692,7 @@ def why_emulator_ended(since, wait=15):
     def report():
         for path in sorted(glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/qemu-system-*.ips")),
                            key=os.path.getmtime, reverse=True):
-            if os.path.getmtime(path) < since:
+            if os.path.getmtime(path) < booted_at:
                 return None
             try:
                 with open(path) as f:
@@ -8941,10 +9704,10 @@ def why_emulator_ended(since, wait=15):
                 return path, body
         return None
     found = None
-    deadline = time.time() + wait
+    deadline = time.monotonic() + wait
     while found is None:
         found = report()
-        if found is None and time.time() >= deadline:
+        if found is None and time.monotonic() >= deadline:
             return None
         if found is None:
             time.sleep(1)
@@ -9162,9 +9925,9 @@ KEEPER = None
 
 def keep_evidence(name, attempt, error):
     """What a failed try leaves for its trace, in one file of the run's
-    folder: its message, the logcat and radio lines since it began, and
-    Telecom's state, the tombstones and the modem's calls as they are now.
-    The file's path, for the output; None with no keeper."""
+    folder: its message, where it failed (the traceback), the logcat and
+    radio lines since it began, and Telecom's state and the tombstones as
+    they are now. The file's path, for the output; None with no keeper."""
     if not KEEPER:
         return None
     path = os.path.join(RUN_DIR, f"{avd or home_serial}-{name}-{attempt}.txt")
@@ -9177,7 +9940,12 @@ def keep_evidence(name, attempt, error):
         except Exception as e:  # adb gone: the logcat above is the evidence
             return f"(not read: {e})\n"
     with open(path, "w", errors="replace") as out:
-        out.write(f"{name}, try {attempt}: {error}\n\n== logcat and radio since it began\n")
+        out.write(f"{name}, try {attempt}: {error}\n")
+        # Which line failed: a check may read the screen a dozen times, and a
+        # failed read's message (DumpFailed) says only that it failed (review
+        # round 24).
+        out.write("\n== where it failed\n" + "".join(traceback.format_exception(type(error), error, error.__traceback__)))
+        out.write("\n== logcat and radio since it began\n")
         out.write("\n".join(merged) + "\n")
         if adb_answers():
             out.write("\n== dumpsys telecom\n" + read("dumpsys telecom"))
@@ -9188,7 +9956,8 @@ def keep_evidence(name, attempt, error):
 # --- the emulator's own faults -----------------------------------------------------
 #
 # Each known by a signature read from the device, and each with a repair whose
-# result is checked; the check is then run once more on that boot (run). A
+# result is checked; the check is then run once more on that boot (run), or on
+# a fresh boot where the failed try asked for one (boot_after_check). A
 # failure with no signature is a FAIL: a blanket rerun on a fresh boot,
 # before, let a repeating emulator fault fail runs as "chronic" and could hide
 # a flaky check of JemRec's behind a retry that passed (the plan,
@@ -9357,8 +10126,8 @@ def radio_lists_after(mark, wait=5):
     cancel has ended it - on the Android 17 AVD, 2026-11-29, a read 0.1 s
     after the cancels still listed it, nothing read after it, and the AVD
     was booted afresh where the call may well have gone."""
-    end, found = time.time() + wait, None
-    while time.time() < end:
+    end, found = time.monotonic() + wait, None
+    while time.monotonic() < end:
         found = last_call_list(KEEPER.since(mark)["radio"])
         if found == []:
             return found
@@ -9437,9 +10206,45 @@ class BootFailed(Exception):
     there, every check reported (run)."""
 
 
+def put_rules_back():
+    """The rules' setting put back after every check has reported - never in
+    place of the count: an emulator that ended after the last check, or a
+    diag that failed, is said, and the summary and history follow. Only
+    adb's timeouts were caught, and an emulator gone ended the run in a
+    traceback, with no summary and no history row (1.14's review R17,
+    L2)."""
+    if emulator_gone():
+        print("     (the rules not put back: the emulator ended)")
+        return
+    try:
+        set_prefs(rules_other_numbers=True)
+    except Exception as e:  # noqa: BLE001 - whatever it is, the count comes first
+        print(f"     (the rules could not be put back: {e})")
+
+
+def say_ended():
+    """An emulator that ended said (GONE), its crash report named, unless a
+    check's LOST line said it (ending_said): by the boot after it
+    (boot_afresh), or at the run's end, where none comes."""
+    global ending_said
+    if not ending_said and emulator_gone():
+        print(f"GONE        the emulator ended: {why_emulator_ended() or 'no crash report found'}")
+        ending_said = True
+
+
 def boot_afresh(why):
     """This emulator booted cold and set up again, for [why] - or
-    BootFailed, once more after one that failed, as a setup is."""
+    BootFailed, once more after one that failed, as a setup is. A fresh
+    boot a check asked for is this one (boot_after_check). An emulator that
+    ended is said here (GONE), its crash report named, unless a check's
+    LOST line said it: whatever path boots it during or between the checks
+    - a check's start, a repair, a third fault, power_cut's setup after its
+    cut - each ending is said once (say_ended). One that ends while this
+    boot is set up is said by the setup's failure below, not as an ending."""
+    global fresh_boot_asked, ending_said
+    fresh_boot_asked = None
+    say_ended()
+    ending_said = False
     print(f"     ({why}: {home_serial} booted afresh)")
     for attempt in (1, 2):
         try:
@@ -9685,7 +10490,7 @@ def check_avds(runs, apk, wipe=False):
     def check(name):
         port = ports.get()
         emulator = f"emulator-{port}"
-        began = time.time()
+        began = time.monotonic()
         summary, code = None, None
         try:
             boot(name, port, wipe=wipe)
@@ -9712,7 +10517,7 @@ def check_avds(runs, apk, wipe=False):
             except Exception as e:
                 say(name, f"(not shut down: {e})")
             ports.put(port)
-        results[name] = (code, summary, (time.time() - began) / 60)
+        results[name] = (code, summary, (time.monotonic() - began) / 60)
 
     if ports.empty():
         sys.exit(f"no emulator port free of {', '.join(taken)}")
@@ -9736,9 +10541,10 @@ def check_avds(runs, apk, wipe=False):
     return 0 if all(results.get(n, (1,))[0] == 0 for n in names) else 1
 
 
-# How many times one check is run again on its boot after an emulator fault;
-# the next fault boots it afresh for one try more, and one after that fails
-# it, naming the fault.
+# How many times one check is run again on its boot after an emulator fault
+# (on a fresh one where the failed try asked for it: boot_after_check); the
+# next fault boots it afresh for one try more, and one after that fails it,
+# naming the fault.
 SAME_BOOT_RERUNS = 2
 
 
@@ -9765,23 +10571,23 @@ def first_line(error):
 def run(checks, no_rerun=False):
     """Each of [checks] run and reported: PASS; FAIL; or EMU, a fault of
     the emulator's own (FAULTS), repaired and the check run once more on
-    that boot - SAME_BOOT_RERUNS times, then on a fresh boot, then a FAIL
-    naming it. An emulator that ends (GONE, LOST) is booted afresh, and the
-    check run on it. [no_rerun]: no try after a fault, for working on a
-    check. Returns [(name, tries)], each try a dict: status, fault,
+    that boot (on a fresh one where the failed try asked for it:
+    boot_after_check) - SAME_BOOT_RERUNS times, then on a fresh boot, then
+    a FAIL naming it. An emulator that ends (GONE, LOST) is booted afresh,
+    and the check run on it. [no_rerun]: no try after a fault, for working
+    on a check. Returns [(name, tries)], each try a dict: status, fault,
     seconds, message."""
     results = []
     # The crashes the last try ended at: the next starts from them, so a
     # crash or "isn't responding" filed between two - an ANR is filed seconds
     # after the fact - is the next one's, not no one's (review, 2026-11-18).
     seen = None
-    began = time.time()
     previous = None  # the check run just before on this boot (order_prep)
     for at, check in enumerate(checks):
         name = check.__name__
         tries, booted_after = [], False
         try:
-            previous, seen, booted_after = _tries(check, tries, previous, seen, began, no_rerun)
+            previous, seen, booted_after = _tries(check, tries, previous, seen, no_rerun)
         except BootFailed as e:
             # Every check reported, the rest not run: the summary and the
             # history are kept, as before when a retry's boot failed.
@@ -9792,46 +10598,71 @@ def run(checks, no_rerun=False):
                 print(f"FAIL {left.__name__:11} not run: {e}")
                 results.append((left.__name__, [dict(status="FAIL", fault=None, seconds=0.0,
                                                      message=f"not run: {e}")]))
+            # Not on to the end's say_ended: an emulator still gone after a
+            # boot that failed is that failure, said above, not an ending.
+            # Where an ending came before the boot - said by the boot itself
+            # or by a LOST line, and cleared by the boot - it would be said
+            # again, the same crash report named twice (1.14's review R18,
+            # n2); and power_cut's own boot that failed would be said as an
+            # ending, which its cut was not (R19, n3; R20, n2).
             return results
         # A fresh boot after it is set up anew: nothing of it left for the next.
         previous, seen = (None, None) if booted_after else (check, seen)
         results.append((name, tries))
+    # An emulator that ended after the last check's last try, no boot to
+    # say it (1.14's review R17, n2).
+    say_ended()
     if fresh_boot_asked:
         print(f"     (to boot afresh before using this emulator again: {fresh_boot_asked})")
     return results
 
 
-# Why a check asked for its emulator to be booted afresh before the next one
-# (boot_after_check), or None.
+# Why a check asked for its emulator to be booted afresh before it is
+# used again - the next check, or the asking check's rerun
+# (boot_after_check) - or None.
 fresh_boot_asked = None
+# Whether the running emulator's ending was said, by a check's LOST line or
+# by say_ended: the boot after it (boot_afresh) says it otherwise, and
+# clears this; the run's end says one no boot came after. An ending belongs
+# to a boot, not to a check's tries: a check that ended with it under
+# --no-retry, or at its last fault, is followed by the next check's boot
+# (1.14's review R16, n1); and an emulator that ended after its check's
+# try, while its fault was read, by a repair's boot (n2).
+ending_said = False
 
 
 def boot_after_check(why):
-    """This emulator to be booted afresh before the next check, the running
-    one's evidence kept by then (_tries): for what only a restart clears. A
-    boot that fails there is the next check's, as at any check's start - not
-    the asking check's, which may have passed. The last check's is not
-    booted: --avds shuts its emulator down, and an emulator given with
-    --serial is said to need it (run)."""
+    """This emulator to be booted afresh before it is used again - the next
+    check, or the asking check's rerun after a repair - the running one's
+    evidence kept by then (_tries): for what only a restart clears. A boot
+    that fails there is the next check's, as at any check's start - not the
+    asking check's, which may have passed - or the rerun's. The last
+    check's is not booted: --avds shuts its emulator down, and an emulator
+    given with --serial is said to need it (run)."""
     global fresh_boot_asked
     fresh_boot_asked = why
 
 
-def _tries(check, tries, previous, seen, began, no_rerun):
+def _tries(check, tries, previous, seen, no_rerun):
     """The tries of one check (run), appended to [tries]: (the check run
     just before on this boot, the crashes the last try ended at, whether it
     was booted afresh after the check)."""
-    global fresh_boot_asked
+    global ending_said
     name, booted_after = check.__name__, False
-    if fresh_boot_asked:
-        why, fresh_boot_asked = fresh_boot_asked, None
-        boot_afresh(why)
-        previous, seen = None, None
     while True:
+        # A fresh boot a check asked for (boot_after_check), before the
+        # emulator is used again: the next check, or this one's rerun after a
+        # repair on the same boot. Read only at the next check's start, it
+        # came after that rerun (1.14's review R13, L1). Any fresh boot
+        # clears it (boot_afresh): one for an emulator that ended is that
+        # boot too, looked at first so the boot names its crash report,
+        # unless a LOST line named it (R14, N1).
         if emulator_gone():
-            print(f"GONE        the emulator ended before {name}: "
-                  f"{why_emulator_ended(began) or 'no crash report found'}")
-            boot_afresh("the emulator ended")
+            boot_afresh(f"the emulator ended before {name}"
+                        + (f"; and asked: {fresh_boot_asked}" if fresh_boot_asked else ""))
+            previous, seen = None, None
+        elif fresh_boot_asked:
+            boot_afresh(fresh_boot_asked)
             previous, seen = None, None
         elif not adb_answers():
             # A check before lost adb and its cleanup could not tell: not
@@ -9874,7 +10705,7 @@ def _tries(check, tries, previous, seen, began, no_rerun):
             previous, seen = None, None
         if KEEPER:
             KEEPER.begin()
-        start, crashes = time.time(), None
+        start, crashes = time.monotonic(), None
         try:
             order_prep(check, previous)
             nothing_pending()
@@ -9884,20 +10715,21 @@ def _tries(check, tries, previous, seen, began, no_rerun):
             seen = after
             assert crashes is None or after is None or not (after - crashes), \
                 f"JemRec crashed or stopped responding during it: {sorted(after - crashes)}: {result}"
-            took = time.time() - start
+            took = time.monotonic() - start
             print(f"PASS {name:11} {result}  ({took:.0f} s)")
             tries.append(dict(status="PASS", fault=None, seconds=took, message=""))
             break
         except BootFailed:
             raise  # the run's end (run), not this check's failure
         except Exception as e:  # report every check, whatever one does
-            took = time.time() - start
+            took = time.monotonic() - start
             attempt = len(tries) + 1
             faults_before = sum(1 for t in tries if t["status"] in ("EMU", "LOST"))
             if emulator_gone():
                 # Its own crash is no crash of JemRec's.
                 print(f"LOST {name:11} {first_line(e)}  ({took:.0f} s)\n       -- the emulator ended during it: "
-                      f"{why_emulator_ended(began) or 'no crash report found'}")
+                      f"{why_emulator_ended() or 'no crash report found'}")
+                ending_said = True
                 tries.append(dict(status="LOST", fault=None, seconds=took, message=str(e)))
                 if no_rerun or faults_before > SAME_BOOT_RERUNS:
                     tries[-1]["status"] = "FAIL"
@@ -10106,6 +10938,9 @@ def main():
         print(f"{serial}: {avd}'s process not found by its name: an emulator that ends mid-run will not be "
               f"told apart from a failed check")
     RUN_DIR = args.run_dir or run_folder(f"{time.strftime('%Y%m%d-%H%M%S')}-{home_serial}")
+    # check_avds makes its folder first; one named by hand may not be there,
+    # and the run's logs and evidence would go nowhere (1.14's review round 22).
+    os.makedirs(RUN_DIR, exist_ok=True)
     KEEPER = LogKeeper(RUN_DIR, avd or home_serial)
     try:
         code = check_here(args, only, tier)
@@ -10145,10 +10980,7 @@ def check_here(args, only, tier):
     if not args.with_quarantined:
         checks = [c for c in checks if (c.__name__, sdk) not in QUARANTINE]
     results = with_left_up(run(checks, no_rerun=args.no_retry), set(LEFT_UP))
-    try:
-        set_prefs(rules_other_numbers=True)
-    except (TimeoutError, subprocess.TimeoutExpired) as e:  # after every check has reported: not in place of the count
-        print(f"     (the rules could not be put back: {e})")
+    put_rules_back()
     # Not a run with --no-retry: working on a check fails it often (review,
     # 2026-11-18), and its faults went unrepaired.
     if not args.no_retry:

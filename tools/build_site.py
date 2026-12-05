@@ -1746,7 +1746,8 @@ SETUP = [
     ("p", "You do not need the port number. JemRec finds that itself."),
     ("p", "**If it stays on *Finish connecting***, JemRec is paired but has not "
           "found the port Wireless debugging listens on. The card says what it "
-          "found: if nothing answers, turn Wireless debugging off and on in "
+          "found: if nothing answers, or JemRec could not confirm that what "
+          "answers is this phone's own, turn Wireless debugging off and on in "
           "Settings — JemRec connects while you are there; if Wireless debugging "
           "turns JemRec away, tap **Pair again**. **Copy a report** on the card "
           "is for an issue on GitHub."),
@@ -2056,9 +2057,11 @@ SETUP = [
         "calls a number that answers by itself, such as your carrier's "
         "information line, and measures what it can; never an emergency "
         "number. 2G, VoLTE and Wi-Fi Calling are kept apart, because each "
-        "takes its own path. JemRec 1.0 clears a VoLTE result kept from "
-        "before, once, and says so on this row until you test again: until "
-        "0.31 a test over Wi-Fi Calling could be filed as VoLTE.",
+        "takes its own path. An update that clears results says so on this "
+        "row until you test again: 0.31 cleared them all, as the greeting's "
+        "way to the caller came to follow the call, and 1.0 a VoLTE result "
+        "kept from before, once, as until 0.31 a test over Wi-Fi Calling "
+        "could be filed as VoLTE.",
         "**Carrier voicemail** — asks your carrier when its voicemail answers, "
         "and can make it wait the longest it allows, 30 seconds. Your "
         "carrier's voicemail then still takes the calls JemRec does not. It is "
@@ -2072,7 +2075,8 @@ SETUP = [
 
     ("h2", "Playing, sharing and deleting"),
     ("p", "Recordings are listed newest first, under **Today**, **Yesterday** "
-          "and **Earlier**. "
+          "and **Earlier**. A call recorded in parts - the recorder was started "
+          "again during it - says on each part which it is: **Part 1 of 2**. "
           "Tap a recording to play it inside the app. Its waveform appears under "
           "the row - tall where someone is talking, flat where it is quiet - and "
           "a tap or a drag on it goes to that place. A call's waveform is worked "
@@ -2263,8 +2267,9 @@ SETUP = [
           "**Allow wireless debugging on this network?**: tap Allow, or the port "
           "waits for a Wi-Fi where it is allowed. A phone restart closes the "
           "port, and the first start after it needs Wi-Fi once, as before. "
-          "Switching it off closes the port the same way, the next time it can - "
-          "the port JemRec opened, that is. One a computer or another app opened "
+          "Switching it off closes the port the next time JemRec is on a Wi-Fi "
+          "that allows Wireless debugging, or with the phone's restart - the "
+          "port JemRec opened, that is. One a computer or another app opened "
           "(`adb tcpip`) is theirs: it stays open until the phone restarts, "
           "JemRec starts over it all the same, and the switch's line names it. "
           "With the switch on, JemRec then uses that port as it is rather than "
@@ -2394,10 +2399,15 @@ SETUP = [
     ("p", "More often the phone does not stop JemRec but **freezes** it. Tried "
           "twice on that Honor, it froze JemRec both times: after an unplug with "
           "the screen off, the recorder stayed down 8.5 minutes, until the screen "
-          "was touched. JemRec times its own restart after a cable: the first "
-          "moment it is allowed to run and finds minutes gone instead of "
-          "seconds, it puts up the same notification, and says how long it was "
-          "held back once the recorder is back."),
+          "was touched. While JemRec restarts the recorder after a cable it "
+          "reads the clock every second: the first moment it is allowed to run "
+          "and finds a minute or more gone between two reads, the recorder "
+          "not brought back before them, it puts up the same notification, "
+          "and, once the recorder is back, says the whole time where it can. "
+          "One freeze may go untold: one longer than the few minutes Android "
+          "gives that restart after a cable or USB change (three at least). "
+          "From Android 14 Android may then close JemRec; the recorder comes "
+          "back when Android runs JemRec again."),
 
     ("h2", "Keeping the pairing"),
     ("p", "Android forgets a debugging pairing 7 days after it is made, however "
@@ -2485,11 +2495,17 @@ SETUP = [
          "with Play, Share and Delete. Can be switched off in Settings. A call "
          "the recorder was started again in says it was recorded in parts, and "
          "how long went unrecorded between them."],
-        ["**Last call recorded, but silent**", "The file has the right length and "
-         "no sound in it. Usually Wi-Fi calling, or a phone that does not hand "
-         "calls over at all. Run the self-test, or copy a report for GitHub "
-         "(Settings → Diagnostics). A recording under ten seconds is never "
-         "called silent: its first seconds often hold no voice yet."],
+        ["**Call recorded, but silent**", "The file has the right length and "
+         "no sound in it. On a phone call, usually Wi-Fi calling or a phone that "
+         "does not hand calls over at all; with **Phone calls in mono** off, "
+         "it says that switch may bring the sound back: on some phones it did. "
+         "Run the self-test, or copy a report for GitHub (Settings → "
+         "Diagnostics). It names who the call was with, the call's time beside "
+         "it, and stays when the next call's everyday notification comes; a "
+         "newer silent call's warning takes its place. Also for a recording "
+         "saved long after its call, the recorder down for a while. A "
+         "recording under ten seconds is never called silent: its first seconds "
+         "often hold no voice yet."],
         ["**JemRec is not recording calls**", "The recorder has been down for two "
          "minutes. The notification says why: it needs a few seconds of Wi-Fi, "
          "or this Wi-Fi is not allowed for Wireless debugging (with **Allow "
@@ -2738,10 +2754,13 @@ SETUP = [
           "it for a few seconds at each start; allowed without Always allow, "
           "Android asks again at the next one. If you tapped Cancel, the "
           "notification and the app's header offer to ask again."),
-    ("p", "**Recordings have only your voice.** Some phones' audio hardware does "
-          "not hand the other side to apps at all, and the self-test says so "
-          "plainly. If it passes and a call still came out with one side — over "
-          "Wi-Fi Calling, say — tap **Copy a report** in Diagnostics right after "
+    ("p", "**Recordings have only your voice.** Some "
+          "phones' audio hardware does not hand the other side to apps at all, "
+          "and the self-test says so plainly. If it passes, switch on **Phone "
+          "calls in mono**, in Settings → Troubleshooting, and try again: on "
+          "some phones that brings the other side back. If a call still comes out "
+          "with one side — over Wi-Fi Calling, say — tap **Copy a report** in "
+          "Diagnostics right after "
           "that call and paste it into an issue on GitHub. It says which way the "
           "call was recorded and what the phone was playing, which is what it "
           "takes to fix it for a phone the developer has never held."),
@@ -3273,10 +3292,11 @@ def trio() -> str:
 # debug build's invented people. (when, title, text, buttons)
 NOTIFICATIONS = [
     ("now", "Olivia Bennett", "Recorded, 4:12", ["Play", "Share", "Delete"]),
-    ("2 min", "Last call recorded, but silent",
+    ("2 min", "Call recorded, but silent",
      "Marcus Chen, 12:05. No sound came through. This happens on calls over "
-     "Wi-Fi calling, and on some phones always. Run the self-test to check "
-     "this phone.", ["Play", "Self-test", "Delete"]),
+     "Wi-Fi calling, and on some phones always; there, Phone calls in mono "
+     "(Settings, Troubleshooting) may bring it back. Run the self-test to "
+     "check this phone.", ["Play", "Self-test", "Delete"]),
     ("5 min", "JemRec is not recording calls",
      "Android has not allowed Wireless debugging on this Wi-Fi, and JemRec needs "
      "it for a few seconds to restart the recorder. Tap Allow this Wi-Fi, tick "
@@ -3514,7 +3534,8 @@ FEATURES = [
      "messenger-calls"),
     ("See every call",
      "The Calls tab is your call log, each call with its recording &mdash; or, "
-     "if there is none, why. Search either list, or narrow it with a tap.",
+     "if there is none, why. Search either list, or narrow it with a tap. "
+     "Each part of a call recorded in parts says which it is: Part 1 of 2.",
      "the-calls-tab"),
     ("Name files your way",
      "By date and time, with the caller, with the phone number for a program "
@@ -3531,7 +3552,8 @@ FEATURES = [
      "playing-sharing-and-deleting"),
     ("Hear about problems",
      "A notification after each call, which also says when its recording came "
-     "out silent, stopped early or is in parts; and one when the recorder is "
+     "out silent, stopped early or is in parts, and when one saved long after "
+     "its call came out silent; and one when the recorder is "
      "down, a call went unrecorded or was saved "
      "away from your folder, or the phone stopped JemRec or held it back in the "
      "background. The home screen says so while JemRec's notifications are off, "
@@ -3646,7 +3668,8 @@ FAQ = [
      "switched on is not recorded, <em>Copy a report</em> in Diagnostics says "
      "why &mdash; paste it into an issue on GitHub."),
     ("Will callers hear my greeting?",
-     "On the two phones it has been tried on, yes. No app can play sound into a "
+     "On the two phones we have tried it on, yes, and on a user&rsquo;s Redmi "
+     "Note&nbsp;10T with <em>Phone calls in mono</em> on. No app can play sound into a "
      "call, so the recorder does it as the shell: on the Honor, and on a Galaxy "
      "S23 over VoLTE, through an output Android calls <em>in-call music</em>; on "
      "that S23 over Wi-Fi Calling through Android's call-screening route, picked "
@@ -3778,9 +3801,12 @@ FAQ = [
      "last switched off and on, or none at all. Since 1.9 JemRec then looks for "
      "it among the phone&rsquo;s own local ports, which takes a second or a "
      "few, and sends each one it finds listening a short adb hello; nothing "
-     "leaves the phone. If the card says nothing answers for Wireless "
-     "debugging, turn it off and on again in Settings; JemRec connects while you "
-     "are there. If it says Wireless debugging turns JemRec away, tap "
+     "leaves the phone. Since 1.14 a port that answers but is not the "
+     "phone&rsquo;s own shell &mdash; another app listening there &mdash; is "
+     "passed over for the next. If the card says nothing answers for Wireless "
+     "debugging, or that JemRec could not confirm what answers is this "
+     "phone&rsquo;s own, turn it off and on again in Settings; JemRec connects "
+     "while you are there. If it says Wireless debugging turns JemRec away, tap "
      "<strong>Pair again</strong>. Still stuck? Tap <em>Copy a report</em> on the "
      "card and paste it into "
      "<a href=\"https://github.com/jemcik/JemRec/issues/new?template=bug.yml\">an issue</a>."),
@@ -4050,9 +4076,12 @@ INDEX_BODY = f"""
        hand over both sides of the call, some one, some silence. One short
        call, played back, answers it on yours; a phone that gives only your
        voice can be asked for the call in mono instead, in Settings.</p>
-    <p><strong>The answering machine</strong> has been tried on two phones: the
-       Honor, on 2G calls (its carrier would not register it for VoLTE), and a
-       Galaxy S23 over VoLTE and Wi-Fi Calling. Whether a phone
+    <p><strong>The answering machine</strong> has been tried on two phones by
+       us: the Honor, on 2G calls (its carrier would not register it for
+       VoLTE), and a Galaxy S23 over VoLTE and Wi-Fi Calling; and by a user on
+       a Redmi Note&nbsp;10T, where callers heard the greeting with <em>Phone
+       calls in mono</em> on &mdash; whether its messages hold the caller&rsquo;s
+       voice there is not known yet. Whether a phone
        carries a greeting to the caller is up to its audio hardware too, so the
        answering machine has its own checks and a test call.</p>
   </div>
@@ -4325,7 +4354,7 @@ HOW_BODY = f"""
     <tr><td><code>USE_FULL_SCREEN_INTENT</code></td><td>Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks.</td></tr>
     <tr><td><code>SYSTEM_ALERT_WINDOW</code></td><td>For Ask first's <em>Record button over calls</em>, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (<em>Display over other apps</em>); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed.</td></tr>
     <tr><td><code>VIBRATE</code></td><td>So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install.</td></tr>
-    <tr><td><code>WAKE_LOCK</code></td><td>So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, a minute and a half at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen while you hold the phone to your ear to listen to a recording; the proximity sensor it goes by needs no permission, and is read only while JemRec plays a recording on its screen, while a call holds one back, and, once the phone is at your ear, until you take it down.</td></tr>
+    <tr><td><code>WAKE_LOCK</code></td><td>So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, until it is back or left to the keep-alive, 75 minutes at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen while you hold the phone to your ear to listen to a recording; the proximity sensor it goes by needs no permission, and is read only while JemRec plays a recording on its screen, while a call holds one back, and, once the phone is at your ear, until you take it down.</td></tr>
   </table>
 
   <div class="note">

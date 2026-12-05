@@ -48,7 +48,7 @@ private class JemAdbConnectionManager(context: Context) : AbsAdbConnectionManage
         // The library's default is to wait forever - in connect, holding its
         // lock, which every other call (isConnected too) then waits on. A peer
         // that accepts and never answers stalled every revive after it.
-        setTimeout(10, TimeUnit.SECONDS)
+        setTimeout(AdbTransport.CONNECT_TIMEOUT_S.toLong(), TimeUnit.SECONDS)
     }
 
     override fun getPrivateKey(): PrivateKey = identity.privateKey
@@ -126,6 +126,18 @@ object AdbTransport {
     @Volatile
     private var shell: ShellSession? = null
     private val mutex = Mutex()
+
+    /**
+     * One connect at a time - [connect]'s and [autoConnect]'s: the process
+     * has one libadb manager, and libadb says "already made" for a session
+     * another caller holds, so a connect running beside another took that
+     * one's session for its own and proved it - another app's on its port,
+     * not adbd's - and passed over adbd's own port for it (1.14's review
+     * round 1, A L6). Setup's look and a revive's do run at once. A connect
+     * that waited finds the other's session up and proves it, as one made
+     * before it always was.
+     */
+    private val connects = Mutex()
 
     private fun manager(context: Context): AbsAdbConnectionManager =
         manager ?: synchronized(this) {
@@ -237,6 +249,9 @@ object AdbTransport {
      * anything checks. isConnected() is what actually settles it.
      */
     suspend fun connect(context: Context, host: String, port: Int): Result<Unit> =
+        connects.withLock { connectLocked(context, host, port) }
+
+    private suspend fun connectLocked(context: Context, host: String, port: Int): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val mgr = manager(context)
@@ -268,8 +283,9 @@ object AdbTransport {
     internal const val NOT_SHELL = "did not show itself as the phone's shell"
 
     /** Said of a session that went down between its connect and its proof:
-     *  adbd restarted, or the cable or a USB mode change took it - or, one
-     *  found up, another caller's failed proof closed it. */
+     *  adbd restarted, or the cable or a USB mode change took it. (Before
+     *  1.14 another caller's failed proof could close one found up; connects
+     *  are one at a time since, [connects].) */
     internal const val GONE = "was gone before its proof"
 
     /**
@@ -316,9 +332,9 @@ object AdbTransport {
         val where = if (port > 0) "the session on $port" else "the session"
         val conn = mgr.adbConnection?.takeIf { it.isConnected && it.isConnectionEstablished }
         if (conn == null) {
-            // A session found up a moment before is gone too where another
-            // caller's proof failed and closed it; this caller then connects
-            // afresh, nothing to tell. Its own connect's is told.
+            // A session found up a moment before can be gone - adbd
+            // restarted, a cable or a USB mode change; this caller then
+            // connects afresh, nothing to tell. Its own connect's is told.
             if (port > 0) Log.w(TAG, "connect: $where $GONE")
             return GONE
         }
@@ -359,7 +375,9 @@ object AdbTransport {
         context: Context,
         timeoutMs: Long = 5_000,
         classicPorts: List<Int>? = null,
-    ): Result<Unit> =
+    ): Result<Unit> = connects.withLock { autoConnectLocked(context, timeoutMs, classicPorts) }
+
+    private suspend fun autoConnectLocked(context: Context, timeoutMs: Long, classicPorts: List<Int>?): Result<Unit> =
         withContext(Dispatchers.IO) {
             lastConnect = ConnectOutcome.NONE
             val app = context.applicationContext
@@ -373,9 +391,12 @@ object AdbTransport {
             val dial = classicPortsFor(app, classicPorts)
             var tries = 0
             var usedPort = 0
+            var passedOver = emptyList<Int>()
             // This call's own outcome, kept apart from lastConnect, which a
-            // connect running at the same time sets too: the attempt's line
-            // said NONE for one that had failed (the Android 13 AVD, 2026-11-26).
+            // revive starting meanwhile resets (forgetLastConnect). Before
+            // 1.14's [connects], a connect at the same time set it too: the
+            // attempt's line said NONE for one that had failed (the Android
+            // 13 AVD, 2026-11-26).
             var outcome = ConnectOutcome.NONE
             val result = runCatching {
                 val mgr = manager(app)
@@ -386,44 +407,44 @@ object AdbTransport {
                 }
 
                 val job = coroutineContext.job
-                val where = AdbdFinder(LiveFinderWorld(app, job)).find(timeoutMs).also { found = it }
-                // The finder notices a cancel and gives no port, as for none
-                // found: thrown here, the look ends - no classic port dialled
-                // for a caller that is gone (review round 6 of 1.11).
-                job.ensureActive()
-                val port = where.port
-                if (port != null) {
+                val finder = AdbdFinder(LiveFinderWorld(app, job))
+                val wireless = WirelessConnect(object : WirelessConnect.World {
+                    // The finder notices a cancel and gives no port, as for
+                    // none found: thrown here, the look ends - no classic port
+                    // dialled for a caller that is gone (review round 6 of 1.11).
+                    override suspend fun find(lookMs: Long, passOver: Set<Int>) =
+                        finder.find(lookMs, passOver).also { job.ensureActive() }
+
                     // See connect() above: false is ambiguous, isConnected is
                     // not. adbd answered on this port as adbd, so a failure
                     // that stays is adbd turning this key away at the TLS
                     // handshake - which is what a forgotten pairing looks
                     // like - not a port it left (before 1.9 an old port mDNS
                     // gave was counted as a refusal too).
-                    val tried = connectTrying(mgr, port, job)
-                    tries = tried.tries
-                    tried.thrown?.let { failure = causeOf(it) }
-                    val accepted = tried.accepted
-                    job.ensureActive()
-                    val unproved = if (accepted) prove(app, mgr, port) else null
-                    if (accepted && unproved == null) {
-                        outcome = ConnectOutcome.CONNECTED
-                        usedPort = port
-                        return@runCatching
+                    override suspend fun tryPort(port: Int): WirelessConnect.PortTry {
+                        val tried = connectTrying(mgr, port, job)
+                        job.ensureActive()
+                        return WirelessConnect.PortTry(
+                            accepted = tried.accepted,
+                            tries = tried.tries,
+                            failure = tried.thrown?.let(::causeOf)
+                                ?: if (tried.accepted) null else "no answer in ${CONNECT_TIMEOUT_S} s",
+                            // Taken, but not shown to be the phone's shell: let
+                            // go (prove), and no refusal - nothing turned this
+                            // key away, so no lost pairing is to be read into it.
+                            unproved = if (tried.accepted) prove(app, mgr, port) else null,
+                        )
                     }
-                    if (accepted) {
-                        // Taken, but not shown to be the phone's shell: let go,
-                        // and no refusal - nothing turned this key away, so no
-                        // lost pairing is to be read into it.
-                        failure = unproved
-                        outcome = ConnectOutcome.NOT_FOUND
-                    } else {
-                        if (failure == null) failure = "no answer in ${CONNECT_TIMEOUT_S} s"
-                        outcome = ConnectOutcome.REFUSED
-                    }
-                    usedPort = port
-                } else {
-                    outcome = ConnectOutcome.NOT_FOUND
-                }
+
+                    override fun now() = SystemClock.elapsedRealtime()
+                }).attempt(timeoutMs)
+                found = wireless.found
+                tries = wireless.tries
+                failure = wireless.failure
+                usedPort = wireless.port
+                passedOver = wireless.passedOver
+                outcome = wireless.outcome
+                if (outcome == ConnectOutcome.CONNECTED) return@runCatching
 
                 // Each in turn, and each one's failure kept: its exception's
                 // words, the proof's, or "not accepted" where the connect
@@ -450,13 +471,9 @@ object AdbTransport {
                     // notes it: on a phone with no port set, all there is to
                     // say (review round 4 of 1.11) - and then every classic
                     // port's own failure.
-                    val wireless = when {
-                        usedPort == 0 -> "no adbd found by mDNS"
-                        failure == NOT_SHELL || failure == GONE -> "the session on $usedPort $failure"
-                        else -> "adbd on $usedPort did not take the connect ($failure)"
-                    }
-                    if (dial.isEmpty()) error("$wireless, and no classic port set")
-                    val words = "$wireless, and ${classicWords(classicFailed)}"
+                    val said = wireless.words()
+                    if (dial.isEmpty()) error("$said, and no classic port set")
+                    val words = "$said, and ${classicWords(classicFailed)}"
                     thrown?.let { throw IllegalStateException(words, it) }
                     error(words)
                 }
@@ -478,6 +495,7 @@ object AdbTransport {
                     failure = failure,
                     classic = classicFailed.toList(),
                     tries = tries,
+                    passedOver = passedOver,
                 )
                 remember(attempt)
                 // A failure at W, as the runs' logs are read for (review round 1).
@@ -557,11 +575,15 @@ object AdbTransport {
         /** Connects made on adbd's port: more than one where a quick failure
          *  was tried again. */
         val tries: Int = 1,
+        /** Ports whose session did not show itself as the phone's shell,
+         *  passed over for the next (WirelessConnect). */
+        val passedOver: List<Int> = emptyList(),
     ) {
         fun line(): String = buildString {
             append(outcome.name)
             if (port > 0) append(" on ").append(port)
             if (tries > 1) append(" (").append(tries).append(" tries)")
+            if (passedOver.isNotEmpty()) append("; not the phone's shell: ").append(passedOver.joinToString())
             found?.let { append("; ").append(it.summary()) }
             failure?.let { append("; adbd: ").append(it) }
             if (classic.isNotEmpty()) append("; ").append(classicWords(classic))
@@ -597,14 +619,16 @@ object AdbTransport {
 
     private const val KEPT_ATTEMPTS = 5
 
-    /** JemAdbConnectionManager's connect timeout. */
-    private const val CONNECT_TIMEOUT_S = 10
+    /** JemAdbConnectionManager's connect timeout, set from this. Internal, as
+     *  the three below, for CableWatch's wake lock: CableWatchTest sums them;
+     *  and for PairingService's try (TRY_MS). */
+    internal const val CONNECT_TIMEOUT_S = 10
 
     /** A connect turned away by adbd's name clash fails within milliseconds;
      *  one that takes longer is something else, and is not tried again. */
-    private const val QUICK_FAILURE_MS = 2_000L
-    private const val CONNECT_TRIES = 3
-    private const val AGAIN_MS = 500L
+    internal const val QUICK_FAILURE_MS = 2_000L
+    internal const val CONNECT_TRIES = 3
+    internal const val AGAIN_MS = 500L
 
     /**
      * What a failed connect says, with libadb's wrapping taken off: a socket
@@ -635,7 +659,7 @@ object AdbTransport {
             else -> null
         }
 
-        override fun probe() = LoopbackProbe(cancelled = ::cancelled).run()
+        override fun probe(passOver: Set<Int>) = LoopbackProbe(cancelled = ::cancelled, passOver = passOver).run()
         override fun now() = SystemClock.elapsedRealtime()
         override fun cancelled() = !job.isActive
     }
@@ -677,12 +701,20 @@ object AdbTransport {
                 forgetShell()
                 // A stream that never answers is let go by closing the whole
                 // connection, as exec's is (watched); it is about to die anyway.
-                watched(timeoutMs, onTimeout = { runCatching { conn.close() } }) {
-                    runCatching {
+                // The close ends the open too since 1.14, also where adbd went
+                // between its OPEN and its wait, as this very restart makes it:
+                // upstream's open waited on then until watched's interrupt
+                // (libadb/PATCHES.md). Caught outside, so that a let-go
+                // watched says is this call's failure; a cancel thrown on.
+                runCatching {
+                    watched(timeoutMs, onTimeout = { waitingIn ->
+                        Log.w(TAG, "restartAdbd: $service timed out after ${timeoutMs}ms, waiting in $waitingIn")
+                        runCatching { conn.close() }
+                    }) {
                         Log.i(TAG, "restartAdbd: $service")
                         conn.open(service).openInputStream().bufferedReader().readLine().orEmpty().trim()
                     }
-                }
+                }.also(::passOnCancel)
             }
         }
 
@@ -694,7 +726,17 @@ object AdbTransport {
      * is telling us something different from one that is not there at all.
      * NONE until an attempt this process has made says otherwise.
      */
-    enum class ConnectOutcome { NONE, CONNECTED, NOT_FOUND, REFUSED }
+    enum class ConnectOutcome {
+        NONE,
+        CONNECTED,
+        NOT_FOUND,
+        REFUSED,
+
+        /** A session taken on every port that answered as adbd, and none
+         *  shown to be the phone's shell (WirelessConnect). Since 1.14;
+         *  NOT_FOUND before, which read as a Wi-Fi not allowed. */
+        UNPROVED,
+    }
 
     @Volatile
     var lastConnect: ConnectOutcome = ConnectOutcome.NONE
@@ -819,9 +861,10 @@ object AdbTransport {
     suspend fun exec(command: String, timeoutMs: Long = 15_000): Result<String> =
         withContext(Dispatchers.IO) {
             // A session shown and up, not merely "a manager object exists".
-            // Opening a stream on a manager whose connection has died does not
-            // throw - it hands back a stream that yields nothing, so every
-            // command silently "succeeds" with no output.
+            // An open on a connection that has ended throws too (libadb:
+            // "connect() must be called first"), but this says what it is,
+            // not connected, before waiting for the lock. A read begun after
+            // the end answers -1, not an error (docs/ADB-NOTES.md, 4).
             if (live() == null) return@withContext notConnected()
             mutex.withLock {
                 // Again under the lock: a proof that failed while this waited
@@ -840,15 +883,16 @@ object AdbTransport {
         runCatching {
             // A shell of an earlier connection is that connection's, gone.
             if (shell?.connection !== conn) forgetShell()
-            // Watching from before the stream is opened: opening one
-            // can hang too, and then only closing the whole
-            // connection lets it go.
-            // Its caller cancelled or not (watched).
+            // Watching from before the stream is opened: an open with
+            // no answer waits too, and closing the whole connection
+            // lets it go - since 1.14 also where adbd went between the
+            // open's OPEN and its wait (libadb/PATCHES.md). Its caller
+            // cancelled or not (watched).
             var session: ShellSession? = shell
-            watched(timeoutMs, onTimeout = {
+            watched(timeoutMs, onTimeout = { waitingIn ->
                 // The command's first word only: the daemon's launch
                 // line carries its token.
-                Log.w(TAG, "exec: '${command.substringBefore(' ')} ...' timed out after ${timeoutMs}ms")
+                Log.w(TAG, "exec: '${command.substringBefore(' ')} ...' timed out after ${timeoutMs}ms, waiting in $waitingIn")
                 session?.let { runCatching { it.close() } } ?: runCatching { conn.close() }
                 shell = null
             }) {

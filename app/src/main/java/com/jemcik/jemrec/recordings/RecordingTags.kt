@@ -160,7 +160,7 @@ internal object RecordingTags {
         val ok = head != null && tags != null &&
             head.startsWith(OPUS_HEAD) && head.headerType and 2 != 0 &&
             tags.startsWith(OPUS_TAGS) && tags.headerType == 0 && tags.onePacket
-        return (if (ok) Headers(head!!, tags!!) else null) to seen.bytes()
+        return (if (ok) Headers(head, tags) else null) to seen.bytes()
     }
 
     /** [input], keeping a copy of what is read from it. */
@@ -326,12 +326,38 @@ internal object RecordingTags {
      * the cache: Android empties that when storage runs low - the moment a
      * save is already at risk - and the copy reopens this file by name.
      */
-    fun workFile(context: Context): File {
-        val dir = File(context.noBackupFilesDir, "saving").apply { mkdirs() }
-        // Any left from a save that was killed half way: a day is far past
-        // the longest copy, so none of these is one in progress.
-        dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY_MS }?.forEach { it.delete() }
+    fun workFile(context: Context): File = workFile(File(context.noBackupFilesDir, "saving").apply { mkdirs() })
+
+    /** A work file in [dir], once [sweptOnce] has run there. */
+    internal fun workFile(dir: File): File {
+        sweptOnce(dir)
         return File.createTempFile("rec", ".ogg", dir)
+    }
+
+    /** The folders [sweptOnce] has swept in this process: one, but each
+     *  test has its own. */
+    private val swept = mutableSetOf<String>()
+
+    /**
+     * Work files left from a save that was killed half way, deleted once in
+     * a process, before it makes its first. Until 1.14 every new work file
+     * swept away each one a day older than the wall clock, and a clock that
+     * jumped forward over a day between a save's two parts - a phone booted
+     * with a wrong date, then set by the network - deleted the first part's
+     * file mid-save, so the save failed and waited for the recorder's copy
+     * to be tried again (1.10's low: read from the code and the +23 h and
+     * +25 h test runs, not seen on a phone). Swept before this process makes
+     * any, a file in use is never one of them, whatever the clock does: as
+     * OkHttp's and Glide's DiskLruCache delete half-written entries once,
+     * as the cache opens, with no clock at all (OkHttp 72ec32ca,
+     * DiskLruCache.kt 380-400). The day's age stays, so that one process
+     * could never take another's work: JemRec has one, today.
+     */
+    private fun sweptOnce(dir: File) = synchronized(swept) {
+        if (swept.add(dir.absolutePath)) {
+            val now = System.currentTimeMillis()
+            dir.listFiles()?.filter { now - it.lastModified() > DAY_MS }?.forEach { it.delete() }
+        }
     }
 
     private const val DAY_MS = 24 * 60 * 60 * 1000L

@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -64,6 +65,16 @@ class Tags(unittest.TestCase):
     def test_every_tracked_file_is_mapped(self):
         files = git("ls-files").split()
         self.assertEqual([f for f in files if ec.tags_of(f) is None], [])
+
+    def test_the_adb_client_takes_every_check_and_its_papers_the_core(self):
+        # Its code is the transport every check starts through (1.14); its
+        # tests, lint rules, hashes, notes and licences reach no phone.
+        for f in ("libadb/src/main/java/io/github/muntashirakon/adb/AdbConnection.java",
+                  "libadb/src/main/AndroidManifest.xml", "libadb/build.gradle.kts"):
+            self.assertEqual(ec.tags_of(f), ("full",), f)
+        for f in ("libadb/src/test/java/io/github/muntashirakon/adb/OpenTest.java", "libadb/lint.xml",
+                  "libadb/UPSTREAM.sha256", "libadb/COPYING", "libadb/LICENSES/MIT", "libadb/PATCHES.md"):
+            self.assertEqual(ec.tags_of(f), ("core",), f)
 
     def test_greeting_moves_is_quarantined_on_17_alone(self):
         self.assertEqual([k for k in ec.QUARANTINE if k[0] == "greeting_moves"], [("greeting_moves", "37")])
@@ -180,6 +191,130 @@ class Picks(unittest.TestCase):
     def test_this_script_takes_every_check(self):
         names, _, _ = ec.pick(["tools/emulator_checks.py"])
         self.assertEqual(names, NAMES)
+
+
+class TapUntil(unittest.TestCase):
+    """tap_until on a made screen, by a clock the waits read: before the tap
+    each look takes 1.2 s and sees [before], "Change" unless a test says - a dump on the 12 AVD took
+    about that, its failed tries 1.7 s apart with the half second between
+    them (run 20261204-152802) - and after it, [looks] says each look's
+    seconds and what it sees, or that it failed; the last again from then
+    on."""
+
+    FAILED = object()
+
+    def run_with(self, looks, before="Change"):
+        clock, tapped, left = [0.0], [], list(looks)
+
+        def screen():
+            if not tapped:
+                clock[0] += 1.2
+                return before
+            took, seen = left.pop(0) if len(left) > 1 else left[0]
+            clock[0] += took
+            if seen is self.FAILED:
+                raise ec.DumpFailed("no screen in 3 tries: Killed")
+            return seen
+
+        def tap(label):
+            if label in screen():
+                tapped.append(clock[0])
+                return True
+            return False
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with unittest.mock.patch.object(ec, "tap", tap), \
+                unittest.mock.patch.object(ec, "on_screen", lambda label, dump=None: label in screen()), \
+                unittest.mock.patch.object(ec, "_screen_words", lambda: "the screen"), \
+                unittest.mock.patch.object(ec.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(ec.time, "sleep", sleep):
+            try:
+                return ec.tap_until("Change", "Use this folder", 15, "the picker"), tapped
+            except TimeoutError as e:
+                return e, tapped
+
+    def test_one_windows_picker_of_2026_12_04(self):
+        # The 12 AVD: the one look in the tap's 3 s failed in all three of its
+        # tries, 6 s in all; the picker was up after it, its button kept,
+        # disabled, at the storage's top (DocumentsUI's PickFragment).
+        found, tapped = self.run_with([(6.2, self.FAILED), (1.2, "Files | Use this folder")])
+        self.assertIs(True, found)
+        self.assertEqual(1, len(tapped))
+
+    def test_a_screen_that_comes_after_the_taps_wait(self):
+        # Two looks in the 3 s see the screen still coming; the third, after.
+        found, tapped = self.run_with([(1.2, "Files"), (1.2, "Files"), (1.2, "Use this folder")])
+        self.assertIs(True, found)
+        self.assertEqual(1, len(tapped))
+
+    def test_a_look_after_the_wait_that_fails(self):
+        # The wait over, the next look itself fails: looked at again, not
+        # raised out of tap_until.
+        found, tapped = self.run_with([(1.2, "Files"), (1.2, "Files"), (1.2, self.FAILED), (1.2, "Use this folder")])
+        self.assertIs(True, found)
+        self.assertEqual(1, len(tapped))
+
+    def test_a_screen_there_before_the_tap_still_takes_one(self):
+        # Back to home on the Calls tab: a Calls tab picked already proves no
+        # Back, so the tap comes first, once.
+        found, tapped = self.run_with([(1.2, "Use this folder")], before="Change | Use this folder")
+        self.assertIs(True, found)
+        self.assertEqual(1, len(tapped))
+
+    def test_a_screen_that_never_comes(self):
+        found, tapped = self.run_with([(1.2, "Files")])
+        self.assertIsInstance(found, TimeoutError)
+        self.assertEqual("the picker; on screen then: the screen", str(found))
+        self.assertEqual(1, len(tapped))
+
+
+class LeaveAndroidsScreens(unittest.TestCase):
+    """leave_androids_screens stops the apps of Android's folder picker and
+    permission question wherever they are, as `dumpsys activity activities`
+    lists them: its Hist lines, as windows() reads them - the package named
+    once, whatever other lines name it."""
+
+    PICKER = ("      * Hist #1: ActivityRecord{541dfa9 u0 com.google.android.documentsui/"
+              "com.android.documentsui.picker.PickActivity t11564}\n"
+              "        Intent { act=android.intent.action.OPEN_DOCUMENT_TREE "
+              "cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity }\n"
+              "        realActivity=com.google.android.documentsui/com.android.documentsui.picker.PickActivity\n"
+              "        app=ProcessRecord{9f1c2 6708:com.google.android.documentsui/u0a64}\n")
+    JEMREC = "      * Hist #0: ActivityRecord{c6f5e1 u0 com.jemcik.jemrec/.MainActivity t11564}\n"
+    # Another picker, in a task of its own, as Android 13 prints it: two
+    # spaces before the #, and the record closed before its task.
+    PICKER_13 = ("      * Hist  #0: ActivityRecord{2b7e0c4 u0 com.google.android.documentsui/"
+                 "com.android.documentsui.picker.PickActivity} t11570}\n")
+
+    def run_with(self, activities):
+        said = []
+
+        def sh(command):
+            said.append(command)
+            return activities if command == "dumpsys activity activities" else ""
+
+        with unittest.mock.patch.object(ec, "sh", sh):
+            ec.leave_androids_screens()
+        return said[1:]
+
+    def test_a_picker_over_jemrecs_screen(self):
+        self.assertEqual(["am force-stop com.google.android.documentsui"], self.run_with(self.PICKER + self.JEMREC))
+
+    def test_two_pickers_and_a_question(self):
+        question = ("      * Hist #2: ActivityRecord{77a1 u0 com.google.android.permissioncontroller/"
+                    "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t11564}\n")
+        self.assertEqual(["am force-stop com.google.android.documentsui",
+                          "am force-stop com.google.android.permissioncontroller"],
+                         self.run_with(question + self.PICKER + self.JEMREC + self.PICKER_13))
+
+    def test_the_package_named_elsewhere_alone(self):
+        # Its process, or a picker's intent in a task's history: no picker up.
+        self.assertEqual([], self.run_with(self.PICKER.split("\n", 1)[1] + self.JEMREC))
+
+    def test_no_picker(self):
+        self.assertEqual([], self.run_with(self.JEMREC))
 
 
 class RadioRace(unittest.TestCase):
@@ -394,6 +529,475 @@ class SoundGap(unittest.TestCase):
             ec.assert_went_on((10, 50, 160), "switched")
 
 
+class AllowanceTakenBack(unittest.TestCase):
+    """_forget_wifi_allowed takes the Wi-Fi's allowance back with
+    system_server stopped; a step after that which fails puts Android's list
+    back from the copy kept beside it before it throws, as its callers'
+    cleanups begin only once it returns; after either restart the same
+    waits - Android, shared storage, Wi-Fi - before the next check, and a
+    fresh boot where the give-back does not bring it all back (1.14's
+    reviews R9 to R12)."""
+
+    KEYS = "/data/misc/adb/adb_temp_keys.xml"
+    KEPT = "/data/local/tmp/jemrec-keys-kept.xml"
+    AFTER = ("Android back after", "shared storage mounted again after", "Wi-Fi connected after")
+
+    def _forget(self, failing=None, still_listed=False, give_back_fails=False, copy_lost=False, rm_fails=False,
+                take_lost=False):
+        """The take-back on a faked device that answers each wait as a
+        settled emulator does: the allowance listed until the restart's
+        command (or after it too, [still_listed]) and again once the copy
+        goes back (not, [copy_lost]); a wait whose name holds [failing]
+        times out, as wait_for does, and so does the give-back's first,
+        [give_back_fails]; the copy's removal fails, [rm_fails]; the
+        take-back's own command runs and its answer is lost, [take_lost].
+        (what it raised, what it returned, every event in order, what it
+        printed)."""
+        state = {"taken": False, "given": False}
+        events = []
+
+        def su(command):
+            if command.startswith("stop;") and command.endswith("; start"):
+                if "grep -v '<wifiAP'" in command and f"cp -p {self.KEYS} {self.KEPT}" in command:
+                    state["taken"] = True
+                    events.append("take")
+                    if take_lost:
+                        raise subprocess.TimeoutExpired(["adb", "shell", "su", "0", command], 60)
+                elif f"cp -p {self.KEPT} {self.KEYS}" in command:
+                    state["given"] = True
+                    events.append("give")
+            elif command == f"rm -f {self.KEPT}":
+                events.append("rm")
+                if rm_fails:
+                    raise TimeoutError("adb shell timed out")
+            return "<?xml" if command.startswith("head") else ""
+
+        def sh(command):
+            return {
+                "service check activity": "Service activity: found",
+                "pm path android": "package:/system/framework/framework-res.apk",
+                "test -d /storage/emulated/0/Android && echo up": "up",
+                "cmd wifi status": 'Wifi is enabled\nWifi is connected to "AndroidWifi"',
+            }.get(command, "")
+
+        def wait_for(predicate, timeout, what, step=0.5):
+            events.append(what)
+            if (failing and failing in what) or (give_back_fails and "given back" in what):
+                raise TimeoutError(what)
+            value = predicate()
+            if not value:
+                raise TimeoutError(what)
+            return value
+
+        def listed():
+            events.append("read")
+            if state["given"]:
+                return "" if copy_lost else "<wifiAP/>"
+            return "" if state["taken"] and not still_listed else "<wifiAP/>"
+
+        stubs = {
+            "su": su,
+            "sh": sh,
+            "_adb_keys": listed,
+            "wait_for": wait_for,
+            "boot_after_check": lambda why: events.append("boot"),
+        }
+        printed = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for name, stub in stubs.items():
+                stack.enter_context(unittest.mock.patch.object(ec, name, stub))
+            stack.enter_context(unittest.mock.patch.object(ec.time, "sleep", lambda s: None))
+            stack.enter_context(contextlib.redirect_stdout(printed))
+            try:
+                return None, ec._forget_wifi_allowed(), events, printed.getvalue()
+            except Exception as e:
+                return e, None, events, printed.getvalue()
+
+    def test_a_take_back_whose_answer_is_lost_asks_a_fresh_boot_and_gives_nothing_back(self):
+        # adb's answer lost with the command run: the copy may be missing or
+        # an older one, so it is not put back (1.14's review R13, L2).
+        raised, _, events, _ = self._forget(take_lost=True)
+        self.assertIsInstance(raised, subprocess.TimeoutExpired)
+        self.assertEqual(events, ["read", "take", "boot"])
+
+    def _restart(self, why):
+        return [f"{a} {why}" for a in self.AFTER]
+
+    def test_taken_back_restarted_waited_for_and_read_back_in_that_order(self):
+        raised, taken, events, _ = self._forget()
+        self.assertIsNone(raised)
+        self.assertTrue(taken)
+        # The first read is the look for an allowance to take back.
+        self.assertEqual(events, ["read", "take", *self._restart("system_server's restart"), "read", "rm"])
+
+    def test_a_failed_step_gives_the_list_back_waits_for_android_and_still_fails(self):
+        # The 15 AVD, 2026-12-04: shared storage not mounted after the
+        # restart; had it stayed so, the allowance stayed gone for the
+        # checks after it, as the three after allow_this_wifi failed.
+        waits = self._restart("system_server's restart")
+        for i, step in enumerate(waits):
+            raised, _, events, _ = self._forget(failing=step)
+            self.assertIsInstance(raised, TimeoutError, step)
+            self.assertEqual(str(raised), step)
+            self.assertEqual(events, ["read", "take", *waits[:i + 1],
+                                      "give", *self._restart("the allowance was given back"), "read"], step)
+        raised, _, events, _ = self._forget(still_listed=True)
+        self.assertIsInstance(raised, AssertionError)
+        self.assertEqual(events, ["read", "take", *waits, "read",
+                                  "give", *self._restart("the allowance was given back"), "read"])
+
+    def test_a_give_back_that_fails_too_asks_a_fresh_boot_and_leaves_the_steps_own_failure(self):
+        raised, _, events, printed = self._forget(failing="shared storage mounted again after system_server",
+                                                  give_back_fails=True)
+        self.assertEqual(str(raised), "shared storage mounted again after system_server's restart")
+        self.assertIn("Android back after the allowance was given back", printed)
+        self.assertEqual(events[-1], "boot")
+
+    def test_a_copy_that_did_not_go_back_is_said_and_asks_a_fresh_boot(self):
+        raised, _, events, printed = self._forget(failing="Wi-Fi connected after system_server", copy_lost=True)
+        self.assertIsInstance(raised, TimeoutError)
+        self.assertIn("the Wi-Fi's allowance not given back", printed)
+        self.assertEqual(events[-1], "boot")
+
+    def test_a_give_back_that_holds_asks_no_fresh_boot(self):
+        _, _, events, _ = self._forget(failing="Android back after system_server")
+        self.assertNotIn("boot", events)
+
+    def test_a_copy_not_removed_leaves_the_take_back_done(self):
+        raised, taken, events, printed = self._forget(rm_fails=True)
+        self.assertIsNone(raised)
+        self.assertTrue(taken)
+        self.assertIn("rm", events)
+        self.assertIn("adb shell timed out", printed)
+
+
+class FreshBootAsked(unittest.TestCase):
+    """A fresh boot a check asks for (boot_after_check) comes before the
+    emulator is used again: before the asking check's rerun after a repair
+    on the same boot, not after it; and one fresh boot answers it, whatever
+    made it (1.14's review R13, L1). And an emulator that ended is said
+    once, its crash report named once, whichever path finds it: the check
+    it ended during (LOST), or the boot after it (GONE) - a check's start,
+    a repair's - or the run's end (R15, n3; R16, n1 and n2; R17, n2; R18,
+    n2)."""
+
+    def _run(self, fault, first_try_asks=True, no_rerun=False, alone=False, boot_fails=False):
+        """The runner with the device faked: allow_this_wifi's first try
+        asks a fresh boot and fails with [fault] - "adb_lost", repaired on
+        the same boot; "gone", the emulator ending; "after repair", adb_lost
+        and the emulator ending after the repair, before the rerun;
+        "during the look", the emulator ending as the fault is read, and
+        the repair booting it - and its second passes; or, "after", it
+        passes and the emulator ends after it; or, "gone, then after", the
+        first ends with the emulator and the second passes and the
+        emulator ends again after it. Then the next check - none if
+        [alone]. [no_rerun]: --no-retry, no try after a fault. [boot_fails]:
+        every fresh boot fails.
+        Returns the order of tries, repairs and boots, the ask left, and
+        what the runner printed."""
+        events = []
+        tries = {"n": 0}
+        state = {"gone": False}
+
+        def allow_this_wifi():
+            tries["n"] += 1
+            events.append(f"try {tries['n']}")
+            if tries["n"] == 1:
+                if first_try_asks:
+                    ec.boot_after_check("the give-back did not hold")
+                if fault in ("gone", "after"):
+                    state["gone"] = True
+                if fault == "gone, then after":
+                    state["gone"] = True
+                if fault != "after":
+                    raise subprocess.TimeoutExpired(["adb", "shell", "service check activity"], 60)
+            elif fault == "gone, then after":
+                state["gone"] = True
+            return "passed"
+
+        def wireless_between_starts():
+            events.append("next check")
+            return "passed"
+
+        def cold_boot():
+            if boot_fails:
+                events.append("boot failed")
+                raise RuntimeError("the emulator did not come up")
+            state["gone"] = False
+            events.append("boot")
+
+        def emulator_fault(e):
+            if fault == "during the look":
+                state["gone"] = True
+            return "adb_lost", "adb stopped reaching the emulator"
+
+        def repair(kind):
+            events.append(f"repair {kind}")
+            if fault == "after repair":
+                state["gone"] = True
+            if fault == "during the look":
+                ec.boot_afresh("adb did not come back")
+                return False
+            return True
+
+        stubs = dict(
+            emulator_gone=lambda: state["gone"], adb_answers=lambda *a, **k: True,
+            cancel_rings_in=lambda: None, phone_idle=lambda: True, order_prep=lambda c, p: None,
+            nothing_pending=lambda: None, app_crashes=lambda: set(), keep_evidence=lambda *a: None,
+            where_things_stood=lambda: "", what_happened=lambda: "", why_emulator_ended=lambda: "",
+            KEEPER=None, CRASHED=[], LEFT_UP=[], fresh_boot_asked=None, ending_said=False,
+            emulator_fault=emulator_fault, repair=repair,
+            cold_boot=cold_boot, only_an_emulator=lambda: None, set_up=lambda apk: None,
+        )
+        printed = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for name, stub in stubs.items():
+                stack.enter_context(unittest.mock.patch.object(ec, name, stub))
+            stack.enter_context(contextlib.redirect_stdout(printed))
+            ec.run([allow_this_wifi] if alone else [allow_this_wifi, wireless_between_starts], no_rerun=no_rerun)
+            left = ec.fresh_boot_asked
+        return events, left, printed.getvalue()
+
+    def test_a_rerun_on_the_same_boot_comes_after_the_asked_boot(self):
+        events, left, _ = self._run("adb_lost")
+        self.assertEqual(events, ["try 1", "repair adb_lost", "boot", "try 2", "next check"])
+        self.assertIsNone(left)
+
+    def test_an_emulator_that_ended_is_booted_once_for_both(self):
+        events, left, printed = self._run("gone")
+        self.assertEqual(events, ["try 1", "boot", "try 2", "next check"])
+        self.assertIsNone(left)
+        # Said once, as the try that ended with it, its crash report looked
+        # for once; the boot names the ask with it (R14, N1; R15, n3).
+        self.assertIn("LOST allow_this_wifi", printed)
+        self.assertNotIn("GONE", printed)
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertIn("(the emulator ended before allow_this_wifi; and asked: the give-back did not hold:", printed)
+
+    def test_an_ending_said_by_a_check_left_failed_is_not_said_again(self):
+        # --no-retry: the check that ended with it is left failed, and the
+        # next check's boot is for the same ending (R16, n1).
+        events, left, printed = self._run("gone", no_rerun=True)
+        self.assertEqual(events, ["try 1", "boot", "next check"])
+        self.assertIsNone(left)
+        self.assertIn("LOST allow_this_wifi", printed)
+        self.assertNotIn("GONE", printed)
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertIn("(the emulator ended before wireless_between_starts; and asked: the give-back did not hold:",
+                      printed)
+
+    def test_a_second_ending_after_the_boot_is_said(self):
+        # The boot after a LOST clears what it said: the next ending is a
+        # new one (R16, n1).
+        events, left, printed = self._run("gone, then after")
+        self.assertEqual(events, ["try 1", "boot", "try 2", "boot", "next check"])
+        self.assertIsNone(left)
+        self.assertEqual(printed.count("LOST allow_this_wifi"), 1)
+        self.assertEqual(printed.count("GONE        the emulator ended: no crash report found"), 1)
+        self.assertEqual(printed.count("no crash report found"), 2)
+
+    def test_an_emulator_that_ended_between_checks_is_said_gone(self):
+        events, left, printed = self._run("after")
+        self.assertEqual(events, ["try 1", "boot", "next check"])
+        self.assertIsNone(left)
+        self.assertIn("GONE        the emulator ended: no crash report found", printed)
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertIn("(the emulator ended before wireless_between_starts; and asked: the give-back did not hold:",
+                      printed)
+
+    def test_an_emulator_that_ended_before_a_rerun_is_said_gone(self):
+        # The try before failed as a fault of the emulator's, not with it:
+        # this ending is new and said (R15, n3).
+        events, left, printed = self._run("after repair")
+        self.assertEqual(events, ["try 1", "repair adb_lost", "boot", "try 2", "next check"])
+        self.assertIsNone(left)
+        self.assertIn("GONE        the emulator ended: no crash report found", printed)
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertIn("(the emulator ended before allow_this_wifi; and asked: the give-back did not hold:", printed)
+
+    def test_an_emulator_that_ended_as_its_fault_was_read_is_said_by_the_repair_boot(self):
+        # Gone only after the check's own look: its try an EMU, the
+        # repair's boot the first to find it (R16, n2).
+        events, left, printed = self._run("during the look")
+        self.assertEqual(events, ["try 1", "repair adb_lost", "boot", "try 2", "next check"])
+        self.assertIsNone(left)
+        self.assertNotIn("LOST", printed)
+        self.assertIn("GONE        the emulator ended: no crash report found", printed)
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertIn("(adb did not come back:", printed)
+
+    def test_an_emulator_that_ended_after_the_last_check_is_said_at_the_end(self):
+        # No boot comes after it (R17, n2).
+        events, left, printed = self._run("after", alone=True)
+        self.assertEqual(events, ["try 1"])
+        self.assertEqual(left, "the give-back did not hold")
+        self.assertEqual(printed.count("GONE        the emulator ended: no crash report found"), 1)
+
+    def test_an_ending_whose_boot_failed_is_said_once(self):
+        # The run ends at the failed boot: its end does not say again what
+        # the LOST line said (R18, n2).
+        events, _, printed = self._run("gone", boot_fails=True)
+        self.assertEqual(events, ["try 1", "boot failed", "boot failed"])
+        self.assertEqual(printed.count("no crash report found"), 1)
+        self.assertNotIn("GONE", printed)
+        self.assertIn("FAIL wireless_between_starts not run:", printed)
+
+    def test_nothing_asked_no_boot(self):
+        events, left, _ = self._run("adb_lost", first_try_asks=False)
+        self.assertEqual(events, ["try 1", "repair adb_lost", "try 2", "next check"])
+        self.assertIsNone(left)
+
+
+class EndingsReport(unittest.TestCase):
+    """The Mac's crash report named for an ending is the running boot's: a
+    report of an earlier boot in the same run, written before this one's,
+    is not it (1.14's review R17, L1)."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
+        reports = os.path.join(self.folder, "Library", "Logs", "DiagnosticReports")
+        os.makedirs(reports)
+        self.reports = reports
+        real = os.path.expanduser
+        patch = unittest.mock.patch.object(ec.os.path, "expanduser",
+                                           lambda path: path.replace("~", self.folder, 1) if path.startswith("~")
+                                           else real(path))
+        patch.start()
+        self.addCleanup(patch.stop)
+        for name, value in (("avd_pids", set()), ("booted_at", 0.0), ("avd", "Pixel_16"), ("avd_watched", False)):
+            keep = unittest.mock.patch.object(ec, name, value)
+            keep.start()
+            self.addCleanup(keep.stop)
+
+    def _report(self, name, pid, when, thread="GenerateDumpAndDie HangDetector"):
+        path = os.path.join(self.reports, f"qemu-system-aarch64-{name}.ips")
+        with open(path, "w") as f:
+            f.write('{"app_name":"qemu-system-aarch64"}\n')
+            f.write('{"pid": %d, "faultingThread": 0, "threads": [{"frames": [{"symbol": "%s"}]}]}' % (pid, thread))
+        os.utime(path, (when, when))
+        return path
+
+    def _noted(self, pids, at):
+        found = subprocess.CompletedProcess([], 0, stdout="".join(f"{p}\n" for p in pids), stderr="")
+        with unittest.mock.patch.object(ec.subprocess, "run", lambda *a, **k: found), \
+                unittest.mock.patch.object(ec.time, "time", lambda: at):
+            ec.note_avd()
+
+    def test_a_boot_keeps_its_own_ids_and_time(self):
+        self._noted([111, 112], 1000.0)
+        self._noted([222], 2000.0)
+        self.assertEqual(ec.avd_pids, {222})
+        self.assertEqual(ec.booted_at, 2000.0)
+        self.assertTrue(ec.avd_watched)
+
+    def test_an_earlier_boots_report_is_not_this_endings(self):
+        now = time.time()
+        self._report("first", 111, now - 100)
+        self._noted([111], now - 300)
+        self._noted([222], now - 50)
+        self.assertIsNone(ec.why_emulator_ended(wait=0))
+
+    def test_an_earlier_boots_report_is_not_named_even_by_a_pid_it_shares(self):
+        # A pid the Mac gave again: the time still tells the boots apart.
+        now = time.time()
+        self._report("first", 222, now - 100)
+        self._noted([222], now - 50)
+        self.assertIsNone(ec.why_emulator_ended(wait=0))
+
+    def test_another_emulators_report_is_not_this_ones(self):
+        # Two AVDs at once: the newest report, written since this boot, is
+        # the other's (review round 10).
+        now = time.time()
+        self._noted([222], now - 50)
+        self._report("other", 333, now - 5)
+        self.assertIsNone(ec.why_emulator_ended(wait=0))
+
+    def test_this_boots_report_is_found_past_anothers_newer_one(self):
+        # The other AVD's report, newer, passed over, not the look's end
+        # (R19, n2).
+        now = time.time()
+        self._noted([222], now - 50)
+        own = self._report("own", 222, now - 10, thread="cleanupProcGLObjects")
+        self._report("other", 333, now - 5)
+        self.assertEqual(ec.why_emulator_ended(wait=0),
+                         "its GPU renderer crashed freeing what a process that ended had drawn with (gfxstream)"
+                         f" - {own}")
+
+    def test_this_boots_report_is_named(self):
+        now = time.time()
+        self._report("first", 111, now - 100)
+        self._noted([222], now - 50)
+        path = self._report("second", 222, now - 5)
+        said = ec.why_emulator_ended(wait=0)
+        self.assertEqual(said, f"its hang detector ended it: a thread stopped answering - {path}")
+
+
+class RulesPutBack(unittest.TestCase):
+    """The rules' setting put back after the checks never stands in for the
+    count: an emulator that ended, or any failure, said (1.14's review R17,
+    L2)."""
+
+    def _put(self, gone, fails=None):
+        calls, printed = [], io.StringIO()
+
+        def set_prefs(**values):
+            calls.append(values)
+            if fails:
+                raise fails
+
+        with unittest.mock.patch.object(ec, "emulator_gone", lambda: gone), \
+                unittest.mock.patch.object(ec, "set_prefs", set_prefs), contextlib.redirect_stdout(printed):
+            ec.put_rules_back()
+        return calls, printed.getvalue()
+
+    def test_an_emulator_that_ended_is_not_asked(self):
+        calls, printed = self._put(gone=True)
+        self.assertEqual(calls, [])
+        self.assertIn("(the rules not put back: the emulator ended)", printed)
+
+    def test_any_failure_is_said_not_raised(self):
+        calls, printed = self._put(gone=False, fails=RuntimeError("adb: device 'emulator-5554' not found"))
+        self.assertEqual(calls, [dict(rules_other_numbers=True)])
+        self.assertIn("(the rules could not be put back: adb: device 'emulator-5554' not found)", printed)
+
+    def test_the_run_puts_them_back_after_the_checks_before_the_count(self):
+        # check_here itself, its syntax read: the call at the body's top
+        # level, between the run and the summary, and nothing there that
+        # could stand for the count - no return or raise, no call but the
+        # run's own and the history's; no set_prefs of its own (R18, n1;
+        # R19, n1; R20, n1).
+        import ast
+        import inspect
+        body = ast.parse(inspect.getsource(ec.check_here)).body[0].body
+        put = ast.dump(ast.parse("put_rules_back()").body[0])
+
+        def calls(node):
+            return [n.func for n in ast.walk(node) if isinstance(n, ast.Call)]
+
+        self.assertNotIn("set_prefs", {f.id for node in body for f in calls(node) if isinstance(f, ast.Name)})
+        ran = next(i for i, node in enumerate(body)
+                   if any(isinstance(f, ast.Name) and f.id == "run" for f in calls(node)))
+        counted = next(i for i, node in enumerate(body)
+                       if any(isinstance(f, ast.Name) and f.id == "summary" for f in calls(node)))
+        at = [i for i, node in enumerate(body) if ast.dump(node) == put]
+        self.assertEqual(len(at), 1)
+        self.assertLess(ran, at[0])
+        self.assertLess(at[0], counted)
+        for node in body[ran:counted]:
+            if ast.dump(node) == put:
+                continue
+            self.assertFalse([n for n in ast.walk(node) if isinstance(n, (ast.Return, ast.Raise))], ast.dump(node)[:80])
+            for f in calls(node):
+                self.assertIsInstance(f, ast.Name, ast.dump(node)[:80])
+                self.assertIn(f.id, {"run", "with_left_up", "set", "remember"})
+
+    def test_put_back(self):
+        calls, printed = self._put(gone=False)
+        self.assertEqual(calls, [dict(rules_other_numbers=True)])
+        self.assertEqual(printed, "")
+
+
 class DiskFill(unittest.TestCase):
     """early_end's full disk: an app's or the shell's room, the reserve left
     to system_server (the 1.13.5 full run, 2026-12-02)."""
@@ -412,6 +1016,62 @@ class DiskFill(unittest.TestCase):
         finally:
             ec.su = real
         self.assertEqual(said, ["stat -f -c '%a %S' /data", "fallocate -l 8320340k /data/local/tmp/jemrec-fill"])
+
+    def _look(self, room, done=False):
+        """One look of full_until, su faked: [room] as stat -f says it, the
+        fill 8320340k as the first fill left it."""
+        said = []
+        real = ec.su
+
+        def su(command):
+            said.append(command)
+            if command.startswith("stat -f"):
+                return room
+            return "8520028160\n" if command.startswith("stat -c") else ""
+        ec.su = su
+        try:
+            got = ec.full_until("/data/local/tmp/jemrec-fill", lambda: done)()
+        finally:
+            ec.su = real
+        return got, said
+
+    def test_room_given_back_is_filled_again(self):
+        # The 14 AVD, 2026-12-04: installd cleared caches a second after the
+        # fill, and the recorder wrote on into them.
+        got, said = self._look("100 4096\n")
+        self.assertFalse(got)
+        self.assertEqual(said, ["stat -f -c '%a %S' /data", "stat -c %s /data/local/tmp/jemrec-fill",
+                                "fallocate -l 8320740k /data/local/tmp/jemrec-fill"])
+
+    def test_a_full_disk_is_left_as_it_is(self):
+        got, said = self._look("0 4096\n")
+        self.assertFalse(got)
+        self.assertEqual(said, ["stat -f -c '%a %S' /data"])
+
+    def test_once_done_nothing_is_filled(self):
+        got, said = self._look("100 4096\n", done=True)
+        self.assertTrue(got)
+        self.assertEqual(said, [])
+
+
+class CallsTold(unittest.TestCase):
+    """A saved call told by its notice, or kept off for a newer call's (1.14,
+    AfterCall.show): stopped_early's redial pass counted posts alone, and
+    failed on every AVD in the full run of 2026-12-04."""
+
+    def test_a_call_kept_off_for_a_newer_ones_notice_is_told(self):
+        real = ec.log
+        ec.log = lambda: (
+            "12-04 04:39:01.645  4426  4457 I JemRec  : aftercall: posted for 20261204_043854 (UNKNOWN)\n"
+            "12-04 04:39:04.494  4426  4446 I JemRec  : aftercall: 20261204_043832 is an earlier call's; "
+            "the last call's notice kept\n"
+            "12-04 04:39:05.000  4426  4446 I JemRec  : aftercall: 20261204_043700 has a problem; "
+            "a newer call's warning kept\n"
+            "12-04 04:39:06.000  4426  4446 I JemRec  : aftercall: delete 20261204_043700 -> Deleted\n")
+        try:
+            self.assertEqual(ec.calls_told(), 3)
+        finally:
+            ec.log = real
 
 
 class RadioInService(unittest.TestCase):
@@ -746,6 +1406,119 @@ class RetryJob(unittest.TestCase):
     def test_another_worker_named_is_not_it(self):
         usb = self.LINES["16"].replace("#RecorderKeepAlive#", "#UsbDebuggingWatch#")
         self.assertIsNone(self.read(self.dump(usb)))
+
+
+class RunJobsDue(unittest.TestCase):
+    """run_jobs_due, off any emulator: which of JemRec's jobs it runs before
+    cable_held_back stops the app, and when - a wrong choice shows only as
+    an ANR an hour into a run, or never (1.14's third review of fixes, B L2).
+    On each version's job line, as RetryJob's; the clock and Android's
+    answers stubbed. Each run's (time, command) is kept in self.runs, each
+    read of the jobs' time in self.reads."""
+
+    WATCH = ("JOB #u0a254/9: 5d6e7f8 com.jemcik.jemrec/androidx.work.impl.background.systemjob.SystemJobService\n"
+             "      Trigger content URIs:\n"
+             "        0 content://settings/global/adb_enabled\n"
+             "      Run time: earliest=none, latest=none\n")
+
+    @staticmethod
+    def job(line, earliest):
+        return f"    {line}\n      Run time: earliest={earliest}, latest=none\n"
+
+    @staticmethod
+    def pending(job):
+        """The pending queue's line for [job], which has no "JOB "."""
+        return f"  Pending queue:\n    Pending #0: 1a2b3c #u0a254/{job} com.jemcik.jemrec/androidx.work\n"
+
+    def run_with(self, dumps, prints=None, within_s=150, states=None):
+        """[dumps]: what each read of the jobs returns, in turn, the last one
+        again after; [prints]: what `run -f` prints to its output, by job,
+        "Running job [FORCED]" where not given; [states]: what
+        `get-job-state` says, by job, in turn, "waiting" after. Returns what
+        run_jobs_due returned and each run's (time, command), the clock
+        starting at 1000 s."""
+        clock = [1000.0]
+        runs = self.runs = []
+        self.reads = []
+        left = list(dumps)
+        states = {job: list(said) for job, said in (states or {}).items()}
+
+        def sh(command):
+            if command.startswith("dumpsys jobscheduler"):
+                self.reads.append(clock[0])
+                return "  Registered 1 jobs:\n" + (left.pop(0) if len(left) > 1 else left[0])
+            if command.startswith("cmd jobscheduler run -f "):
+                runs.append((clock[0], command))
+                return (prints or {}).get(int(command.split()[-1]), "Running job [FORCED]")
+            if command.startswith("cmd jobscheduler get-job-state "):
+                said = states.get(int(command.split()[-1]))
+                return said.pop(0) if said else "waiting"
+            raise AssertionError(command)
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with unittest.mock.patch.object(ec, "sh", sh), \
+                unittest.mock.patch.object(ec.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(ec.time, "sleep", sleep):
+            return ec.run_jobs_due(within_s), runs
+
+    def test_each_versions_job_is_run_at_its_time_and_once(self):
+        for version, line in RetryJob.LINES.items():
+            ns = None if version == "13" else "androidx.work.systemjobscheduler"
+            job = int(line.split("/")[1].split(":")[0])
+            ran, runs = self.run_with([self.job(line, "+20s0ms") + self.pending(job), self.job(line, "+15m0s0ms")])
+            self.assertEqual([f"{ns or ''}/{job}"], ran, version)
+            target = f"{f'-n {ns} ' if ns else ''}com.jemcik.jemrec {job}"
+            self.assertEqual([(1023.0, f"cmd jobscheduler run -f {target}")], runs, version)
+
+    def test_the_usb_debugging_watch_waits_for_its_setting_and_is_left(self):
+        self.assertEqual(([], []), self.run_with([self.WATCH]))
+
+    def test_an_overdue_job_is_run_with_no_wait(self):
+        line = RetryJob.LINES["16"]
+        ran, runs = self.run_with([self.job(line, "-5s0ms"), self.job(line, "+15m0s0ms")])
+        self.assertEqual(["androidx.work.systemjobscheduler/432"], ran)
+        self.assertEqual(1000.0, runs[0][0])
+
+    def test_one_due_past_the_window_is_left(self):
+        self.assertEqual(([], []), self.run_with([self.job(RetryJob.LINES["13"], "+3m0s0ms")]))
+
+    def test_one_with_no_time_and_no_trigger_is_run_after_the_margin(self):
+        line = RetryJob.LINES["13"]
+        ran, runs = self.run_with([self.job(line, "none"), self.job(line, "+15m0s0ms")])
+        self.assertEqual(["/243"], ran)
+        self.assertEqual(1003.0, runs[0][0])
+
+    def test_a_job_android_could_not_find_is_not_counted_as_run(self):
+        # "Could not find job ..." goes to the command's error stream
+        # (JobSchedulerShellCommand.printError), which sh() drops: nothing
+        # on its output.
+        line = RetryJob.LINES["13"]
+        ran, runs = self.run_with([self.job(line, "+1s0ms"), self.job(line, "+15m0s0ms")], prints={243: ""})
+        self.assertEqual([], ran)
+        self.assertEqual(1, len(runs))
+
+    def test_one_still_due_at_the_third_read_fails_the_check_by_name(self):
+        line = RetryJob.LINES["16"]
+        with self.assertRaises(AssertionError) as raised:
+            self.run_with([self.job(line, "+1m40s0ms")])
+        self.assertIn("after two rounds of runs: androidx.work.systemjobscheduler/432 (due in 100.0 s)",
+                      str(raised.exception))
+        # Two rounds, each at its time, and the third read raises before a
+        # third (1.14's fourth review of fixes, B L2).
+        self.assertEqual([1103.0, 1206.0], [at for at, _ in self.runs])
+
+    def test_a_run_is_waited_out_before_the_jobs_are_read_again(self):
+        line = RetryJob.LINES["16"]
+        ran, runs = self.run_with([self.job(line, "+20s0ms"), self.job(line, "+15m0s0ms")],
+                                  states={432: ["ready", "pending", "active", "waiting"]})
+        self.assertEqual(["androidx.work.systemjobscheduler/432"], ran)
+        self.assertEqual(1023.0, runs[0][0])
+        # Read ready at 1023, pending at 1024, active at 1025, waiting at
+        # 1026: the next read only then, each word waited out on its own
+        # (1.14's fourth review of fixes, B n3; the fifth's, B n2).
+        self.assertEqual([1000.0, 1026.0], self.reads)
 
 
 class DiagReply(unittest.TestCase):

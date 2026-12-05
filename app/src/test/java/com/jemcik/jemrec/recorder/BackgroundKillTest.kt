@@ -48,6 +48,50 @@ class BackgroundKillTest {
         assertNull(BackgroundKill.systemKill(exits, sinceMs = 0))
     }
 
+    /** 1.4's Honor reinstall: an update while a recording played, filed as
+     *  reason 13 at a foreground service's importance (a restart on its way,
+     *  AOSP's invalid start over the update's record). Within a minute of
+     *  JemRec's update, either side, it is the update's - the daemon's wake
+     *  too; a kill before that minute, not yet told, still is one. */
+    @Test fun anExitAtJemRecsOwnUpdateIsNotAKill() {
+        val update = 1_000_000L
+        for (at in listOf(update - BackgroundKill.UPDATE_MS, update, update + BackgroundKill.UPDATE_MS)) {
+            val exits = listOf(Exit(OTHER, at, WORKING))
+            assertNull(BackgroundKill.systemKill(exits, sinceMs = 0, updatedMs = update))
+            assertNull(BackgroundKill.systemKill(exits, sinceMs = 0, vouched = true, updatedMs = update))
+            assertNull(BackgroundKill.systemKill(exits, sinceMs = 0, leftStopped = true, updatedMs = update))
+        }
+        val earlier = Exit(OTHER, update - BackgroundKill.UPDATE_MS - 1, WORKING)
+        assertEquals(earlier, BackgroundKill.systemKill(listOf(earlier, Exit(OTHER, update + 5_000, WORKING)), sinceMs = 0, updatedMs = update))
+        // An update time not read changes nothing.
+        assertEquals(update, BackgroundKill.systemKill(listOf(Exit(OTHER, update, WORKING)), sinceMs = 0, updatedMs = null)?.timestampMs)
+    }
+
+    /** The next look counts from past the kill told and past the update's
+     *  exit, told or not: Android keeps that record across the next update,
+     *  when it is a minute from no update (1.14's review round 1). */
+    @Test fun theNextLookCountsPastTheUpdatesExit() {
+        val update = 1_000_000L
+        val atIt = Exit(OTHER, update + 5_000, WORKING)
+        assertEquals(atIt.timestampMs, BackgroundKill.countedTo(listOf(atIt), sinceMs = 0, kill = null, updatedMs = update))
+        val kill = Exit(OTHER, update - 120_000, WORKING)
+        assertEquals(atIt.timestampMs, BackgroundKill.countedTo(listOf(kill, atIt), sinceMs = 0, kill = kill, updatedMs = update))
+        val later = Exit(OTHER, update + 600_000, WORKING)
+        assertEquals(later.timestampMs, BackgroundKill.countedTo(listOf(atIt, later), sinceMs = 0, kill = later, updatedMs = update))
+        // Nothing new: where it was. One already counted from stays behind.
+        assertEquals(50L, BackgroundKill.countedTo(listOf(Exit(OTHER, 40, IDLE)), sinceMs = 50, kill = null, updatedMs = update))
+        assertEquals(update + 9_000, BackgroundKill.countedTo(listOf(atIt), sinceMs = update + 9_000, kill = null, updatedMs = update))
+        assertEquals(0L, BackgroundKill.countedTo(listOf(atIt), sinceMs = 0, kill = null, updatedMs = null))
+    }
+
+    /** The update's exit, the newest, lends its stopped flag to no older
+     *  idle exit. */
+    @Test fun anUpdateLeftNewestLendsNothing() {
+        val update = 1_000_000L
+        val exits = listOf(Exit(OTHER, 1_000, IDLE), Exit(OTHER, update, WORKING))
+        assertNull(BackgroundKill.systemKill(exits, sinceMs = 0, leftStopped = true, updatedMs = update))
+    }
+
     @Test fun freezerCountsToo() {
         val exits = listOf(Exit(FREEZER, 500, WORKING))
         assertEquals(500L, BackgroundKill.systemKill(exits, sinceMs = 0)?.timestampMs)
@@ -209,8 +253,8 @@ class BackgroundKillTest {
     @Test fun aHoldUpIsToldInWholeMinutesNeverZero() {
         // The Honor's: 8.5 minutes reads as about 9.
         assertEquals(9L, BackgroundKill.heldBackMinutes(510_000))
-        // The shortest stall that warns is over a minute and a half.
-        assertEquals(2L, BackgroundKill.heldBackMinutes(91_000))
+        // The shortest stall that warns is a minute (CableWatch.FROZEN_MS).
+        assertEquals(1L, BackgroundKill.heldBackMinutes(CableWatch.FROZEN_MS))
         assertEquals(1L, BackgroundKill.heldBackMinutes(10_000))
     }
 

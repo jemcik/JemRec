@@ -78,6 +78,26 @@ jobs:
           -Pkotlin.compiler.execution.strategy=in-process
           assembleDebug
 
+      # The build compiles libadb/, the ADB client built from upstream's
+      # sources since 1.14, so CodeQL reads it; it read none of it as a
+      # JitPack library. What its security queries are written to catch is
+      # there on purpose - the trust manager ADB's pairing stands in for
+      # (libadb/lint.xml), the signature padded by hand (libadb/PATCHES.md) -
+      # so the folder's results are taken out before the upload, the rest of
+      # them unread, and the Security tab shows the app's and the recorder's
+      # code, as before. JemRec's patch in libadb/ is held by its tests, not
+      # by CodeQL. paths-ignore cannot do it where code is built (GitHub's
+      # docs); the tool's docstring has the sources.
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
+          category: /language:java-kotlin
+          output: sarif
+          upload: failure-only
+
+      - name: Leave out the vendored ADB client's results
+        run: python3 tools/sarif_without.py sarif libadb/
+
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          sarif_file: sarif
           category: /language:java-kotlin

@@ -58,7 +58,10 @@ class RecordPromptTest {
         n.actions.zip(listOf(CallMonitorService.ACTION_RECORD_NOW, CallMonitorService.ACTION_DECLINE)).forEach { (button, action) ->
             val pending = shadowOf(button.actionIntent)
             // A notification's action may start a foreground service from the background.
-            assertTrue(pending.isForegroundServiceIntent)
+            assertTrue(button.actionIntent.isForegroundService)
+            // The icon the deprecated int form made (AOSP), which 1.14 replaced.
+            assertEquals(android.R.drawable.ic_btn_speak_now, button.getIcon().resId)
+            assertEquals("", button.getIcon().resPackage)
             assertEquals(action, pending.savedIntent.action)
             assertEquals(CallMonitorService::class.java.name, pending.savedIntent.component?.className)
             assertEquals(action.hashCode(), pending.requestCode)
@@ -67,7 +70,7 @@ class RecordPromptTest {
         assertEquals("both buttons carry one ticket", ticketOf(n, 0), ticketOf(n, 1))
         // The full-screen intent opens the prompt's activity, with the ticket.
         val full = shadowOf(n.fullScreenIntent)
-        assertTrue(full.isActivityIntent)
+        assertTrue(n.fullScreenIntent.isActivity)
         assertEquals(RecordPromptActivity::class.java.name, full.savedIntent.component?.className)
         assertEquals(ticketOf(n), full.savedIntent.getStringExtra("ticket"))
         // And a tap on the question does the same.

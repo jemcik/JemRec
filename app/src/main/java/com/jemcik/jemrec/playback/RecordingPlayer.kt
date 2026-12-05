@@ -2,6 +2,7 @@ package com.jemcik.jemrec.playback
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -14,9 +15,12 @@ import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -36,7 +40,8 @@ internal interface PlaybackEngine {
      *  after this returns. Opened there, not opened and then sent: a seek
      *  that met a decoder already up flushed it, and Android's Opus decoder
      *  dropped the first 80 ms after it - on the Android 17 emulator one
-     *  reopen of three in a run lost 74 ms so (2026-11-20; OpusPreRoll). */
+     *  reopen of three in a run lost 74 ms so (2026-11-20); opened a little
+     *  before it, as a fresh decoder lands past its place (OpusPreRoll). */
     fun open(
         uri: Uri,
         output: Output,
@@ -110,8 +115,9 @@ internal interface PlaybackEngine {
  *   MediaPlayer landed on the same millisecond at five seeks in a 542.7 s call.
  *   That was the position; the sound after a seek began 54-93 ms past it,
  *   Android's Opus decoder dropping its pre-roll from the target (measured
- *   on the 12 and 17 emulators, 2026-11-20) - so once the decoder is up the
- *   player is sent 80 ms early (OpusPreRoll).
+ *   on the 12 and 17 emulators, 2026-11-20) - so once the decoder has
+ *   decoded the player is sent its pre-roll early, and a seek that cannot be is
+ *   given a fresh decoder (OpusPreRoll).
  * - At its end it stops and says so once ([onFinished]); a later start plays
  *   it again. ExoPlayer would stay set to play at its end - a seek back to
  *   the start would then play it again by itself - so it is paused first.
@@ -137,11 +143,8 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
     private var player: ExoPlayer? = null
     private val clock = PlayClock()
 
-    /** Whether the open player's audio decoder is up - has been made and not
-     *  let go: a seek then flushes it, and Android's Opus decoder drops its
-     *  80 ms pre-roll after a flush (OpusPreRoll). Before, a seek starts a
-     *  fresh one, which does not. */
-    private var decoderUp = false
+    /** The open player's audio renderer, which knows its decoder (OpusRenderer). */
+    private var renderer: OpusRenderer? = null
 
     /** The ExoPlayer open, for the JVM tests to run Media3's own way
      *  (TestPlayerRunHelper). */
@@ -161,6 +164,12 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
      *  the wall clock, and no test reached the clock at all (review round 9). */
     @androidx.annotation.VisibleForTesting
     internal var time: androidx.media3.common.util.Clock = androidx.media3.common.util.Clock.DEFAULT
+
+    /** A processor after the player's own, to hear what its audio sink is
+     *  given: the seek check's (SeekCheckOp, the debug build), which plays
+     *  through this player as the app does (1.4's review round 2, #11: it
+     *  had a player of its own, built as this one was). Set before [open]. */
+    internal var tee: AudioProcessor? = null
 
     /** The clock under way: the sound going, the place read from it. */
     @androidx.annotation.VisibleForTesting
@@ -191,24 +200,13 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
         close()
         return runCatching {
             context.contentResolver.openInputStream(uri).use { check(it != null && it.read() >= 0) { "nothing to read" } }
-            val made = build(output, bothEars)
+            val (made, audio) = build(output, bothEars)
             player = made
-            decoderUp = false
-            clock.startsFrom(fromMs.toLong())
+            renderer = audio
+            // Shown where it opens, the player a little before it, on a fresh
+            // decoder (OpusPreRoll.fresh): as a seek is.
+            clock.sentTo(fromMs.toLong())
             made.addAnalyticsListener(object : AnalyticsListener {
-                override fun onAudioDecoderInitialized(
-                    eventTime: AnalyticsListener.EventTime,
-                    decoderName: String,
-                    initializedTimestampMs: Long,
-                    initializationDurationMs: Long,
-                ) {
-                    if (player === made) decoderUp = true
-                }
-
-                override fun onAudioDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
-                    if (player === made) decoderUp = false
-                }
-
                 override fun onAudioPositionAdvancing(eventTime: AnalyticsListener.EventTime, playoutStartSystemTimeMs: Long) {
                     // Not one sent before a pause or a seek that has landed
                     // since: it would set the clock going over a sound that
@@ -272,7 +270,7 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
                     onFailed()
                 }
             })
-            made.setMediaItem(MediaItem.fromUri(uri), fromMs.toLong())
+            made.setMediaItem(MediaItem.fromUri(uri), OpusPreRoll.fresh(fromMs.toLong()))
             made.prepare()
             Log.i(TAG, if (bothEars) "player: open, both sides in both ears" else "player: open, each side in its own ear")
             true
@@ -303,16 +301,23 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
 
     override fun seekTo(ms: Int) {
         val made = player ?: return
-        // Shown where it was sent, the player itself sent up to 80 ms before
-        // it once its decoder is up, so the decoder's own pre-roll drop ends
-        // there (OpusPreRoll).
+        // Shown where it was sent, the player itself sent its pre-roll before it once
+        // its decoder has decoded, so the decoder's own pre-roll drop ends
+        // there; else a little before it, on a fresh decoder (OpusPreRoll).
+        val seek = OpusPreRoll.seek(ms.toLong(), renderer?.decoded == true)
         clock.sentTo(ms.toLong())
-        made.seekTo(OpusPreRoll.seekFrom(ms.toLong(), decoderUp))
+        // Which it is, told to the renderer on the playback thread just before
+        // the seek itself: a message sent now is handled there in turn with
+        // the seek sent after it (ExoPlayer.createMessage, delivered at once
+        // on the playback looper; Media3's own renderer settings go so).
+        renderer?.let { made.createMessage(it).setType(OpusRenderer.MSG_PRE_ROLLED).setPayload(seek.preRolled).send() }
+        made.seekTo(seek.fromMs)
     }
 
     override fun close() {
         val made = player ?: return
         player = null
+        renderer = null
         made.release()
     }
 
@@ -320,7 +325,7 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
      *  two sides mixed into both ears at [BothEars.GAIN] each when
      *  [bothEars]. Any other number of channels plays as it is: the mixer
      *  refuses a count it has no matrix for, and the file would not play. */
-    private fun build(output: Output, bothEars: Boolean): ExoPlayer {
+    private fun build(output: Output, bothEars: Boolean): Pair<ExoPlayer, OpusRenderer> {
         val processors: Array<AudioProcessor> = if (bothEars) {
             arrayOf(
                 ChannelMixingAudioProcessor().apply {
@@ -338,9 +343,10 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
         } else {
             emptyArray()
         }
-        val sink = DefaultAudioSink.Builder(context).setAudioProcessors(processors).build()
+        val sink = DefaultAudioSink.Builder(context).setAudioProcessors(processors + listOfNotNull(tee)).build()
+        var made: OpusRenderer? = null
         val renderers = RenderersFactory { handler, _, audio, _, _ ->
-            arrayOf(MediaCodecAudioRenderer(context, MediaCodecSelector.DEFAULT, handler, audio, sink))
+            arrayOf<Renderer>(OpusRenderer(context, handler, audio, sink).also { made = it })
         }
         val sources = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(context), ExtractorsFactory { arrayOf(OggExtractor()) })
         return ExoPlayer.Builder(context, renderers, sources)
@@ -356,7 +362,7 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
             // server; ExoPlayer's runs on this app's playback thread.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .also(forTests)
-            .build()
+            .build() to checkNotNull(made) { "no audio renderer made" }
     }
 
     private companion object {
@@ -365,5 +371,69 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
         /** Ogg Opus's surround mapping, family 1, goes up to 8 channels
          *  (RFC 7845, 5.1.1.2). JemRec records two. */
         const val MOST_CHANNELS = 8
+    }
+}
+
+/**
+ * The one audio renderer, which knows its decoder where Media3 makes, feeds
+ * and lets it go - the playback thread.
+ *
+ * Whether it has decoded ([decoded]): until 1.14 the app knew the decoder was
+ * up from an analytics event, which reached its thread after the playback
+ * thread had made it; a seek in that gap, sent where it was asked, met a
+ * decoder up and lost the target's first 80 ms (1.4's review round 1, #1).
+ * And up is not enough: one made but not yet given its headers drops no
+ * pre-roll at a flush, and a seek sent its pre-roll then was heard 80 ms
+ * early (round 2, #13). Decoded, it has them.
+ *
+ * A seek that was not sent its pre-roll ([MSG_PRE_ROLLED], false) lets the
+ * decoder go, at that seek, before the flush it would have made: the next
+ * one, made at the next render, starts fresh and drops only the stream's
+ * pre-skip (OpusPreRoll) - also where the app thought there was none, as a
+ * decoder made since meets the seek here, not there. Media3 lets its decoder
+ * go and makes another the same way where a format needs it
+ * (MediaCodecRenderer's reinitialisation, releaseCodec).
+ *
+ * Internal for its own test (OpusRendererTest), which drives it as Media3's
+ * renderer tests do: on the test's thread, where a whole player's playback
+ * thread races the test.
+ */
+@OptIn(UnstableApi::class)
+internal class OpusRenderer(context: Context, handler: Handler, audio: AudioRendererEventListener, sink: AudioSink) :
+    MediaCodecAudioRenderer(context, MediaCodecSelector.DEFAULT, handler, audio, sink) {
+
+    /** The decoder has decoded since it was made - false again once it is
+     *  let go: it has its headers, and drops its pre-roll at a flush. Read
+     *  from the app's thread. */
+    @Volatile var decoded = false
+        private set
+
+    /** Whether the next seek was sent its pre-roll; set just before it, on
+     *  this thread. Any other reset of the position flushes as Media3 does. */
+    private var preRolled = true
+
+    override fun onProcessedOutputBuffer(presentationTimeUs: Long) {
+        super.onProcessedOutputBuffer(presentationTimeUs)
+        decoded = true
+    }
+
+    override fun onCodecReleased(name: String) {
+        decoded = false
+        super.onCodecReleased(name)
+    }
+
+    override fun handleMessage(messageType: Int, message: Any?) {
+        if (messageType == MSG_PRE_ROLLED) preRolled = message as Boolean else super.handleMessage(messageType, message)
+    }
+
+    override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
+        if (!preRolled && codec != null) releaseCodec()
+        preRolled = true
+        super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
+    }
+
+    companion object {
+        /** RecordingPlayer's word on the next seek: its pre-roll sent or not. */
+        const val MSG_PRE_ROLLED = Renderer.MSG_CUSTOM_BASE
     }
 }

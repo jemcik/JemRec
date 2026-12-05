@@ -307,9 +307,12 @@ object DaemonClient {
      * and nothing sent afterwards can be replayed, because both nonces are
      * fresh per connection and the daemon chose one of them.
      *
-     * A version-1 daemon reads 'A' as an unknown command and hangs up, which
-     * arrives here as EOF and is reported as such, so the log says "out of
-     * date" rather than "connection reset".
+     * A recorder that closes its end during the handshake arrives here as
+     * an end of stream, and is said as one, as the recorder says the app's
+     * (Handshake). The line used to guess "out of date?", for a version-1
+     * recorder, which reads 'A' as an unknown command; on the 14 AVD
+     * (2026-12-04) it was a recorder the check killed after it had read the
+     * app's nonce.
      */
     private fun open(
         context: Context,
@@ -327,8 +330,8 @@ object DaemonClient {
             val key = token(context).toByteArray()
             val ours = ByteArray(NONCE_BYTES).also(random::nextBytes)
             val out = socket.getOutputStream()
-            out.write(byteArrayOf(COMMAND_HELLO))
-            out.write(ours)
+            // In one write, as the command below.
+            out.write(byteArrayOf(COMMAND_HELLO) + ours)
             out.flush()
             stage = "during the handshake"
 
@@ -341,16 +344,20 @@ object DaemonClient {
                 input.readFully(theirs)
                 input.readFully(proof)
             } catch (_: EOFException) {
-                throw IOException("the recorder on port $PORT hung up during the handshake - out of date?")
+                throw IOException("the recorder on port $PORT hung up during the handshake (end of stream)")
             }
             if (!MessageDigest.isEqual(proof, daemonProof(key, ours, theirs))) {
                 throw SecurityException("whatever answers on port $PORT does not know this app's token")
             }
 
             stage = "sending the command"
-            out.write(clientProof(key, ours, theirs))
-            out.write(byteArrayOf(command))
-            out.write(payload)
+            // In one write: the stream is unbuffered, and each write went out
+            // on its own. JemRec stopped between two of them (a force-stop,
+            // the 12 AVD, 2026-12-04) left the recorder a proof and no
+            // command, and a command without its value byte reads that byte
+            // as -1 - which Set tracking took for off, and Skip for a cancel,
+            // until the recorder refused it (Wire.isOffOrOn).
+            out.write(clientProof(key, ours, theirs) + command + payload)
             out.flush()
             socket.soTimeout = readMs
             return socket
@@ -462,9 +469,22 @@ object DaemonClient {
     }
 
     /** The answering machine's settings, to the daemon. Best-effort, like the mode. */
-    suspend fun setAnswering(context: Context): Boolean =
+    suspend fun setAnswering(context: Context): Boolean = settingSends.withLock {
         ask(context, COMMAND_ANSWER_SETTINGS, nameFrame(AnsweringMachine.wire(context)))
             ?.startsWith("ANSWER ") == true
+    }
+
+    /**
+     * The other settings' sends - the answering machine, its greeting,
+     * messenger apps, call tracking, quality, call form - one at a time, each
+     * value read inside, as the mode's are ([modeSends]): a revive sending
+     * one again (SettingsSync) read before the user's change could reach the
+     * recorder after the change's own send, and leave the recorder on the old
+     * value until the next revive - a messenger switched off still recorded
+     * (1.14's review round 1, A L1). Apart from the mode's, so an Off never
+     * waits behind a tracking send's 10 s; none of them sends another.
+     */
+    private val settingSends = Mutex()
 
     /** Answer the ringing call [delayMs] after it began to ring, or take the
      *  go-ahead back (negative). [rangAt] is when this app saw the ring, on
@@ -521,8 +541,11 @@ object DaemonClient {
         }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
 
-    /** Make [pcm] the daemon's greeting. */
-    suspend fun uploadGreeting(context: Context, pcm: ByteArray): Boolean = withContext(Dispatchers.IO) {
+    /** Make [pcm] the daemon's greeting: a take just saved as the app's
+     *  greeting, so no older reading in [syncGreeting] lands after it. */
+    suspend fun uploadGreeting(context: Context, pcm: ByteArray): Boolean = settingSends.withLock { upload(context, pcm) }
+
+    private suspend fun upload(context: Context, pcm: ByteArray): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val payload = java.nio.ByteBuffer.allocate(5 + pcm.size)
                 .put('P'.code.toByte()).putInt(pcm.size).put(pcm).array()
@@ -540,14 +563,14 @@ object DaemonClient {
      * would turn the answering machine off without a word. True when the
      * recorder has the app's greeting, or none as the app has none.
      */
-    suspend fun syncGreeting(context: Context): Boolean {
-        val there = greetingBytes(context) ?: return false
+    suspend fun syncGreeting(context: Context): Boolean = settingSends.withLock {
+        val there = greetingBytes(context) ?: return@withLock false
         val here = Greeting.file(context)
-        return when {
+        when {
             // Read where it may be gone: deleted between the look and the
             // read, it threw, and nothing caught it.
             Greeting.present(context) && there != here.length() ->
-                runCatching { here.readBytes() }.getOrNull()?.let { uploadGreeting(context, it) } ?: false
+                runCatching { here.readBytes() }.getOrNull()?.let { upload(context, it) } ?: false
             !Greeting.present(context) && there > 0 ->
                 ask(context, COMMAND_GREETING, byteArrayOf('D'.code.toByte())) != null
             else -> true
@@ -673,7 +696,9 @@ object DaemonClient {
 
     /** Tell the daemon whether exact call tracking is on; it allows or
      *  withdraws the permission Telecom checks. Best-effort, like the mode. */
-    suspend fun setTracking(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setTracking(context: Context): Boolean = settingSends.withLock { sendTracking(context) }
+
+    private suspend fun sendTracking(context: Context): Boolean = withContext(Dispatchers.IO) {
         val on = CallTracking.enabled(context)
         runCatching {
             // Ten seconds: the daemon runs `cmd appops` for it, twice, and may
@@ -852,7 +877,9 @@ object DaemonClient {
      * records at 128 kbps as it always did, and is replaced at the next revive
      * because its build no longer matches this app's.
      */
-    suspend fun setQuality(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setQuality(context: Context): Boolean = settingSends.withLock { sendQuality(context) }
+
+    private suspend fun sendQuality(context: Context): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             open(context, COMMAND_SET_QUALITY, nameFrame(QualitySetting.wire(context)), readMs = 1_500).use { socket ->
                 val reply = socket.getInputStream().bufferedReader().readLine()
@@ -869,7 +896,9 @@ object DaemonClient {
      * replaced at the next revive because its build no longer matches this
      * app's.
      */
-    suspend fun setCallForm(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setCallForm(context: Context): Boolean = settingSends.withLock { sendCallForm(context) }
+
+    private suspend fun sendCallForm(context: Context): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             open(context, COMMAND_SET_CALL_FORM, nameFrame(MonoCallsSetting.wire(context)), readMs = 1_500).use { socket ->
                 val reply = socket.getInputStream().bufferedReader().readLine()
@@ -896,7 +925,9 @@ object DaemonClient {
      * hangs up, records no messenger calls, and is replaced at the next revive
      * because its build no longer matches this app's.
      */
-    suspend fun setVoipApps(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setVoipApps(context: Context): Boolean = settingSends.withLock { sendVoipApps(context) }
+
+    private suspend fun sendVoipApps(context: Context): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             open(context, COMMAND_SET_VOIP, nameFrame(VoipApps.wire(context)), readMs = 1_500).use { socket ->
                 val reply = socket.getInputStream().bufferedReader().readLine()
@@ -1169,12 +1200,25 @@ object DaemonClient {
          *  audio policy is registered; null from a daemon too old to say. */
         val voipApps: Int? = null,
         val voipArmed: Boolean = false,
-        /** Whether it has exact call tracking allowed; null if it cannot say. */
+        /** Whether it holds exact call tracking switched on - the setting it
+         *  was sent (Tracking.trackingOn), which SettingsSync compares, not
+         *  whether Android has the permission allowed now; null if it cannot
+         *  say. */
         val tracking: Boolean? = null,
         /** Whether its answering machine is on and it holds a greeting; null
          *  from a recorder too old to say. */
         val answer: Boolean? = null,
         val greeting: Boolean? = null,
+        /** The settings as the recorder holds them, each in the form this
+         *  app sends it - the messenger apps' list, the bit rate, the call
+         *  form, the answering machine's "on,seconds,route" - and the
+         *  greeting's length (0 for none); null from a recorder before 1.14,
+         *  which does not say (SettingsSync). */
+        val voipList: String? = null,
+        val quality: String? = null,
+        val form: String? = null,
+        val answering: String? = null,
+        val greetingBytes: Long? = null,
     )
 
     /** "WATCH 1 since=... watching=1 looper=ok ..."; null for anything else,
@@ -1201,6 +1245,11 @@ object DaemonClient {
             tracking = fields["tracking"]?.let { it == "1" },
             answer = fields["answer"]?.let { it == "1" },
             greeting = fields["greeting"]?.let { it == "1" },
+            voipList = fields["voipapps"],
+            quality = fields["quality"],
+            form = fields["form"],
+            answering = fields["answering"],
+            greetingBytes = long("greetingbytes"),
         )
     }
 

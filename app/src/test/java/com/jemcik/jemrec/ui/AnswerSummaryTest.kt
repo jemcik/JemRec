@@ -45,15 +45,15 @@ class AnswerSummaryTest {
         assertEquals("Not tested on this phone yet", testedSummary(AnswerUi()))
         assertEquals("Works on 2G", testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS))))
         assertEquals(
-            "Works on 2G. Your VoLTE test was cleared: before 0.31 a test over Wi-Fi Calling could be filed as VoLTE. Test again",
+            "Works on 2G. Your VoLTE test was cleared by an update: test it again",
             testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS), cleared = AnswerDiagnostics.Cleared.VOLTE)),
         )
         assertEquals(
-            "Your VoLTE test was cleared: before 0.31 a test over Wi-Fi Calling could be filed as VoLTE. Test again",
+            "Your VoLTE test was cleared by an update: test it again",
             testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.VOLTE)),
         )
         assertEquals(
-            "Your tests were cleared: since 0.31 the greeting's way to the caller follows the call. Test again",
+            "Your tests were cleared by an update: test again",
             testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.ROUTES)),
         )
     }
@@ -73,7 +73,7 @@ class AnswerSummaryTest {
 
     @Test fun theSwitchWaitsForTheChecksTrackingAndAGreeting() {
         assertEquals("Run the checks below first", AnswerUi().blocked)
-        assertEquals(failed.problem, AnswerUi(stageOne = failed).blocked)
+        assertEquals("This phone failed the checks below", AnswerUi(stageOne = failed).blocked)
         assertEquals("Needs exact call tracking, in Settings", AnswerUi(stageOne = passed, callTracking = false).blocked)
         assertEquals("Record a greeting first", AnswerUi(stageOne = passed).blocked)
         assertNull(AnswerUi(stageOne = passed, greetingSeconds = 6.0).blocked)

@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -173,16 +174,12 @@ class PlaybackService : MediaSessionService() {
             // as JemRec's own, the platform session advertised choosing what
             // plays, which every system controller was then refused.
             if (session.isMediaNotificationController(controller)) {
-                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                    .setAvailablePlayerCommands(SessionPlayer.TRANSPORT)
-                    .build()
+                return accepted(SessionPlayer.TRANSPORT)
             }
             val own = controller.packageName == packageName && controller.uid == Process.myUid()
             return when (PlaybackRules.access(own, controller.isTrusted)) {
-                PlaybackRules.Access.ALL -> MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
-                PlaybackRules.Access.TRANSPORT -> MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                    .setAvailablePlayerCommands(SessionPlayer.TRANSPORT)
-                    .build()
+                PlaybackRules.Access.ALL -> accepted()
+                PlaybackRules.Access.TRANSPORT -> accepted(SessionPlayer.TRANSPORT)
                 PlaybackRules.Access.NONE -> {
                     Log.w(TAG, "playback: turned away ${controller.packageName}")
                     MediaSession.ConnectionResult.reject()
@@ -207,6 +204,23 @@ class PlaybackService : MediaSessionService() {
     companion object {
         private const val TAG = "JemRec"
         private const val CHANNEL_ID = "playback"
+
+        /**
+         * A connection accepted with [players], and the session commands
+         * every controller had from the builder Media3 has deprecated,
+         * AcceptedResultBuilder(session): DEFAULT_SESSION_COMMANDS and,
+         * unless narrowed, DEFAULT_PLAYER_COMMANDS (its bytecode, 1.11.1).
+         * Not the replacement it names, (session, controller): that gives
+         * a controller Media3 does not call trusted the untrusted defaults,
+         * and JemRec's own controller is not known to be one it trusts.
+         */
+        internal fun accepted(
+            players: Player.Commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS,
+        ): MediaSession.ConnectionResult =
+            MediaSession.ConnectionResult.AcceptedResultBuilder()
+                .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS)
+                .setAvailablePlayerCommands(players)
+                .build()
 
         /** Whether the service is up, so a screen opened while it plays
          *  connects to it and shows what is playing. Main thread. */

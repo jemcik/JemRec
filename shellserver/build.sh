@@ -27,9 +27,11 @@ BUILD_TOOLS="${BUILD_TOOLS:-36.0.0}"
 # every machine that builds a release has to compile with the same major, or
 # the APK cannot be reproduced and F-Droid cannot publish the one signed here.
 # 21 is what F-Droid's build server runs (Debian trixie, default-jdk), so 21
-# is what CI installs and what this script insists on. When that moves, move
-# all three together. JEMREC_JAVA_HOME points at a JDK explicitly; otherwise
-# JAVA_HOME, then whatever javac is on the PATH.
+# is what CI installs, what this script insists on, and what
+# libadb/build.gradle.kts pins its toolchain to. When that moves, move all
+# four together. JEMREC_JAVA_HOME points at a JDK explicitly (Gradle's
+# toolchains read it too: gradle.properties); otherwise JAVA_HOME, then
+# whatever javac is on the PATH.
 JDK_MAJOR="${JEMREC_JDK_MAJOR:-21}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

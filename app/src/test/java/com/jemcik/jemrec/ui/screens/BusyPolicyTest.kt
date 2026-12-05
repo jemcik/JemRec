@@ -289,7 +289,7 @@ class BusyPolicyTest : ScreenTest() {
 
         busy.release()
         settle(vm)
-        assertFalse(File(olivia.filePath!!).exists())
+        assertFalse(File(olivia.filePath).exists())
         assertTrue("picked after the question, not deleted", File(marcus.filePath!!).exists())
         assertEquals(1, dir.list()!!.count { it.startsWith(".trashed-") })
         assertTrue(log(vm), log(vm).contains("moved 1 to Recently deleted"))
@@ -621,7 +621,7 @@ class BusyPolicyTest : ScreenTest() {
         vm.toggleSelected(olivia)
         vm.confirmDeleteSelected()
         settle(vm)
-        assertFalse("moved the second time", File(olivia.filePath!!).exists())
+        assertFalse("moved the second time", File(olivia.filePath).exists())
     }
 
     /** The same for Delete all for good: one that could not delete can be

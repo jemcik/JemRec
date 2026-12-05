@@ -16,7 +16,7 @@ In a short ADB session the app starts a shell-privileged daemon that writes each
 
 <b>What stays on.</b> USB debugging, turned back on if it goes off: the recorder needs it. Wireless debugging is on only while JemRec starts the recorder; then a paired computer can connect on Wi-Fi. For banking apps, turning JemRec off can also hide Developer options or turn all debugging off. Uninstall JemRec to turn debugging off for good. Start without Wi-Fi, off by default, opens a debugging port to all networks to start JemRec with no Wi-Fi until reboot.
 
-<b>Requirements.</b> Android 12 or newer, and a phone whose audio hardware hands over the voice-call source. Both sides recorded on Honor Magic 8 Pro, Galaxy S20, S23, M34, A17 and OnePlus on LineageOS. Only your voice? Turn on Phone calls in mono.
+<b>Requirements.</b> Android 12+, and a phone whose audio hardware hands over the call's audio. Both sides recorded on Honor Magic 8 Pro, Galaxy S20, S23, M34, A17 and OnePlus on LineageOS. Only your voice? Try Phone calls in mono.
 
 <b>Recording calls is your responsibility.</b> Consent law differs by country and state. JemRec warns nobody on your behalf.
 

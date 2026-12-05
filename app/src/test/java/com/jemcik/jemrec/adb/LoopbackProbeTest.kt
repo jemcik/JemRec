@@ -62,6 +62,21 @@ class LoopbackProbeTest {
         assertTrue(r.summary(), r.summary().contains("adbd not among them"))
     }
 
+    /** A port whose session did not show itself as the phone's shell
+     *  (WirelessConnect, 1.14): not dialled again, and the next port that
+     *  answers as adbd is found - where before the probe stopped at the
+     *  first. */
+    @Test fun aPortPassedOverIsNotDialledAndTheNextIsFound() {
+        val asked = Collections.synchronizedSet(HashSet<Int>())
+        val r = LoopbackProbe(
+            { p -> asked += p; if (p == 40_010 || p == 40_600) Answer.ADBD else Answer.CLOSED },
+            40_000..40_999, 4, 5_000, passOver = setOf(40_010),
+        ).run()
+        assertEquals(40_600, r.port)
+        assertFalse("the port passed over was dialled", 40_010 in asked)
+        assertEquals("counted as another listener", 1, r.others)
+    }
+
     /** Ports slower than the budget allows: stopped, and said so. */
     @Test fun stopsAtItsBudget() {
         val start = System.nanoTime()

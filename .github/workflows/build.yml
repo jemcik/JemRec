@@ -96,7 +96,9 @@ jobs:
       # readers of the emulator's faults, the history - off any emulator.
       # Their picks are held to releases on main: its history back to them.
       # And the store's texts within F-Droid's limits, which it cuts unsaid
-      # (test_store_text.py).
+      # (test_store_text.py), what CodeQL's upload leaves out
+      # (test_sarif_without.py), and what counts as upstream libadb having
+      # moved (test_libadb_upstream.py).
       - name: The tools' own tests
         run: |
           git fetch --quiet --shallow-since=2026-11-15 origin main
@@ -151,6 +153,55 @@ jobs:
       # checks.
       - name: Check R8 left every class made by name its constructor
         run: python3 tools/check_r8_constructors.py app/build/outputs/apk/release/app-release-unsigned.apk
+
+      # R8 has written two different APKs from one tree: in 1.14 its argument
+      # propagation typed a kotlinx.coroutines parameter one of two ways at
+      # random (R8 9.5.29 and 9.5.34 alike; proguard-rules.pro keeps that
+      # library from it, which does not fix R8), and F-Droid publishes a release
+      # only when its own build of the tag matches ours. One pair of builds
+      # matching proves little then. Here R8 runs four times more on the same
+      # input, the last on one thread, since F-Droid's machine has its own
+      # number of cores; an APK that changes fails the push, with the entries
+      # that differ, and both APKs and their mappings are uploaded to trace it.
+      # After the checks above, so that a flip does not keep them from running.
+      # See DEVELOPMENT.md, "R8 run again".
+      - name: Run R8 again four times and check the APK does not change
+        # bash asked for by name runs with pipefail; GitHub's default shell has
+        # none, and a failed shasum would give two empty digests that match.
+        shell: bash
+        run: |
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          MAP=app/build/outputs/mapping/release/mapping.txt
+          test -f "$APK"
+          test -f "$MAP"
+          cp "$APK" "$RUNNER_TEMP/first.apk"
+          cp "$MAP" "$RUNNER_TEMP/first-mapping.txt"
+          first=$(shasum -a 256 "$APK" | cut -c1-64)
+          for run in 1 2 3 4; do
+            threads=()
+            if [ "$run" = 4 ]; then threads=(-Pandroid.r8.threadPoolSize=1); fi
+            ./gradlew "${threads[@]}" :app:minifyReleaseWithR8 --rerun :app:assembleRelease
+            again=$(shasum -a 256 "$APK" | cut -c1-64)
+            echo "R8 again ($run${threads[*]:+, one thread}): $again"
+            if [ "$again" != "$first" ]; then
+              diff <(unzip -v "$RUNNER_TEMP/first.apk" | awk '{print $7, $8}') \
+                   <(unzip -v "$APK" | awk '{print $7, $8}') || true
+              mkdir -p "$RUNNER_TEMP/r8-again"
+              mv "$RUNNER_TEMP/first.apk" "$RUNNER_TEMP/first-mapping.txt" "$RUNNER_TEMP/r8-again/"
+              cp "$APK" "$RUNNER_TEMP/r8-again/run$run.apk"
+              cp "$MAP" "$RUNNER_TEMP/r8-again/run$run-mapping.txt"
+              echo "::error::R8 wrote a different APK from the same input on rerun $run, so F-Droid's build of this tag may not match ours. Trace it from the two mappings in the r8-again upload; a rerun that passes proves nothing."
+              exit 1
+            fi
+          done
+
+      - name: Upload R8's two outputs when they differ
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r8-again
+          path: ${{ runner.temp }}/r8-again/
+          if-no-files-found: ignore
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

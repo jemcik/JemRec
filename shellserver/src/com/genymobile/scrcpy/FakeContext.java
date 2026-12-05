@@ -79,6 +79,8 @@ public final class FakeContext extends ContextWrapper {
         return builder.build();
     }
 
+    // PATCHED (#46), an annotation only: upstream leaves @Override for an
+    // SDK upgrade; this compiles against one where the method exists.
     @Override
     public int getDeviceId() {
         return 0;

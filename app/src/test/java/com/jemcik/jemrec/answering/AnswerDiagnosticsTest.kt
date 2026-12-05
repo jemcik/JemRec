@@ -129,6 +129,26 @@ class AnswerDiagnosticsTest {
             "Works on 2G; Very likely works on VoLTE",
             AnswerDiagnostics.summary(mapOf("VoLTE" to Verdict.LIKELY, "2G" to Verdict.WORKS)),
         )
+        // One clause per verdict, in the verdicts' order, whatever the map's.
+        assertEquals(
+            "Works on 2G, VoLTE and Wi-Fi Calling; Does not work on 3G",
+            AnswerDiagnostics.summary(
+                mapOf("Wi-Fi Calling" to Verdict.WORKS, "3G" to Verdict.FAILS, "VoLTE" to Verdict.WORKS, "2G" to Verdict.WORKS),
+            ),
+        )
+        assertEquals(
+            "Test on VoNR did not finish",
+            AnswerDiagnostics.summary(mapOf("VoNR" to Verdict.INCONCLUSIVE)),
+        )
+        assertEquals(
+            "Very likely works on 2G and VoLTE; Tests on VoNR and Wi-Fi Calling did not finish",
+            AnswerDiagnostics.summary(
+                mapOf(
+                    "VoNR" to Verdict.INCONCLUSIVE, "VoLTE" to Verdict.LIKELY,
+                    "Wi-Fi Calling" to Verdict.INCONCLUSIVE, "2G" to Verdict.LIKELY,
+                ),
+            ),
+        )
     }
 
     @Test fun theReportHoldsNothingAboutCalls() {

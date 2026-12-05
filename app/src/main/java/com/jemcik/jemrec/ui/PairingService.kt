@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Pairs, then WAITS for the phone to become reachable, then finishes setup -
@@ -106,9 +107,13 @@ class PairingService : Service() {
         }
 
         running = true
+        // The run's start, just after the service went to the foreground,
+        // whose cap counts from there: the connect's deadline is set from it
+        // ([waitAndConnect]).
+        val started = SystemClock.elapsedRealtime()
         run = scope.launch {
             try {
-                run(code)
+                run(code, started)
             } finally {
                 running = false
             }
@@ -140,7 +145,7 @@ class PairingService : Service() {
         }
     }
 
-    private suspend fun run(code: String) {
+    private suspend fun run(code: String, started: Long) {
         val app = applicationContext
         try {
             // Discovered, not typed. The port changes every time the dialog is
@@ -168,7 +173,7 @@ class PairingService : Service() {
             // this to show the short reconnect card instead of the pairing flow.
             Setup.markPaired(app)
 
-            if (!steps.connect(this, app)) {
+            if (!steps.connect(this, app, started)) {
                 finishWith(timedOut(Stage.CONNECTING), withReply = false)
                 return
             }
@@ -197,19 +202,35 @@ class PairingService : Service() {
     /**
      * Watch both switches and connect the moment both are on.
      *
-     * Returns false at the deadline, or where no whole try fits before it -
-     * so the user has 114 s of the 150. A connect attempt that fails just goes
+     * Returns false at the deadline, [WAIT_MS] after the run began, or where
+     * no whole try fits before it - so the user has 114 s of the 150, less
+     * what finding the pairing dialog and pairing took. A connect attempt that fails just goes
      * round again, because the usual reason is that a switch dropped during it -
      * and the next reading says which one, in the card, where the user is
      * looking. The deadline sits under shortService's cap so the normal ending
      * is this method's, not the system's - and no try starts that could run
      * past it ([timeForATry]): since 1.9 a try can probe for adbd's port too,
      * and one begun just before the deadline could end past the cap (review
-     * round 1, #140).
+     * round 1, #140). Since 1.14 a try can also wait for another caller's
+     * connect, and pass over other apps' ports: each is cut at the deadline
+     * ([tryBefore]); and the deadline counts from the run's start, as the
+     * cap does - set at this method's start, after the dialog's look (up to
+     * 15 s) and the pairing, it left less than its 30 s for a cut try's end
+     * and the recorder's start (1.14's review of round 2's fixes). [now],
+     * [runStart] and [connect] are the clock since boot, the run's start on
+     * it and adbd's look, except in a test, which runs on its own clock -
+     * the start read on the same clock as the deadline is (1.14's second
+     * review of fixes, n6), handed down by the run, with no default to fall
+     * back on (1.14's third review of fixes, A n3).
      */
-    internal suspend fun waitAndConnect(app: Context): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + WAIT_MS
-        while (SystemClock.elapsedRealtime() < deadline) {
+    internal suspend fun waitAndConnect(
+        app: Context,
+        runStart: Long,
+        now: () -> Long = SystemClock::elapsedRealtime,
+        connect: suspend () -> Boolean = { AdbTransport.autoConnect(app, timeoutMs = LOOK_MS).isSuccess },
+    ): Boolean {
+        val deadline = runStart + WAIT_MS
+        while (now() < deadline) {
             // UNKNOWN where Android 17 hides USB debugging: never waited on,
             // only mentioned, because the reading would never change.
             val usb = Setup.usbDebugging(app)
@@ -242,8 +263,10 @@ class PairingService : Service() {
                             "Paired. Connecting…"
                         }
                     )
-                    if (!timeForATry(SystemClock.elapsedRealtime(), deadline)) return false
-                    if (AdbTransport.autoConnect(app, timeoutMs = LOOK_MS).isSuccess) return true
+                    if (!timeForATry(now(), deadline)) return false
+                    if (tryBefore(deadline, now(), connect)) {
+                        return true
+                    }
                 }
             }
             delay(POLL_MS)
@@ -310,7 +333,8 @@ class PairingService : Service() {
     internal interface Steps {
         suspend fun discover(app: Context): Int?
         suspend fun pair(app: Context, port: Int, code: String): Boolean
-        suspend fun connect(service: PairingService, app: Context): Boolean
+        /** [runStart]: the run's start on the clock since boot. */
+        suspend fun connect(service: PairingService, app: Context, runStart: Long): Boolean
         suspend fun finish(app: Context): Boolean
     }
 
@@ -321,8 +345,8 @@ class PairingService : Service() {
         override suspend fun pair(app: Context, port: Int, code: String): Boolean =
             AdbTransport.pair(app, AdbTransport.LOOPBACK, port, code).isSuccess
 
-        override suspend fun connect(service: PairingService, app: Context): Boolean =
-            service.waitAndConnect(app)
+        override suspend fun connect(service: PairingService, app: Context, runStart: Long): Boolean =
+            service.waitAndConnect(app, runStart = runStart)
 
         override suspend fun finish(app: Context): Boolean = Setup.finish(app).isSuccess
     }
@@ -339,24 +363,38 @@ class PairingService : Service() {
         /** The steps run takes: the real ones, except in a test. */
         @Volatile internal var steps: Steps = RealSteps
 
-        /** Under shortService's three-minute cap, with margin. */
-        private const val WAIT_MS = 150_000L
-        private const val POLL_MS = 1_000L
+        /** Under shortService's three-minute cap, from the run's start, with
+         *  30 s for a cut try's end and the recorder's start. */
+        internal const val WAIT_MS = 150_000L
+        internal const val POLL_MS = 1_000L
 
         /** A try's look for adbd (AdbTransport.autoConnect). */
         private const val LOOK_MS = 5_000L
 
-        /** One try at its longest: its look, a probe begun at the look's end
-         *  (LoopbackProbe.BUDGET_MS), libadb's connect (10 s), the session's
-         *  proof that it is the phone's shell (AdbTransport.PROOF_MS, since
-         *  1.11), and a second for the check that straddles the look's end
-         *  and a classic port's refusal (review round 2; since 1.11 a classic
-         *  port is tried only where adbd's properties name one:
-         *  PortChange.classicPorts). */
-        internal const val TRY_MS = LOOK_MS + LoopbackProbe.BUDGET_MS + 10_000L + AdbTransport.PROOF_MS + 1_000L
+        /** One try of one port at its longest: its look, a probe begun at the
+         *  look's end (LoopbackProbe.BUDGET_MS), libadb's connect
+         *  (AdbTransport.CONNECT_TIMEOUT_S, 10 s), the
+         *  session's proof that it is the phone's shell (AdbTransport.PROOF_MS,
+         *  since 1.11), and a second for the check that straddles the look's
+         *  end and a classic port's refusal (review round 2; since 1.11 a
+         *  classic port is tried only where adbd's properties name one:
+         *  PortChange.classicPorts). What a try needs to have its chance: one
+         *  is not begun with less. A longer one - waiting for another
+         *  caller's connect (AdbTransport's connects), or passing over other
+         *  apps' ports (WirelessConnect, 1.14) - is cut at the deadline
+         *  ([tryBefore]). */
+        internal const val TRY_MS =
+            LOOK_MS + LoopbackProbe.BUDGET_MS + AdbTransport.CONNECT_TIMEOUT_S * 1_000L + AdbTransport.PROOF_MS + 1_000L
 
         /** Whether a whole try fits before [deadline]. */
         internal fun timeForATry(now: Long, deadline: Long): Boolean = deadline - now >= TRY_MS
+
+        /** [connect], cut at [deadline], so the service ends inside
+         *  shortService's cap whatever the try waits for (1.14's review round
+         *  2). A blocking connect or proof under way ends within its own 10 s
+         *  after the cut, inside the cap's 30 s past the deadline. */
+        internal suspend fun tryBefore(deadline: Long, now: Long, connect: suspend () -> Boolean): Boolean =
+            withTimeoutOrNull((deadline - now).coerceAtLeast(1L)) { connect() } ?: false
     }
 }
 

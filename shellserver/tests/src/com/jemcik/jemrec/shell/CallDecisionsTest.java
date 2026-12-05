@@ -109,7 +109,9 @@ public class CallDecisionsTest {
 
     @Test
     public void aSkipTakesBackStopsTheCallJustRecordedOrWaitsForTheNext() {
-        // Anything but 1 takes a skip back, a recording or not.
+        // Anything but 1 takes a skip back, a recording or not. The command
+        // lets only 0 or 1 reach this (Wire.isOffOrOn): a -1, a byte that
+        // never came, is refused there and takes nothing back.
         for (int value : new int[]{0, 2, -1}) {
             assertEquals(CallDecisions.Skip.CANCELLED, CallDecisions.skip(value, true, 0));
             assertEquals(CallDecisions.Skip.CANCELLED, CallDecisions.skip(value, false, 0));

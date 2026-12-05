@@ -8,9 +8,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
 import com.jemcik.jemrec.setup.PairingNotification
+import com.jemcik.jemrec.startCommand
+import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,6 +37,8 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowService
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -47,6 +56,9 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(sdk = [36], shadows = [PairingServiceTest.Told::class])
+// The test scheduler's clock (`currentTime`) is kotlinx-coroutines-test's
+// experimental API.
+@OptIn(ExperimentalCoroutinesApi::class)
 class PairingServiceTest {
 
     /** What the service gives Android, in order: the words it goes in front
@@ -90,7 +102,7 @@ class PairingServiceTest {
 
         override suspend fun discover(app: Context): Int? = 37_000.also { step("discover") }
         override suspend fun pair(app: Context, port: Int, code: String): Boolean = true.also { step("pair") }
-        override suspend fun connect(service: PairingService, app: Context): Boolean = true.also { step("connect") }
+        override suspend fun connect(service: PairingService, app: Context, runStart: Long): Boolean = true.also { step("connect") }
         override suspend fun finish(app: Context): Boolean = true.also { step("finish") }
     }
 
@@ -147,6 +159,15 @@ class PairingServiceTest {
         controller.destroy()
     }
 
+    /** The code field's button keeps the icon the deprecated int form made
+     *  (AOSP), which 1.14 replaced. */
+    @Test fun theCodeFieldKeepsItsIcon() {
+        PairingNotification.show(app)
+        val field = card()!!.actions.single { it.remoteInputs.orEmpty().isNotEmpty() }
+        assertEquals(android.R.drawable.ic_menu_send, field.getIcon().resId)
+        assertEquals("", field.getIcon().resPackage)
+    }
+
     /** ...and with the foreground refused, or its post dropped without a
      *  word as under Battery Restricted, by the plain card. */
     @Test fun aWrongCodeIsAnsweredWithoutTheForeground() {
@@ -172,7 +193,7 @@ class PairingServiceTest {
         val says = words(card()!!)
         assertEquals("Paired. Starting the recorder…", says)
         for (code in listOf("654321", "12")) {
-            controller.withIntent(typed(code)).startCommand(0, 2)
+            controller.startCommand(typed(code), 0, 2)
             assertEquals(code, says, described(card()!!))
             assertSame("one pairing", first, controller.get().run)
             assertFalse(shadowOf(controller.get()).isStoppedBySelf)
@@ -206,7 +227,7 @@ class PairingServiceTest {
         object : PairingService.Steps {
             override suspend fun discover(app: Context): Int? = port
             override suspend fun pair(app: Context, port: Int, code: String): Boolean = pairs
-            override suspend fun connect(service: PairingService, app: Context): Boolean = connects
+            override suspend fun connect(service: PairingService, app: Context, runStart: Long): Boolean = connects
             override suspend fun finish(app: Context): Boolean = finishes
         }
 
@@ -220,6 +241,90 @@ class PairingServiceTest {
 
     @Test fun cutShortInSetupsLastStepItSaysSetupDidNotFinish() {
         assertEquals(timedOut(PairingService.Stage.FINISHING) to false, cappedAt("finish"))
+    }
+
+    /** A connect that never ends - waiting on another caller's, or passing
+     *  over ports - is cut at the deadline by the wait itself, not only by
+     *  [PairingService.tryBefore] in its own test: one wired around it
+     *  passed every test (1.14's review of round 2's fixes, nit 2). On the
+     *  test's clock, so the 150 s take none. */
+    @Test fun aConnectThatNeverEndsIsCutAtTheDeadline() = runTest {
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_WIFI_ENABLED, 1)
+        val service = Robolectric.buildService(PairingService::class.java).create().get()
+        var tries = 0
+        val connected = withTimeout(PairingService.WAIT_MS + 10_000) {
+            service.waitAndConnect(app, runStart = 0, now = { testScheduler.currentTime }) {
+                tries++
+                awaitCancellation()
+            }
+        }
+        assertFalse(connected)
+        assertEquals(1, tries)
+        assertTrue("ended at ${testScheduler.currentTime} ms", testScheduler.currentTime <= PairingService.WAIT_MS + PairingService.POLL_MS)
+    }
+
+    /** The deadline counts from the run's start, not from the wait's: a run
+     *  begun 100 s before the wait - the dialog's look and the pairing - has
+     *  50 s of it left (1.14's review of round 2's fixes, nit 2; 1.14's
+     *  second review of fixes, n6). */
+    @Test fun theDeadlineCountsFromTheRunsStart() = runTest {
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_WIFI_ENABLED, 1)
+        val service = Robolectric.buildService(PairingService::class.java).create().get()
+        val connected = withTimeout(PairingService.WAIT_MS + 10_000) {
+            service.waitAndConnect(app, runStart = -100_000, now = { testScheduler.currentTime }) {
+                awaitCancellation()
+            }
+        }
+        assertFalse(connected)
+        val left = PairingService.WAIT_MS - 100_000
+        assertTrue(
+            "ended at ${testScheduler.currentTime} ms",
+            testScheduler.currentTime in left..left + PairingService.POLL_MS,
+        )
+    }
+
+    /** The run hands the connect its own start, read as the service went to
+     *  the foreground - before the dialog's look and the pairing, here 100 s
+     *  of it - not a time read after them (1.14's third review of fixes,
+     *  A n3). */
+    @Test fun theRunHandsTheConnectItsStart() {
+        val handed = CompletableDeferred<Long>()
+        PairingService.steps = object : PairingService.Steps {
+            override suspend fun discover(app: Context): Int? = 37_000
+            override suspend fun pair(app: Context, port: Int, code: String): Boolean =
+                true.also { ShadowSystemClock.advanceBy(Duration.ofSeconds(100)) }
+            override suspend fun connect(service: PairingService, app: Context, runStart: Long): Boolean =
+                false.also { handed.complete(runStart) }
+            override suspend fun finish(app: Context): Boolean = true
+        }
+        val begun = SystemClock.elapsedRealtime()
+        val controller = Robolectric.buildService(PairingService::class.java, typed("123456")).create().startCommand(0, 1)
+        try {
+            assertEquals(begun, runBlocking { withTimeout(5_000) { handed.await() } })
+            // The run's end - its card, its foreground let go - before the
+            // next test clears what was told (1.14's fourth review of fixes,
+            // A n2).
+            runBlocking { withTimeout(5_000) { controller.get().run!!.join() } }
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    /** The real connect step hands the run's start on to the wait: a start
+     *  the whole wait ago leaves no time, and it returns at once - read
+     *  there instead, it would poll on Robolectric's still clock, the
+     *  switches off, past the test's cap (1.14's fourth review of fixes,
+     *  A n3). */
+    @Test fun theRealConnectWaitsFromTheRunsStart() {
+        val service = Robolectric.buildService(PairingService::class.java).create().get()
+        val connected = runBlocking {
+            withTimeout(5_000) {
+                PairingService.RealSteps.connect(service, app, SystemClock.elapsedRealtime() - PairingService.WAIT_MS)
+            }
+        }
+        assertFalse(connected)
     }
 
     private companion object {

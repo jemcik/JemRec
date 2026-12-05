@@ -582,9 +582,9 @@ internal fun testedSummary(a: AnswerUi): String {
     val results = AnswerDiagnostics.summary(a.results)
     val why = when (a.cleared) {
         AnswerDiagnostics.Cleared.VOLTE ->
-            "Your VoLTE test was cleared: before 0.31 a test over Wi-Fi Calling could be filed as VoLTE. Test again"
+            "Your VoLTE test was cleared by an update: test it again"
         AnswerDiagnostics.Cleared.ROUTES ->
-            "Your tests were cleared: since 0.31 the greeting's way to the caller follows the call. Test again"
+            "Your tests were cleared by an update: test again"
         null -> null
     }
     return when {

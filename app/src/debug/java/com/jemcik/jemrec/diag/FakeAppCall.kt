@@ -117,7 +117,12 @@ object FakeAppCall {
     private fun handle(context: Context) =
         PhoneAccountHandle(ComponentName(context, FakeAppCallService::class.java), ACCOUNT)
 
-    /** The self-managed account, registered (again: Telecom keeps it). */
+    /** The self-managed account, registered (again: Telecom keeps it).
+     *  Self-managed, and logged, though Android deprecated both (37 and
+     *  36.1) for its transactional calls: Meet's account is self-managed
+     *  (the class's note), and a stand-in on the newer API would test
+     *  another kind of call than the one it stands in for. */
+    @Suppress("DEPRECATION")
     private fun register(context: Context): Pair<TelecomManager, PhoneAccountHandle> {
         val telecom = context.getSystemService(TelecomManager::class.java)
         val handle = handle(context)

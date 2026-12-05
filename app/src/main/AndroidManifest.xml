@@ -43,9 +43,9 @@
       Permissions this app does not want and never asked for. Removed, not
       merely unused.
 
-      The manifest merger adds them by itself. libadb-android declares no
-      targetSdkVersion, so the merger applies a compatibility rule meant for
-      pre-2009 apps and grants three things on its behalf:
+      The manifest merger adds them by itself. libadb's AAR from JitPack
+      declared no targetSdkVersion, so the merger applied a compatibility rule
+      meant for pre-2009 apps and granted three things on its behalf:
 
         WRITE_EXTERNAL_STORAGE
           IMPLIED ... reason: io.github.muntashirakon.adb has a targetSdkVersion < 4
@@ -53,6 +53,13 @@
           IMPLIED ... reason: io.github.muntashirakon.adb requested WRITE_EXTERNAL_STORAGE
         READ_PHONE_STATE
           IMPLIED ... reason: io.github.muntashirakon.adb has a targetSdkVersion < 4
+
+      Since 1.14 libadb is built here (libadb/, minSdk 31) and implies
+      nothing, but spake2-android, its pairing code, still from JitPack,
+      declares no target either: without these two lines the merger grants
+      WRITE_EXTERNAL_STORAGE and READ_PHONE_STATE for
+      io.github.muntashirakon.crypto.spake2 (the debug build's merger
+      report, 2026-12-04).
 
       None is wanted as the merger has it. Writing needs no permission at all
       - MediaStore lets an app create its own media. Phone state is read by

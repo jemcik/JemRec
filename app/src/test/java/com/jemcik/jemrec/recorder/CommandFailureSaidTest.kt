@@ -65,13 +65,11 @@ class CommandFailureSaidTest {
         onThePort { it.hello() }.use {
             assertFalse(DaemonClient.setCallForm(context))
         }
-        val line = failures().single()
-        assertTrue(
-            line,
-            line.startsWith(
-                "recorder: command 'f' failed after connecting, during the handshake: " +
-                    "java.io.IOException: the recorder on port 28472 hung up during the handshake",
-            ),
+        // The end said as what it was, not a guess at a version-1 recorder.
+        assertEquals(
+            "recorder: command 'f' failed after connecting, during the handshake: " +
+                "java.io.IOException: the recorder on port 28472 hung up during the handshake (end of stream)",
+            failures().single(),
         )
     }
 

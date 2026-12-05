@@ -1,0 +1,28 @@
+name: libadb-upstream
+
+# libadb/ is upstream's source, built here since 1.14 with JemRec's patch, so
+# Dependabot never proposes a new libadb, nor shows a fix merged upstream.
+# This looks once a week instead: a tag past both the one vendored and the
+# newest looked at, or upstream's master past the commit last looked at (all
+# in libadb/UPSTREAM.sha256), fails the run, and GitHub mails a scheduled
+# run's failure to the workflow's creator, or to whoever last changed the
+# cron line. A public repository's scheduled workflows are turned off after
+# 60 days with no activity. libadb/PATCHES.md says what to do then. Never on
+# a pull request: upstream moving is not a fault of the branch.
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Upstream's tags and master against libadb/UPSTREAM.sha256
+        run: python3 tools/libadb_upstream.py

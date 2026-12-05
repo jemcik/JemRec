@@ -170,9 +170,10 @@ You do not need the port number. JemRec finds that itself.
 
 **If it stays on *Finish connecting***, JemRec is paired but has not found the
 port Wireless debugging listens on. The card says what it found: if nothing
-answers, turn Wireless debugging off and on in Settings — JemRec connects while
-you are there; if Wireless debugging turns JemRec away, tap **Pair again**.
-**Copy a report** on the card is for an issue on GitHub.
+answers, or JemRec could not confirm that what answers is this phone's own,
+turn Wireless debugging off and on in Settings — JemRec connects while you are
+there; if Wireless debugging turns JemRec away, tap **Pair again**. **Copy a
+report** on the card is for an issue on GitHub.
 
 Then watch that same notification. It says what is happening, and if a
 debugging switch turned itself off it says which one — turn it back on and the
@@ -483,9 +484,11 @@ audio hardware. These tell you:
   when that caller may be them. Or JemRec calls a number that answers by
   itself, such as your carrier's information line, and measures what it can;
   never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept apart,
-  because each takes its own path. JemRec 1.0 clears a VoLTE result kept from
-  before, once, and says so on this row until you test again: until 0.31 a test
-  over Wi-Fi Calling could be filed as VoLTE.
+  because each takes its own path. An update that clears results says so on
+  this row until you test again: 0.31 cleared them all, as the greeting's way
+  to the caller came to follow the call, and 1.0 a VoLTE result kept from
+  before, once, as until 0.31 a test over Wi-Fi Calling could be filed as
+  VoLTE.
 - **Carrier voicemail** — asks your carrier when its voicemail answers, and can
   make it wait the longest it allows, 30 seconds. Your carrier's voicemail then
   still takes the calls JemRec does not. It is your carrier's setting, so it
@@ -500,14 +503,16 @@ tried yet, the test call is how to know.
 ## Playing, sharing and deleting
 
 Recordings are listed newest first, under **Today**, **Yesterday** and
-**Earlier**. Tap a recording to play it inside the app. Its waveform appears
-under the row - tall where someone is talking, flat where it is quiet - and a
-tap or a drag on it goes to that place. A call's waveform is worked out as it
-is saved, and an older recording's while the app is open; one played before
-then has a plain slider for a moment - about two and a half seconds for a
-30-minute call. The chevron beside it folds the player away. The share button
-offers the original file or a converted copy that plays anywhere - with both
-sides in both ears, as JemRec plays it, while that is on.
+**Earlier**. A call recorded in parts - the recorder was started again during
+it - says on each part which it is: **Part 1 of 2**. Tap a recording to play it
+inside the app. Its waveform appears under the row - tall where someone is
+talking, flat where it is quiet - and a tap or a drag on it goes to that place.
+A call's waveform is worked out as it is saved, and an older recording's while
+the app is open; one played before then has a plain slider for a moment - about
+two and a half seconds for a 30-minute call. The chevron beside it folds the
+player away. The share button offers the original file or a converted copy that
+plays anywhere - with both sides in both ears, as JemRec plays it, while that
+is on.
 
 **With the screen off.** A recording plays on when the screen goes off or you
 leave the app, under the phone's own media controls: in the notifications, in
@@ -689,12 +694,13 @@ recorder restarts for a few seconds. On a Wi-Fi Android has not allowed
 Wireless debugging on, Android first asks **Allow wireless debugging on this
 network?**: tap Allow, or the port waits for a Wi-Fi where it is allowed. A
 phone restart closes the port, and the first start after it needs Wi-Fi once,
-as before. Switching it off closes the port the same way, the next time it
-can - the port JemRec opened, that is. One a computer or another app opened
-(`adb tcpip`) is theirs: it stays open until the phone restarts, JemRec starts
-over it all the same, and the switch's line names it. With the switch on,
-JemRec then uses that port as it is rather than open its own: the phone listens
-on one such port at a time, and opening JemRec's would close theirs.
+as before. Switching it off closes the port the next time JemRec is on a Wi-Fi
+that allows Wireless debugging, or with the phone's restart - the port JemRec
+opened, that is. One a computer or another app opened (`adb tcpip`) is theirs:
+it stays open until the phone restarts, JemRec starts over it all the same, and
+the switch's line names it. With the switch on, JemRec then uses that port as
+it is rather than open its own: the phone listens on one such port at a time,
+and opening JemRec's would close theirs.
 
 **What it costs:** the port is open on every network the phone joins - a
 hotel's Wi-Fi too - whenever USB debugging is on: while JemRec is on, and while
@@ -824,10 +830,14 @@ it cannot.
 
 More often the phone does not stop JemRec but **freezes** it. Tried twice on
 that Honor, it froze JemRec both times: after an unplug with the screen off,
-the recorder stayed down 8.5 minutes, until the screen was touched. JemRec
-times its own restart after a cable: the first moment it is allowed to run and
-finds minutes gone instead of seconds, it puts up the same notification, and
-says how long it was held back once the recorder is back.
+the recorder stayed down 8.5 minutes, until the screen was touched. While
+JemRec restarts the recorder after a cable it reads the clock every second: the
+first moment it is allowed to run and finds a minute or more gone between two
+reads, the recorder not brought back before them, it puts up the same
+notification, and, once the recorder is back, says the whole time where it can.
+One freeze may go untold: one longer than the few minutes Android gives that
+restart after a cable or USB change (three at least). From Android 14 Android
+may then close JemRec; the recorder comes back when Android runs JemRec again.
 
 ## Keeping the pairing
 
@@ -893,7 +903,7 @@ problem opens JemRec where the problem is shown; its button does the fix:
 | It says | Meaning |
 |---|---|
 | The caller's name, **Recorded** | After every recorded call, silently, with Play, Share and Delete. Can be switched off in Settings. A call the recorder was started again in says it was recorded in parts, and how long went unrecorded between them. |
-| **Last call recorded, but silent** | The file has the right length and no sound in it. Usually Wi-Fi calling, or a phone that does not hand calls over at all. Run the self-test, or copy a report for GitHub (Settings → Diagnostics). A recording under ten seconds is never called silent: its first seconds often hold no voice yet. |
+| **Call recorded, but silent** | The file has the right length and no sound in it. On a phone call, usually Wi-Fi calling or a phone that does not hand calls over at all; with **Phone calls in mono** off, it says that switch may bring the sound back: on some phones it did. Run the self-test, or copy a report for GitHub (Settings → Diagnostics). It names who the call was with, the call's time beside it, and stays when the next call's everyday notification comes; a newer silent call's warning takes its place. Also for a recording saved long after its call, the recorder down for a while. A recording under ten seconds is never called silent: its first seconds often hold no voice yet. |
 | **JemRec is not recording calls** | The recorder has been down for two minutes. The notification says why: it needs a few seconds of Wi-Fi, or this Wi-Fi is not allowed for Wireless debugging (with **Allow this Wi-Fi**), or it cannot connect (with **Pair again**), or it could not start. During a call it comes silently, not as a sound in your ear, and once the call is over it comes again with its sound - unless you swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once JemRec is switched off. |
 | **A call was not recorded** | An answered call in your call log has no recording. Only in Record every call mode, and only with call log access. Tapped, the Calls tab shows the calls not recorded; **Self-test** checks the recorder. |
 | **Part of a call not saved** | The recorder was started again during a call, so the call was recorded in two parts, and one of them could not be saved; the notification says why. The other part is saved, and JemRec keeps trying the one left for a week; the notification goes once it is saved. |
@@ -1062,11 +1072,13 @@ allowed without Always allow, Android asks again at the next one. If you tapped
 Cancel, the notification and the app's header offer to ask again.
 
 **Recordings have only your voice.** Some phones' audio hardware does not hand
-the other side to apps at all, and the self-test says so plainly. If it passes
-and a call still came out with one side — over Wi-Fi Calling, say — tap **Copy
-a report** in Diagnostics right after that call and paste it into an issue on
-GitHub. It says which way the call was recorded and what the phone was playing,
-which is what it takes to fix it for a phone the developer has never held.
+the other side to apps at all, and the self-test says so plainly. If it passes,
+switch on **Phone calls in mono**, in Settings → Troubleshooting, and try
+again: on some phones that brings the other side back. If a call still comes
+out with one side — over Wi-Fi Calling, say — tap **Copy a report** in
+Diagnostics right after that call and paste it into an issue on GitHub. It says
+which way the call was recorded and what the phone was playing, which is what
+it takes to fix it for a phone the developer has never held.
 
 **JemRec is back on its pairing step, or a notification says it cannot
 connect.** The phone has most likely forgotten its pairing — Wireless debugging

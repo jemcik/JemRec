@@ -30,9 +30,10 @@ import java.io.File
 /**
  * When a revive may change Start without Wi-Fi's port (CaptureDaemon
  * .portChangeDue), and what the screens take for an open port
- * (StartWithoutWifi.ready) - against the real settings provider. There is no
- * getprop on the JVM, so the property cannot be read here: the case of a build
- * that denies apps the read.
+ * (StartWithoutWifi.ready) - against the real settings provider. The JVM has
+ * no getprop, so each test says what the port's properties read
+ * (StartWithoutWifi.readProperty): by default a phone with none set, read
+ * as an empty line; [noAnswer] for a getprop that did not answer.
  */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -52,7 +53,18 @@ class StartWithoutWifiStateTest {
         StartWithoutWifi.forget(context, stillOpen = false)
         RecorderSwitch.set(context, true)
         StartWithoutWifi.setEnabled(context, true)
+        properties()
     }
+
+    /** getprop not answering (SystemProperty.read's null): run, but past
+     *  its 2 s. */
+    private fun noAnswer() {
+        StartWithoutWifi.readProperty = { null }
+    }
+
+    /** adbd set to JemRec's own number, as an open leaves it. */
+    private fun setToOwn() =
+        properties("service.adb.tcp.port" to StartWithoutWifi.ownPort(context)!!.toString())
 
     /** JemRec's own number picked, and asked of adbd this boot: what a
      *  revive's arm leaves (PortChange.changePort). */
@@ -82,7 +94,10 @@ class StartWithoutWifiStateTest {
     @Test fun notWhereAndroidRefusedWirelessDebuggingAndItIsOff() {
         // Android 12 keeps the switch off after Cancel, and each switch-on for
         // the port asked again (the 12 AVD, 2026-10-28). On Robolectric's
-        // Wi-Fi network: its default, mobile, has id 0 and so no handle.
+        // Wi-Fi network: its default, mobile, has id 0 and so no handle. A
+        // NetworkInfo, deprecated, as Robolectric sets its active network
+        // only from one (ShadowConnectivityManager 4.18).
+        @Suppress("DEPRECATION")
         shadowOf(context.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(
             ShadowNetworkInfo.newInstance(
                 NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, NetworkInfo.State.CONNECTED,
@@ -141,16 +156,60 @@ class StartWithoutWifiStateTest {
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
     }
 
-    @Test fun aPropertyThatCannotBeReadFallsBackOnThisBootsOpen() {
+    @Test fun aPropertyThatDoesNotAnswerFallsBackOnThisBootsOpen() {
+        noAnswer()
         assertFalse(StartWithoutWifi.ready(context))
         armed()
         assertTrue(StartWithoutWifi.ready(context))
-        // ...and is not opened again at every revive, each one a restart of
-        // the recorder.
+        // ...and nothing is changed on it - not opened again, each open a
+        // restart of the recorder, nor closed: the next revive reads again
+        // (1.14; before, it opened JemRec's number over any port set).
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
-        // Switched off, the one it opened is closed.
         StartWithoutWifi.setEnabled(context, false)
+        assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
+        // Read, the one it opened is closed.
+        setToOwn()
         assertEquals(PortStep.CLOSE, CaptureDaemon.portChangeDue(context, onWifi = true))
+    }
+
+    /** An ask that never took - the app killed before its read-back - left
+     *  its note: the property, read and empty, says no port of JemRec's, and
+     *  the revive forgets the note (1.11's review, round 2 #4). */
+    @Test fun aNoteTheReadingDeniesIsNoPortAndIsForgotten() {
+        armed()
+        assertFalse(StartWithoutWifi.ready(context))
+        assertFalse(StartWithoutWifi.isOurs(context))
+        assertEquals(PortStep.OPEN, CaptureDaemon.portChangeDue(context, onWifi = true))
+        StartWithoutWifi.forgetStaleNotes(context)
+        assertFalse(StartWithoutWifi.armedThisBoot(context))
+        // So a getprop that later does not answer has no note to take for one.
+        noAnswer()
+        assertFalse(StartWithoutWifi.ready(context))
+        assertFalse(StartWithoutWifi.isOurs(context))
+    }
+
+    /** JemRec's own port open: the note holds, read or not. */
+    @Test fun aNoteTheReadingBearsOutIsKept() {
+        armed()
+        setToOwn()
+        StartWithoutWifi.forgetStaleNotes(context)
+        assertTrue(StartWithoutWifi.armedThisBoot(context))
+        noAnswer()
+        StartWithoutWifi.forgetStaleNotes(context)
+        assertTrue(StartWithoutWifi.armedThisBoot(context))
+    }
+
+    /** persist.adb.tcp.port, where service.adb.tcp.port is empty - as adbd
+     *  reads them: someone else's port, used and not moved, by the switch
+     *  and the screens alike (1.14; before, only dialled). */
+    @Test fun aPortThePersistPropertySetsIsSomeoneElses() {
+        properties("persist.adb.tcp.port" to "5555")
+        assertTrue(StartWithoutWifi.ready(context))
+        assertFalse(StartWithoutWifi.isOurs(context))
+        assertEquals(5555, StartWithoutWifi.portNumber(context))
+        assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
+        StartWithoutWifi.setEnabled(context, false)
+        assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
     }
 
     @Test fun whatTheScreensSayOfAPortThatCannotBeReadIsWhetherItAnswers() {
@@ -158,6 +217,7 @@ class StartWithoutWifiStateTest {
         // which no property read here can show: with adbd running (USB
         // debugging on), the port answering is what says it - else turning
         // all debugging off away from Wi-Fi would go ahead unasked.
+        noAnswer()
         armed()
         assertTrue(StartWithoutWifi.readyForUser(context) { true })
         assertFalse(StartWithoutWifi.readyForUser(context) { false })
@@ -173,10 +233,17 @@ class StartWithoutWifiStateTest {
 
     @Test fun aResetThatCouldNotCloseItKeepsItJemRecsToClose() {
         armed()
+        setToOwn()
         StartWithoutWifi.forget(context, stillOpen = true)
         assertFalse(StartWithoutWifi.enabled(context))
         assertEquals(PortStep.CLOSE, CaptureDaemon.portChangeDue(context, onWifi = true))
+        // The note kept, for a getprop that does not answer.
+        noAnswer()
+        assertTrue(StartWithoutWifi.isOurs(context))
+        // A reset that closed it forgets the note, and the port reads closed.
         StartWithoutWifi.forget(context, stillOpen = false)
+        assertFalse(StartWithoutWifi.isOurs(context))
+        properties("service.adb.tcp.port" to "0")
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
     }
 
@@ -198,23 +265,31 @@ class StartWithoutWifiStateTest {
         // Updated from 1.10 with its port open: its note, written by 1.10
         // and read since 1.11, until the restart that clears the port.
         com.jemcik.jemrec.Prefs.of(context).edit().putInt("port_opened_boot", 7).commit()
+        properties("service.adb.tcp.port" to "5555")
         assertTrue(StartWithoutWifi.ready(context))
+        assertTrue(StartWithoutWifi.isOurs(context))
         StartWithoutWifi.setEnabled(context, false)
         assertEquals(PortStep.CLOSE, CaptureDaemon.portChangeDue(context, onWifi = true))
+        // A getprop that does not answer: the note says it.
+        noAnswer()
+        assertTrue(StartWithoutWifi.ready(context))
         // Closed: forgotten with JemRec's own.
         StartWithoutWifi.noteClosed(context)
         assertFalse(StartWithoutWifi.ready(context))
+        properties("service.adb.tcp.port" to "0")
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
         // An earlier boot's says nothing.
         com.jemcik.jemrec.Prefs.of(context).edit().putInt("port_opened_boot", 6).commit()
+        noAnswer()
         assertFalse(StartWithoutWifi.ready(context))
     }
 
     @Test fun anOpenThatFailedLeavesNoPortOfJemRecs() {
-        // The property reads empty after every restart until the first open -
-        // "cannot be read" - so a note of the ask left behind would count as
-        // an open port: revives off Wi-Fi starting over nothing, a switch-off
-        // restarting adbd to close nothing (review round 1 of 1.11).
+        // A note of the ask left behind would count as an open port wherever
+        // the property did not answer: revives off Wi-Fi starting over
+        // nothing, a switch-off restarting adbd to close nothing (review
+        // round 1 of 1.11).
+        noAnswer()
         armed()
         assertTrue(StartWithoutWifi.ready(context))
         StartWithoutWifi.noteOpenFailed(context)
@@ -222,6 +297,7 @@ class StartWithoutWifiStateTest {
         assertFalse(StartWithoutWifi.readyForUser(context) { true })
         assertTrue(StartWithoutWifi.failedThisBoot(context))
         // Not asked again this boot, and nothing to close when switched off.
+        properties()
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
         StartWithoutWifi.setEnabled(context, false)
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
@@ -237,6 +313,7 @@ class StartWithoutWifiStateTest {
         assertTrue(StartWithoutWifi.closeFailedThisBoot(context))
         StartWithoutWifi.noteArmed(context)
         assertFalse(StartWithoutWifi.closeFailedThisBoot(context))
+        setToOwn()
         StartWithoutWifi.setEnabled(context, false)
         assertEquals(PortStep.CLOSE, CaptureDaemon.portChangeDue(context, onWifi = true))
     }

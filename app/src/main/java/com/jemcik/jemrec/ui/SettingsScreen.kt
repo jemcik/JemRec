@@ -261,8 +261,7 @@ fun SettingsScreen(
                     summary = if (state.automatic) {
                         "Every call, without asking"
                     } else {
-                        "Asks with a notification when a call starts. The opening " +
-                            "seconds are not saved."
+                        "Asks with a notification as a call starts. Its first seconds are lost"
                     },
                     mark = headerMark(Marked.MODE, headerFacts, status),
                     checked = state.automatic,
@@ -281,9 +280,7 @@ fun SettingsScreen(
                         summary = when {
                             !state.callButton -> "Asks with a button on the call screen instead of a pop-up"
                             state.automatic -> "Only while Record every call is off"
-                            refused ->
-                                "Not shown: Display over other apps is off for JemRec in Android's settings. " +
-                                    "Switch this off and on to allow it"
+                            refused -> "Not shown: needs Display over other apps. Switch off and on to allow it"
                             else -> "Stays on the call screen until you answer it or the call ends"
                         },
                         summaryColor = if (refused) {
@@ -541,8 +538,7 @@ fun SettingsScreen(
                 SwitchRow(
                     title = "Hide the debugging notification",
                     summary = state.debugNotificationProblem?.let(::grantProblem)
-                        ?: ("USB debugging stays on for recording, so a computer you " +
-                            "allowed can connect by cable"),
+                        ?: "USB debugging stays on to record: an allowed computer can connect",
                     summaryColor = if (state.debugNotificationProblem != null) {
                         MaterialTheme.colorScheme.error
                     } else {
@@ -580,9 +576,7 @@ fun SettingsScreen(
                 row {
                     SettingsRow(
                         title = "Survive a restart",
-                        summary = "Allow JemRec in $autoStart, so it can " +
-                            "start again by itself after a reboot, and this " +
-                            "phone does not stop it in the background",
+                        summary = surviveSummary(autoStart),
                         icon = Icons.Filled.Refresh,
                         onClick = { AutoStart.open(context) },
                         modifier = Modifier.bringIntoViewRequester(background),
@@ -591,6 +585,9 @@ fun SettingsScreen(
             }
             // For a phone whose calls come out with only its owner's voice
             // (issue #145): off is how every call was recorded before 1.13.
+            // Not offered for the answering machine: a Redmi's owner wrote
+            // that it worked once this was on, then that a message was still
+            // silent (discussion #74, 2026-12-01 and 12-03; ARCHITECTURE).
             // See MonoCallsSetting for why it is a choice.
             row {
                 SwitchRow(
@@ -598,7 +595,7 @@ fun SettingsScreen(
                     summary = if (state.monoCalls) {
                         "Both sides in one channel. Turn off if calls come out silent"
                     } else {
-                        "Turn on if phone calls come out with only your voice"
+                        "Turn on if phone calls have only your voice"
                     },
                     icon = SettingsIcons.CallMerge,
                     checked = state.monoCalls,
@@ -680,6 +677,12 @@ private fun playThroughDetail(playThrough: PlayThrough): String = when (playThro
     PlayThrough.EARPIECE -> "Never moves to the loudspeaker by itself"
 }
 
+/** Survive a restart's line, in the phone's own name for the screen it opens
+ *  (AutoStart.label) - the longest, "the app's start-up settings", within
+ *  three lines too (SettingsLinesTest). */
+internal fun surviveSummary(autoStart: String): String =
+    "Allow JemRec in $autoStart, so it starts after a reboot and keeps running"
+
 /**
  * Why a switch that needs notification access was not turned on
  * (Setup.grantNotificationAccess), in one wording for both. It said "it
@@ -687,8 +690,8 @@ private fun playThroughDetail(playThrough: PlayThrough): String = when (playThro
  * Wireless debugging, and the recorder grants it now without either.
  */
 internal fun grantProblem(problem: Setup.GrantProblem): String = when (problem) {
-    Setup.GrantProblem.NO_ANSWER -> "Could not turn this on: the recorder did not answer. Try again once JemRec is ready to record."
-    Setup.GrantProblem.REFUSED -> "Could not turn this on: Android refused it."
+    Setup.GrantProblem.NO_ANSWER -> "Not turned on: the recorder did not answer. Try again once it runs"
+    Setup.GrantProblem.REFUSED -> "Not turned on: Android refused it"
 }
 
 /**
@@ -706,10 +709,8 @@ internal fun keepPairedSummary(state: UiState): String = when {
         "Turns off when the recorder is running again"
     // Turned off, Android deletes a pairing older than its days at once:
     // its own check runs as the setting changes (AdbDebuggingManager).
-    state.pairingKept -> "No pairing is forgotten - nor a computer you allowed for USB debugging. " +
-        "Turned off, one older than Android's limit goes at once"
-    else -> "Android forgets JemRec's pairing ${pairingDays(state.pairingDays)} after it is made. " +
-        "Then JemRec has to pair again"
+    state.pairingKept -> "Keeps every pairing and allowed computer. Off drops old ones at once"
+    else -> "Android forgets JemRec's pairing ${pairingDays(state.pairingDays)} after it is made: pair again"
 }
 
 /** Settings' names for [RecordingQuality]: plain words, the rate in the detail. */
@@ -843,41 +844,46 @@ internal fun rulesSentence(state: UiState): RulesSummary {
  *
  * Every line names the port's own number ([UiState.portNumber]): since 1.11
  * JemRec's is one picked for this phone, not 5555, and someone else's can be
- * any. Before a port exists, no number: "a debugging port".
+ * any. Before a port exists, no number: "a debugging port". Since 1.14 "Port
+ * 62817", not "Debugging port 62817": the row is under the Debugging heading,
+ * and the word took a line in Deck's type.
+ *
+ * Each within Material's three lines at 360 dp in every look, the number at
+ * its longest (SettingsLinesTest): they ran to seven before 1.14. What that left out is
+ * in the manual's Start without Wi-Fi section - that the Wi-Fi which closes
+ * the port is one that allows Wireless debugging, and that JemRec starts over
+ * someone else's port with no Wi-Fi.
  */
 internal fun startWithoutWifiSummary(state: UiState): String {
-    val port = portWords(state.portNumber)
-    val portFirst = port.replaceFirstChar { it.uppercase() }
+    val port = portName(state.portNumber)
     val theirs = state.portSet && !state.portOurs
     return when {
         !state.startWithoutWifi && state.portSet && state.portOurs && state.portCloseFailed ->
             if (state.debuggingOff) {
-                "This phone would not close $port. Shut while debugging is off, it opens with it until the phone restarts"
+                "$port would not close. Debugging opens it until a restart"
             } else {
-                "This phone would not close $port. It stays open until the phone restarts"
+                "$port would not close. It stays open until a restart"
             }
         !state.startWithoutWifi && state.portSet && state.portOurs && state.debuggingOff ->
-            "$portFirst is closed while debugging is off. It opens with debugging, then closes once JemRec is on a Wi-Fi that allows Wireless debugging"
+            "$port opens with debugging until JemRec is next on Wi-Fi"
         !state.startWithoutWifi && state.portSet && state.portOurs ->
-            "$portFirst is still open. It closes the next time JemRec is on a Wi-Fi that allows Wireless debugging, or the phone restarts"
-        theirs && state.debuggingOff ->
-            "$portFirst is closed while debugging is off. A computer or another app opened it: it opens with debugging until a restart, so JemRec turns back on with or without Wi-Fi"
-        theirs ->
-            "$portFirst is open to any network the phone joins. A computer or another app opened it: it stays open until a restart, and JemRec starts over it with no Wi-Fi"
-        !state.startWithoutWifi ->
-            "Turn JemRec back on with no Wi-Fi. Opens a debugging port to any network the phone joins"
-        state.portSet && state.debuggingOff ->
-            "$portFirst is closed while debugging is off. Turning JemRec on opens it again, with or without Wi-Fi"
-        state.portSet ->
-            "$portFirst is open to any network the phone joins. After a restart, JemRec needs Wi-Fi once"
-        state.portFailed ->
-            "This phone would not open ${portWords(state.ownPort)}. JemRec asks again after a restart"
+            "$port stays open until JemRec is next on Wi-Fi, or a restart"
+        theirs && state.debuggingOff -> "$port is not JemRec's. Debugging opens it until a restart"
+        theirs -> "$port is not JemRec's: open to any network until a restart"
+        !state.startWithoutWifi -> "Turn JemRec on with no Wi-Fi. Opens a debugging port to any network"
+        state.portSet && state.debuggingOff -> "$port opens again as JemRec turns on, with or without Wi-Fi"
+        state.portSet -> "$port is open to any network. Each restart needs Wi-Fi once"
+        state.portFailed -> "${portName(state.ownPort)} would not open. JemRec asks again after a restart"
         else -> "Opens a debugging port the next time JemRec starts on Wi-Fi"
     }
 }
 
-/** A port as the lines name it: by its number, or - none known - "the
- *  debugging port". */
+/** A port as Start without Wi-Fi's lines name it, under the Debugging
+ *  heading: by its number - "Port 62817" - or, none known, "The port". */
+private fun portName(number: Int?): String = number?.let { "Port $it" } ?: "The port"
+
+/** A port as When JemRec is off's footer names it: by its number, or -
+ *  none known - "the debugging port". */
 internal fun portWords(number: Int?): String = number?.let { "debugging port $it" } ?: "the debugging port"
 
 /** The summaries said as an error: switched on and the port not opened, or
@@ -1329,8 +1335,7 @@ fun DiagnosticsScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Mo
             row {
                 SettingsRow(
                     title = "Copy a report",
-                    summary = "This phone and how its last call was recorded, to paste into a report " +
-                        "on GitHub. No numbers or names in it",
+                    summary = "This phone and how its last call was recorded, for a report on GitHub. No names or numbers",
                     icon = Icons.Filled.Share,
                     onClick = { haptics.tap(); vm.copyCallReport() },
                 )

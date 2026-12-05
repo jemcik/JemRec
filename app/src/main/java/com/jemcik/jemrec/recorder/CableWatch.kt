@@ -7,9 +7,18 @@ import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.system.AdbdState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Brings the recorder back after a USB cable, or a USB mode chosen with one
@@ -100,29 +109,153 @@ internal object CableWatch {
     internal const val ATTEMPTS = 3
     internal const val RETRY_MS = 3_000L
 
-    /** How long the watch keeps the phone awake at most (CallMonitorService):
-     *  the watch, a confirmed death of about three seconds, and every attempt
-     *  at its slowest - Wireless debugging off and on, adbd's settling, a
-     *  connect that times out - with room for the start itself. */
-    internal const val AWAKE_MS = 90_000L
+    /** How long the watch keeps the phone awake at most (CallMonitorService),
+     *  which lets go as soon as the watch ends - the recorder back, or left
+     *  to the keep-alive. A backstop: the watch, a confirmed death, a revive
+     *  ahead of this one holding Revive's lock, and every attempt at its
+     *  slowest (CableWatchTest sums them - about 72 minutes, most of it ports
+     *  passed over, probes and connects to their budgets, the steps run once
+     *  more and a port change). An upper bound, not each step once: the port
+     *  change, which runs once a watch at most, and the switch cycle, at
+     *  most twice, are counted in every attempt - a margin of about half an
+     *  hour over what the sum leaves out (a start past its 30 s, each pass's
+     *  opening look, the recorder's commands after a start, a second
+     *  watch's revives; 1.14's third review of fixes, A n1). 90 s
+     *  until 1.14, then 160 s, sized for one path, which doubled as the line
+     *  past which a restart was called held back; the paths it left out
+     *  could warn of a hold-back no phone made (1.14's review of round 2's
+     *  fixes, L3). That is [ticking]'s now, which tells no gap read past
+     *  this ([keptAwake]): the restart runs on, slower if the phone sleeps,
+     *  and a sum that missed a path costs no false warning (1.14's second
+     *  review of fixes, L1). */
+    internal const val AWAKE_MS = 75 * 60_000L
+
+    /** How often [ticking] reads the clock while the recorder is brought
+     *  back. */
+    internal const val TICK_MS = 1_000L
+
+    /**
+     * A gap this long between two reads of the clock ([ticking]) means
+     * JemRec did not run between them: the phone froze it, or took its wake
+     * lock and slept. Reads are a second apart, the first after the watch's
+     * last look - half a second and a confirmed check of a few seconds - and
+     * nothing of JemRec's holds a tick back but the tick's own look at the
+     * recorder after a gap, a few seconds at most: it runs on
+     * Dispatchers.Default, the revive on IO's threads. A minute is the warning's own smallest unit
+     * (BackgroundKill.heldBackMinutes). Measured on the Honor, 2026-10-25:
+     * restarts by themselves 12-16 s on App launch "Manage manually"; on
+     * "Manage automatically" its power manager froze JemRec mid-restart and
+     * the recorder came back 8.5 minutes later, when the screen was touched.
+     * Until 1.14 the line was a restart's whole time against its slowest -
+     * a sum of timeouts that every new path had to join; a gap needs none.
+     * As jHiccup measures a platform's stalls: by a fixed interval's
+     * overshoot, whatever caused it (giltene/jHiccup). A restart that never
+     * comes back (off Wi-Fi, handed to the keep-alive) is not warned of for
+     * its length, so a missing network never reads as this.
+     */
+    internal const val FROZEN_MS = 60_000L
 
     enum class Step { WAIT, REVIVE, DONE }
 
-    /**
-     * Whether the phone held this app back: the recorder came back [tookMs]
-     * after the cable, later than the slowest a restart takes by itself -
-     * [AWAKE_MS], which the watch's wake lock is sized for. Measured on the
-     * Honor, 2026-10-25: 12-16 s on App launch "Manage manually"; on "Manage
-     * automatically" its power manager froze JemRec mid-restart and the
-     * recorder came back 8.5 minutes later, when the screen was touched. A
-     * restart that never comes back (off Wi-Fi, handed to the keep-alive) is
-     * not timed at all, so a missing network never reads as this.
-     */
-    internal fun heldBack(tookMs: Long): Boolean = tookMs > AWAKE_MS
+    /** Whether a [gapMs] between two reads of the clock means JemRec was
+     *  held back ([FROZEN_MS]). */
+    internal fun frozen(gapMs: Long): Boolean = gapMs >= FROZEN_MS
 
-    /** Whether a [gapMs] between two looks warns: only with the recorder down
-     *  ([recorderDown]) - see [warnIfHeldBack]. */
-    internal fun warnsAfterGap(gapMs: Long, recorderDown: Boolean): Boolean = recorderDown && heldBack(gapMs)
+    /**
+     * Whether JemRec is still kept awake [sinceStartMs] into a watch run by
+     * [owner] - the cable's service, or the USB state's job. The tick reads
+     * the clock since boot, which runs on while the phone sleeps, so a gap
+     * read once nothing keeps the phone awake for JemRec may be that sleep,
+     * and no hold-back. Not past the wake lock's backstop ([AWAKE_MS]); nor
+     * once the owner has let the watch go - the service stopped, the job
+     * stopped by Android, whose wake lock went with it - for the restart
+     * runs on, and a process with nothing of its own running may be denied
+     * its wake locks: once cached and idle ("Cached inactive processes are
+     * never allowed to hold wake locks"), and in Doze below a bound
+     * foreground service unless on Doze's allowlist (AOSP
+     * PowerManagerService.setWakeLockDisabledStateLocked; 1.14's second
+     * review of fixes, L1). So a freeze that outlasts the USB state's job goes
+     * untold: on Android 12 and 13 Android stops the job silently and JemRec
+     * hears of it at the thaw - told only where the tick reads before the
+     * job's cancel, as it did on the 12 AVD; the clock cannot tell the rest
+     * of that gap from sleep (decided, 2026-12-03; 1.14's third review of
+     * fixes, B L1). From 14 the unanswered stop is an ANR that kills JemRec,
+     * the tick with it (the 16 AVD, 2026-12-04; 1.14's fourth review of
+     * fixes, B L3).
+     */
+    internal fun keptAwake(owner: Job?, sinceStartMs: Long): Boolean = owner?.isActive != false && sinceStartMs < AWAKE_MS
+
+    /**
+     * Whether the recorder ran through a gap [fromMs] on (the clock since
+     * boot): it [answers], and no launch command returned here after the
+     * gap's first two ticks ([startedSince]) - the tick due a second on is
+     * where a freeze began at the latest, the second its slack. Two gaps
+     * begin seconds before their freeze can: one after a look that waited
+     * out a ping's timeouts (two freezes back to back and a ping that hung),
+     * and the first, counted from the watch's last look up across the look
+     * that confirmed the recorder gone and, for a USB state, adbd's reads. A
+     * recorder started in those seconds and then frozen through reads as
+     * started inside: told, not hidden (1.14's fifth review of fixes, A n3).
+     * Only JemRec starts the recorder (DaemonLauncher), so one that answers
+     * and was not started since was started before the gap - up by then,
+     * or seconds into it on its own (1.14's sixth review of fixes, A n2).
+     * One started later
+     * came up inside it - at the thaw, by a revive that ran on before the
+     * tick did (the tick's wait counts uptime, which stops in deep sleep),
+     * or in the short wakes of a gap the phone slept - and the restart was
+     * held back until then; a ping cannot tell when the recorder came up.
+     * The call path reads it so (CallMonitorService.cutSince), by the same
+     * comparison. [answers] is asked only of a recorder not started since
+     * (1.14's fourth review of fixes, A L3).
+     */
+    internal suspend fun ranThrough(fromMs: Long, startedSince: (Long) -> Boolean, answers: suspend () -> Boolean): Boolean =
+        !startedSince(fromMs + 2 * TICK_MS) && answers()
+
+    /**
+     * [work], with the clock since boot ([now]) read beside it on [ticker]'s
+     * threads: at once, then every [TICK_MS], then once more as the work
+     * ends. Each gap of [FROZEN_MS] or more between two reads - the first
+     * counted from [since], the watch's last look - is told to [onFrozen]
+     * the moment it is read, while JemRec is kept [awake]: a freeze, however
+     * long the work itself takes. From [since], so one between the look and
+     * the work is read; once more at the end, so one the work's end cut
+     * short is - the tick's own read, overdue at that moment, is cancelled
+     * unread (1.14's second review of fixes, L2). The tick ends with the
+     * work.
+     * [onFrozen] may suspend - a look at the recorder - and holds the next
+     * read back meanwhile; it runs to its end even as the work ends, which
+     * waits for it: a gap read is always told, as before it could suspend
+     * (1.14's fourth review of fixes, A L1).
+     */
+    internal suspend fun <T> ticking(
+        since: Long,
+        awake: () -> Boolean,
+        onFrozen: suspend (gapMs: Long) -> Unit,
+        now: () -> Long = SystemClock::elapsedRealtime,
+        ticker: CoroutineContext = Dispatchers.Default,
+        work: suspend () -> T,
+    ): T = coroutineScope {
+        val last = AtomicLong(since)
+        suspend fun read() {
+            val at = now()
+            val gap = at - last.getAndSet(at)
+            if (frozen(gap) && awake()) withContext(NonCancellable) { onFrozen(gap) }
+        }
+        val tick = launch(ticker) {
+            while (true) {
+                read()
+                delay(TICK_MS)
+            }
+        }
+        try {
+            work()
+        } finally {
+            withContext(NonCancellable) {
+                tick.cancelAndJoin()
+                read()
+            }
+        }
+    }
 
     /**
      * Whether a recorder found gone is noted as a cable's stopped adbd
@@ -164,6 +297,11 @@ internal object CableWatch {
         Log.i(TAG, "cable: ${what ?: "changed"}; watching the recorder")
         ReviveLog.note(context, "cable: ${what ?: "changed"}; watching")
         val start = SystemClock.elapsedRealtime()
+        // The service's job or the USB state's: once it is let go, Android
+        // may stop keeping the phone awake for this ([keptAwake]).
+        val owner = currentCoroutineContext()[Job]
+        // The last look that found the recorder up: a gap from it to the one
+        // that found it gone is the restart's first ([bringBack]).
         var lastLook = start
         while (true) {
             val since = SystemClock.elapsedRealtime() - start
@@ -172,9 +310,11 @@ internal object CableWatch {
             // nothing watching when it does.
             val up = CaptureDaemon.isRunningConfirmed(context)
             ReviveLog.note(context, "cable: ${since} ms in, recorder ${if (up) "up" else "gone"}")
-            lastLook = warnIfHeldBack(context, start, lastLook, recorderDown = !up)
             when (next(since, up, windowFor(trigger))) {
-                Step.WAIT -> delay(CHECK_MS)
+                Step.WAIT -> {
+                    lastLook = SystemClock.elapsedRealtime()
+                    delay(CHECK_MS)
+                }
                 Step.DONE -> {
                     Log.i(TAG, "cable: the recorder is unaffected")
                     return
@@ -188,7 +328,7 @@ internal object CableWatch {
                     // the recorder switched off, say: between Wireless
                     // debugging's off and on, or between the old recorder's
                     // end and the new one's start.
-                    withContext(NonCancellable) { bringBack(context, start, trigger) }
+                    withContext(NonCancellable) { bringBack(context, start, lastLook, trigger, owner) }
                     return
                 }
             }
@@ -196,54 +336,87 @@ internal object CableWatch {
     }
 
     /**
-     * Warn the moment this process runs again after the phone held it back,
-     * and return the time of this look for the next.
+     * The recorder brought back: [ATTEMPTS] revives, then the keep-alive.
+     * [start] is when the watch began (elapsedRealtime), for the time the
+     * warning says; [lastLook] when it last found the recorder up, or began;
+     * [trigger] what woke the watch, for the hand-over; [owner] the watch's
+     * owner ([keptAwake]).
      *
-     * Looks come every [CHECK_MS] and each takes a few seconds at most, so two
-     * of them further apart than a whole restart may take ([heldBack]) can
-     * only mean this app was not allowed to run between them. Measured on the
-     * Honor, 2026-10-25 15:36-15:43: frozen three seconds after the cable,
-     * thawed for half a minute at 15:38, frozen again mid-restart - so
+     * WARNS THE MOMENT THE PHONE LETS JEMREC RUN AGAIN
+     *
+     * The attempts run [ticking], from [lastLook]: the recorder is down from
+     * then on until an attempt starts it, so a gap of [FROZEN_MS] or more
+     * warns as it is read, unless the recorder ran through it (below). Measured
+     * on the Honor, 2026-10-25 15:36-15:43: frozen three seconds after the
+     * cable, thawed for half a minute at 15:38, frozen again mid-restart - so
      * waiting for the restart to finish before warning meant no warning
      * until the app was opened, seven minutes on. Warning at the first thaw
      * says so while it is happening; the finished restart then updates the
-     * same notification with the whole time, without a second sound.
+     * same notification with the whole time, without a second sound - while
+     * JemRec is still kept awake ([keptAwake]): past it the time to the end
+     * may be sleep, and the freeze's own warning stands with its time
+     * (1.14's third review of fixes, A L2).
      *
-     * Only with the recorder down ([recorderDown]): a watch frozen after a
-     * cable that changed nothing - a charger pulled with the screen off, on
-     * "Manage automatically" - held nothing back that mattered, and saying a
-     * restart was held up when the recorder ran all along would be false.
+     * Not where the recorder ran through the gap ([ranThrough]): it answers
+     * when JemRec runs again, and was started before the gap - in the
+     * restart's tail, or by a start whose launch command returned just
+     * before it, or reached adbd before it and returned inside it (read
+     * either way: DaemonLauncher.launchedAtBootMs) - so it recorded
+     * through it, and "a call could go unrecorded" would be false (1.14's
+     * third review of fixes, B n5). One ping: a ping that fails against a
+     * live recorder tells the freeze, as before the look. That gap ends what
+     * an earlier one began: the restart was done before it, so the earlier
+     * warning stands with its own time, and the update at the end does not
+     * count the gap as held back (1.14's fourth review of fixes, A L2) - a
+     * later gap that finds the recorder down again warns anew, from the
+     * cable.
+     *
+     * Not before the recorder went: a watch frozen after a cable that
+     * changed nothing - a charger pulled with the screen off, on "Manage
+     * automatically" - held nothing back that mattered, and saying a restart
+     * was held up when the recorder ran all along would be false. Until 1.14
+     * each look read its own gap, with that rule; the tick from the last look
+     * up reads the same gap, so one rule has them both (1.14's second
+     * review of fixes, L2).
      */
-    private fun warnIfHeldBack(context: Context, start: Long, lastLook: Long, recorderDown: Boolean): Long {
-        val now = SystemClock.elapsedRealtime()
-        if (warnsAfterGap(now - lastLook, recorderDown)) {
-            Log.w(TAG, "cable: ${(now - lastLook) / 1000} s went by between two looks; the phone held JemRec back")
-            ReviveLog.note(context, "cable: held back ${now - lastLook} ms between looks")
-            BackgroundKill.warnHeldBack(context, now - start)
-        }
-        return now
-    }
-
-    /** [start] is when the watch began (elapsedRealtime), so the restart can
-     *  be timed - see [heldBack]; [trigger] is what woke the watch, for the
-     *  hand-over. */
-    private suspend fun bringBack(context: Context, start: Long, trigger: Trigger) {
-        var lastLook = SystemClock.elapsedRealtime()
-        repeat(ATTEMPTS) { attempt ->
-            ReviveLog.note(context, "cable: attempt ${attempt + 1}")
-            if (CaptureDaemon.revive(context)) {
-                // The whole time, from the cable: a restart thawed part-way is
-                // in it too, so this one warning covers that case.
-                val took = SystemClock.elapsedRealtime() - start
-                Log.i(TAG, "cable: the recorder is back (attempt ${attempt + 1}, ${took / 1000} s after the cable)")
-                ReviveLog.note(context, "cable: back (attempt ${attempt + 1}, ${took} ms)")
-                if (heldBack(took)) BackgroundKill.warnHeldBack(context, took)
-                return
+    private suspend fun bringBack(context: Context, start: Long, lastLook: Long, trigger: Trigger, owner: Job?) {
+        val heldBack = AtomicBoolean(false)
+        val back = ticking(
+            since = lastLook,
+            awake = { keptAwake(owner, SystemClock.elapsedRealtime() - start) },
+            onFrozen = { gap ->
+                val from = SystemClock.elapsedRealtime() - gap
+                if (ranThrough(from, { DaemonLauncher.startedSince(it, sinceBoot = true) }) { CaptureDaemon.isRunning(context) }) {
+                    heldBack.set(false)
+                    Log.i(TAG, "cable: ${gap / 1000} s went by between two reads of the clock; the recorder answers, so it ran through them")
+                    ReviveLog.note(context, "cable: $gap ms between two reads, the recorder up")
+                } else {
+                    heldBack.set(true)
+                    Log.w(TAG, "cable: ${gap / 1000} s went by between two reads of the clock; the phone held JemRec back")
+                    ReviveLog.note(context, "cable: held back $gap ms between two reads")
+                    BackgroundKill.warnHeldBack(context, SystemClock.elapsedRealtime() - start)
+                }
+            },
+        ) {
+            for (attempt in 1..ATTEMPTS) {
+                ReviveLog.note(context, "cable: attempt $attempt")
+                if (CaptureDaemon.revive(context)) return@ticking attempt
+                if (attempt < ATTEMPTS) delay(RETRY_MS)
             }
-            // A failed attempt that was frozen part-way returns here when
-            // thawed, the recorder still down: say so now.
-            lastLook = warnIfHeldBack(context, start, lastLook, recorderDown = true)
-            if (attempt < ATTEMPTS - 1) delay(RETRY_MS)
+            null
+        }
+        if (back != null) {
+            val took = SystemClock.elapsedRealtime() - start
+            Log.i(TAG, "cable: the recorder is back (attempt $back, ${took / 1000} s after the cable)")
+            ReviveLog.note(context, "cable: back (attempt $back, $took ms)")
+            // The whole time, from the cable, in the warning a freeze put up -
+            // after the tick's last read, which may have found one - while
+            // that time is all JemRec's, kept awake.
+            if (heldBack.get() && keptAwake(owner, took)) {
+                ReviveLog.note(context, "cable: held back, $took ms in all")
+                BackgroundKill.warnHeldBack(context, took)
+            }
+            return
         }
         // Off Wi-Fi, most likely. The keep-alive retries with backoff, the
         // Wi-Fi watch fires when there is some, and either starts adbd the

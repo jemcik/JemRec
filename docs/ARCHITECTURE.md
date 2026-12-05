@@ -20,6 +20,7 @@ this one is - or to check that it does what it says.
   [a screen lock and the USB default](#a-screen-lock-and-the-usb-default) ·
   [after a restart](#after-a-restart) ·
   [coming back without you](#coming-back-without-you) ·
+  [settings kept in step](#settings-kept-in-step) ·
   [Wireless debugging, only to start](#wireless-debugging-only-to-start) ·
   [finding Wireless debugging's port](#finding-wireless-debuggings-port) ·
   [stopped in the background](#stopped-in-the-background) ·
@@ -52,7 +53,8 @@ this one is - or to check that it does what it says.
   [off, and debugging with it](#off-and-debugging-with-it)
 - The code: [errors and cancellation](#errors-and-cancellation) ·
   [where coroutines run](#where-coroutines-run) ·
-  [a decoder taken away](#a-decoder-taken-away)
+  [a decoder taken away](#a-decoder-taken-away) ·
+  [the ADB client, built here](#the-adb-client-built-here)
 
 ## The fact and the obstacle
 
@@ -203,7 +205,18 @@ behind by an older install, and replaces it. A connection turned away is logged
 with the uid that made it, read from `/proc/net/tcp`. A TIME_WAIT row says uid
 0, and up to Linux 6.16 so does a socket its owner has already closed, so since
 1.13.5 such a client is logged as gone instead of as uid 0: JemRec stopped by a check mid-connection read "uid 0"
-on the Android 15 and 16 AVDs (2026-12-02). On the app's side, a command that
+on the Android 15 and 16 AVDs (2026-12-02). A client gone mid-handshake is
+turned away the same way, however it ended: closed, silent past the time limit,
+or reset. A process killed with the recorder's reply unread in its socket ends
+with a reset, and until 1.14 that went past the refusal to the recorder's own
+error line, stack trace and all (JemRec force-stopped by a check between its
+nonce and its proof, the Android 13 AVD, 2026-12-04); the refusal now names how
+it ended. Refusals are logged at most once in 10 s, with a count, as any app
+can cause one in a loop; so, each kind on its own, are a connection past the
+eight sessions open at once and a bare ping gone before its answer. After the
+proof, a client's end (a reset, a broken pipe, a silence, a greeting's upload
+cut short) is one line at info, as nginx and OpenSSH log one, and the
+recorder's own errors keep their stack trace. On the app's side, a command that
 reached the recorder and failed - before its first byte, during the handshake,
 or sending it - is logged with its reason, for every command: the best-effort
 pushes dropped theirs. The two sent on a timer - the apps'-calls picture each
@@ -487,7 +500,28 @@ theirs (before 1.11 the switch's revive asked for 5555 and moved such a port
 - read from the code, not measured). A note is still written, before the ask, for a property that cannot
 be read, and dropped again with an ask the property never answered: the
 property reads empty after every restart until the first open, and a note left
-behind counted as an open port there (review round 1 of 1.11). Once a number
+behind counted as an open port there (review round 1 of 1.11). Since 1.14
+an empty property and one that does not answer are told apart
+(`StartWithoutWifi.PortReading`). Until then both were one "cannot be told",
+in case a build denied apps the read, which prints the same empty line - no
+phone was seen so, and AOSP's sepolicy lets apps read both properties
+(`adbd_config_prop` in `app.te`, `default_prop` in `coredomain.te`). The
+merge cost two faults (1.11's review, rounds 1 and 2): a getprop that timed
+out read as no port set, and the switch opened JemRec's number over a port
+someone else had set; and an empty property after the app was killed
+mid-ask let the ask's note stand for an open port for the rest of the boot.
+Now a value read decides whose port it is: a property that does not answer
+in getprop's 2 s leaves the port as it is, neither opened nor closed, and
+only there do this boot's notes stand in for it; a note a value read denies
+- no port set, closed, or someone else's - is forgotten by the next revive,
+under its lock. After an open, a property that does not answer, or is still
+empty, leaves a connection taken on JemRec's own number to say it opened: CallVault takes the property as a positive signal only, having read
+it still unset 2 s after an arm that had landed, on a booting OnePlus 12
+(`LoopbackArmWait`, 1561721). The
+property is read as `adbd` reads it: `service.adb.tcp.port`, and where that
+is empty `persist.adb.tcp.port` (AOSP `daemon/main.cpp`; Shizuku and its
+forks read the two in that order), a number at the value's start, as
+`sscanf("%d")` takes it. Once a number
 is picked, a revive with the switch off reads the property to see whether
 JemRec's port is set, where before only a boot with JemRec's note did. Others pick a
 number of their own the same way: CallVault at random in 47000-59999 per
@@ -599,8 +633,8 @@ Allow had the port open 14 seconds after the flip. An ask after which the proper
 does not say JemRec's number is not repeated until the next boot, and the switch says so -
 as for a close after which it still does, which leaves the port JemRec's to
 show, open until a restart (an ask lost on a connection that had just died);
-a slow `adbd` is not taken for that, and where the property cannot be read,
-`adbd` answering on the port is. The reconnect after a change switches
+a slow `adbd` is not taken for that, and where the property does not answer,
+or is still empty, a connection taken on JemRec's own number is. The reconnect after a change switches
 Wireless debugging back on where `adbd`'s restart left it off: on the Honor,
 2026-10-28, it read 0 after one open of the port and 1 after another. Start
 fresh closes it, over the port itself, under the recorder's lock, read back
@@ -608,15 +642,15 @@ as a revive's close is. Off Wi-Fi with the port open, every revive - the
 keep-alive, a cable from a computer, On after *Turn all debugging off* -
 connects on it rather than standing down - on the port the property names,
 JemRec's or anyone's. Every connect of JemRec's, setup's included, dials only a
-port `adbd`'s own properties name (`PortChange.classicPorts`): with a port set,
-that one and no other, as `adbd` then listens nowhere else (AOSP
-`daemon/main.cpp`); where it reads empty - as after every restart until
-something sets it, which JemRec cannot tell from a property it may not read -
-the one `persist.adb.tcp.port` names, which `adbd` falls back on then (set by
-some ROMs and rooted phones, which the fallback on 5555 before 1.11 reached
-when it was 5555), the one JemRec asked for this boot, and 5555 only on an
-emulator, where `adbd` listens there by default, having no USB; with "0", 5555
-only on an emulator. CallVault keeps the same rule (`LoopbackPorts`).
+port `adbd`'s own properties name (`PortChange.classicPorts`): the one they
+name - `service.adb.tcp.port`, or `persist.adb.tcp.port` where that is empty
+(set by some ROMs and rooted phones, which the fallback on 5555 before 1.11
+reached when it was 5555) - JemRec's or anyone's, and no other, as `adbd`
+then listens nowhere else (AOSP `daemon/main.cpp`); with none named, or "0",
+5555 only on an emulator, where `adbd` listens there by default, having no
+USB; and where they do not answer, the one JemRec asked for this boot, and
+5555 where 1.10 opened it this boot or on an emulator. CallVault keeps the
+same rule (`LoopbackPorts`).
 
 **Every session shows it is the shell.** Since 1.11 a new adb session - the
 revive's, setup's, the pairing's, Start fresh's, over the classic port or
@@ -672,10 +706,11 @@ same property. JemRec leaves that port alone, with the switch off or on, since
 it is not JemRec's to close or move. But
 the port is just as open to every network, and JemRec uses it: off Wi-Fi a
 revive connects on it, turning off with *Turn all debugging off* asks
-nothing, and On comes back anywhere. Since 1.10 the switch's line says so ("Debugging port
-5555 is open to any network the phone joins. A computer or another app opened
-it..."), as *When JemRec is off*, the header and the question already did,
-since all of them go by the property.
+nothing, and On comes back anywhere. Since 1.10 the switch's line says so
+(since 1.14 "Port 5555 is not JemRec's: open to any network until a restart",
+or with debugging off "...not JemRec's. Debugging opens it until a restart"),
+as *When JemRec is off*, the header and the question already did, since all
+of them go by the property.
 Before 1.10 it gave the plain off text, as if the port were shut. Found
 while answering discussion #144, and measured on the Honor, 2026-11-26: after
 `adb tcpip 5555`, *When JemRec is off* said "Back on: anywhere" while
@@ -1197,6 +1232,45 @@ no recorder 45 s after Wi-Fi; with this, it was back in 10 s (`wifi_back`). On
 the Honor the same day, the kick 58 s from its next try: Wi-Fi's run began 3 s
 after Wi-Fi, and the recorder answered at 9 s.
 
+## Settings kept in step
+
+Each of the recorder's settings - the mode (on, off or Ask first), the
+messenger apps, call tracking, quality, Phone calls in mono, the greeting and
+the answering machine - is sent to it once, when the user changes it or a
+recorder starts, and a send can fail: the recorder's eight sessions all
+taken, its reply read past the app's 3 s. Until 1.14 nothing sent it again,
+so an Off lost that way left the recorder recording calls with JemRec off
+until a setting changed or a recorder started afresh (1.13.5's review, low 3;
+read from the code, not seen on a phone).
+
+Since 1.14 (`SettingsSync`) the recorder says each setting it holds in its
+watch reply, in the form the app sends it, and every revive that finds the
+current recorder up - the keep-alive's runs every 15 minutes, JemRec on or
+off - and every self-test sends again what differs: one round trip when
+nothing does. Each goes by the same call the user's own change makes, which
+reads the setting as it sends, one send at a time - the mode's sends under
+one lock, the others' under another - so a change made meanwhile is never
+undone by an older reading. The user's own sends outlive the screen they
+were made on: one waiting behind a revive's is still made when the screen
+is closed (1.14's review round 2, A L1). A failed send of the messenger
+apps, call tracking, quality, mono or the answering machine says the
+recorder will pick it up at JemRec's next check, usually within 15 minutes.
+With the answering machine off, the greeting is only dropped where the app
+has none, never sent: one the recorder could not take would be read and
+sent again, up to 2.9 MB, at every run, for a machine that plays it to no
+one. With the machine on, the screen's every send of its settings - the
+machine switched on, say - sends the greeting first. A recorder from before
+1.14 already says its mode and call tracking, and none of the other five in
+a form that can be compared: the revive
+never meets it here, replacing it as it does every recorder not of this
+build, and the self-test says `settings: not compared` for it. The revive's
+log says what it sent (`revive: settings ...`), the self-test's report a line
+of its own (`settings:`), beside its `mode:` line, which put the mode right
+before 1.14 too; a greeting not taken fails the self-test only with the
+answering machine on. `settings_drift` makes the miss on the emulator: the app's
+settings written alone, the recorder still on the old ones, the next
+keep-alive run sending both and the run after it nothing.
+
 ## Wireless debugging, only to start
 
 **Since 1.5, Wireless debugging is on only while JemRec starts its recorder.**
@@ -1504,6 +1578,31 @@ the connect service by `adbd`.
   switch read on with no server answering - the probe finds a server that
   only lost its announcement.
 
+**Since 1.14** (`WirelessConnect`), a port whose session does not show itself
+as the phone's shell (1.11's proof, in [Starting without Wi-Fi](#starting-without-wi-fi)) is passed
+over and looked past: the look is made again without it - mDNS's answer for
+that port not taken, the loopback probe not dialling it but counting it as
+another listener - up to three ports in one connect, a look after a port
+passed over getting what is left of the caller's time and at least 5 s, a
+sweep or two of the probe. Until then the first port that answered was the
+only one tried, and the probe stops at the first port that answers as
+`adbd`, so with mDNS silent - often on the Android 12 and 13 emulators -
+another app's listener below `adbd`'s port would have failed every start
+while it was there (1.11's review round 2; read from the code, not seen on a
+phone). Of the other tools that start over `adbd`, Shizuku (`AdbMdns`), LADB
+(`DnsDiscover`) and App Manager (`AdbUtils`) take the first answer; Stellar's
+starter and CallVault's loopback move on to the next candidate when one
+fails; none of them proves the session is the shell (clones read
+2026-12-03). A session that was taken but not shown - passed over, or gone
+before its proof, as when `adbd` restarts - is UNPROVED, no longer
+NOT_FOUND: something answered, so neither the header's *Allow this Wi-Fi*
+nor a revive's off and on, both for an `adbd` that was not found, is for it
+(1.11's review round 4). Setup's *Finish connecting* says so in its first
+sentence - something answers for Wireless debugging, but JemRec could not
+confirm it is this phone's own - and gives NOT_FOUND's remedy, Wireless
+debugging off and on from Settings. The connect's log line names each port
+passed over.
+
 **The emulators.** No release emulator checks a paired key: they are
 userdebug builds, and `adbd` there takes any key (`ro.adb.secure` 0 on the
 Android 15 emulator; the checks never pair, and their Wireless debugging
@@ -1561,7 +1660,23 @@ each only on a phone that has such a screen (none on a Pixel):
   it is not told. A stopped app loses its scheduled jobs and the boot
   broadcast. The daemon reads that flag directly; an app running again is no
   longer stopped, so the app trusts its wake. The user's own Force stop never
-  counts.
+  counts. Nor, since 1.14, does JemRec's own update: the installer ends the
+  process as an update, but where a restart of it was already on its way -
+  a foreground service's, as while a recording plays - Android notes that
+  restart's invalid start as reason 13 over the update's record, at the
+  service's importance (AOSP `ProcessList`, `AppExitInfoTracker`), and on
+  the Honor in 1.4's testing a reinstall while a recording played was told
+  as a stop in the background. An exit within a minute either side of the
+  app's `lastUpdateTime`, which the install sets as it commits, is the
+  update's whatever its reason says - for the daemon's wake too, which the
+  app judges. A real kill in that minute goes unsaid; the update ends that
+  process anyway. avid-viewer, for the same record after a self-update
+  (#28), passes over every exit before the last update; the minute keeps a
+  kill before it that was not yet told. Each look then counts from past the
+  update's exit, told or not: Android keeps exit records across an update
+  and drops them only by count (`AppExitInfoTracker`,
+  `AppExitInfoContainer`), so at the next update, a minute from no update,
+  it would be told after all.
 - **Warns when JemRec next starts.** At every start of its process, and
   again at every open, the app reads its *own* exit records
   (`getHistoricalProcessExitReasons`, the same decision in
@@ -1596,22 +1711,106 @@ each only on a phone that has such a screen (none on a Pixel):
   but freezes it, which leaves no exit record. Tried twice on the same Honor
   (2026-10-25), it froze JemRec both times and killed it in neither; after an
   unplug with the screen off, the recorder stayed down **8.5 minutes**, until
-  the screen was touched. The cable watch times its own restart, and one that
-  took longer than a restart can by itself — the 90 seconds its wake lock is
-  sized for, against 12–16 s measured on *Manage manually* —
-  ([`CableWatch.heldBack`](../app/src/main/java/com/jemcik/jemrec/recorder/CableWatch.kt))
-  posts the same warning. It does not wait for the restart to finish: on the
+  the screen was touched. While the cable watch brings the recorder back it
+  reads the clock once a second, from its last look that found the recorder
+  up (or its start), and once more as the restart ends; a gap of a minute or more between
+  two reads - JemRec not run in between, frozen or its wake lock taken -
+  posts the same warning
+  ([`CableWatch.ticking`](../app/src/main/java/com/jemcik/jemrec/recorder/CableWatch.kt)),
+  as jHiccup measures a platform's stalls by a fixed interval's overshoot -
+  unless the recorder ran through the gap: it answers when JemRec runs
+  again, and was not started inside the gap. Only JemRec starts it, and
+  notes when (`DaemonLauncher.startedSince`, the comparison the call path
+  makes for a recorder started since a call began; the note this reads, on
+  the clock since boot, is taken once the launch command has returned and
+  the start needs nothing more of JemRec - the call path's, on the wall
+  clock, just before the command), so one that answers and was not started
+  since was started before the gap - up by then, or seconds into it on its
+  own - and recorded through it.
+  One started inside the gap - at the thaw, by a restart that ran on before
+  the tick did, or in a sleeping phone's short wakes - came up only then:
+  the restart was held back until then, and that is told. So is one whose
+  launch command the freeze held back, and one started in the seconds a gap
+  can begin before its freeze (the restart's first, from the last look up
+  across the look that found the recorder gone): those err toward telling.
+  A freeze that falls after the command reached adbd and before it
+  returned reads either way - told where the command's return runs before
+  the tick at the thaw, run through where the tick reads first - and either
+  is fair of it: the recorder came up seconds into the freeze, on its own.
+  Only while JemRec is kept awake: the clock since boot runs on while the
+  phone sleeps, so a gap read once the watch's wake lock is past its
+  backstop, or once the service or job running the watch has stopped -
+  after which Android may deny it the lock: a cached app holds none (AOSP
+  `PowerManagerService`) - is not told. The USB state's job runs at every
+  USB state Android sends, a cable in or out among them - so, where the
+  recorder sees the cable change too (the Honor's unplug), beside the
+  cable's own watch - and Android gives it a limit: as an expedited job
+  three minutes guaranteed, and at most ten from Android 15; before it up
+  to thirty - thirty while charging, otherwise what JemRec's expedited
+  quota has left; once that quota is spent, it runs as a regular job, ten
+  guaranteed (AOSP `JobSchedulerService` `getMinJobExecutionGuaranteeMs`
+  and `getMaxJobExecutionTimeMs`,
+  `QuotaController.getMaxJobExecutionTimeMsLocked`; android12, 13, 14 and
+  15-release). A freeze longer than that has Android stop
+  the job, which a frozen JemRec cannot answer. Produced on the AVDs
+  (2026-12-04: JemRec stopped with SIGSTOP and the job timed out by
+  JobScheduler's own `timeout` command, as at its limit). On Android 12 and
+  13 the job is stopped silently and JemRec hears of it at the thaw: told
+  where the tick reads first - as it did, by milliseconds, on the 12 AVD
+  (stopped 70 s, "held back 70525 ms"); a race. From Android 14, for an app
+  targeting it, an unanswered stop is an ANR ("No response to onStopJob",
+  developer.android.com, Android 14 behaviour changes): the 16 AVD killed
+  JemRec about 20 s after the job's stop was sent, exit reason 6, "bg anr:
+  No response to onStopJob" - the restart dies with the process, and
+  nothing is told: the stop warning reads only the system's kills (reasons
+  13 and 14). With the cable's own watch running beside the job - read in
+  JemRec's code and AOSP, not produced - it differs: on 12 and 13 that watch's service is not
+  stopped, so its tick tells the freeze at the thaw; from 14 JemRec then
+  holds a foreground service and is no background app, so Android shows
+  its "isn't responding" dialog where it can (the screen on and unlocked)
+  and closes JemRec, the cable's watch with it, untold, where it cannot -
+  as when a phone that froze JemRec sleeps - or where the user closes it
+  from the dialog (AOSP android14-release
+  `ProcessErrorStateRecord.isSilentAnr`, `ProcessRecord.isInterestingToUserLocked`,
+  `AppErrors.handleShowAnrUi`; `canShowErrorDialogs`: not asleep, no
+  keyguard showing). What brings the recorder back after such a
+  close (by the platform's rules, not waited for in the probe):
+  JobScheduler reschedules a job whose stop went unanswered (its backoff:
+  due 30 s after that on the 16 AVD, and not run 4.7 s past it when the
+  probe opened JemRec, at which start WorkManager replaced it; which run
+  brought the recorder back the log does not show), WorkManager runs work
+  left running again when JemRec next starts (`ForceStopRunnable`), and
+  the keep-alive's run at the latest. Not new in 1.14 (the USB state's job is
+  1.6's; any of JemRec's jobs frozen past its limit ends so); left so
+  (1.14, decided 2026-12-04, for the user).
+  Until 1.14 a restart was called held back once it took longer than a
+  restart can by itself, a sum of its steps' timeouts (90 s) - a sum each
+  new path had to join; the paths it left out (each connect's closing
+  probe, the second connect after the switch cycle, and in 1.14 other
+  apps' ports passed over) could warn of a hold-back no phone made, against
+  12–16 s measured on *Manage manually* (1.14's review of round 2's
+  fixes). The watch keeps the phone awake until it ends, 75 minutes at
+  most: every step of three attempts at its slowest, and a revive ahead of
+  them. It does not wait for the restart to finish: on the
   Honor the phone froze JemRec again mid-restart, so the recorder came back
   only when the app was opened, seven minutes on. Instead the warning goes up
-  the moment JemRec runs at all - two of its looks, half a second apart in
+  the moment JemRec runs at all - two reads of the clock, a second apart in
   intent, found minutes apart - and the finished restart then updates it with
-  the whole time. Measured on the Honor after that change (2026-10-25): frozen
+  the whole time, if JemRec is kept awake still. Measured on the Honor after that change (2026-10-25): frozen
   three seconds after the unplug, the warning went up 3.5 minutes in, on the
   lock screen, waking it; the recorder was back half a minute later, and the
   notification read "about 4 min". (Before it, the same freeze showed nothing
   until the app was opened seven minutes on.)
   A restart that fails quickly, off Wi-Fi, leaves no gap and no warning, so a
-  missing network is never taken for this.
+  missing network is never taken for this. A hold made of short ones, each
+  under a minute, is not told: the holds measured were minutes at a time,
+  and the Honor's own fast freezes of one to three seconds, at an activity's
+  start or the status bar pulled down (2026-11-27), must stay untold; it is
+  left so (1.14's second review of fixes). A freeze after the recorder has
+  started, in the restart's last steps, finds it answering and is not told
+  (since 1.14's third review of fixes; until then it was told as the
+  restart held back); a warning an earlier freeze put up then keeps its own
+  time, for the restart was done before this one.
 
 The notification points at App launch; it does not claim JemRec can fix the
 setting, because it cannot.
@@ -1651,14 +1850,25 @@ below, and Android's App Standby Buckets page. A first measurement,
   optimization). Measured: every one of the keep-alive's jobs waiting on
   `BACKGROUND_NOT_RESTRICTED` in JobScheduler's own dump (Android 17), so a
   recorder that stops may stay down until something starts JemRec. At a
-  restart it is not measured: the shell's Restricted does not outlive one on
-  the AVDs - the app op written out (`cmd appops write-settings`) or the
-  restriction level set (`am set-bg-restriction-level`), it read "allow"
-  after the boot (Android 17 emulator, 2026-11-18) - and a recorder back
-  114 s after one, measured earlier and said here, was the setting already
-  gone. After a restart any start would do: its jobs are not kept over one, and
-  WorkManager, finding them gone, hands its work to its own scheduler in the
-  app's process (GreedyScheduler), whatever JobScheduler holds back - with a
+  restart, measured on the Android 17 emulator (2026-12-04): set in its own
+  Settings (Allow background usage off), Restricted outlived the restart -
+  the app op still read "ignore" - and the boot broadcast started JemRec
+  16 s after the boot all the same, the keep-alive ran a second later, and
+  the recorder was up about 30 s after the boot. Its standby bucket read 10
+  (active), not the restricted bucket; whether Android holds the boot
+  broadcast back by the app op or by that bucket is not read. The shell's
+  own ways do not outlive a restart there - the app op written out
+  (`cmd appops write-settings`) or the restriction level set
+  (`am set-bg-restriction-level`) read "allow" after the boot
+  (2026-11-18) - and a recorder back 114 s after one,
+  measured earlier and said here, was the setting already gone. The Honor
+  has no Restricted in its Settings, only Launch settings; set as Android's
+  Settings sets it (the app op ignored, off the battery allowlist,
+  `BatteryOptimizeUtils`), it read "allow" again after a restart, and the
+  recorder was back about 47 s after the boot (2026-12-04). After a restart
+  any start would do: its jobs are not kept over one, and WorkManager,
+  finding them gone, hands its work to its own scheduler in the app's
+  process (GreedyScheduler), whatever JobScheduler holds back - with a
   network asked, only where the app's network is not blocked (read from
   WorkManager 2.12.0's sources; not measured). Not at a plain start of the
   process, where that scheduler is handed only work enqueued then. Auto-delete and Recently deleted's 30
@@ -2686,6 +2896,27 @@ from one that holds the uplink alone (this OnePlus). So the choice is the
 listener's: *Settings → Troubleshooting → Phone calls in mono*. It is off
 unless turned on, and applies to calls from then on.
 
+A Redmi Note 10T (Snapdragon 480, MIUI 14, Android 13, rooted) is an open
+case, on the answering machine. Its owner wrote that the greeting did not
+work in stereo and did with this switch on: callers heard it, and a message
+was saved as long as the caller spoke
+([discussion #74](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20039966), 2026-12-01). A report of such a call
+([1.13.3, 2026-12-02](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20074321)) shows the capture in mono at 16 kHz and
+-32.9 dB, the greeting played into the call, and 28 s recorded. A day later
+the owner wrote that the message was "still completely silent", without
+saying how the switch was set ([2026-12-03](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20094068)): the sound
+measured may have been the greeting's alone. The same comment had a stereo
+WAV, put in the greeting's place by hand, play distorted: the greeting is
+kept as raw 16-bit mono PCM at 48 kHz (`Greeting`), so a stereo file plays
+at half speed. Asked there: whether a message in mono holds the caller's
+voice, and whether stereo records both voices on a call answered by hand.
+The switch sets only how the call is captured: the answering machine and
+its greeting's playback never read it (`Answering`, `GreetingPlayer`), so
+how it changed the greeting there is not known either. Until they are
+answered, JemRec does not suggest the switch for the answering machine
+(1.14's review round 2, C n6: its hint had been written from the comment
+of 2026-12-01).
+
 **How.**
 - **The capture.** Mono is the call capture asked for as ShizuCallRecorder 2.0
   asks for it: 16 kHz, mono, a buffer of eight times the minimum. Each 20 ms
@@ -3271,6 +3502,26 @@ lit past the row's edge is scrolled into view as the screen opens. On the Honor
 52 with nothing saying why: recordings that seemed gone. The row's chips
 cannot all be in view on a phone with three messengers; the line can.
 
+**A call in parts** (1.14). A call a lost recorder left in parts - the part
+cut when the recorder was lost, and the one a revived recorder began while
+the call was up, which carries its call's start (`JEMREC_CALL`) - says on
+each of its rows which part it is: *Part 1 of 2*, on both tabs and in every
+look. On a row short of room the time gives way first, then the part. The
+parts are counted among the recordings listed (`PartNumbers`), the trash's
+not: the joined parts of one call start that went one way, and before them
+at most one part not joined - one that went the same way, began in the
+window the list's labels go by (`CallMatch.sameCall`: from 30 s before the
+call to 3 minutes into it) and before the first joined part, and ended
+after the call began - it was recording when the recorder was lost during
+the call, where an earlier call's that stopped early ended before (its
+length read where the list has it) - the closest to the call's start. A
+call has only one such part, every later one being
+joined, and a later call's recording that stopped early, a part too, began
+after this call's joined parts. A part alone - stopped early, or joined with
+nothing recorded before it - is not numbered: there is no other to count it
+against. Until 1.14 the parts were rows with nothing to tie them; the mark
+was kept and never drawn (1.4).
+
 ## Playing a recording
 
 A recording plays inside the app, never handed to another: the first version
@@ -3308,32 +3559,49 @@ packet at a time with one decoder, 6.9 s joined, and 2.5 s joined four at
 once; a 58-second call, 1.0 s and then 0.14 s. Drawn, the bars match the one
 decoder's within 10%.
 
-**A seek lands where it is sent** (1.4). Opus is decoded from at least 80 ms
-before a seek's place, and what comes before the place dropped (RFC 7845,
-4.6). Android's Opus decoder drops those 80 ms itself after every flush - at
-every seek once it has decoded (AOSP `C2SoftOpusDec`) - but Media3's Ogg
-reader feeds it from the packet that holds the place, none before (Media3
-1.11.1 `StreamReader`): the 80 ms dropped were the place's own. Measured by
-the sound itself - what the player's sink was given after each of 20 seeks,
-matched against a straight decode - it began 53.5 to 73.5 ms past the place
-on the Android 12 emulator and 73.5 to 92.5 ms past it on 17 (2026-11-20);
-the player's own position, which an earlier probe read, did not show it.
-So once its decoder is up the player is sent 80 ms early (`OpusPreRoll`), and
-the decoder's own drop ends at the place: measured from 32 ms before it to 2
-ms after it, a little repeated, never lost. The playhead shows the place meanwhile,
-playing or paused: the player's own word reads 80 ms short until the sound
-is under way (`PlayClock.sentTo`). A seek before the decoder is up starts a
-fresh one, which drops only the stream's pre-skip, and is sent where asked.
-A file opened again where it was - a move to the earpiece, Both sides in
-both ears - is opened there, not opened and then sent: on the 17 emulator,
-one reopen of three in a run lost 74 ms so, its decoder up before the seek came;
-opened there, its sound began 8 to 28 ms past the place on 12 and 17.
-The first 80 ms of a file have nothing before them to send the player to: a
-replay from the start begins 73.5 ms in - the decoder's own rule for a seek to
-zero, dropping only the pre-skip, is keyed on a timestamp of 0, and ExoPlayer
-stamps every sample past its renderer offset of 1e12 us (Media3 1.11.1
-`MediaPeriodQueue`). The release check `seek_preroll`
-holds it on Android's own decoder.
+**A seek lands where it is sent** (1.4, 1.14). Opus is decoded from at
+least 80 ms before a seek's place, and what comes before the place dropped
+(RFC 7845, 4.6). Android's Opus decoder drops those 80 ms itself after every
+flush - at every seek once it has decoded (AOSP `C2SoftOpusDec`) - but
+Media3's Ogg reader feeds it from the packet that holds the place, none
+before (Media3 1.11.1 `StreamReader`): the 80 ms dropped were the place's
+own. Measured by the sound itself - what the player's sink was given after
+each of 20 seeks, matched against a straight decode - it began up to 93 ms
+past the place on the Android 12 and 17 emulators (2026-11-20); the
+player's own position, which an earlier probe read, did not show it. So
+once its decoder has decoded the player is sent 90 ms early
+(`OpusPreRoll`): the decoder's own drop ends at a packet's start, on the 17
+emulator up to 7 ms past the place, and 10 ms more cover that - a little
+repeated, never lost. The playhead shows the place meanwhile, playing or
+paused: the player's own word reads short until the sound is under way
+(`PlayClock.sentTo`).
+
+A seek that cannot be sent its pre-roll gets a fresh decoder (1.14): one
+into the first 90 ms, a replay from the start among them, and one before the
+decoder has decoded. The player's renderer (`OpusRenderer`) is told by a
+message handled on the playback thread in turn with the seek, and lets its
+decoder go at that seek; the fresh one drops only the stream's pre-skip, as
+at the stream's start. "Decoded" is the decoder's first output, read on the
+playback thread: 1.4 went by an analytics event, after the playback thread
+had made the decoder, and a seek in between lost 80 ms; one made but given
+no headers yet repeated up to 80 ms (1.4's review rounds 1 and 2). And until
+1.14 a seek into the first 80 ms had nothing before it to send the player
+to: a replay from the start lost 87 ms, a seek to 40 ms 47, on the 12 and 17
+emulators (2026-12-03) - the decoder's own rule for a seek to zero, dropping
+only the pre-skip, is keyed on an input timestamp of 0, and ExoPlayer stamps
+every sample past its renderer offset of 1e12 us (Media3 1.11.1
+`MediaPeriodQueue`). A fresh decoder is fed from the packet that holds its
+place, and its sound began past it - 8 to 28 ms on a reopen, 13.5 on a seek
+before the decoder had decoded - so it is sent 30 ms early. A file opened
+again where it was - a move to the earpiece, Both sides in both ears - is
+opened there, on a fresh decoder, not opened and then sent: on the 17
+emulator one reopen of three in a run lost 74 ms so, its decoder up before
+the seek came. At 0 there is nothing before: a replay from the start begins
+13.5 ms in on both emulators, while a file opened at 0 begins at 0. Only
+preparing the player again would make that exact, which takes the session
+through buffering - not done for 13.5 ms at a recording's very start. The
+release check `seek_preroll` holds every seek on Android's own decoder to
+nothing lost, at most 45 ms heard twice - and a seek to 0 to 15 ms lost.
 
 ## Playing in the background
 
@@ -3953,7 +4221,14 @@ recording now carries its own marks.
   the copy into place need the recording's size free twice, so a recording
   whose save has failed once is saved the old way at the retry - straight
   into place, untagged, its marks in the app alone - rather than risk a
-  week of failures and the recorder giving it up.
+  week of failures and the recorder giving it up. Work files a save killed
+  half way left behind, a day old or more, are deleted once in a process,
+  before its first save. Until 1.14 every new work file swept them by the
+  wall clock, and a clock set forward over a day between a save's two parts
+  - a phone booted with a wrong date, then set by the network - deleted the
+  first part's file mid-save (read from the code and the tests run a day
+  ahead, not seen on a phone). OkHttp's and Glide's disk caches delete
+  half-written entries the same way, once, as they open.
 - **Measured on the Honor** (2026-10-24, a 20 s tone, not a call): Android's
   media scanner read a copy tagged this way as 20 s, as it did the untagged
   one; with a standard `ARTIST` field added it showed that artist, so it
@@ -4042,6 +4317,43 @@ on its home screen, where a notification cannot.
   1:13* and *Recorded, 1:41* for calls of about 1:50 in two parts (the Honor,
   2026-11-19). A call whose recording stopped early has its notice in the
   early notice's place (below), and a message cut short says so in its own.
+  Since 1.14 the notice is the last call's: an earlier call - saved over 30
+  minutes after it, or begun before a call an after-call notice shows (the
+  everyday one, the early one or a silent warning; compared on the clock
+  since boot, which no setting of the date moves: a phone booted with a
+  wrong date, then set by the network, made the newer call the older) -
+  never takes its place. Each call's start is read on the wall clock and
+  turned to the clock since boot when it is compared or its notice posted.
+  A date moved by more than the time between the two calls' starts, from
+  one call's start until its start is turned and not in the other's -
+  forward in the newer call's, or back in the older's; by hand, or the
+  network's time arriving mid-call after a dead battery - reads the two
+  the wrong way round: where the newer call's notice comes second, it is
+  withheld and the older call's stays; where the older call's comes second,
+  collected late within the 30 minutes, it takes the newer call's place.
+  The list has both recordings. Reading the start on the
+  clock since boot as the call begins would mean carrying it through the
+  save and the recorder's file; it is left so (the user's decision,
+  2026-12-03, 1.14's review of round 2's fixes). Its everyday notice is not posted, the list has
+  it; a silent one is told, unless a newer call's silent warning is up; one
+  stopped early keeps the early notice's place, unless a newer call's early
+  notice is there - neither its save's early notice nor its own takes that
+  one's place (1.14). Nor does an earlier call
+  take a newer call's notice down, the date left alone: one collected late,
+  within the 30 minutes, did (1.4's review round 3). Since 1.14 the silent warning,
+  titled *Call recorded, but silent*, with who in its text and the call's
+  time beside it, has an id apart from the everyday notice: the older
+  call's everyday notice gives way to it, as to any newer call's notice,
+  and the next call's everyday notice stands beside it. Until then they
+  shared one id, and the next call's notice took the warning down before it
+  was seen (1.14's review round 1). There is one such id: a newer silent
+  call's warning replaces an older one's; the older recording is in the
+  list, its waveform flat.
+  ShizuCallRecorder keeps its error notice apart from the one after a
+  recording, and CallVault has one per kind of failure. A call's parts are gathered by Telecom's id for the call, not by
+  its start, which a part not joined does not carry: two calls of a call
+  waiting under a revived recorder could be told as one call in two parts
+  (1.4's review round 1; read in the code, not produced on a phone).
 - **The recording came out silent** - every recording is decoded and measured
   once it is saved. A muted capture still produces a file of the right length;
   this is what catches it. A recording with only one side is NOT reported,
@@ -4055,7 +4367,16 @@ on its home screen, where a notification cannot.
   capture muted on every call is said at the next call of ten seconds or
   more; one muted only on some - Wi-Fi calling, on some phones - goes unsaid
   on a call under ten. A call in parts is silent only if every part long
-  enough to judge is.
+  enough to judge is. Since 1.14 a recording saved over 30 minutes after its
+  call - by a reconcile, the recorder long down - is checked too, and told
+  only if silent, as an earlier call's (above): until then it was not
+  checked, and a silent one never said (1.4). On a phone call, where Phone
+  calls in mono is off, the warning names it - what brought the sound back on
+  some phones (#145; BCR #214 and #530, a silent Xiaomi capture fixed by
+  16 kHz) - as something
+  that *may* help: on a Sony it was mono that came out silent (BCR #943). A
+  messenger call's warning does not: the setting is the phone call's capture
+  alone.
 - **The recorder is down** - after two minutes, with the reason: it needs a few
   seconds of Wi-Fi, or Android has not allowed Wireless debugging on this Wi-Fi
   (with *Allow this Wi-Fi*), or it cannot connect and the pairing is probably
@@ -4386,7 +4707,19 @@ on its home screen, where a notification cannot.
   sound made once (1.4). Until then the two came together: after a recorder
   lost with Wi-Fi off came back, *Recording stopped early* and *Last call
   recorded, but silent* at once (the Honor, 2026-11-19). A message cut short
-  says so in the message's own notice, and the early one goes.
+  says so in the message's own notice, and the early one goes. Since 1.14 the
+  call's notice that replaces the early one is posted silent - in a group
+  whose summary alone may alert, with no summary, as AndroidX's `setSilent`
+  does it, the platform's builder having no such switch - so the call makes
+  its one sound, the early notice's, even where that was dismissed first,
+  which Android posts as a new notification, sound and all (1.4's review
+  round 1; "Update a notification", developer.android.com). The early notice
+  is tagged with its recording: it goes with it - to the trash by the
+  short-call rule among others - and a message's own notice takes down only
+  its own call's (1.4's review round 3). And the save's journal keeps the
+  early stop once said, so a process killed between the journal's "told" and
+  "done" leaves its pick-up the stop to carry into the call's notice, not a
+  second notice beside it (1.4's review round 2).
 - **Recording saved elsewhere** (1.2) - once, at the first call saved away from
   the folder chosen in Settings because JemRec can no longer reach it: moved,
   deleted, its drive taken out, or its access taken back (Android lets a folder's grant go when the
@@ -4592,7 +4925,7 @@ permission a call recorder does not explain is one its user has to guess at:
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |
 | `VIBRATE` | So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install. |
-| `WAKE_LOCK` | So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, a minute and a half at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen at the ear ([playing at your ear](#playing-at-your-ear)); the proximity sensor it goes by needs no permission. |
+| `WAKE_LOCK` | So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, until it is back or left to the keep-alive, 75 minutes at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen at the ear ([playing at your ear](#playing-at-your-ear)); the proximity sensor it goes by needs no permission. |
 
 No request to any server either. *Newest version*, in Settings' About,
 hands GitHub's address for the newest release to the browser, which makes
@@ -4938,6 +5271,29 @@ user sees:
 - ADB's `autoConnect` and `exec` catch one inside a `withContext`, which
   throws it again as it ends.
 
+**An ADB command still running at its time limit is let go** (`watched`).
+It blocks on a socket, which a cancel does not interrupt, so the limit
+closes its stream or the connection, and the read ends. Since 1.14 the close
+ends every wait the ADB client has: a stream's read and write, and its open,
+which it did not always end before: upstream's
+`AdbConnection.open` sent its OPEN and then waited on the new stream with no
+condition, until JemRec patched it ([the ADB client, built
+here](#the-adb-client-built-here)). Where the connection ended between the
+two - adbd restarting for `tcpip:` - the library's own thread closed the
+stream and woke its waiter before there was one, and the close later found
+that thread gone. On the Android 16 AVD (2026-12-04) a port change's restart
+of adbd waited so for good, holding the lock every ADB command takes: the
+commands after it waited too, Android said JemRec was not responding, and
+the recorder was not started again. A command still running a second after
+the close is interrupted all the same, for a wait a later client might add
+that the close would not end, and it fails saying it had no answer after the
+close; an interrupt sent as it ended is taken off the thread - a pool
+thread, whose next wait it would end (`WatchdogTest`). What neither bounds is
+the close itself: closing a stream sends adbd a CLSE behind any write in
+progress, and a socket write waits only on a full send buffer, which JemRec's
+writes - one command line at a time, each after adbd's OKAY to the one
+before - cannot fill on loopback.
+
 ## Where coroutines run
 
 Besides the coroutines Compose runs for a screen's own drawing
@@ -5091,6 +5447,50 @@ passed 1.9's checks on 12 and 17 and fails them now.
 The recorder's own encoder still holds its buffers in the old way, and is left
 so: it runs as the shell user, and Android's freezer acts on apps only; no
 trigger is known for it on a phone.
+
+## The ADB client, built here
+
+The ADB client inside the app is libadb-android by Muntashir Al-Islam
+(tag 3.1.1). Until 1.14 JemRec took it as JitPack's AAR; since then it is
+built in `libadb/` from that tag's sources, with one fix of JemRec's to its
+open, because upstream's master is where it was on 2025-12-08 (what was
+pushed to it on 2026-06-02 was force-pushed off an hour later). The fix's
+main part, the wait, waits there as a pull request (#36); the rest is
+JemRec's.
+
+**What it fixes.** `AdbConnection.open` sent its OPEN and then waited once on
+the new stream, with no condition. adbd answers an OPEN at once, in the
+handler that takes it (AOSP `adb.cpp`), so on loopback the answer can be handled
+before the opener reaches its wait. That notify woke nobody, and on JemRec's
+one stream, an `exec:sh` waiting for input, nothing else comes: the open
+waited until the connection was closed. A new session's first command is
+JemRec's proof that it reached the phone's shell, so the connect failed after
+the proof's 10 s. Met on the Android 16 AVD (2026-12-04), where the
+watchdog's line named the wait; on the JVM against a fake adbd, a probe's
+2000 opens with nothing held back missed one answer, and its open with the
+opener held 200 ms after its OPEN waited on. Upstream's PR #36 reports it on a Honor
+on Android 17. Now the open waits until the stream is answered, opened or
+closed, so an answer that came first is seen; and a stream is listed only
+while the connection is up, under the lock the connection thread's cleanup
+takes, so a connection that ends ends the open too, which then says the
+connection ended rather than that adbd refused the stream. No time limit of its own:
+JemRec's commands run under the watchdog (`watched`).
+
+**Kept honest.** Every other file is the tag's, byte for byte: a test holds
+them to the tag's hashes (`VerbatimTest`, `UPSTREAM.sha256`), each change is
+marked in place and listed in `libadb/PATCHES.md`, and `OpenTest` hands the
+patched open each answer before its wait. What upstream's open pull requests
+list besides - waits with no limit (#33, #31), a close racing the reader
+(#35) - and its trust manager that accepts any certificate, its RSA padded by
+hand, and pairing's cleanup after a failed start were checked against
+JemRec's use and kept as upstream has them; `PATCHES.md` says why for each.
+The module's own lint reads its sources, where upstream's suppression of that
+trust manager holds and any other is reported; CodeQL's results leave the
+folder out, as they had none of it before - JemRec's patch there included,
+which its tests hold instead. Dependabot never sees a library
+copied in as source, so a weekly workflow fails when upstream has a new tag or a merge
+(`tools/libadb_upstream.py`).
+
 ---
 
 Everything else that would have gone in a document is in the code, beside the

@@ -28,6 +28,7 @@ sourceSets {
             include("com/jemcik/jemrec/shell/Closing.java")
             include("com/jemcik/jemrec/shell/Handshake.java")
             include("com/jemcik/jemrec/shell/Hop.java")
+            include("com/jemcik/jemrec/shell/LogLimit.java")
             include("com/jemcik/jemrec/shell/NotTaken.java")
             include("com/jemcik/jemrec/shell/Overlay.java")
             include("com/jemcik/jemrec/shell/Pcm.java")

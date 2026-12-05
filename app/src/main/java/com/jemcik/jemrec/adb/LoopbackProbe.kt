@@ -36,6 +36,9 @@ internal class LoopbackProbe(
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
     /** The caller gone: the workers stop at their next port. */
     private val cancelled: () -> Boolean = { false },
+    /** Ports whose session did not show itself as the phone's shell
+     *  (WirelessConnect): counted as other listeners, not dialled. */
+    private val passOver: Set<Int> = emptySet(),
 ) {
 
     data class Result(
@@ -62,7 +65,7 @@ internal class LoopbackProbe(
             cancelled -> "probe stopped by its caller after $asked ports"
             outOfTime -> "probe stopped at ${ms} ms after $asked ports, adbd not among them"
             else -> "probe: $asked ports in $ms ms, adbd not among them" +
-                (if (others > 0) ", $others other listeners" else "") +
+                (if (others > 0) ", $others other listener" + (if (others == 1) "" else "s") else "") +
                 (if (timedOut > 0) ", $timedOut timed out" else "")
         }
     }
@@ -84,6 +87,10 @@ internal class LoopbackProbe(
                     val port = next.getAndIncrement()
                     if (port > ports.last) break
                     asked.incrementAndGet()
+                    if (port in passOver) {
+                        others.incrementAndGet()
+                        continue
+                    }
                     when (check(port)) {
                         AdbdCheck.Answer.ADBD -> found.compareAndSet(0, port)
                         AdbdCheck.Answer.OTHER -> others.incrementAndGet()

@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.recorder
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.adb.AdbTransport
@@ -147,18 +148,76 @@ object StartWithoutWifi {
     private fun secureRandomIn(range: IntRange): Int = range.first + SecureRandom().nextInt(range.last - range.first + 1)
 
     /**
-     * The port adbd listens on whenever it starts: service.adb.tcp.port, 0
-     * for none. Read with getprop (SystemProperty), and this property is
-     * readable by apps - `get_prop(appdomain, adbd_config_prop)`, sepolicy's
-     * app.te. It is what says whether On after Turn all debugging off can
-     * come back without Wi-Fi, which asking the port cannot: adbd is stopped
-     * then.
+     * adbd's port as its properties say it: a port adbd listens on whenever
+     * it starts ([Set], 0 for none - `usb:`), none set ([NotSet]), or not
+     * known ([Unknown]): getprop could not be run or did not answer in its
+     * 2 s (SystemProperty.read). [Unknown] is no answer, never "none": a
+     * value read decides whose port it is. After an open, one that does not
+     * answer, or is still empty, leaves a connection taken on JemRec's own
+     * number to say it opened (PortChange): CallVault takes the property
+     * as a positive signal only, unset 2 s after an arm that had landed
+     * (LoopbackArmWait, 1561721).
      *
-     * Null when it cannot be told: an empty answer is not taken for "no
-     * port" - a build that denied apps the read would otherwise never see
-     * the port it opened ([ready] falls back on what this boot did).
+     * Until 1.14 an empty answer and no answer were one null, "cannot be
+     * told", in case a build denied apps the read, which prints the same
+     * empty line - no phone seen like that, and AOSP's sepolicy lets apps
+     * read both properties (below). The merge cost two faults (1.11's review,
+     * round 1 #3 and round 2 #4): a getprop that timed out read as no port
+     * set, and the switch opened JemRec's number over a port someone else
+     * had set; and an empty property after the app was killed mid-ask let
+     * the ask's note stand for an open port for the rest of the boot.
      */
-    fun configuredPort(): Int? = readProperty("service.adb.tcp.port")?.let(::parsePort)
+    sealed interface PortReading {
+        /** Whether a port is set, anyone's; null for [Unknown]. */
+        val set: Boolean?
+
+        data class Set(val port: Int) : PortReading {
+            override val set get() = port > 0
+        }
+
+        data object NotSet : PortReading {
+            override val set get() = false
+        }
+
+        data object Unknown : PortReading {
+            override val set: Boolean? get() = null
+        }
+    }
+
+    /**
+     * The port adbd listens on whenever it starts, read as adbd reads it
+     * (AOSP packages/modules/adb daemon/main.cpp, main, 2026-12-03):
+     * service.adb.tcp.port, and where that is empty persist.adb.tcp.port -
+     * set by some ROMs and rooted phones, never by JemRec; Shizuku and its
+     * forks read the same two in that order (EnvironmentUtils). Apps may read
+     * both: the first is adbd_config_prop (`get_prop(appdomain,
+     * adbd_config_prop)`, sepolicy's app.te), the second default_prop, which
+     * every core domain reads (coredomain.te). It is what says whether On
+     * after Turn all debugging off can come back without Wi-Fi, which asking
+     * the port cannot: adbd is stopped then.
+     */
+    fun configuredPort(): PortReading =
+        reading(readProperty("service.adb.tcp.port")) { readProperty("persist.adb.tcp.port") }.also {
+            if (it == PortReading.Unknown) Log.w(TAG, "port: adbd's port property did not answer; left as it is")
+        }
+
+    /** [configuredPort] from getprop's answers: [service]'s, and [persist]'s,
+     *  asked only where the first is empty. */
+    internal fun reading(service: String?, persist: () -> String?): PortReading {
+        val first = service?.trim() ?: return PortReading.Unknown
+        if (first.isNotEmpty()) return portOf(first)
+        val second = persist()?.trim() ?: return PortReading.Unknown
+        return if (second.isEmpty()) PortReading.NotSet else portOf(second)
+    }
+
+    /** A value as adbd reads it - `sscanf("%d")`, a number at its start - and
+     *  one that has none is no port, as for adbd. */
+    internal fun portOf(text: String): PortReading =
+        PortReading.Set(LEADING_NUMBER.find(text)?.value?.trim()?.toIntOrNull() ?: 0)
+
+    private val LEADING_NUMBER = Regex("""^\s*[+-]?\d+""")
+
+    private const val TAG = "JemRec"
 
     /** getprop, for the port's properties: a seam the tests set - the JVM
      *  has no getprop - which also forgets [adbdOnDefaultPort]'s answer. */
@@ -168,36 +227,57 @@ object StartWithoutWifi {
             onDefaultPort = null
         }
 
-    /** persist.adb.tcp.port: the port adbd listens on when
-     *  service.adb.tcp.port is empty (AOSP daemon/main.cpp) - set by some ROMs
-     *  and rooted phones, never by JemRec; null for none or unreadable. */
-    fun persistPort(): Int? = readProperty("persist.adb.tcp.port")?.let(::parsePort)
-
-    /** getprop prints the value, or an empty line for a property never set
-     *  or not readable - null, as is anything that is not a number. */
-    internal fun parsePort(text: String): Int? = text.trim().toIntOrNull()
-
     /** Whether adbd will listen on a TCP port whenever it is up, until a
      *  reboot - JemRec's or anyone's; "0" is closed, by `usb:`. Null if it
      *  cannot be told. */
-    fun portSet(): Boolean? = configuredPort()?.let { it > 0 }
+    fun portSet(): Boolean? = configuredPort().set
 
     /**
-     * Whether the port adbd is set to - [configured], the property, null
-     * when it cannot be read - is JemRec's: its [own] number, whatever this
-     * boot's notes say, so an arm whose note was lost with the app is still
-     * JemRec's, and a computer's `adb usb` then `adb tcpip 5555` is not (both
-     * found in 1.10's review). A 5555 is JemRec's only where 1.10 or before
-     * opened it this boot ([legacyThisBoot]). Unreadable, what this boot
-     * asked for is all there is to go on.
+     * Whether the port adbd is set to - [configured] - is JemRec's: its
+     * [own] number, whatever this boot's notes say, so an arm whose note was
+     * lost with the app is still JemRec's, and a computer's `adb usb` then
+     * `adb tcpip 5555` is not (both found in 1.10's review). A 5555 is
+     * JemRec's only where 1.10 or before opened it this boot
+     * ([legacyThisBoot]). None set is nobody's, whatever was noted - an ask
+     * that never took. Unknown, what this boot asked for is all there is to
+     * go on.
      */
-    internal fun isOurs(configured: Int?, own: Int?, armedThisBoot: Boolean, legacyThisBoot: Boolean): Boolean =
-        when {
-            configured == null -> armedThisBoot || legacyThisBoot
-            configured <= 0 -> false
-            configured == own -> true
-            else -> configured == LEGACY_PORT && legacyThisBoot
+    internal fun isOurs(configured: PortReading, own: Int?, armedThisBoot: Boolean, legacyThisBoot: Boolean): Boolean =
+        when (configured) {
+            PortReading.Unknown -> armedThisBoot || legacyThisBoot
+            PortReading.NotSet -> false
+            is PortReading.Set -> when {
+                configured.port <= 0 -> false
+                configured.port == own -> true
+                else -> configured.port == LEGACY_PORT && legacyThisBoot
+            }
         }
+
+    /**
+     * Whether this boot's notes ([armedThisBoot], [legacyThisBoot]) say
+     * something [configured] denies: read, and not JemRec's port - none set,
+     * closed, or someone else's. The notes stand in for a reading that does
+     * not answer, and one left by an ask that never took - the app killed
+     * between the ask and its read-back, the ask lost on a connection that
+     * had just died - would stand for an open port at the next getprop that
+     * timed out (1.11's review, round 2 #4).
+     */
+    internal fun notesStale(configured: PortReading, own: Int?, armedThisBoot: Boolean, legacyThisBoot: Boolean): Boolean =
+        configured != PortReading.Unknown && (armedThisBoot || legacyThisBoot) &&
+            !isOurs(configured, own, armedThisBoot, legacyThisBoot)
+
+    /** [notesStale] here and now, and the notes gone if so: once a revive,
+     *  under its lock, which no open runs beside (PortChange.changePort). A
+     *  getprop only where a note is there to judge. */
+    internal fun forgetStaleNotes(context: Context) {
+        val armed = armedThisBoot(context)
+        val legacy = legacyOpenedThisBoot(context)
+        if (!armed && !legacy) return
+        if (notesStale(configuredPort(), ownPort(context), armed, legacy)) {
+            Log.i(TAG, "port: this boot's port notes left, as the property names no port of JemRec's")
+            noteClosed(context)
+        }
+    }
 
     /** [isOurs] here and now: the screens' "JemRec's port". */
     fun isOurs(context: Context): Boolean =
@@ -208,12 +288,13 @@ object StartWithoutWifi {
      *  the one this boot asked for (JemRec's own, or 1.10's 5555); null for
      *  none. */
     fun portNumber(context: Context): Int? = when (val configured = configuredPort()) {
-        null -> when {
+        PortReading.Unknown -> when {
             armedThisBoot(context) -> ownPort(context)
             legacyOpenedThisBoot(context) -> LEGACY_PORT
             else -> null
         }
-        else -> configured.takeIf { it > 0 }
+        PortReading.NotSet -> null
+        is PortReading.Set -> configured.port.takeIf { it > 0 }
     }
 
     /**
@@ -350,14 +431,16 @@ object StartWithoutWifi {
     internal enum class PortStep { OPEN, CLOSE, LEAVE }
 
     /**
-     * Open JemRec's port when the switch is on and no port is set - or none
-     * can be read and JemRec has not asked this boot - unless an open
-     * [failed] this boot; a port anyone else set is used as it is, not moved
-     * (adbd listens on one at a time). Close it when the switch is off and
-     * the port set is JemRec's ([ours]), unless the property says it is closed
-     * already, or a close failed this boot ([closeFailed]); otherwise leave
-     * it. Either change restarts adbd, so the caller makes it only where the
-     * recorder can be started again at once (CaptureDaemon.portChangeDue).
+     * Open JemRec's port when the switch is on and no port is set, unless an
+     * open [failed] this boot; a port anyone else set is used as it is, not
+     * moved (adbd listens on one at a time). Close it when the switch is off
+     * and the port set is JemRec's ([ours]), unless a close failed this boot
+     * ([closeFailed]); otherwise leave it. Where the property did not answer
+     * ([set] null) nothing is changed: until 1.14 that opened JemRec's number
+     * over whatever port was set (1.11's review, round 1 #3) - the next
+     * revive reads it again. Either change restarts adbd, so the caller makes
+     * it only where the recorder can be started again at once
+     * (CaptureDaemon.portChangeDue).
      */
     internal fun portStep(
         wanted: Boolean,
@@ -366,8 +449,9 @@ object StartWithoutWifi {
         failed: Boolean,
         closeFailed: Boolean = false,
     ): PortStep = when {
-        wanted && !failed && (set == false || (set == null && !ours)) -> PortStep.OPEN
-        !wanted && ours && !closeFailed && set != false -> PortStep.CLOSE
+        set == null -> PortStep.LEAVE
+        wanted && !failed && !set -> PortStep.OPEN
+        !wanted && ours && !closeFailed && set -> PortStep.CLOSE
         else -> PortStep.LEAVE
     }
 
@@ -385,7 +469,7 @@ object StartWithoutWifi {
         val configured = configuredPort()
         return portStep(
             wanted = wanted,
-            set = configured?.let { it > 0 },
+            set = configured.set,
             ours = isOurs(configured, own, armed, legacy),
             failed = failedThisBoot(context),
             closeFailed = closeFailedThisBoot(context),

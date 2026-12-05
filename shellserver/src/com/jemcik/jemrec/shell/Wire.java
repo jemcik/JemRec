@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.shell;
 
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -19,6 +20,12 @@ import java.nio.charset.StandardCharsets;
 final class Wire {
 
     private Wire() {
+    }
+
+    /** A command's value byte for off or on: 0 or 1. A byte that never came
+     *  - the app stopped mid-send - reads as -1, and is neither. */
+    static boolean isOffOrOn(int value) {
+        return value == 0 || value == 1;
     }
 
     /** The protocol's version, answered with every ping: see Handshake for
@@ -377,10 +384,19 @@ final class Wire {
         return "VOIP " + apps + " " + (armed ? "armed" : "off");
     }
 
-    /** The answer to COMMAND_WATCH. Times are wall-clock millis, 0 for never. */
+    /**
+     * The answer to COMMAND_WATCH. Times are wall-clock millis, 0 for never.
+     * [voipList], [qualityBps], [form], [answering] and [greetingBytes] are
+     * the settings as this recorder holds them, each in the form the app
+     * sends it (1.14), the greeting by its length, as 'GQ' gives it:
+     * the app compares them with its own and sends again what differs, as a
+     * send can fail - a lost Off left the recorder recording with JemRec off
+     * until something else sent the mode (1.13.5's review, low 3).
+     */
     static String watch(long since, boolean watching, boolean looperOk, int mode, boolean call, int events,
             long lastEvent, int offHooks, long lastOffHook, long recording, int voipApps, boolean voipArmed,
-            boolean tracking, boolean answer, boolean greeting) {
+            boolean tracking, boolean answer, boolean greeting, String voipList, int qualityBps, String form,
+            String answering, long greetingBytes) {
         return "WATCH " + WATCH_FORMAT
                 + " since=" + since
                 + " watching=" + (watching ? 1 : 0)
@@ -396,7 +412,12 @@ final class Wire {
                 + " voiparmed=" + (voipArmed ? 1 : 0)
                 + " tracking=" + (tracking ? 1 : 0)
                 + " answer=" + (answer ? 1 : 0)
-                + " greeting=" + (greeting ? 1 : 0);
+                + " greeting=" + (greeting ? 1 : 0)
+                + " voipapps=" + voipList
+                + " quality=" + qualityBps
+                + " form=" + form
+                + " answering=" + answering
+                + " greetingbytes=" + greetingBytes;
     }
 
     /** DELETE: gone, or not. */
@@ -508,6 +529,24 @@ final class Wire {
     static void reply(OutputStream out, String line) throws IOException {
         out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
         out.flush();
+    }
+
+    /**
+     * [length] bytes from [in] to [out], through [buf]. A stream that ends
+     * first throws an EOFException: its sender gone mid-send - JemRec killed
+     * during a greeting's upload, megabytes that arrive in many reads - and
+     * not the recorder's error (Commands.greeting).
+     */
+    static void copy(InputStream in, OutputStream out, int length, byte[] buf) throws IOException {
+        int left = length;
+        while (left > 0) {
+            int n = in.read(buf, 0, Math.min(buf.length, left));
+            if (n < 0) {
+                throw new EOFException("cut short, " + left + " of " + length + " bytes missing");
+            }
+            out.write(buf, 0, n);
+            left -= n;
+        }
     }
 
     /** A length-prefixed UTF-8 name: two big-endian bytes, then that many bytes. */

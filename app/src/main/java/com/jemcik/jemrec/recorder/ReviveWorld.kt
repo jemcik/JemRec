@@ -24,6 +24,11 @@ internal interface ReviveWorld {
     /** Start it over the session, the lock held (DaemonLauncher.ensureRunningLocked). */
     suspend fun start(): Result<Unit>
     suspend fun pushMode()
+
+    /** The recorder's settings read, and each it holds otherwise than the
+     *  app sent again (SettingsSync.keepInStep): what was sent, for the
+     *  log, or null when nothing was or no reply came. */
+    suspend fun keepInStep(): String?
     suspend fun standDown()
     fun afterRecorderStarted()
 
@@ -89,12 +94,16 @@ internal interface ReviveWorld {
     fun portStep(): StartWithoutWifi.PortStep
     fun portReady(): Boolean
 
-    /** service.adb.tcp.port: the port adbd is set to, 0 for none, null when
-     *  it cannot be read (StartWithoutWifi.configuredPort). */
-    fun configuredPort(): Int?
+    /** The port adbd is set to, as its properties say it
+     *  (StartWithoutWifi.configuredPort). */
+    fun configuredPort(): StartWithoutWifi.PortReading
 
     /** A port is set, anyone's; null when it cannot be told. */
-    fun portSet(): Boolean? = configuredPort()?.let { it > 0 }
+    fun portSet(): Boolean? = configuredPort().set
+
+    /** This boot's port notes, gone where the property says otherwise
+     *  (StartWithoutWifi.forgetStaleNotes). */
+    fun forgetStalePortNotes()
 
     /** The classic ports to connect over (PortChange.classicPorts). */
     fun classicPorts(): List<Int>
@@ -125,6 +134,7 @@ internal interface ReviveWorld {
         override fun bundledBuild() = DaemonLauncher.bundledBuild(context)
         override suspend fun start() = DaemonLauncher.ensureRunningLocked(context)
         override suspend fun pushMode() = DaemonClient.pushMode(context)
+        override suspend fun keepInStep() = SettingsSync.keepInStep(context)?.words()
         override suspend fun standDown() = DaemonLauncher.standDown(context)
         override fun afterRecorderStarted() = DebugSwitchesOff.afterRecorderStarted(context)
         override suspend fun wirelessOff() = DaemonClient.wirelessOff(context)
@@ -158,6 +168,7 @@ internal interface ReviveWorld {
         override fun portStep() = StartWithoutWifi.step(context)
         override fun portReady() = StartWithoutWifi.ready(context)
         override fun configuredPort() = StartWithoutWifi.configuredPort()
+        override fun forgetStalePortNotes() = StartWithoutWifi.forgetStaleNotes(context)
         override fun classicPorts() = PortChange.classicPorts(context)
         override fun portAnswers(port: Int) = StartWithoutWifi.answers(port)
         override fun ownPort() = StartWithoutWifi.ownPort(context)

@@ -29,6 +29,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
@@ -48,7 +51,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +73,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -378,7 +383,7 @@ internal fun NarrowingHeader(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                ListSearchField(narrowing.query, narrowing.search, focus, "Search by name or number")
+                ListSearchField(narrowing, focus, "Search by name or number")
             }
         }
         if (listed) NarrowingLine(narrowedBy(narrowing.on, narrowing.query), shown = shown, of = of, onShowAll = onShowAll)
@@ -409,7 +414,10 @@ internal fun NarrowingPanel(state: UiState, vm: MainViewModel) {
 private fun NarrowingPanel(narrowing: ListNarrowing, chipsShown: Boolean) {
     val haptics = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
-    LaunchedEffect(narrowing.searchOpen) {
+    // By the tab too: each tab has a field of its own (ListSearchField), and
+    // with both searches open a tab switch makes the other's - unfocused,
+    // the keyboard put down, until asked again (1.14's review round 1).
+    LaunchedEffect(narrowing.searchOpen, narrowing.calls) {
         if (narrowing.searchOpen) runCatching { focus.requestFocus() }
     }
     Column(Modifier.padding(top = 6.dp)) {
@@ -427,7 +435,7 @@ private fun NarrowingPanel(narrowing: ListNarrowing, chipsShown: Boolean) {
             }
         }
         AnimatedVisibility(visible = narrowing.searchOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            ListSearchField(narrowing.query, narrowing.search, focus, "Search by name or number")
+            ListSearchField(narrowing, focus, "Search by name or number")
         }
     }
 }
@@ -487,13 +495,46 @@ private class KeepsItsPlaceNode : Modifier.Node(), BringIntoViewModifierNode {
 }
 
 /** The list's search field, folded out under the chips: [placeholder] says
- *  what it searches. */
+ *  what it searches, [narrowing] whose query it is. */
 @Composable
-internal fun ListSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, placeholder: String) {
+internal fun ListSearchField(narrowing: ListNarrowing, focus: FocusRequester, placeholder: String) {
+    // One field per tab. The field holds its own text, and on a phone on its
+    // side one panel draws the search for both tabs (NarrowingPanel): the
+    // same field across a tab switch would show the other tab's words.
+    key(narrowing.calls) { SearchField(narrowing.query, narrowing.searchOpen, narrowing.search, focus, placeholder) }
+}
+
+@Composable
+private fun SearchField(query: String, open: Boolean, onQuery: (String) -> Unit, focus: FocusRequester, placeholder: String) {
+    // The field owns its text and cursor (TextFieldState, foundation 1.13's
+    // field: the String one is deprecated), and each edit goes up to the
+    // list. Nothing comes back down: the query changes from outside only as
+    // the search folds away - its chip tapped again, or Show all. Copying
+    // the list's query back on each change would race the keyboard: an
+    // edit typed before the last one came back would be overwritten
+    // (Signal's CodeEntryField writes in once, never back; "Effective state
+    // management for TextField in Compose", Android Developers).
+    // So it is made from the query each time the search opens or folds
+    // ([open]): folded, it holds the empty query through the fold's
+    // animation, and opened again mid-fold it shows no old words. Not
+    // saveable: the list keeps the query across a rotation, and a saved
+    // field was restored to a header not drawn while the phone was on its
+    // side, so turned back it came up with the words of before the turn
+    // and sent them up over the newer query (1.14's review round 1, C M1:
+    // a value no field consumed is carried into the next save,
+    // SaveableStateRegistryImpl.performSave).
+    // Every edit goes up, the first - the query it opened with - too, which
+    // changes nothing: held against the query as last drawn, an edit undone
+    // before the next frame would not go up, and the list keep it.
+    val text = remember(open) { TextFieldState(query) }
+    val up by rememberUpdatedState(onQuery)
+    LaunchedEffect(text) {
+        snapshotFlow { text.text.toString() }.collect { up(it) }
+    }
     // A hand-built compact field, not the stock
     // OutlinedTextField. That one reserves 56dp - the M3
     // search-bar height - and forcing it shorter clips the
-    // text. Driving the decoration box directly lets the
+    // text. Driving the decorator directly lets the
     // reserved padding shrink so a single line sits in 48dp,
     // the M3 minimum touch target and the shortest a field may
     // honestly be. The colours are the stock ones; the height
@@ -514,8 +555,7 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, focus: Fo
         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
     )
     BasicTextField(
-        value = query,
-        onValueChange = onQuery,
+        state = text,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -529,49 +569,46 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, focus: Fo
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
         ),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         interactionSource = searchInteraction,
-        decorationBox = { innerTextField ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = query,
-                innerTextField = innerTextField,
-                enabled = true,
-                singleLine = true,
-                visualTransformation = VisualTransformation.None,
-                interactionSource = searchInteraction,
-                colors = searchColors,
-                placeholder = { Text(placeholder) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQuery("") }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                        }
+        decorator = OutlinedTextFieldDefaults.decorator(
+            state = text,
+            enabled = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            outputTransformation = null,
+            interactionSource = searchInteraction,
+            colors = searchColors,
+            placeholder = { Text(placeholder) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (text.text.isNotEmpty()) {
+                    IconButton(onClick = { text.clearText() }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
                     }
-                },
-                // The whole reason this is hand-built: with no
-                // forced height, this padding IS the height -
-                // one 24dp line plus 12dp each side is a 48dp
-                // pill, the M3 minimum touch target - and being
-                // equal top and bottom it centres the line.
-                contentPadding = OutlinedTextFieldDefaults.contentPadding(
-                    top = 12.dp,
-                    bottom = 12.dp,
-                ),
-                container = {
-                    OutlinedTextFieldDefaults.Container(
-                        enabled = true,
-                        isError = false,
-                        interactionSource = searchInteraction,
-                        colors = searchColors,
-                        shape = chipShape(),
-                        focusedBorderThickness = 1.dp,
-                        unfocusedBorderThickness = 1.dp,
-                    )
-                },
-            )
-        },
+                }
+            },
+            // The whole reason this is hand-built: with no
+            // forced height, this padding IS the height -
+            // one 24dp line plus 12dp each side is a 48dp
+            // pill, the M3 minimum touch target - and being
+            // equal top and bottom it centres the line.
+            contentPadding = OutlinedTextFieldDefaults.contentPaddingWithoutLabel(
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
+            container = {
+                OutlinedTextFieldDefaults.Container(
+                    enabled = true,
+                    isError = false,
+                    interactionSource = searchInteraction,
+                    colors = searchColors,
+                    shape = chipShape(),
+                    focusedBorderThickness = 1.dp,
+                    unfocusedBorderThickness = 1.dp,
+                )
+            },
+        ),
     )
 }
 

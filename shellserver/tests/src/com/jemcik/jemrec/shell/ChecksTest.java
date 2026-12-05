@@ -299,6 +299,19 @@ public class ChecksTest {
     }
 
     @Test
+    public void aClientGoneMidSessionIsItsEndNotTheRecordersError() {
+        // JemRec killed mid-transfer, or before it read its reply; or silent.
+        assertTrue(Checks.clientGone(new java.net.SocketException("Connection reset")));
+        assertTrue(Checks.clientGone(new java.net.SocketException("Broken pipe")));
+        assertTrue(Checks.clientGone(new java.net.SocketTimeoutException("Read timed out")));
+        // A request cut short arrives whole or not at all, so it is a fault;
+        // and the recorder's own errors are its own.
+        assertFalse(Checks.clientGone(new java.io.EOFException()));
+        assertFalse(Checks.clientGone(new java.io.IOException("No space left on device")));
+        assertFalse(Checks.clientGone(new IllegalStateException("no call")));
+    }
+
+    @Test
     public void aRefusedClientWhoseSocketIsClosedIsNotCalledRoot() {
         // Its owner there: the row's uid, whatever the state.
         assertEquals("uid 10305", Checks.peerOf("01", 10305));

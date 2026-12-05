@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -205,6 +206,16 @@ private fun rowSummary(): TextStyle = when (LocalLook.current) {
 }
 
 /**
+ * A row's supporting text: its summary (SettingsRow) or a choice's lines
+ * (ChoiceRow). Material 3 holds a list item's supporting text to one to
+ * three lines (m3.material.io/components/lists/guidelines, "Limit supporting
+ * text to one to three lines", read 2026-12-03); every screen test at the
+ * default text size checks each, at 360 dp in its look (ScreenTest.snap).
+ * Longer text belongs in the manual. At twice the size it wraps as it must.
+ */
+internal const val SUMMARY_TAG = "settings-summary"
+
+/**
  * One setting: an icon, its name, and what it is set to now.
  *
  * Tappable when [onClick] is given - it then opens what changes it - and with
@@ -261,7 +272,7 @@ internal fun SettingsRow(
         Column(Modifier.weight(1f).then(faded)) {
             Text(title, style = rowTitle(), color = titleColor)
             if (summary != null) {
-                Text(summary, style = rowSummary(), color = summaryColor)
+                Text(summary, style = rowSummary(), color = summaryColor, modifier = Modifier.testTag(SUMMARY_TAG))
             }
         }
         trailing?.invoke()
@@ -319,6 +330,7 @@ internal fun ChoiceRow(
                 },
                 style = rowSummary(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(SUMMARY_TAG),
             )
         }
     }

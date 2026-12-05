@@ -76,7 +76,13 @@ data class Recording(
     /** One of a call's recordings, not the whole call: see
      *  RecordingMarks.Parts. */
     val part: Boolean = false,
+    /** Where a part stands among its call's parts in the list ("Part 1 of
+     *  2"), where it has two or more: see PartNumbers. */
+    val partOf: PartOf? = null,
 ) {
+    /** A part's place among its call's: [index] of [of], counted from 1. */
+    data class PartOf(val index: Int, val of: Int)
+
     /** When the call was, read from the name in any of its formats (see
      *  FileNames.parse); null if the name is not one of ours. Parsed once per
      *  instance: the list groups and sorts every row by it. The wall clock

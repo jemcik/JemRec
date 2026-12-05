@@ -169,9 +169,12 @@ class SavePlanTest {
         val start = t + 7 * 60 * s
         val parts = (decide(Phone(), listOf(a, b), start = start, joined = true) as Decision.Save).parts
         assertEquals(listOf(a.id, b.id), parts.map { it.callAt })
+        assertEquals("whose call each is", listOf(a.id, b.id), parts.map { it.call })
         assertEquals(listOf(start, start + 60 * s), parts.map { it.startMillis })
-        val plain = (decide(Phone(), listOf(Tracked(t, false, "1", listOf(t + 60), t + 20 * s))) as Decision.Save).parts
+        val plainCall = Tracked(t, false, "1", listOf(t + 60), t + 20 * s)
+        val plain = (decide(Phone(), listOf(plainCall)) as Decision.Save).parts
         assertEquals("not joined, none", -1L, plain.single().callAt)
+        assertEquals("but whose call it is, all the same", plainCall.id, plain.single().call)
         val untracked = (decide(Phone(log = listOf(entry(t, true, "1", seconds = 400))), emptyList(), start = t + 240 * s, joined = true) as Decision.Save).parts
         assertEquals("by the log", t, untracked.single().callAt)
     }
@@ -467,6 +470,7 @@ class SavePlanTest {
         val decision = decide(Phone(), listOf(call), settings = settings(Format.DATE)) as Decision.Save
         val whole = SavePlan.wholeIfNothingFits(decision, listOf(call))!!
         assertEquals(decision.parts.single().name, whole.name)
+        assertEquals(call.id, whole.call)
         assertEquals(listOf(0L until Long.MAX_VALUE), whole.packets)
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.swipeDown
@@ -93,7 +93,7 @@ class ListScreensTest : ScreenTest() {
         compose.waitForIdle()
         val asked = shadowOf(compose.activity).lastRequestedPermission
         assertArrayEquals(CallLogLookup.PERMISSIONS, asked.requestedPermissions)
-        compose.activity.onRequestPermissionsResult(
+        answer(
             asked.requestCode,
             asked.requestedPermissions,
             IntArray(asked.requestedPermissions.size) { PackageManager.PERMISSION_DENIED },
@@ -103,6 +103,13 @@ class ListScreensTest : ScreenTest() {
         assertTrue(CallLogLookup.bannerDismissed(app))
         settle(vm)
     }
+
+    /** Android's answer to a permission request, as Android 15 and later
+     *  give it: the four-argument call, with the device (AOSP Activity,
+     *  dispatchRequestPermissionsResult). ComponentActivity deprecates the
+     *  three-argument one. */
+    private fun answer(requestCode: Int, permissions: Array<String>, results: IntArray) =
+        compose.activity.onRequestPermissionsResult(requestCode, permissions, results, android.content.Context.DEVICE_ID_DEFAULT)
 
     @Test fun theRecordingsOfferAsksForTheCallLog() =
         allowAsksForTheCallLog(Fixtures.ready().copy(offerCallLog = true, canReadCallLog = false))
@@ -220,7 +227,7 @@ class ListScreensTest : ScreenTest() {
         val vm = viewModel(state)
         // The phone's window, upright: 360 x 800 dp at 1.5x.
         var window by mutableStateOf(IntSize(540, 1200))
-        val restoring = StateRestorationTester(compose)
+        val restoring = Recreation(compose)
         restoring.setContent {
             val real = LocalWindowInfo.current
             val turned = remember {
@@ -244,17 +251,59 @@ class ListScreensTest : ScreenTest() {
         assertTrue("scrolled", scrolled() > 0f)
 
         // On its side: the screen remade, the header beside the list.
-        window = IntSize(1200, 540)
-        restoring.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
+        restoring.recreate { window = IntSize(1200, 540) }
         assertTrue("the panel is there", compose.onAllNodesWithText("Search").fetchSemanticsNodes().isNotEmpty())
         assertTrue("still scrolled on its side", scrolled() > 0f)
 
         // And upright again.
-        window = IntSize(540, 1200)
-        restoring.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
+        restoring.recreate { window = IntSize(540, 1200) }
         assertTrue("still scrolled upright", scrolled() > 0f)
+    }
+
+    /**
+     * Turned mid-search, typed on its side, and turned back: the newer words
+     * stay, in the field and the list. A saveable field (1.13) came back
+     * upright with the words of before the turn: the header's field is not
+     * drawn on its side, so the words it saved are not taken back, and the
+     * next save carries them on (review round 1 of 1.14, C-M1). The field is
+     * made from the query each time instead (ListSearchField). Saved with the
+     * old screen drawn ([Recreation]): the saveable field planted back fails
+     * here (2026-12-03); with StateRestorationTester it passed (round 2, C L1).
+     */
+    @Test fun turningThePhoneMidSearchKeepsTheNewerWords() {
+        val vm = viewModel(Fixtures.ready().copy(recordingsNarrowing = RecordingsNarrowing(searchOpen = true)))
+        var window by mutableStateOf(IntSize(540, 1200))
+        val restoring = Recreation(compose)
+        restoring.setContent {
+            val real = LocalWindowInfo.current
+            val turned = remember {
+                object : WindowInfo {
+                    override val isWindowFocused get() = real.isWindowFocused
+                    override val containerSize get() = window
+                }
+            }
+            CompositionLocalProvider(LocalNow provides { Fixtures.NOW }, LocalWindowInfo provides turned) {
+                JemRecTheme(LookChoice()) {
+                    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                        val state by vm.state.collectAsState()
+                        AppScaffold(state, vm)
+                    }
+                }
+            }
+        }
+        fun shown() = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        compose.onNode(hasSetTextAction()).performTextInput("Oli")
+        compose.waitForIdle()
+
+        restoring.recreate { window = IntSize(1200, 540) }
+        assertEquals("the panel's field", "Oli", shown())
+        compose.onNode(hasSetTextAction()).performTextInput("ver")
+        compose.waitForIdle()
+        assertEquals("Oliver", vm.state.value.recordingsNarrowing.query)
+
+        restoring.recreate { window = IntSize(540, 1200) }
+        assertEquals("the header's field", "Oliver", shown())
+        assertEquals("Oliver", vm.state.value.recordingsNarrowing.query)
     }
 
     /**
@@ -269,7 +318,7 @@ class ListScreensTest : ScreenTest() {
         val read = Fixtures.ready().copy(recordings = many, visibleCount = 40)
         var state by mutableStateOf(read)
         val vm = viewModel(read)
-        val restoring = StateRestorationTester(compose)
+        val restoring = Recreation(compose)
         restoring.setContent {
             CompositionLocalProvider(LocalNow provides { Fixtures.NOW }) {
                 JemRecTheme(LookChoice()) {
@@ -286,9 +335,7 @@ class ListScreensTest : ScreenTest() {
         assertTrue("scrolled", scrolled() > 0f)
 
         // The process ended: a view model made new, its list not read yet.
-        state = read.copy(recordings = emptyList(), listUnread = true)
-        restoring.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
+        restoring.recreate { state = read.copy(recordings = emptyList(), listUnread = true) }
         // Its first reading lands.
         state = read
         compose.waitForIdle()
@@ -303,7 +350,7 @@ class ListScreensTest : ScreenTest() {
         val read = Fixtures.ready().copy(screen = Screen.SETTINGS)
         var state by mutableStateOf(read)
         val vm = viewModel(read)
-        val restoring = StateRestorationTester(compose)
+        val restoring = Recreation(compose)
         restoring.setContent {
             CompositionLocalProvider(LocalNow provides { Fixtures.NOW }) {
                 JemRecTheme(LookChoice()) {
@@ -320,9 +367,7 @@ class ListScreensTest : ScreenTest() {
         assertTrue("scrolled", scrolled() > 0f)
 
         // The process ended: setup checks first, then Settings is back.
-        state = read.copy(step = com.jemcik.jemrec.setup.SetupStep.CHECKING)
-        restoring.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
+        restoring.recreate { state = read.copy(step = com.jemcik.jemrec.setup.SetupStep.CHECKING) }
         state = read
         compose.waitForIdle()
         assertTrue("back where it was", scrolled() > 0f)
@@ -745,7 +790,7 @@ class ListScreensTest : ScreenTest() {
         compose.onNodeWithText("Turn on").performClick()
         compose.waitForIdle()
         val asked = shadowOf(compose.activity).lastRequestedPermission
-        compose.activity.onRequestPermissionsResult(
+        answer(
             asked.requestCode, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
             intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED),
         )
@@ -817,7 +862,7 @@ class ListScreensTest : ScreenTest() {
         compose.waitForIdle()
         val asked = shadowOf(compose.activity).lastRequestedPermission
         // Interrupted: nothing back, as Android hands it.
-        compose.activity.onRequestPermissionsResult(asked.requestCode, emptyArray(), IntArray(0))
+        answer(asked.requestCode, emptyArray(), IntArray(0))
         compose.waitForIdle()
         assertTrue(vm.state.value.offerCallLog)
         assertFalse(com.jemcik.jemrec.calls.CallLogLookup.bannerDismissed(app))

@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -284,10 +285,11 @@ internal fun NameLine(label: String, favorite: Boolean, style: TextStyle) {
  * The line under the name, the same in every look: direction, how the call
  * came - a phone for a phone call, the messenger's own icon for one of
  * theirs, so every row says it and not only the messengers' (the user,
- * 2026-10-23) - a message's mark, and when. The time gives way first when
- * room is short (see YieldingRow), the app's name in words, where its icon
- * cannot be had, even before it. The length is not here: it ends the
- * waveform's line.
+ * 2026-10-23) - a message's mark, when, and for a call recorded in parts
+ * which part ("Part 1 of 2", PartNumbers). The time gives way first when
+ * room is short (see YieldingRow), the part before it, the app's name in
+ * words, where its icon cannot be had, before both. The length is not here:
+ * it ends the waveform's line.
  */
 @Composable
 internal fun RowMeta(recording: Recording, day: Day, style: TextStyle, tint: Color) {
@@ -306,6 +308,7 @@ internal fun RowMeta(recording: Recording, day: Day, style: TextStyle, tint: Col
         appIcon = appIcon,
         appName = app,
         message = recording.message,
+        part = recording.partOf?.let { "Part ${it.index} of ${it.of}" },
         // With no caller the headline already is the date.
         time = if (recording.caller != null) {
             (recording.shownAt ?: recording.startedAtMillis)?.let { timeUnder(day, it) } ?: recording.whenLabel
@@ -317,11 +320,11 @@ internal fun RowMeta(recording: Recording, day: Day, style: TextStyle, tint: Col
 
 /**
  * A row's details line - which way, a phone or the messenger's icon, the
- * answering machine's mark, when - giving way in a set order when short of
- * room (YieldingRow): a recording's (RowMeta) and an unrecorded call's on
- * the Calls tab (CallMeta), so the two kinds, side by side there, are one
- * line - the call's was a copy in a plain row, and broke otherwise at large
- * text. [arrowTint] and [arrowWords] are the call's: red, and its kind, for
+ * answering machine's mark, when, which part - giving way in a set order
+ * when short of room (YieldingRow): a recording's (RowMeta) and an
+ * unrecorded call's on the Calls tab (CallMeta), so the two kinds, side by
+ * side there, are one line - the call's was a copy in a plain row, and broke
+ * otherwise at large text. [arrowTint] and [arrowWords] are the call's: red, and its kind, for
  * one nobody answered.
  */
 @Composable
@@ -336,6 +339,7 @@ internal fun DetailsLine(
     appIcon: ImageBitmap? = null,
     appName: String? = null,
     message: Boolean = false,
+    part: String? = null,
 ) {
     YieldingRow(gap = 4.dp) {
         if (incoming != null) {
@@ -360,6 +364,16 @@ internal fun DetailsLine(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.layoutId(GivesWay(order = 3)),
+            )
+        }
+        if (part != null) {
+            Text(
+                "· $part",
+                style = style,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.layoutId(GivesWay(order = 2, atLeast = 40.dp)),
             )
         }
         val app = appName
@@ -590,8 +604,16 @@ private fun Seeker(
                 }
             }
         }
+        // What material3 1.5's deprecated value overload does inside (its
+        // bytecode): a state remembered per range, given the value each
+        // composition, and the change passed straight on - the drag comes
+        // back as [dragging].
+        val range = 0f..state.durationMs.toFloat()
+        val value = (dragging ?: state.positionMs).toFloat().coerceIn(range)
+        val slider = remember(range) { SliderState(value, 0, range) }
+        slider.value = value
         Slider(
-            value = (dragging ?: state.positionMs).toFloat().coerceIn(0f, state.durationMs.toFloat()),
+            state = slider,
             onValueChange = {
                 pending.value = it.toInt()
                 onDrag(it.toInt())
@@ -601,7 +623,6 @@ private fun Seeker(
                 pending.value = null
                 onDrag(null)
             },
-            valueRange = 0f..state.durationMs.toFloat(),
             colors = SliderDefaults.colors(thumbColor = head, activeTrackColor = played, inactiveTrackColor = rest),
             modifier = modifier,
         )

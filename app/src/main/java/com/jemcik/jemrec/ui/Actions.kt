@@ -26,7 +26,8 @@ internal enum class WhenBusy {
      *  each of these did nothing without a sign. */
     QUEUED,
 
-    /** Neither waits nor holds busy. */
+    /** Neither waits nor holds busy; past the screen where its row says so
+     *  (TELL_RECORDER). */
     BYPASSES,
 
     /** Waits for the screen to be free, then runs without holding busy: a
@@ -130,8 +131,10 @@ internal enum class Action(val label: String, val whenBusy: WhenBusy, val outliv
 
     /** What the recorder is told when a setting changes - the recording
      *  mode, exact call tracking, the messenger apps: at once, as the next
-     *  call can come seconds from now. */
-    TELL_RECORDER("tell the recorder", WhenBusy.BYPASSES),
+     *  call can come seconds from now. Past the screen: a send can wait for
+     *  another's (DaemonClient's locks), and JemRec closed from Recents
+     *  meanwhile took the waiting send with it (1.14's review round 2). */
+    TELL_RECORDER("tell the recorder", WhenBusy.BYPASSES, outlivesTheScreen = true),
 
     /** The header's Allow this Wi-Fi, and the alert's: taken while busy, as
      *  the record control is, and Starting while it works (allowThisWifi). */
@@ -166,7 +169,7 @@ internal class Actions(
                 free()
                 holdingBusy(action.label, block)
             }
-            WhenBusy.BYPASSES -> scope.launch { block() }
+            WhenBusy.BYPASSES -> (if (action.outlivesTheScreen) outliving else scope).launch { block() }
             WhenBusy.WAITS -> scope.launch {
                 free()
                 block()

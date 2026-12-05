@@ -41,17 +41,17 @@ final class LoopbackServer {
     static volatile int listenPort = Main.DEFAULT_PORT;
 
     /** A refusal is logged at most this often, with a running count, so a
-     *  process hammering the port cannot fill the log with itself. */
-    private static final long REFUSAL_LOG_GAP_MS = 10 * 1000L;
-    /** On SystemClock.elapsedRealtime, which starts at the boot: a gap
-     *  back, so the first refusal is logged even within ten seconds of it. */
-    private static long lastRefusalLog = -REFUSAL_LOG_GAP_MS;
-    private static int refusals;
-    /** The count's and the throttle's own lock. It was the call lock, held
-     *  across the read of /proc/net/tcp that names the caller: a refused
-     *  connection kept a call's start or end waiting on it, and the other
-     *  way round, for nothing the two share. */
-    private static final Object REFUSALS_LOCK = new Object();
+     *  process hammering the port cannot fill the log with itself; so are a
+     *  connection dropped past MAX_SESSIONS and a bare ping gone before its
+     *  answer, each kind on its own (LogLimit). */
+    private static final long LOG_GAP_MS = 10 * 1000L;
+    /** With its own lock, LogLimit's. It was the call lock, held across the
+     *  read of /proc/net/tcp that names the caller: a refused connection
+     *  kept a call's start or end waiting on it, and the other way round,
+     *  for nothing the two share. */
+    private static final LogLimit REFUSALS = new LogLimit(LOG_GAP_MS);
+    private static final LogLimit DROPS = new LogLimit(LOG_GAP_MS);
+    private static final LogLimit PONGS_LOST = new LogLimit(LOG_GAP_MS);
 
     /** Six seconds of patience for a predecessor to let go of the port. */
     private static final int BIND_ATTEMPTS = 15;
@@ -109,7 +109,13 @@ final class LoopbackServer {
                 // opening connections and going quiet ties up a handful of
                 // threads for a few seconds each, not the daemon.
                 if (sessions.get() >= MAX_SESSIONS) {
-                    Ln.w("session: " + MAX_SESSIONS + " already open, dropping a connection");
+                    // At most once in LOG_GAP_MS, with its count: a process
+                    // opening connections in a loop said a line for each.
+                    long dropped = DROPS.count(SystemClock.elapsedRealtime());
+                    if (dropped > 0) {
+                        Ln.w("session: " + MAX_SESSIONS + " already open, dropped a connection (" + dropped
+                                + " so far) from " + peer(client));
+                    }
                     Shell.closeQuietly(client);
                     continue;
                 }
@@ -137,7 +143,13 @@ final class LoopbackServer {
             // to restart it.
             Ln.e("session failed to start capture");
         } catch (Exception e) {
-            Ln.e("session ended with an error", e);
+            if (Checks.clientGone(e)) {
+                // At info, as nginx and OpenSSH log a client's end
+                // (ngx_connection_error; packet.c, sshpkt_fatal).
+                Ln.i("session: the client went away: " + e);
+            } else {
+                Ln.e("session ended with an error", e);
+            }
         } finally {
             Shell.closeQuietly(client);
             sessions.decrementAndGet();
@@ -150,14 +162,38 @@ final class LoopbackServer {
         // FETCH, is a write. It used to be lifted after the first byte, which
         // let a client send 'F' and nothing more to park the acceptor for good.
         client.setSoTimeout(COMMAND_TIMEOUT_MS);
-        int first = client.getInputStream().read();
+        int first;
+        String end = "";
+        try {
+            first = client.getInputStream().read();
+        } catch (IOException e) {
+            // A reset or a silence where the first byte belongs: a client
+            // gone, as an end of stream (-1) says, and refused as one below -
+            // not the recorder's error (Handshake.prove), named as it came.
+            first = -1;
+            end = ", " + e;
+        }
 
         if (first == Wire.COMMAND_PING) {
-            Commands.pong(client);
+            try {
+                Commands.pong(client);
+            } catch (IOException e) {
+                // Gone before its answer - a reset at once, as a close alone
+                // lets the write through. Only JemRec, the shell, root or a
+                // caller the table could not name get here, or any caller
+                // while JemRec's own uid cannot be read (fromJemRec); none
+                // has proved itself: at most once in LOG_GAP_MS, with its
+                // count. Not a refusal - a bare ping needs no proof - but a
+                // client's end: at info, as after the proof.
+                long lost = PONGS_LOST.count(SystemClock.elapsedRealtime());
+                if (lost > 0) {
+                    Ln.i("session: a ping hung up before its answer (" + lost + " so far): " + e);
+                }
+            }
             return;
         }
         if (first != Wire.COMMAND_HELLO) {
-            refuse(client, "no handshake (first byte " + first + ")");
+            refuse(client, "no handshake (first byte " + first + end + ")");
             return;
         }
         if (!authenticate(client)) {
@@ -184,15 +220,10 @@ final class LoopbackServer {
     /** Log a refused connection - throttled, counted, and with the uid that
      *  made it, which is the one fact worth having about a refusal. */
     static void refuse(Socket client, String why) {
-        synchronized (REFUSALS_LOCK) {
-            refusals++;
-            // Monotonic: a wall clock set back would mute the log for as long.
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastRefusalLog < REFUSAL_LOG_GAP_MS) {
-                return;
-            }
-            lastRefusalLog = now;
-            Ln.w("session: refused (" + refusals + " so far) from " + peer(client) + " - " + why);
+        // Monotonic: a wall clock set back would mute the log for as long.
+        long refused = REFUSALS.count(SystemClock.elapsedRealtime());
+        if (refused > 0) {
+            Ln.w("session: refused (" + refused + " so far) from " + peer(client) + " - " + why);
         }
     }
 

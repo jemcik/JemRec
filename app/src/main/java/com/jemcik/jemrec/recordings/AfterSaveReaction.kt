@@ -87,7 +87,14 @@ internal suspend fun AfterSave.reactToCall(
     )
     // Its notice speaks for every part saved (1.4): the one told by - the
     // most audio - had its length alone, and Play and Delete on itself.
+    // Every part of its own call, that is: a file the recorder kept through
+    // call waiting is saved as one recording per call, its outcome the last
+    // (RecordingSaver.write), and a group could tell two calls as one "in
+    // 2 parts" (1.4's review round 1, #3; read, not produced). Telecom's
+    // call, where one was tracked, says whose each is.
+    val toldCall = (outcomes.firstOrNull { it.first == told }?.third as? Outcome.Saved)?.call ?: -1
     val saved = outcomes.mapNotNull { it.third as? Outcome.Saved }
+        .filter { toldCall < 0 || it.call < 0 || it.call == toldCall }
     // After a tell the alert is up, listed by Android or not yet (react).
     var posted = false
     outcomes.sortedBy { it.first == told }.forEach { (file, way, outcome) ->
@@ -97,6 +104,16 @@ internal suspend fun AfterSave.reactToCall(
             react(context, outcome, file, way, partBy, posted, tell = partTell)
         }
         posted = posted || said
+    }
+    // Another call's recordings, left out above, are told as that call's,
+    // after this one's notice: an earlier call only if silent
+    // (AfterCall.Call.earlier), a later one as the last call. Grouped as
+    // one call's until 1.14; left out, never told at all. Both collectors
+    // that tell a call show a saved one's notice (AfterSave.row).
+    outcomes.mapNotNull { it.third as? Outcome.Saved }.filterNot { it in saved }.groupBy { it.call }.values.forEach { other ->
+        val last = other.maxBy { it.startMillis }
+        runCatching { AfterCall.saved(context, last, last.incoming, last.startMillis, other) }
+            .onFailure { Log.w(TAG, "${by.tag}: after-call notice failed", it) }
     }
 }
 

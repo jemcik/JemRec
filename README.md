@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3176-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3333-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -71,8 +71,11 @@ the phone sets itself up.
    (Honor, Huawei, Xiaomi, Samsung and others), setup asks you to allow JemRec
    in the phone's own screen for it, and tells you what to tap there. If the
    phone stops JemRec anyway, or holds it back while it restarts the recorder,
-   a notification says so. The same screen is in Settings → *Survive a
-   restart*.
+   a notification says so - though maybe not where it holds JemRec back
+   longer than the few minutes Android gives that restart after a cable or
+   USB change (three at least); from Android 14 Android may then close
+   JemRec, untold.
+   The same screen is in Settings → *Survive a restart*.
 
 <a href="https://www.youtube.com/watch?v=rt25pZd8R9M"><img src="docs/video/setup.jpg" alt="The setup video: the pairing code, in step 4" width="560"></a>
 
@@ -180,10 +183,10 @@ screens.
 | **Start at the answer** | Exact call tracking cuts the ringing, skips calls nobody answered, and splits call waiting into one recording per call. → [more](docs/ARCHITECTURE.md#exact-call-tracking) |
 | **Keep only the calls you want** | All your contacts, all but some, only some, or none - and other numbers on their own switch. → [more](docs/ARCHITECTURE.md#whose-calls-to-keep) |
 | **Messenger calls** | WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both sides, each switched on separately, with the caller's name from the app's notification. Android 14+. → [more](docs/ARCHITECTURE.md#messenger-calls) |
-| **See every call** | The Calls tab is your call log, each call with its recording - or, if there is none, why. Search either list, or narrow it with a tap. → [more](docs/ARCHITECTURE.md#the-calls-tab) |
+| **See every call** | The Calls tab is your call log, each call with its recording - or, if there is none, why. Search either list, or narrow it with a tap. Each part of a call recorded in parts says which it is: Part 1 of 2. → [more](docs/ARCHITECTURE.md#the-calls-tab) |
 | **Name files your way** | By date and time, with the caller, with the phone number for a program that sorts them, or the way Honor's Phone app plays them from its call history. → [more](docs/ARCHITECTURE.md#file-names) |
 | **Play, keep, clean up** | A call plays as its waveform, to see where people talk, with both sides in both ears - one earbud is enough - and plays on with the screen off, under the phone's media controls; held to your ear, it moves to the earpiece and the screen goes dark, as in a call. A keep mark, a 30-day Recently deleted, and auto-delete for old or very short ones. → [more](docs/ARCHITECTURE.md#playing-in-the-background) |
-| **Hear about problems** | A notification after each call, which also says when its recording came out silent, stopped early or is in parts; and one when the recorder is down, a call went unrecorded or was saved away from your folder, or the phone stopped JemRec or held it back in the background. The home screen says so while JemRec's notifications are off, its battery use is Restricted, its folder is out of reach, or a screen lock would stop the recorder - that one fixed with a tap. A call that came out wrong? *Copy a report* in Diagnostics says how it was recorded, for an issue on GitHub. → [more](docs/ARCHITECTURE.md#after-the-call-and-when-something-is-wrong) |
+| **Hear about problems** | A notification after each call, which also says when its recording came out silent, stopped early or is in parts, and when one saved long after its call came out silent; and one when the recorder is down, a call went unrecorded or was saved away from your folder, or the phone stopped JemRec or held it back in the background. The home screen says so while JemRec's notifications are off, its battery use is Restricted, its folder is out of reach, or a screen lock would stop the recorder - that one fixed with a tap. A call that came out wrong? *Copy a report* in Diagnostics says how it was recorded, for an issue on GitHub. → [more](docs/ARCHITECTURE.md#after-the-call-and-when-something-is-wrong) |
 | **Answering machine** | Off until you switch it on. Answers a phone call you have not taken after 5 to 30 seconds - after two rings when Do Not Disturb would silence the caller - plays the greeting you recorded and keeps the message, by the same rules as recording. Take the call or hang up from its notification while they speak. It stands down for a day after you call an emergency number. A test call tells you whether it works on your phone. → [more](docs/ARCHITECTURE.md#the-answering-machine) |
 | **Open your banking app** | Some banking apps won't open while Developer options or debugging is on. Turning JemRec off can hide Developer options too, or switch all debugging off; turning it on puts back what it switched off - away from Wi-Fi too, with *Start without Wi-Fi*. Settings → When JemRec is off. → [more](docs/ARCHITECTURE.md#off-and-debugging-with-it) |
 | **Three looks** | Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; Multitrack, a sound editor with a colour for each caller. Each light, dark or as the phone, in Settings → Theme. → [more](docs/ARCHITECTURE.md#three-looks) |
@@ -262,9 +265,11 @@ call, played back, shows whether both sides came through. If only your voice
 did, switch on Settings → Troubleshooting → *Phone calls in mono* and try
 another: on some phones that brought the other person back.
 
-**The answering machine** has been tried on two phones: the Honor, on 2G calls
-(its carrier would not register it for VoLTE), and a Galaxy S23 over VoLTE and
-Wi-Fi Calling. Whether a phone carries a greeting to the caller is up to its audio
+**The answering machine** has been tried on two phones by us: the Honor, on 2G
+calls (its carrier would not register it for VoLTE), and a Galaxy S23 over VoLTE
+and Wi-Fi Calling; and by a user on a Redmi Note 10T, where callers heard the
+greeting with *Phone calls in mono* on - whether its messages hold the
+caller's voice there is not known yet. Whether a phone carries a greeting to the caller is up to its audio
 hardware too - Android's own answer was wrong on the
 Honor - so the answering machine's settings hold its own checks and a test call.
 
@@ -329,7 +334,7 @@ recorder does not explain is one its user has to guess at:
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |
 | `VIBRATE` | So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install. |
-| `WAKE_LOCK` | So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, a minute and a half at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen while you hold the phone to your ear to listen to a recording; the proximity sensor it goes by needs no permission, and is read only while JemRec plays a recording on its screen, while a call holds one back, and, once the phone is at your ear, until you take it down. |
+| `WAKE_LOCK` | So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, until it is back or left to the keep-alive, 75 minutes at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen while you hold the phone to your ear to listen to a recording; the proximity sensor it goes by needs no permission, and is read only while JemRec plays a recording on its screen, while a call holds one back, and, once the phone is at your ear, until you take it down. |
 
 What is left out, and why, is in
 [How JemRec works](docs/ARCHITECTURE.md#what-it-does-not-ask-for).
@@ -409,7 +414,8 @@ why - paste it into an issue on GitHub.
 
 <br>
 
-On the two phones it has been tried on, yes. No app can play sound into a
+On the two phones we have tried it on, yes, and on a user's Redmi Note 10T with
+*Phone calls in mono* on. No app can play sound into a
 call, so the recorder does it as the shell: on the Honor, and on a Galaxy S23
 over VoLTE, through an output Android calls *in-call music*; on that S23 over
 Wi-Fi Calling through Android's call-screening route, picked for each call by
@@ -604,9 +610,11 @@ JemRec is paired, and now has to find the port Wireless debugging listens on
 sometimes gives the port from before Wireless debugging was last switched off
 and on, or none at all. Since 1.9 JemRec then looks for it among the phone's
 own local ports, which takes a second or a few, and sends each one it finds
-listening a short adb hello; nothing leaves the phone. If the card says
-nothing answers for Wireless debugging, turn it off and on again in Settings;
-JemRec connects while you are there. If it says Wireless debugging turns
+listening a short adb hello; nothing leaves the phone. Since 1.14 a port that
+answers but is not the phone's own shell - another app listening there - is
+passed over for the next. If the card says nothing answers for Wireless
+debugging, or that JemRec could not confirm what answers is this phone's own,
+turn it off and on again in Settings; JemRec connects while you are there. If it says Wireless debugging turns
 JemRec away, tap *Pair again*. Still stuck? Tap *Copy a report* on the card and
 paste it into [an issue](https://github.com/jemcik/JemRec/issues/new?template=bug.yml).
 
@@ -718,14 +726,14 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3176 tests, screenshots of the screens included
+    ./gradlew test              # 3333 tests, screenshots of the screens included
 
 | | |
 | --- | --- |
 | [How JemRec works](docs/ARCHITECTURE.md) | The design, the measurements behind it, every feature in depth, and every permission. |
 | [Developing JemRec](docs/DEVELOPMENT.md) | Building, the tests (logic, screenshots, emulator checks), and how a release reaches F-Droid. |
 | [SETUP.md](docs/SETUP.md) | The end-user manual: every step, and what to do when one misbehaves. Generated by `tools/build_site.py` along with [the same page on the site](https://jemcik.github.io/JemRec/setup.html) - edit it there, or the two drift. |
-| [ADB-NOTES.md](docs/ADB-NOTES.md) | Four undocumented behaviours of the ADB library, each measured, each of which cost a day. |
+| [ADB-NOTES.md](docs/ADB-NOTES.md) | Five undocumented behaviours of the ADB library, each measured, each of which cost a day; one of them fixed in JemRec's copy of it. |
 | [fastlane/metadata](fastlane/metadata/android/en-US) | The F-Droid listing: description, changelogs, icon and screenshots, written by `tools/render_icon.py` and `tools/shoot.py` alongside the README's. |
 
 Everything else that would have gone in a document is in the code, beside the
@@ -739,4 +747,9 @@ welcome in [Ideas](https://github.com/jemcik/JemRec/discussions/categories/ideas
 Apache-2.0. See [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) for what is
 vendored and under what terms — chiefly an audio-only fork of
 [scrcpy](https://github.com/Genymobile/scrcpy)'s server in `shellserver/`, whose
-every modification is listed in [shellserver/PATCHES.md](shellserver/PATCHES.md).
+every modification is listed in [shellserver/PATCHES.md](shellserver/PATCHES.md),
+and the ADB client, [libadb-android](https://github.com/MuntashirAkon/libadb-android),
+in `libadb/`, whose fix is listed in [libadb/PATCHES.md](libadb/PATCHES.md).
+The app uses the [spake2-android](https://github.com/MuntashirAkon/spake2-java)
+library for pairing, under the LGPL-3.0. Every library's notices and licence
+texts travel in the app, in `assets/licenses/`.

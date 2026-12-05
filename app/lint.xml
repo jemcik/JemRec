@@ -55,13 +55,21 @@
     <issue id="PlaySdkIndexGenericIssues" severity="ignore" />
 
     <!--
-      Found inside two libraries, not in JemRec's code: BouncyCastle's PKIX
-      jar and libadb, whose TLS to adbd on the phone itself is authenticated
-      by the pairing, not by a certificate authority. A trust-all manager in
-      JemRec's own sources is still reported.
+      Found in the class files of two libraries, not in the app's code:
+      BouncyCastle's PKIX jar, and libadb, whose TLS to adbd on the phone
+      itself is authenticated by the pairing, not by a certificate authority
+      (libadb/lint.xml). Since 1.14 libadb is a module of this build
+      (libadb/), and lint reads its classes from its AAR, unpacked into
+      Gradle's transforms cache under a folder named "out" - what a module's
+      AAR gets, where an outside library's folder is named after it. libadb
+      is the app's only Android library module, and its own lint
+      (:libadb:lintDebug, in ./gradlew lint) reads its sources, where
+      upstream's @SuppressLint on that one trust manager holds and any other
+      is reported; in class files lint does not see that annotation. A
+      trust-all manager in the app's own sources is still reported.
     -->
     <issue id="TrustAllX509TrustManager">
-        <ignore regexp="bcpkix-jdk15to18|libadb-android" />
+        <ignore regexp="bcpkix-jdk15to18|/transformed/out/jars/classes\.jar" />
     </issue>
 
     <!--

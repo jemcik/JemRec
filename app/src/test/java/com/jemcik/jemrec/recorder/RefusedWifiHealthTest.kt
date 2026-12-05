@@ -71,6 +71,22 @@ class RefusedWifiHealthTest {
         assertFalse(NetworkRevive.wirelessRefusedHere(context))
     }
 
+    /** A session taken on every port that answered, none shown to be the
+     *  phone's shell (UNPROVED, 1.14): something answered, so neither a Wi-Fi
+     *  not allowed nor a lost pairing is read into it - where nothing found
+     *  (NOT_FOUND), Android's refusal here asks to allow the Wi-Fi. Before
+     *  1.14 such a session counted as nothing found (1.11's review round 4). */
+    @Test fun aSessionNotShownToBeTheShellIsNeitherTheWifiNorThePairing() {
+        wireless(true)
+        NetworkRevive.noteWirelessRefused(context)
+
+        RecorderHealth.onRevive(context, alive = false, connect = ConnectOutcome.NOT_FOUND)
+        assertEquals(RecorderHealth.Problem.NETWORK_NOT_ALLOWED, RecorderHealth.cause(context))
+
+        repeat(3) { RecorderHealth.onRevive(context, alive = false, connect = ConnectOutcome.UNPROVED) }
+        assertEquals(RecorderHealth.Problem.CANNOT_START, RecorderHealth.cause(context))
+    }
+
     @Test fun refusalsWithWirelessDebuggingOnAreStillThePairing() {
         wireless(true)
 

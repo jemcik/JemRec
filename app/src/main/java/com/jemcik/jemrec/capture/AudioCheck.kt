@@ -106,7 +106,14 @@ internal object AudioCheck {
     @Volatile
     var onMeasured: ((String) -> Unit)? = null
 
+    /** A verdict in place of the decode, for tests of what follows it
+     *  (AfterCallNotificationTest): Robolectric has no decoder. */
+    @androidx.annotation.VisibleForTesting
+    @Volatile
+    internal var override: ((Uri) -> Verdict)? = null
+
     fun check(context: Context, uri: Uri): Verdict {
+        override?.let { return it(uri) }
         val levels = runCatching { measure(context, uri) }
             .onFailure { Log.w(TAG, "audiocheck: could not decode $uri", it) }
             .getOrNull() ?: return Verdict.UNKNOWN

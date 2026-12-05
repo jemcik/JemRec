@@ -189,7 +189,7 @@ class ReadingTest : ScreenTest() {
             ),
         )
         org.robolectric.Shadows.shadowOf(app.getSystemService(android.hardware.SensorManager::class.java))
-            .addSensor(org.robolectric.shadows.ShadowSensor.newInstance(android.hardware.Sensor.TYPE_PROXIMITY))
+            .addSensor(org.robolectric.shadows.SensorBuilder.newBuilder().setType(android.hardware.Sensor.TYPE_PROXIMITY).build())
         org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.PowerManager::class.java))
             .setIsWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, true)
         com.jemcik.jemrec.playback.PlayThroughSetting.set(app, com.jemcik.jemrec.playback.PlayThrough.EARPIECE)

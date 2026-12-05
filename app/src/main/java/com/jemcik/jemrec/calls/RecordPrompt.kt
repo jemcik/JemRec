@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.RecordPromptActivity
+import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CallMonitorService
 import com.jemcik.jemrec.hex
 import java.security.SecureRandom
@@ -146,7 +147,7 @@ object RecordPrompt {
             // window opens. Not with the button over the call, which stays.
             .apply {
                 if (overTheCall) {
-                    setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+                    silenced(QUIET_GROUP)
                 } else {
                     setFullScreenIntent(fullScreen(context, incoming, ticket, app), true)
                 }
@@ -327,8 +328,9 @@ object RecordPrompt {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // The icon as the deprecated int form made it (AOSP Notification.java).
         return Notification.Action.Builder(
-            android.R.drawable.ic_btn_speak_now, label, pending,
+            android.graphics.drawable.Icon.createWithResource("", android.R.drawable.ic_btn_speak_now), label, pending,
         ).build()
     }
 }

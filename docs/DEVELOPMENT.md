@@ -22,6 +22,17 @@ android-36's `android.jar` - pinned because the jar's bytes depend on it; one
 jar runs on Android 12 and later - and Gradle runs that script as part of every
 build and packages the jar as an app asset.
 
+The ADB client is one: `libadb/`, libadb-android 3.1.1 built from its tag's
+sources since 1.14, with JemRec's fix of its open
+([libadb/PATCHES.md](../libadb/PATCHES.md) lists it, and how to move to a new
+tag). Its tests run with the rest; `VerbatimTest` fails if any file but the
+patched ones differs from the tag's. Dependabot never sees it: a weekly
+workflow, `libadb-upstream.yml`, fails when upstream has moved past the copy
+(`tools/libadb_upstream.py`). It is the one Java that Gradle compiles
+into the APK, so its compiler is pinned to JDK 21 (a toolchain), whichever
+JDK runs Gradle: javac 25 wrote one of its classes differently (2026-12-05).
+Gradle finds an installed 21 and downloads none.
+
 The release build is shrunk with R8 and the debug build is not. Measured on
 0.4, the unshrunk APK was 38 MB of which this app's own code was 0.2 MB; the
 rest was libraries shipped whole, and a third of it was nothing but their
@@ -59,8 +70,10 @@ makes them for debug only, and its sources are debug's.
 The JDK major is exact because the daemon's bytes depend on it: measured, JDK 17
 and JDK 21 turn the same sources into dex files 264 bytes apart, and an APK that
 differs by machine is one F-Droid cannot reproduce. 21 is what F-Droid's build
-server runs, so 21 is what CI installs and what `build.sh` insists on -
-`JEMREC_JAVA_HOME` points it at one if the default is something else.
+server runs, so 21 is what CI installs, what `build.sh` insists on and what
+`libadb/` pins its compiler to - `JEMREC_JAVA_HOME` points both at one if the
+default is something else (`gradle.properties` names it to Gradle's
+toolchains).
 
 **Dependency verification.** Every artifact the build downloads - libraries,
 plugins, their metadata - must match the SHA-256 in
@@ -94,7 +107,8 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3176 JVM tests, no device needed - 2631 for the app and 545 for the daemon:
+3333 JVM tests, no device needed - 2771 for the app, 552 for the daemon and
+10 for the ADB client:
 
     ./gradlew test
 
@@ -113,8 +127,14 @@ that keeps nothing, a phone too old for messenger calls, the dialogs - in
 light and dark, and at twice the text size. Each is compared with a PNG in
 `app/src/test/screenshots`; a screen that comes out different fails the
 build, and `app/build/outputs/roborazzi` then holds the reference, what was
-drawn, and the difference side by side. A few more tests check what the
-screens do rather than how they look: Back from each screen of Settings,
+drawn, and the difference side by side. At the default text size each
+screen test first holds every Settings row's supporting text to three lines,
+as Material 3 asks of a list item ("Limit supporting text to one to three
+lines", m3.material.io/components/lists/guidelines); one that runs longer
+fails with the line, which then needs fewer words (1.14). The screen tests
+see only the states they draw, so `SettingsLinesTest` draws every way each
+longer line can read. A few more tests check what the screens do rather
+than how they look: Back from each screen of Settings,
 Settings keeping its place, what a screen reader is told about the choices
 and switches, a disabled row ignoring taps. The people on the screens do not
 exist, the clock is fixed, and so are the language and time zone, so the same
@@ -310,8 +330,8 @@ before the next release - and `--files LIST` the pick for the files listed.
 Big suites elsewhere run in full on one or two versions and a short named
 set on the others, with the whole matrix on a schedule (Firefox, DuckDuckGo,
 AndroidX; the oldest plus a recent version per change in Now in Android,
-NewPipe and AntennaPod; read 2026-11-29). JemRec is two modules, so the pick
-is per check, by path. `--avds` names the AVDs to run, each with its own
+NewPipe and AntennaPod; read 2026-11-29). JemRec is three modules - the
+app, the recorder and the ADB client - so the pick is per check, by path. `--avds` names the AVDs to run, each with its own
 part of the pick, or alone every check; `--serial emulator-5554` checks an
 emulator that is already up.
 
@@ -319,31 +339,49 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 102 tests cover the picks it would have made for releases on main (1.10
+Those 151 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
 each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
-tracked file held to a pattern, the diffs read from where the branch left
-main, the readers of the emulator's faults on real lines kept from the 17
+tracked file held to a pattern (the vendored ADB client's code to every
+check), the diffs read from where the branch left main, the readers of the emulator's faults on real lines kept from the 17
 and 16 AVDs (`tools/tests/fixtures`), Android 14's refusal of the question's
 window on its own lines, every version's job line for wifi_back's retry,
-a diag broadcast Android never took, the history's rows - a check that
-left a call up failed in its own - the Ogg reader
-naming an empty packet and a code 3 one without its frame count (RFC 6716
-3.4) where it once failed on its own reading, the silence a move of a
-playing recording left read from the audio service's own log of players
+which of JemRec's jobs the held-back check runs before its stop, and when
+(each version's line, the USB debugging watch left, one past the window
+left, each run waited out, one still due named), a diag broadcast Android
+never took, the history's rows - a check that left a call up failed in its
+own - the Ogg reader naming an empty packet and a code 3 one without its
+frame count (RFC 6716 3.4) where it once failed on its own reading, the
+silence a move of a playing recording left read from the audio service's
+own log of players
 (Android 12's words and 15's, and the 16 and 17 AVDs' own lines, 17's
 under a heading of its own), and
 the kept logcat joined again after adbd restarts: what it prints again
 dropped once, two lines alike in one millisecond both kept, and a stream
 adb leaves hanging ended and joined again, on the emulator's own transport
-when it answers.
+when it answers; each call's notice counted as told, posted or kept off for
+a newer call's; a full disk filled again as room comes back; the Wi-Fi's
+allowance taken back and given back, each step in its order, Android,
+storage and Wi-Fi waited for after each restart that answers, and a fresh
+boot asked where the give-back fails or the take-back's own answer is lost;
+the crash report named only the ending boot's, and the rules put back after
+the checks never in place of the count; and, both with the runner itself
+driven with the device faked, a fresh boot a check asks for coming before
+the emulator is used again, and an emulator that ended during or between
+the checks said once, whichever path finds it (1.14); a tap that landed
+looked after again until its screen comes, also past the tap's own wait or
+through a look that failed after it, its tap made first even where that
+screen is there already, and Android's folder picker or permission question
+a failure left open closed wherever it is (1.14).
 
 The same command runs `test_store_text.py`: the store's texts within
 F-Droid's limits - the title 50 characters, the short description 80, the
 full one 4000, each changelog 500 - which F-Droid cuts without a word
 (fdroidserver's `update.py` keeps the first `char_limits` characters of
-each file, read 2026-12-02).
+each file, read 2026-12-02). And `test_sarif_without.py`: what CodeQL's
+upload leaves out (below, under CodeQL); `test_libadb_upstream.py`: what
+counts as upstream libadb having moved past the copy.
 
 Each one is started with `-no-snapshot -memory 4096 -no-boot-anim -camera-back
 none -camera-front none -no-window -crash-report-mode never` (`EMULATOR_FLAGS`, with
@@ -366,15 +404,22 @@ joined again from its last line, and said in the AVD's output, as is one
 with nothing from the run's last 30 s: a stream begun on a port adb had
 just dropped printed nothing and never ended, and in the fifth full run of
 2026-11-30 the kept logs of three AVDs stopped in a port check, without the
-four or five checks after it; and for each failed try, a file of its own
-lines, Telecom's state and the tombstones there are (`keep_evidence`). Before,
+four or five checks after it; and for each failed try, a file of its own:
+where it failed (the traceback), its lines, Telecom's state and the
+tombstones there are (`keep_evidence`). Before,
 each run wrote over the last one's log and kept no logcat: what a failure
 left was gone by the next run. One FATAL there is the checks' own:
 `allow_this_wifi` restarts Android (`stop`, then `start`) to take back a
 Wi-Fi allow, and on the Android 16 AVD, in both full runs of 2026-11-30, the
 first system server after the start died 50 to 60 ms in, as zygote's restart
 of the native services was under way; init started it again about 5 s later,
-and the check passed.
+and the check passed. `start_without_wifi` takes one back the same way on
+Android 12, and since 1.14 a step after a take-back that fails restarts
+Android once more to give it back: any of these may leave that FATAL. After
+each restart that answers, the checks wait for shared storage and Wi-Fi
+too: JemRec proves a session through its external files folder, and on the
+Android 15 AVD (2026-12-04) the volume's first mount after it failed and
+`allow_this_wifi`'s connect, made then, could not be proved.
 
 Cold, not `-no-snapshot-save` alone, which still loads the AVD's quick-boot
 snapshot at every start and throws away whatever happened since it was taken:
@@ -395,7 +440,8 @@ A check that fails is not run again on a fresh boot: a failure is a FAIL,
 the run goes on, and it exits 1, the failure's evidence named - unless it
 carries the signature of one of the emulator's own faults (below). Then the
 script puts the emulator right, checks that it did, and runs the check once
-more on that boot: `EMU` in the output, the fault named. Twice; the third
+more on that boot - or on a fresh boot, where the failed try asked for one
+(`boot_after_check`): `EMU` in the output, the fault named. Twice; the third
 time on a fresh boot; and a fourth fault fails it, naming the fault. A call a
 check left up, found before the next, is ended and fails the check that left
 it (`LEFT_UP`, 1.13.5): a passing check's cleanup that leaves one is a bug. Android's
@@ -512,8 +558,11 @@ on the Mac deadlocked in CoreAudio, three its GPU renderer freeing what a
 process that ended had drawn with (gfxstream), three its window on the Mac,
 which the AVDs are now booted without (`-no-window`) - is booted afresh, the
 check under way run on it, and kept in the history as LOST rather than as its
-failure; the lines where the emulator ended - GONE, or LOST - name the Mac's
-crash report and what it says.
+failure; the line where the emulator ended - LOST, for the check it ended
+during, or else GONE, said as it is booted afresh or as the run ends - names
+the Mac's crash report from the boot that ended and what it says, once for
+each ending during or between the checks (one while a boot is set up is
+said by that setup's failure).
 Since 1.3 the AVDs boot without sound (`-no-audio`), which avoids that, and
 a run is no longer heard on the Mac: a call's own sound - a tone the
 emulator's audio HAL makes - played in full whatever the volumes, Android's
@@ -624,14 +673,17 @@ the next call recorded by the call capture in mono, as long as the call, with
 sound, and Copy a report saying so and the format Android opened, the
 self-test passing in mono, a recorder started afterwards taking mono from its
 environment, and switched off, the next call in stereo again (`mono_capture`,
-issue #145); a greeting take on the recorder ended by a call rung in and
-answered during it, its microphone let go before the call's capture opens and
-the take kept as far as it got, no take during the call, and the call saved
-whole (`side_capture`, 1.13.1); a recording played from its row going on with the
-screen off, named only "Call recording" while locked and by its caller again
-once unlocked, held back by a ringing call and playing on after it; a
-recording playing switched by its setting - the key Settings' switch writes,
-which a screen test taps - from both sides in both ears to each
+issue #145); a setting the recorder missed - JemRec switched off and the
+quality changed in the app's own settings alone - sent by the next keep-alive
+run, the recorder's own lines saying it took both, and nothing sent by the run
+after (`settings_drift`, 1.14); a greeting take on the recorder ended by a
+call rung in and answered during it, its microphone let go before the call's
+capture opens and the take kept as far as it got, no take during the call, and
+the call saved whole (`side_capture`, 1.13.1); a recording played from its row
+going on with the screen off, named only "Call recording" while locked and by
+its caller again once unlocked, held back by a ringing call and playing on
+after it; a recording playing switched by its setting - the key Settings'
+switch writes, which a screen test taps - from both sides in both ears to each
 in its own ear and back, opening again each time from where it was, and its
 sound stalled 0.8 s by stopping the app, the playhead falling behind the
 device's clock by the stall rather than running on ahead of the sound; a
@@ -652,20 +704,26 @@ a quarter second is the most this lets through (on the 1.2 branch, before
 its release, a move dropped what Android's audio track held, 390 ms on the
 Android 17 AVD); a seek's sound beginning where the seek was sent - 20 s of
 noise encoded by Android's own Opus encoder and written by the app's Ogg
-writer, played by an ExoPlayer built as the app's own with a tee taking what
-its sink is given, sent as `OpusPreRoll` says: six seeks while it plays,
-three while it is paused and then played, three files opened at a place as a
-reopen opens them, each one's sound matched against a straight decode from
-20 ms in, between 40 ms before its place and 30 ms after (a build without
-`OpusPreRoll` measured 48 to 82 ms after on the Android 12 and 17 AVDs,
-2026-11-20, Android's decoder dropping its 80 ms pre-roll from the place;
-`seek_preroll`);
+writer, played through the app's own player (`RecordingPlayer`) with a tee
+taking what its sink is given: six seeks while it plays, three while it is
+paused and then played, four files opened at a place as a reopen opens
+them, seeks to 0 and 40 ms, and six seeks sent 0 to 200 ms after the file
+opens, 40 ms apart, each in a player of its own, each one's
+sound matched against a straight decode from 20 ms in, between 45 ms before
+its place and the place itself, a seek to 0 at most 15 ms after it (before
+1.4 the sound began up to 93 ms after the place on the Android 12 and 17
+AVDs, 2026-11-20, Android's decoder dropping its 80 ms pre-roll from the
+place; before 1.14 a replay from the start lost 87 ms; `seek_preroll`);
 JemRec
 as one window -
 begun by its own way in, as from a notification, the same way in again and
 the tile's long press leave one window, and a folder picker opened over it
 stays when the launcher's intent comes, with the flags of an icon's tap, and
-is finished by JemRec's own way in; a
+is finished by JemRec's own way in; the list's search opened with the
+keyboard up, the call's own number keeping its row, a word no recording has
+leaving *No matches*, Clear bringing the row back with the keyboard still
+up, and six turns of the phone keeping the words and the keyboard, the next
+word typed at their end (`search_field`, 1.14); a
 deleted recording
 brought back by Restore all in Recently deleted, its notification gone with it
 as it went there, then deleted again and gone
@@ -681,7 +739,17 @@ uninstalled and installed again - its marks read back from the file.
 Then a USB cable on the emulator's simulated port: pulled out, the daemon
 wakes the app and the app leaves a recorder that lived alone; plugged in with
 the recorder killed during the watch, as unplugging an Honor from a computer
-does, the app switches Wireless debugging off and on and starts it again.
+does, the app switches Wireless debugging off and on and starts it again, and
+tells no hold-back. Then the same unplug with JemRec stopped (SIGSTOP, as root)
+for 65 s inside that restart, as an Honor's power manager froze it - any of
+JemRec's jobs due in that time run first, so that none starts into the stop
+(the USB debugging watch waits for its setting, which nothing changes then,
+and WorkManager's one alarm is ten years out): the app's once-a-second tick
+tells the phone held it back the moment it runs again - or, where a start
+sent just before the stop had the recorder up through it, says the recorder
+answers and tells nothing; where the stop fell while that start's command
+was returning, read from the revive log, either - and the recorder comes
+back (1.14).
 Then USB debugging switched off by the shell with the app in the background,
 as an Honor's own Settings app does whenever Developer options is shown: the
 app is woken by the change, switches it back on and has the recorder
@@ -700,7 +768,14 @@ on for the start and the recorder off after it. Then an Off from the background,
 screen: the app's process lives, where the call service asking for the
 foreground, which Android refuses there, took it on all four AVDs
 (2026-11-05). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
-Android has not allowed (its allowance taken back first), with the recorder
+Android has not allowed (its allowance taken back first, and given back by
+the check's cleanup whatever its start did: one that failed left it taken,
+and the three checks after it failed so on the Android 15 AVD, 2026-12-04;
+where Android, its storage or Wi-Fi does not come back after the take-back's
+restart, put back from a copy of Android's list, restarted the same way, and
+the emulator booted afresh before it is used again where that does not
+bring it all back either - or where adb's answer to the take-back itself is
+lost, nothing put back), with the recorder
 down and port 5555 shut to the app, the header asks; the tap puts Android's
 question up, and after Allow the tap's own revive has the recorder back, and
 the recorder switches Wireless debugging off after it. Then Wireless
@@ -807,7 +882,8 @@ And first, where the AVD's Wi-Fi has not
 been allowed for Wireless debugging - on Android 12 always, the check taking
 its allowance back first, as root with system_server stopped - that once the
 question is cancelled no revive for the port asks again or opens it; then
-the check allows that Wi-Fi for the rest. These checks, the USB-debugging one,
+the check allows that Wi-Fi for the rest, in its cleanup too where it ended
+before that. These checks, the USB-debugging one,
 the adbd one and `debugging_off` take a snapshot through the emulator's console
 first, and load it if adb never comes back - taken before any change of window,
 as saving one stops the emulator for seconds (`usb_debugging` pressed Home and
@@ -824,26 +900,31 @@ back to back - back on Wi-Fi JemRec leaves 5555 and Settings names it as a
 computer's or another app's (1.10 took it for its own and closed it); and a
 port someone else opened on a number of its own, set before the switch goes
 on - JemRec leaves it, Settings names it, and with Wi-Fi off the recorder
-comes back over it. An emulator has no cable to have the recorder looked at
-after adbd's restarts, as a phone's cable watch does, so these ask for
-revives themselves. And every adb session shown to be the phone's shell before
-use (1.11): with the debug build's stand-in on, a revive starts nothing and
-its log says the session did not show itself as the phone's shell, and a
+comes back over it. And a note of JemRec's ask that never took - the note
+written, no port set, as an app killed mid-ask leaves it - read as no port of
+JemRec's at once and forgotten by the next revive, which says why
+(`port_note_stale`, 1.14). An emulator has no cable to have the recorder
+looked at after adbd's restarts, as a phone's cable watch does, so these ask
+for revives themselves. And every adb session shown to be the phone's shell
+before use (1.11): with the debug build's stand-in on, a revive starts nothing
+and its log says the session did not show itself as the phone's shell, and a
 connect on the classic port is let go, one answering wrong at once and one
 silent once the proof's 10 s are up; with it off, the next revive starts the
-recorder. A run cut short inside one of these can leave the switch
-on with JemRec's number set: the next cold boot opens that port before the
-checks begin, and the emulator's own adb transport is gone. The number is
-the AVD's own, the same at every run, so the run follows adbd to it and
-set_up closes it once the switch is off; an AVD reached neither way is
-booted with `--wipe`.
-One cut short in a lock check (ask_button, usb_default_lock) leaves its PIN,
-and the user locked after every cold boot: set_up clears it and fails, and
-its retry boots unlocked.
-Whatever else a check changes and its `finally` puts back, set_up puts back
-too: a reinstall keeps it. On the Android 16 AVD, 2026-11-29, a run stopped
-in number_names left the app's call service off, and the next run's first
-six checks passed with every wake of the app refused, saved by the backup
+recorder. Since 1.14 that revive passes the port over and says UNPROVED: the
+attempt names the port, Wireless debugging is not switched off and on, and
+the header's cause is CANNOT_START (an AVD has one adbd, so a look past
+another app's port to adbd is the unit tests'). A run cut short inside one of
+these can leave the switch on with JemRec's number set: the next cold boot
+opens that port before the checks begin, and the emulator's own adb transport
+is gone. The number is the AVD's own, the same at every run, so the run
+follows adbd to it and set_up closes it once the switch is off; an AVD reached
+neither way is booted with `--wipe`. One cut short in a lock check
+(ask_button, usb_default_lock) leaves its PIN, and the user locked after every
+cold boot: set_up clears it and fails, and its retry boots unlocked. Whatever
+else a check changes and its `finally` puts back, set_up puts back too: a
+reinstall keeps it. On the Android 16 AVD, 2026-11-29, a run stopped in
+number_names left the app's call service off, and the next run's first six
+checks passed with every wake of the app refused, saved by the backup
 collector.
 And, run before those Wi-Fi checks (they come late - stopped_early, wifi_back,
 start_without_wifi: they turn the emulator's Wi-Fi off and on, and only
@@ -853,7 +934,13 @@ stall_told, which start the recorder themselves, run after them), the daemon's w
 stopping JemRec in the background:
 that it runs and reads the device's own exit records; and on Android 15 and
 later, that the app reads its own start record - a Force stop, then an open,
-read as "started stopped" and, being the user's own stop, not warned of. The
+read as "started stopped" and, being the user's own stop, not warned of. And
+JemRec updated while a recording plays - a foreground service - not told as a
+stop in the background - where the emulator files the update's exit as
+reason 13, taken for the update's; where it files it by the update's own
+reason, the result says the reason-13 rule was not reached; and where the
+newest exit is outside the update's minute, that the update's exit was not
+read (`update_not_a_kill`, 1.14). The
 phone's stop itself cannot be made on an emulator, which never kills apps the
 way a vendor power manager does. And, from 1.2, what Android itself can do to
 JemRec, made on the emulator rather than waited for: on battery and with
@@ -892,45 +979,51 @@ brought back while the call is up by the call's own watch, said in the call's
 notification, both parts saved and neither said to have stopped early, the
 call's one notification saying it is in two parts -
 brought back during an incoming call, the new recorder joining it, both parts
-saved incoming and none said to have stopped early - lost unnoticed just before a hang-up and a redial, two calls, the first's file a part, three times: redialled at once with exact call tracking on, a second after the call's mode went normal with it off, and after a recorder started between the calls - and, Wi-Fi off, not brought back, the call's end read from the audio mode at once, its notification gone after the call and
-its recording collected and said to have stopped early, the call's notice in the early one's place and no other beside it (`stopped_early`); the
-app's process killed (SIGKILL as root, as the low-memory killer sends) while it
-saves a call - a second into the transfer, written but not published, and
-published with the recorder's copy not yet deleted, the debug build holding
-the save there (`SaveHold`), and the process ending itself straight after
-the save journal's writes (before the first publish, and after the
-recorder's copy went) - in the standard folder and a picked one, the call
-saved whole and once at the next open, nothing left pending
-(`killed_mid_save`); the emulator killed 16 to 21 s into a recorded call and
-booted cold, as a battery that dies does - the file's synced part saved once
-at the next start, within 8 s of where the cut came (the sync's 5 s, its
-look's second, 2 s for the capture's start and the clock), the zeros the
-17 image keeps passed over, no empty packet written and nothing left pending
-(`power_cut`, 1.13.5); the
-recorder's encoder ended mid-call by a full phone - filled as far as an app
-or the shell can write, Android's own reserve left: filled to what root's `df`
-says, which takes the reserve too, Android 16's system server died of it
-(2026-12-02) - with exact call tracking
-off, the call's notification saying so during the call, its file named with
-what it missed and the app saying it stopped early from that alone, in one
-notification for the call, and a
-message's recording ended the same way hung up on at once, what was kept
-saved (`early_end`); the phone put in Doze by Android's own test
-command, a call recorded and saved at once and an ended recorder brought back
-by a kick (`doze`); and the
-app's process ended in the background - `am kill`, which ends an app's
-process only once it is safe to, in the background, as Android does for the
-memory -
-and JemRec back on the screen and the home tab it was left on
-(`process_death`). And that
-a call's recording is a valid Ogg Opus stream by RFC 7845 - each page's position
-where its last packet ends, the last page marked - read from its bytes without
-the app's code, and every recording this install owns so after the pass over
-ones saved before 1.2 (`opus_valid`).
-It sets the emulator's sounds to their lowest before it starts - the call's,
-the ringtone, notifications, system and alarms at 1, media muted (`QUIET`) -
-though the AVDs it boots have no sound at all (`-no-audio`); and it refuses
-to run on anything but an emulator, and needs a `google_apis` image.
+saved incoming and none said to have stopped early, their rows in the list
+numbered Part 1 of 2 and Part 2 of 2 (1.14) - lost unnoticed just before a
+hang-up and a redial, two calls, the first's file a part, three times:
+redialled at once with exact call tracking on, a second after the call's mode
+went normal with it off, and after a recorder started between the calls, each
+call told - by a notice of its own, or the first's kept off while the redial's
+is up, as since 1.14 an earlier call's never takes a newer one's place - and,
+Wi-Fi off, not brought back, the call's end read from the audio mode at once,
+its notification gone after the call and its recording collected and said to
+have stopped early, the call's notice in the early one's place and no other
+beside it (`stopped_early`); the app's process killed (SIGKILL as root, as the
+low-memory killer sends) while it saves a call - a second into the transfer,
+written but not published, and published with the recorder's copy not yet
+deleted, the debug build holding the save there (`SaveHold`), and the process
+ending itself straight after the save journal's writes (before the first
+publish, and after the recorder's copy went) - in the standard folder and a
+picked one, the call saved whole and once at the next open, nothing left
+pending (`killed_mid_save`); the emulator killed 16 to 21 s into a recorded
+call and booted cold, as a battery that dies does - the file's synced part
+saved once at the next start, within 8 s of where the cut came (the sync's
+5 s, its look's second, 2 s for the capture's start and the clock), the zeros
+the 17 image keeps passed over, no empty packet written and nothing left
+pending (`power_cut`, 1.13.5); the recorder's encoder ended mid-call by a full
+phone - filled as far as an app or the shell can write, Android's own reserve
+left: filled to what root's `df` says, which takes the reserve too, Android
+16's system server died of it (2026-12-02) - and filled again while the check
+waits, as room comes back (installd cleared 17 MB of caches within a second of
+the fill on the Android 14 AVD, 2026-12-04, and the recorder wrote on into
+it) - with exact call tracking off, the call's notification saying so during the
+call, its file named with what it missed and the app saying it stopped early
+from that alone, in one notification for the call, and a message's recording
+ended the same way hung up on at once, what was kept saved (`early_end`); the
+phone put in Doze by Android's own test command, a call recorded and saved at
+once and an ended recorder brought back by a kick (`doze`); and the app's
+process ended in the background - `am kill`, which ends an app's process only
+once it is safe to, in the background, as Android does for the memory - and
+JemRec back on the screen and the home tab it was left on (`process_death`).
+And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
+page's position where its last packet ends, the last page marked - read from
+its bytes without the app's code, and every recording this install owns so
+after the pass over ones saved before 1.2 (`opus_valid`). It sets the
+emulator's sounds to their lowest before it starts - the call's, the ringtone,
+notifications, system and alarms at 1, media muted (`QUIET`) - though the AVDs
+it boots have no sound at all (`-no-audio`); and it refuses to run on anything
+but an emulator, and needs a `google_apis` image.
 
 A pre-push hook runs the tests and lint before anything leaves the machine:
 
@@ -938,7 +1031,7 @@ A pre-push hook runs the tests and lint before anything leaves the machine:
 
 ## Checks beyond the tests
 
-CI runs the first four on each push to main and each pull request; each runs
+CI runs each of these on each push to main and each pull request; each runs
 locally too.
 They exist because reviews kept finding bugs by chance that a tool finds every
 time. CI also makes the site again (`python3 tools/build_site.py`) and fails
@@ -955,7 +1048,9 @@ listing to its lengths (`ListingLimitsTest`).
   app's own `CompositionLocal`s, each named, and the `@ReadOnlyComposable`
   hint, which would put that mark on functions whose cached lambdas need a
   group. A single place allowed says so where it stands (`tools:ignore`,
-  `@SuppressLint`).
+  `@SuppressLint`). The vendored ADB client has a gate of its own, on its
+  sources (`:libadb:lintDebug`): `libadb/lint.xml` says what is off for
+  upstream's code, which is kept as at its tag, and why.
 - **Compose rules.** Slack's [compose-lints](https://slackhq.github.io/compose-lints/)
   run inside lint (`lintChecks` in `app/build.gradle.kts`): modifiers passed
   on and placed right, parameter order, new `CompositionLocal`s.
@@ -1006,13 +1101,53 @@ listing to its lengths (`ListingLimitsTest`).
   mergers, and passes 0.25.3 (2026-10-31). One exception is listed with its
   reason: coroutines' `AndroidDispatcherFactory`, which R8 makes with a direct
   `new`.
+- **R8 run again.** After the release build CI runs R8 four times more on the
+  same input (`:app:minifyReleaseWithR8 --rerun`), the last with
+  `-Pandroid.r8.threadPoolSize=1`, since F-Droid's machine has its own number
+  of cores, and fails if the APK's digest moves: it lists the entries that
+  differ and uploads both APKs with their mappings (`r8-again`) to trace it
+  from. One pair of builds matching proves little when R8 picks one of two
+  outputs at random: R8 9.5.29 and 9.5.34 did with 1.14's code, and a pair
+  built by hand had matched. If each run of such a fault is a coin toss, four
+  reruns let it past one push in sixteen; at the 1-in-5 split R8 9.5.34 showed
+  over five builds, one in three; and every push tries again. Shown on 9.5.29:
+  three clean builds of 1.14's tree each failed within two reruns; with the
+  kotlinx.coroutines rule, 28 R8 runs on 9.5.34 gave one APK (2026-12-05).
+  That rule keeps R8's fault away from one library and does not fix it, so the
+  check stays.
+  Locally, after `./gradlew assembleRelease`, run
+  `./gradlew :app:minifyReleaseWithR8 --rerun :app:assembleRelease` and
+  compare the release APK's `shasum -a 256` with the first.
+- **Licence notices.** `checkLicenceNotices`, before every build: each
+  library in the release runtime classpath must be named on a `Built from:`
+  line of `app/src/main/assets/licenses/NOTICES.txt`, and each such line must
+  name one of them. The classpath is more than R8 keeps in the APK, so the
+  file may name a library the APK lacks - the safe side. That file travels in
+  the APK with what each licence asks to travel with it: the NOTICE files of
+  Conscrypt and of Kotlin's libraries, the BSD and MIT notices in libadb, Bouncy
+  Castle's MIT notice, Kotlin's BSD notice (`kotlin.time`), the ISC, MIT and
+  LGPL notices of spake2-android, and the Apache, LGPL and GPL texts beside
+  it. Android's packaging drops each jar's own `META-INF/LICENSE` and
+  `NOTICE`, and until 1.14 the APK held none of this. A library with no entry,
+  an entry with no library, and spake2-android at another version than its
+  entry names each failed it (planted, 2026-12-05). It checks names, not
+  words: a new version whose NOTICE changes, or a new library inside a group
+  an entry already covers (`androidx.*`), passes unread.
 - **CodeQL.** `.github/workflows/codeql.yml`: GitHub's code scanning with the
   security-and-quality queries, on pushes to `main`, pull requests and weekly.
   Findings go to the Security tab. One query is off, field-masks-super-field:
   it took the static `$stable` field the Compose compiler adds to the app's
   classes for a field hidden by hand. Kotlin refuses a real one, and Error
   Prone's `HidingField` fails `:daemon-tests:errorProne` on one (both planted,
-  2026-12-03).
+  2026-12-03). And one folder's results are left out: `libadb/`, upstream's
+  code, which the build compiles since 1.14 and CodeQL so reads. Its trust
+  manager and its hand-padded RSA are there on purpose (weighed in
+  `libadb/lint.xml` and `libadb/PATCHES.md`), so `tools/sarif_without.py`
+  takes `libadb/` out of the SARIF between the analysis and its upload, the
+  folder's other results unread: the Security tab shows the app's and the
+  recorder's code, as before. JemRec's patch there is held by its tests
+  instead. A configuration's `paths-ignore` cannot do it where code is built
+  (GitHub's docs, in the tool).
 - **The app's pure code, alone.** `./gradlew :pure-tests:test`, part of
   `./gradlew test` and so of CI, compiles the app's files listed in
   `app/pure-tests/build.gradle.kts` - those that use nothing of Android -
@@ -1121,9 +1256,16 @@ which has refused signing material since before any existed.
 **The build is reproducible**, and that is what lets F-Droid carry the same
 key: F-Droid builds each tag on its own machine, checks the result against the
 APK on the release page byte for byte, and publishes the release APK, signed
-here, when they match. Three things used to differ, each found by building a
-tag on a second machine and diffing against the release: the daemon jar's
-`zip` step stamped in the build's wall-clock time (`d8` now writes the jar,
-with the epoch); AGP stripped the native libraries only where an NDK happened
-to be installed (they are now packaged as shipped); and `javac` 17 and 21 do
-not agree on the daemon's bytecode (the major is now pinned and checked).
+here, when they match. Four things used to differ, the first three found by
+building a tag on a second machine and diffing against the release: the daemon
+jar's `zip` step stamped in the build's wall-clock time (`d8` now writes the
+jar, with the epoch); AGP stripped the native libraries only where an NDK
+happened to be installed (they are now packaged as shipped); and `javac` 17
+and 21 do not agree on the daemon's bytecode (the major is now pinned and
+checked). The fourth was R8 itself, found in 1.14 when a copy of the tree,
+built from nothing, did not match the tree's own build: its argument
+propagation typed a kotlinx.coroutines parameter one of two ways at random (R8
+9.5.29, and 9.5.34 too). That library's members are now kept as written - not
+inlined, no argument types propagated into them - which keeps R8's fault away
+from them without fixing it (`app/proguard-rules.pro` says why), and CI runs
+R8 four times more on every push and fails if the APK changes.

@@ -22,6 +22,32 @@ import java.nio.ByteOrder
  *  lose. */
 class RecordingTagsTest {
 
+    @get:org.junit.Rule val folder = org.junit.rules.TemporaryFolder()
+
+    /** 1.10's low: a wall clock that jumps forward over a day between a
+     *  save's two parts made part 1's work file look a leftover, and the
+     *  next work file's sweep deleted it mid-save. Leftovers go once, before
+     *  this process makes its first; none it made is taken. */
+    @Test fun workFilesLeftOverGoOnceAndNoneInUse() {
+        val day = 24 * 60 * 60 * 1000L
+        val dir = folder.newFolder("saving")
+        val now = System.currentTimeMillis()
+        val leftover = java.io.File(dir, "rec1.ogg").apply { writeText("x"); setLastModified(now - 2 * day) }
+        val recent = java.io.File(dir, "rec2.ogg").apply { writeText("x"); setLastModified(now - day / 2) }
+
+        val part1 = RecordingTags.workFile(dir)
+        assertFalse("a day-old leftover is swept", leftover.exists())
+        assertTrue("a younger one is not", recent.exists())
+
+        // The clock moves two days on mid-save: part 1's file looks old.
+        part1.setLastModified(now - 2 * day)
+        recent.setLastModified(now - 2 * day)
+        val part2 = RecordingTags.workFile(dir)
+        assertTrue("part 1's work file taken mid-save", part1.exists())
+        assertTrue(part2.exists())
+        assertTrue("swept once in a process", recent.exists())
+    }
+
     @Test fun theCrcIsOggsAsTheHonorsFilesHaveIt() {
         val pages = pages(honorHeaders)
         assertEquals(2, pages.size)

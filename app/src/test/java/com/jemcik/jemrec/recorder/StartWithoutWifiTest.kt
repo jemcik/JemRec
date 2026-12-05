@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.recorder
 
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.recorder.StartWithoutWifi.PortReading
 import com.jemcik.jemrec.recorder.StartWithoutWifi.PortStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,15 +57,14 @@ class StartWithoutWifiTest {
         assertEquals(PortStep.LEAVE, step(wanted = false, set = false, ours = true))
     }
 
-    @Test fun aPropertyThatCannotBeReadDoesNotHideThePort() {
-        // getprop prints the same empty line for a property never set and for
-        // one this app may not read: neither may stop the open...
-        assertEquals(PortStep.OPEN, step(wanted = true, set = null))
-        // ...nor have it asked again once JemRec opened it this boot, every
-        // ask being a restart of the recorder...
+    /** A getprop that did not answer is no reading (1.14): nothing opened or
+     *  closed on it. Before, it opened JemRec's number over whatever port
+     *  was set - a computer's 5555, Tasker's own (1.11's review, round 1
+     *  #3) - and closed on the notes alone. The next revive reads again. */
+    @Test fun aPropertyThatDidNotAnswerChangesNothing() {
+        assertEquals(PortStep.LEAVE, step(wanted = true, set = null))
         assertEquals(PortStep.LEAVE, step(wanted = true, set = null, ours = true))
-        // ...nor keep the one it opened from being closed.
-        assertEquals(PortStep.CLOSE, step(wanted = false, set = null, ours = true))
+        assertEquals(PortStep.LEAVE, step(wanted = false, set = null, ours = true))
     }
 
     @Test fun thePortIsNotClosedOverItself() {
@@ -78,36 +78,80 @@ class StartWithoutWifiTest {
         assertNull(CaptureDaemon.portChangeOver(null, connectedPort = 37_211, classic = listOf(OWN)))
     }
 
-    @Test fun getpropsAnswerIsThePortOrUnknown() {
+    @Test fun getpropsAnswerIsThePortNoneOrUnknown() {
+        fun read(service: String?, persist: String? = "") = StartWithoutWifi.reading(service) { persist }
         // As the Honor printed it, 2026-10-27: after `adb tcpip 5555`, after
-        // `adb usb`, and a property never set (an empty line - which is also
-        // what a property the app may not read prints).
-        assertEquals(5555, StartWithoutWifi.parsePort("5555\n"))
-        assertEquals(0, StartWithoutWifi.parsePort("0\n"))
-        assertNull(StartWithoutWifi.parsePort("\n"))
-        assertNull(StartWithoutWifi.parsePort("not a number"))
+        // `adb usb`, and a property never set - an empty line.
+        assertEquals(PortReading.Set(5555), read("5555\n"))
+        assertEquals(PortReading.Set(0), read("0\n"))
+        assertEquals(PortReading.NotSet, read("\n"))
+        // getprop not run, or past its 2 s: not known - never "none".
+        assertEquals(PortReading.Unknown, read(null))
+        // Empty, then persist.adb.tcp.port, as adbd reads them (main.cpp):
+        // set by some ROMs and rooted phones.
+        assertEquals(PortReading.Set(7_000), read("", persist = "7000\n"))
+        assertEquals(PortReading.Unknown, read("", persist = null))
+        // Read only where the first is empty: adbd ignores it otherwise.
+        assertEquals(PortReading.Set(5555), StartWithoutWifi.reading("5555") { error("persist read") })
+        assertEquals(PortReading.Set(0), StartWithoutWifi.reading("0") { error("persist read") })
+        // As adbd's sscanf("%d") reads a value: the number at its start, and
+        // none is no port.
+        assertEquals(PortReading.Set(5555), read("5555abc"))
+        assertEquals(PortReading.Set(0), read("not a number"))
+        assertEquals(PortReading.Set(0), read("99999999999"))
+        // Spaces before it and a sign skipped, as sscanf skips them.
+        assertEquals(PortReading.Set(5555), StartWithoutWifi.portOf(" +5555"))
+        // Whether a port is set, as the screens and the revive ask it.
+        assertEquals(true, read("5555").set)
+        assertEquals(false, read("0").set)
+        assertEquals(false, read("").set)
+        assertNull(read(null).set)
     }
 
     @Test fun whoseThePortIsIsItsNumber() {
-        fun ours(configured: Int?, own: Int? = OWN, armed: Boolean = false, legacy: Boolean = false) =
+        fun ours(configured: PortReading, own: Int? = OWN, armed: Boolean = false, legacy: Boolean = false) =
             StartWithoutWifi.isOurs(configured, own, armed, legacy)
         // JemRec's number set: its own, whatever the notes say - the app
         // killed after the ask, before anything was noted (1.10's review).
-        assertTrue(ours(OWN))
+        assertTrue(ours(PortReading.Set(OWN)))
         // A computer's `adb usb` then `adb tcpip 5555`, after JemRec's own
         // port in the same boot: the computer's, however fast (1.10's review).
-        assertFalse(ours(5555, armed = true))
+        assertFalse(ours(PortReading.Set(5555), armed = true))
         // Tasker's ADB Wifi on its own number: Tasker's.
-        assertFalse(ours(6_000, armed = true, legacy = true))
+        assertFalse(ours(PortReading.Set(6_000), armed = true, legacy = true))
         // Closed, by anyone: nobody's.
-        assertFalse(ours(0, armed = true, legacy = true))
+        assertFalse(ours(PortReading.Set(0), armed = true, legacy = true))
+        // None set: nobody's, whatever this boot noted - an ask that never
+        // took (1.11's review, round 2 #4).
+        assertFalse(ours(PortReading.NotSet, armed = true, legacy = true))
         // A 5555 that 1.10 opened this boot stays JemRec's until the restart.
-        assertTrue(ours(5555, legacy = true))
-        assertTrue(ours(5555, own = null, legacy = true))
-        // The property unreadable: what this boot asked for.
-        assertTrue(ours(null, armed = true))
-        assertTrue(ours(null, own = null, legacy = true))
-        assertFalse(ours(null))
+        assertTrue(ours(PortReading.Set(5555), legacy = true))
+        assertTrue(ours(PortReading.Set(5555), own = null, legacy = true))
+        // The property did not answer: what this boot asked for.
+        assertTrue(ours(PortReading.Unknown, armed = true))
+        assertTrue(ours(PortReading.Unknown, own = null, legacy = true))
+        assertFalse(ours(PortReading.Unknown))
+    }
+
+    /** This boot's notes stand in for a reading that does not answer; one
+     *  that does and names no port of JemRec's says they are left from an
+     *  ask that never took, or a port closed or taken since. */
+    @Test fun notesAReadingDeniesAreStale() {
+        fun stale(configured: PortReading, armed: Boolean = true, legacy: Boolean = false) =
+            StartWithoutWifi.notesStale(configured, OWN, armed, legacy)
+        // The app killed between the ask and its read-back, the ask lost:
+        // empty, as after every restart until the first open.
+        assertTrue(stale(PortReading.NotSet))
+        assertTrue(stale(PortReading.Set(0)))
+        assertTrue(stale(PortReading.Set(5555)))
+        assertTrue(stale(PortReading.NotSet, armed = false, legacy = true))
+        // JemRec's own, or 1.10's 5555 with its note: they hold.
+        assertFalse(stale(PortReading.Set(OWN)))
+        assertFalse(stale(PortReading.Set(5555), armed = false, legacy = true))
+        // No answer: the notes are all there is.
+        assertFalse(stale(PortReading.Unknown))
+        // No notes, nothing to forget.
+        assertFalse(stale(PortReading.NotSet, armed = false))
     }
 
     @Test fun switchedOnAPortSomeoneElseSetIsUsedNotMoved() {
@@ -143,40 +187,36 @@ class StartWithoutWifiTest {
 
     @Test fun onlyAPortAdbdsPropertiesNameIsDialled() {
         fun ports(
-            configured: Int?,
-            persist: Int? = null,
+            configured: PortReading,
             asked: Boolean = false,
             legacy: Boolean = false,
             emulator: Boolean = false,
-        ) = PortChange.classicPorts(configured, persist, OWN, asked, legacy, emulator)
-        // A port set: that one alone - adbd listens there and nowhere else.
-        assertEquals(listOf(OWN), ports(OWN))
-        assertEquals(listOf(6_000), ports(6_000))
-        assertEquals(listOf(5555), ports(5555))
-        assertEquals(listOf(6_000), ports(6_000, emulator = true))
+        ) = PortChange.classicPorts(configured, OWN, asked, legacy, emulator)
+        // A port set - by service.adb.tcp.port, or persist.adb.tcp.port where
+        // that is empty (configuredPort): that one alone - adbd listens there
+        // and nowhere else.
+        assertEquals(listOf(OWN), ports(PortReading.Set(OWN)))
+        assertEquals(listOf(6_000), ports(PortReading.Set(6_000)))
+        assertEquals(listOf(5555), ports(PortReading.Set(5555)))
+        assertEquals(listOf(6_000), ports(PortReading.Set(6_000), emulator = true))
         // None set: nothing on a phone, where adbd then has no TCP port; 5555
         // on an emulator, adbd's default there with no USB (daemon/main.cpp).
-        assertEquals(emptyList<Int>(), ports(0))
-        assertEquals(listOf(5555), ports(0, emulator = true))
-        // Unreadable (empty after every restart until the first open): the
-        // one JemRec asked for this boot, and 1.10's 5555 this boot - nothing
-        // on a guess.
-        assertEquals(emptyList<Int>(), ports(null))
-        assertEquals(listOf(OWN), ports(null, asked = true))
-        assertEquals(listOf(5555), ports(null, legacy = true))
-        assertEquals(listOf(OWN, 5555), ports(null, asked = true, legacy = true))
-        assertEquals(listOf(5555), ports(null, emulator = true))
-        // Empty, with persist.adb.tcp.port set (some ROMs, rooted phones):
-        // adbd's own fallback, and so the one dialled - first.
-        assertEquals(listOf(5555), ports(null, persist = 5555))
-        assertEquals(listOf(7_000, OWN), ports(null, persist = 7_000, asked = true))
-        // A port set, or "0": persist is not adbd's then.
-        assertEquals(listOf(OWN), ports(OWN, persist = 7_000))
-        assertEquals(emptyList<Int>(), ports(0, persist = 7_000))
+        // Not the one asked for this boot: empty, the ask did not take.
+        assertEquals(emptyList<Int>(), ports(PortReading.Set(0)))
+        assertEquals(emptyList<Int>(), ports(PortReading.NotSet, asked = true, legacy = true))
+        assertEquals(listOf(5555), ports(PortReading.Set(0), emulator = true))
+        assertEquals(listOf(5555), ports(PortReading.NotSet, emulator = true))
+        // No answer: the one JemRec asked for this boot, and 1.10's 5555 this
+        // boot - nothing on a guess.
+        assertEquals(emptyList<Int>(), ports(PortReading.Unknown))
+        assertEquals(listOf(OWN), ports(PortReading.Unknown, asked = true))
+        assertEquals(listOf(5555), ports(PortReading.Unknown, legacy = true))
+        assertEquals(listOf(OWN, 5555), ports(PortReading.Unknown, asked = true, legacy = true))
+        assertEquals(listOf(5555), ports(PortReading.Unknown, emulator = true))
         // No number picked yet, nothing asked: nothing.
         assertEquals(
             emptyList<Int>(),
-            PortChange.classicPorts(null, null, null, asked = true, legacy = false, defaultPort = false),
+            PortChange.classicPorts(PortReading.Unknown, null, asked = true, legacy = false, defaultPort = false),
         )
     }
 }

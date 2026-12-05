@@ -39,3 +39,21 @@
 # to whoever reads the report, unless a mapping file is published with every
 # release and applied by hand. Not worth 0.3 MB.
 -dontobfuscate
+
+# kotlinx.coroutines' members kept as written: R8 does not inline them, nor
+# propagate argument types into them, nor retype or remove their parameters
+# (their own code is still optimised, and unused ones are still removed), so
+# that one tree gives one APK. R8 9.5.29 and 9.5.34 alike wrote one of two dex
+# files from 1.14's code at random (9.5.29 on one thread too): argument
+# propagation typed a coroutines method's continuation parameter Continuation
+# in some runs and ContinuationImpl in others - R8's fault, kept away from this
+# library, not fixed. F-Droid publishes a release only when its own build of
+# the tag matches ours byte for byte. A rule for that one method moved the coin
+# to another; with the whole library kept so, 28 R8 runs of one tree gave one
+# APK, 114,686 bytes larger than R8 9.5.34's without the rule (measured
+# 2026-12-05). allowobfuscation does nothing while -dontobfuscate stands: it is
+# the rule as measured. CI runs R8 four times more on every push and fails if
+# the APK changes (build.yml).
+-keepclassmembers,allowshrinking,allowobfuscation class kotlinx.coroutines.** {
+    *;
+}

@@ -305,6 +305,7 @@ internal object SavePlan {
                 packets = packets,
                 // Joined: each part matched to its call by the call's start.
                 callAt = if (joined) call.id else -1,
+                call = call.id,
             )
         }
         return if (parts.isEmpty()) Decision.LeaveOut(leftOut) else Decision.Save(parts, leftOut)
@@ -494,6 +495,6 @@ internal object SavePlan {
     fun wholeIfNothingFits(decision: Decision.Save, tracked: List<CallTracking.Tracked>): RecordingSaver.Part? {
         if (tracked.size != 1 || decision.leftOut.isNotEmpty()) return null
         val part = decision.parts.singleOrNull() ?: return null
-        return RecordingSaver.Part.whole(part.name, part.incoming, part.startMillis, part.callAt)
+        return RecordingSaver.Part.whole(part.name, part.incoming, part.startMillis, part.callAt, part.call)
     }
 }

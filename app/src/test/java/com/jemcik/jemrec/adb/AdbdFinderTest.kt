@@ -24,6 +24,8 @@ class AdbdFinderTest {
         /** By the clock, where it changes: what the switch reads, and what a probe finds. */
         private val noProbeAt: (Long) -> String? = { noProbe },
         private val probeFindsAt: (Long) -> Int? = { probeFinds },
+        /** What a probe finds, given the ports it is to pass over. */
+        private val probeFindsPassing: (Long, Set<Int>) -> Int? = { t, _ -> probeFindsAt(t) },
     ) : AdbdFinder.World {
         var now = 0L
         var probed = false
@@ -54,10 +56,12 @@ class AdbdFinderTest {
         }
 
         override fun noProbe() = noProbeAt(now)
-        override fun probe(): LoopbackProbe.Result {
+        val passedToProbe = mutableListOf<Set<Int>>()
+        override fun probe(passOver: Set<Int>): LoopbackProbe.Result {
             probed = true
             probes++
-            return LoopbackProbe.Result(probeFindsAt(now), 28_232, 0, 0, 1_200)
+            passedToProbe += passOver
+            return LoopbackProbe.Result(probeFindsPassing(now, passOver), 28_232, 0, 0, 1_200)
         }
 
         override fun now() = now
@@ -172,6 +176,42 @@ class AdbdFinderTest {
         assertEquals(44_215, found.port)
         assertEquals(AdbdFinder.By.PROBE, found.by)
         assertTrue("found after Allow (${phone.now} ms), within the wait", phone.now in 8_000..20_000)
+    }
+
+    /** A look after a port was passed over (its session not the phone's
+     *  shell, WirelessConnect): mDNS's same port is not asked again, the
+     *  probe is told to pass it over, and is brought forward as after a dead
+     *  port - adbd found on the next port that answers. */
+    @Test fun aPortPassedOverIsNotTakenAgain() {
+        val phone = Phone(
+            listOf(36_467 to 2L), mapOf(36_467 to Answer.ADBD),
+            probeFindsPassing = { _, passOver -> if (36_467 in passOver) 41_057 else 36_467 },
+        )
+        val found = AdbdFinder(phone).find(5_000, passOver = setOf(36_467))
+        assertEquals(41_057, found.port)
+        assertEquals(AdbdFinder.By.PROBE, found.by)
+        assertEquals("not asked again", emptyList<Int>(), phone.checked)
+        assertEquals(listOf(setOf(36_467)), phone.passedToProbe)
+        assertTrue("probed ${AdbdFinder.AFTER_A_DEAD_PORT_MS} ms in, not at the deadline (${phone.now} ms)",
+            phone.now <= AdbdFinder.AFTER_A_DEAD_PORT_MS)
+        assertTrue(found.summary(), found.summary().startsWith("mDNS gave 36467 (passed over)"))
+    }
+
+    /** mDNS silent (the Android 12 and 13 AVDs): with a port passed over, the
+     *  probe runs at once rather than at the end of the look. */
+    @Test fun aLookAfterAPortPassedOverProbesWithoutWaitingForMdns() {
+        val phone = Phone(emptyList(), emptyMap(), probeFindsPassing = { _, passOver -> if (passOver.isEmpty()) 33_000 else 44_215 })
+        val found = AdbdFinder(phone).find(5_000, passOver = setOf(33_000))
+        assertEquals(44_215, found.port)
+        assertEquals(AdbdFinder.AFTER_A_DEAD_PORT_MS, phone.now)
+    }
+
+    /** The first look passes nothing over, as before 1.14. */
+    @Test fun aFirstLookPassesNothingOver() {
+        val phone = Phone(emptyList(), emptyMap(), probeFinds = 44_215)
+        AdbdFinder(phone).find(4_000)
+        assertEquals(listOf(emptySet<Int>()), phone.passedToProbe)
+        assertEquals(4_000L, phone.now)
     }
 
     /** The caller gone - a screen closed mid-connect: no probe, no more look. */

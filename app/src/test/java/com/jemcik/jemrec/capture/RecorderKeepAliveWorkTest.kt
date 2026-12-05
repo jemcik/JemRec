@@ -439,7 +439,7 @@ class RecorderKeepAliveWorkTest {
         try {
             RecorderKeepAlive.kickNow(context)
             RecorderKeepAlive.kickNow(context)
-            while (held.isNotEmpty()) held.poll().run()
+            while (held.isNotEmpty()) held.remove().run()
         } finally {
             RecorderKeepAlive.looks = direct
         }

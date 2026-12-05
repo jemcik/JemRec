@@ -2,6 +2,7 @@ package com.jemcik.jemrec.shell;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -86,9 +87,12 @@ public class WireTest {
         b.put("K SKIP current", () -> Wire.skip("current"));
         b.put("V VOIP 3 armed", () -> Wire.voip(3, true));
         b.put("W WATCH 1 since=1761990000000 watching=1 looper=ok mode=1 call=0 events=4 lastevent=1761990100000"
-                + " offhooks=1 lastoffhook=1761990050000 recording=0 voip=3 voiparmed=0 tracking=1 answer=0 greeting=0",
+                + " offhooks=1 lastoffhook=1761990050000 recording=0 voip=3 voiparmed=0 tracking=1 answer=0 greeting=0"
+                + " voipapps=com.viber.voip,com.whatsapp,org.telegram.messenger quality=32000 form=stereo"
+                + " answering=0,60,music greetingbytes=0",
                 () -> Wire.watch(1761990000000L, true, true, 1, false, 4, 1761990100000L, 1, 1761990050000L, 0, 3,
-                        false, true, false, false));
+                        false, true, false, false, "com.viber.voip,com.whatsapp,org.telegram.messenger", 32000,
+                        "stereo", "0,60,music", 0));
         b.put("F gone", () -> Wire.GONE);
         b.put("D OK", () -> Wire.deleted(true));
         b.put("D NO", () -> Wire.deleted(false));
@@ -172,8 +176,10 @@ public class WireTest {
     @Test
     public void eachNoIsItsOwnWord() {
         assertEquals("WATCH 1 since=0 watching=0 looper=stuck mode=0 call=1 events=0 lastevent=0 offhooks=0"
-                        + " lastoffhook=0 recording=5 voip=0 voiparmed=1 tracking=0 answer=1 greeting=1",
-                Wire.watch(0, false, false, 0, true, 0, 0, 0, 0, 5, 0, true, false, true, true));
+                        + " lastoffhook=0 recording=5 voip=0 voiparmed=1 tracking=0 answer=1 greeting=1"
+                        + " voipapps= quality=24000 form=mono answering=1,0,screening greetingbytes=96000",
+                Wire.watch(0, false, false, 0, true, 0, 0, 0, 0, 5, 0, true, false, true, true, "", 24000, "mono",
+                        "1,0,screening", 96000));
         assertEquals("TRACK off", Wire.track(false));
         assertEquals("VOIP 0 off", Wire.voip(0, false));
         assertEquals("SIMS default=", Wire.SIMS + Wire.simsDefault(""));
@@ -299,5 +305,47 @@ public class WireTest {
             new DataOutputStream(before).writeInt(length);
             assertArrayEquals("length " + length, before.toByteArray(), Wire.takeLength(length));
         }
+    }
+
+    /**
+     * A copy of a length (Wire.copy), the greeting's upload: all of it, in
+     * the reads the stream gives; a stream that ends first throws an
+     * EOFException saying how much was missing - the sender gone, which the
+     * greeting's command says in one line, where any other IOException
+     * stays the recorder's error.
+     */
+    @Test
+    public void aCopyTakesTheLengthOrSaysItWasCutShort() throws IOException {
+        byte[] data = new byte[200_000];
+        for (int i = 0; i < data.length; i++) {
+            data[i] = (byte) i;
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayInputStream in = new ByteArrayInputStream(data);
+        Wire.copy(in, out, 150_000, new byte[64 * 1024]);
+        assertArrayEquals(java.util.Arrays.copyOf(data, 150_000), out.toByteArray());
+        assertEquals("the rest left for the next read", 50_000, in.available());
+
+        try {
+            Wire.copy(new ByteArrayInputStream(data), new ByteArrayOutputStream(), 300_000, new byte[64 * 1024]);
+            fail("a stream ended early was taken as whole");
+        } catch (java.io.EOFException e) {
+            assertEquals("cut short, 100000 of 300000 bytes missing", e.getMessage());
+        }
+    }
+
+    /**
+     * A value byte for off or on (Wire.isOffOrOn), which Debugging off, Set
+     * tracking, Skip and the overlay take: the app sends 0 or 1, and a byte
+     * that never came reads as -1 - which Set tracking took for off, and
+     * Skip for a cancel.
+     */
+    @Test
+    public void onlyZeroOrOneIsOffOrOn() {
+        assertTrue(Wire.isOffOrOn(0));
+        assertTrue(Wire.isOffOrOn(1));
+        assertFalse(Wire.isOffOrOn(-1));
+        assertFalse(Wire.isOffOrOn(2));
+        assertFalse(Wire.isOffOrOn(255));
     }
 }

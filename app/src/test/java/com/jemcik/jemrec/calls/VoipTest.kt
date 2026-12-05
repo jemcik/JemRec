@@ -224,15 +224,14 @@ class VoipTest {
     /** The line under a switch in Settings: only where the app's code shows
      *  why a recording may fail (1.12), and none for any other app. */
     @Test fun onlyAppsWithAKnownFailureHaveANote() {
-        val bluetooth = "With Bluetooth headphones, imo may play the call as media sound, which isn't recorded"
+        val bluetooth = "imo may play a call as media with Bluetooth headphones: not recorded"
         assertEquals(
             mapOf(
                 "com.imo.android.imoim" to bluetooth,
                 "com.imo.android.imoimhd" to bluetooth,
-                "com.imo.android.imoimlite" to "imo Lite may play a call as media sound, which isn't recorded",
+                "com.imo.android.imoimlite" to "imo Lite may play a call as media: not recorded",
                 "us.zoom.videomeetings" to "May not be recorded with Original sound for musicians on",
-                "com.tencent.mm" to "After WeChat shares the phone's sound, in a live stream or a screen share, " +
-                    "only your side is recorded until the phone restarts",
+                "com.tencent.mm" to "After a WeChat stream or screen share: only your side, until a restart",
             ),
             VoipApps.KNOWN.filter { it.note != null }.associate { it.pkg to it.note },
         )
