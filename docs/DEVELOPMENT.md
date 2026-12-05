@@ -1155,7 +1155,16 @@ listing to its lengths (`ListingLimitsTest`).
   folder's other results unread: the Security tab shows the app's and the
   recorder's code, as before. JemRec's patch there is held by its tests
   instead. A configuration's `paths-ignore` cannot do it where code is built
-  (GitHub's docs, in the tool).
+  (GitHub's docs, in the tool). The same step takes out one query's results
+  about one variable: local-variable-is-never-read on `tmp0_other_with_cast`,
+  which the Kotlin compiler makes for a data object's `equals()` and no source
+  declares. All 13 of its alerts were that (39 to 153, the 12 before 153
+  dismissed by hand), and GitHub does not mean to fix it soon
+  (github/codeql#22987). The query stays on for the variables the code
+  declares: in Kotlin nothing else reports one never read - Kotlin 2.4.21
+  warned on neither of two planted, and lint has no such check - while Error
+  Prone's `UnusedVariable` fails the daemon's check on one (both planted,
+  2026-12-05).
 - **The app's pure code, alone.** `./gradlew :pure-tests:test`, part of
   `./gradlew test` and so of CI, compiles the app's files listed in
   `app/pure-tests/build.gradle.kts` - those that use nothing of Android -

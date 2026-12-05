@@ -77,13 +77,19 @@ jobs:
       # code, as before. JemRec's patch in libadb/ is held by its tests, not
       # by CodeQL. paths-ignore cannot do it where code is built (GitHub's
       # docs); the tool's docstring has the sources.
+      # Taken out too: the unread-variable query's results about the variable
+      # the Kotlin compiler makes for a data object's equals(), which no
+      # source declares - all 13 of its alerts so far (39 to 153), and
+      # github/codeql#22987 is not to be fixed soon. Its results about
+      # variables the source declares stay: in Kotlin nothing else reports
+      # them (Kotlin 2.4.21 planted, lint 32.5.3's checks read, 2026-12-05).
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:java-kotlin
           output: sarif
           upload: failure-only
 
-      - name: Leave out the vendored ADB client's results
+      - name: Leave out the vendored ADB client's results and the Kotlin compiler's own variables
         run: python3 tools/sarif_without.py sarif libadb/
 
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
