@@ -1,0 +1,48 @@
+# JDK 21 and the Android SDK, as every workflow that builds JemRec sets them
+# up: build.yml's jobs, codeql.yml and release.yml. One copy, so the three
+# cannot drift apart. setup-gradle is not in here: each job runs it as its own
+# step, and its post step saves the Gradle cache.
+#
+# THE SDK LIST IS LONGER THAN A NORMAL ANDROID PROJECT'S, and the extra entries
+# are load-bearing. The shell-side capture daemon is not a Gradle module: it is
+# compiled by shellserver/build.sh against android-36's android.jar (pinned:
+# the jar's bytes depend on it; one jar runs on Android 12 and later), and
+# dexed with d8 by hand. Gradle runs that script as part of preBuild, so a
+# runner without android-36 and build-tools 36.0.0 fails before the app is
+# compiled at all - not at the end, where it would be obvious.
+name: Android SDK for JemRec
+description: JDK 21 exactly, and the SDK the app and the daemon need.
+
+runs:
+  using: composite
+  steps:
+    # 21, and exactly 21, because the daemon's bytecode depends on the javac
+    # major that compiled it - see shellserver/build.sh, which refuses any
+    # other. F-Droid's build server is Debian trixie with default-jdk, which
+    # is 21; a release built with a different major cannot be reproduced
+    # there, and F-Droid would have to sign it with its own key instead.
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+    # AGP 9 numbers the newest platforms with a minor version, so compileSdk
+    # 37.1 is "platforms;android-37.1" (37 was "android-37.0", and NOT
+    # "android-37" - what the first run here failed on: "Failed to find
+    # package"). Older platforms keep their plain names, so the daemon's
+    # android-36 is asked for both ways and whichever exists wins. The check
+    # afterwards is the part that matters: build.sh reads android.jar and d8
+    # by path, and a missing one fails deep inside a Gradle task rather than
+    # here.
+    - name: Install the SDK the app and the daemon need
+      shell: bash
+      run: |
+        sdkmanager --install "platforms;android-37.1"
+        sdkmanager --install "platforms;android-36" || sdkmanager --install "platforms;android-36.0"
+        sdkmanager --install "build-tools;36.0.0"
+        test -f "$ANDROID_HOME/platforms/android-36/android.jar" \
+          || { echo "::error::android-36/android.jar is missing; shellserver/build.sh cannot compile the daemon"; ls "$ANDROID_HOME/platforms"; exit 1; }
+        test -x "$ANDROID_HOME/build-tools/36.0.0/d8" \
+          || { echo "::error::build-tools 36.0.0 d8 is missing"; ls "$ANDROID_HOME/build-tools"; exit 1; }
