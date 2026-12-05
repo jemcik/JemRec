@@ -131,6 +131,9 @@ object RecordingSaver {
              *  1.4). Null if it did not, or another recording carries the call
              *  on. */
             val earlyMissedMs: Long? = null,
+            /** The call Telecom told of that it was cut for (Part.call);
+             *  -1 for none. */
+            val call: Long = -1,
         ) : Outcome
 
         /** The file was read in full but held no audio; deleted rather than kept. */
@@ -606,10 +609,19 @@ object RecordingSaver {
         // would have (SaveJournal.Skip).
         noteSkips(context, cut.skips)
         Log.i(TAG, "save: $recfile was cut short while publishing; ${noted.size} file(s) finished")
+        // The last part noted that is still there: one the user deleted
+        // since would get an after-call notice to play a file that is gone
+        // (review round 11).
+        val shown = noted.lastOrNull { leftAt(context, it.place) == SaveJournal.Left.THERE }
+        val shownName = shown?.let { RecordingStore.nameOf(context, it.place.uri) ?: it.name }
+        // Said once: one told before the save was cut short is carried to the
+        // call's notice all the same, which takes its place (SaveJournal.told).
         val told = if (noted.isNotEmpty()) {
             cut.early?.also {
-                StoppedEarly.tell(context, it, clock())
-                SaveJournal.told(context, recfile)
+                if (!cut.earlyTold) {
+                    StoppedEarly.tell(context, it, clock(), shownName ?: noted.last().name)
+                    SaveJournal.told(context, recfile)
+                }
             }
         } else {
             null
@@ -618,13 +630,9 @@ object RecordingSaver {
         // leaves the copy to the next collection, which only deletes it.
         if (recorderHasIt) daemon.delete(context, recfile)
         SaveJournal.done(context, recfile)
-        // The last part noted that is still there: one the user deleted
-        // since would get an after-call notice to play a file that is gone
-        // (review round 11).
-        val shown = noted.lastOrNull { leftAt(context, it.place) == SaveJournal.Left.THERE }
         return PickedUp.Done(shown?.let { part ->
             Outcome.Saved(
-                name = RecordingStore.nameOf(context, part.place.uri) ?: part.name,
+                name = shownName ?: part.name,
                 // Whole seconds in the journal: a part under a second is not
                 // 0 here, which the short-call rule reads as "no length".
                 seconds = part.seconds.toDouble().coerceAtLeast(0.5),
@@ -746,6 +754,11 @@ object RecordingSaver {
         /** For the ledger: a part joined mid-call's own call start, which
          *  matches it to its call (CallLedger.Recorded.callAt); -1 for none. */
         val callAt: Long = -1,
+        /** The call Telecom told of that this part was cut for, joined or
+         *  not - its id, its creation time - so that a call's recordings
+         *  saved together are told of with their own call's alone
+         *  (AfterSave.reactToCall); -1 where no call was tracked. */
+        val call: Long = -1,
     ) {
         fun holds(index: Long): Boolean = packets.any { index in it }
 
@@ -763,16 +776,16 @@ object RecordingSaver {
             return (held - written).coerceAtLeast(0)
         }
 
-        /** The same part from packet [first] on. */
+        /** The same part from packet [first] on: the same call, joined or not. */
         fun from(first: Long): Part = Part(
             name, incoming, startMillis,
             packets.mapNotNull { r -> maxOf(r.first, first).let { if (it > r.last) null else it..r.last } },
-            callAt,
+            callAt, call,
         )
 
         companion object {
-            fun whole(name: String, incoming: Boolean, startMillis: Long, callAt: Long = -1) =
-                Part(name, incoming, startMillis, listOf(0L until Long.MAX_VALUE), callAt)
+            fun whole(name: String, incoming: Boolean, startMillis: Long, callAt: Long = -1, call: Long = -1) =
+                Part(name, incoming, startMillis, listOf(0L until Long.MAX_VALUE), callAt, call)
         }
     }
 
@@ -1090,7 +1103,7 @@ object RecordingSaver {
                 val early = lastPacket?.invoke(transfer.lastSlot)
                 publish(context, recfile, counts, phoneCall, message, early, part, skips).let {
                     if (it is Outcome.Saved && early != null) {
-                        StoppedEarly.tell(context, early, clock())
+                        StoppedEarly.tell(context, early, clock(), it.name)
                         SaveJournal.told(context, recfile)
                         // Said now, kept through a process killed before the
                         // call's notice; that notice then takes its place.
@@ -1208,7 +1221,7 @@ object RecordingSaver {
             RecordingLibrary.announce(name)
             last = Outcome.Saved(
                 name, seconds, o.target.uri, o.target.filePath, o.part.incoming, o.part.startMillis,
-                message = message, part = part, callAt = o.part.callAt,
+                message = message, part = part, callAt = o.part.callAt, call = o.part.call,
             )
         }
         SaveHold.reached(SaveHold.At.PUBLISHED, recfile)

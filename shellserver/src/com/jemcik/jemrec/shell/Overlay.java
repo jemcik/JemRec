@@ -48,7 +48,7 @@ final class Overlay {
      * of its own (LoopbackServer).
      */
     static synchronized boolean set(int value, Op op) {
-        if (value != 0 && value != 1) {
+        if (!Wire.isOffOrOn(value)) {
             return false;
         }
         op.set(value == 1 ? "allow" : "default");

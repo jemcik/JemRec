@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What lint is told about the vendored libadb, and why. The gate is the app's
+  (warningsAsErrors, no baseline: build.gradle.kts). Upstream's code is kept
+  as at its tag but for the patches in PATCHES.md, so what lint would have
+  changed in it is listed here, not edited in.
+-->
+<lint>
+    <!--
+      Upstream builds for minSdk 1 and checks the version before APIs of
+      Android 2.3 to 10; with JemRec's floor at 31 those checks are always
+      true. Removing them would be changes to upstream's code that fix
+      nothing (20 sites, 2026-12-04).
+    -->
+    <issue id="ObsoleteSdkInt" severity="ignore" />
+
+    <!--
+      SslUtils' trust manager accepts any certificate, as ADB's own client
+      does: adbd's certificate is self-signed and names nothing to check. The
+      TLS to adbd is authenticated by the pairing (adbd accepts only a key
+      it was paired with), and JemRec proves the far end is the phone's shell
+      before using it (AdbTransport's proof, ShellProof). Upstream marks it
+      @SuppressLint("TrustAllX509TrustManager"); this is the same finding
+      under its other name. A trust manager anywhere else is still reported.
+    -->
+    <issue id="CustomX509TrustManager">
+        <ignore path="src/main/java/io/github/muntashirakon/adb/SslUtils.java" />
+    </issue>
+
+    <!--
+      As the app's lint.xml: these compare the build with whatever is newest
+      on the internet today, and would fail a build that did not change.
+      Versions are chosen by hand and written down where they are set.
+    -->
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="OutdatedLibrary" severity="ignore" />
+    <issue id="PlaySdkIndexDeprecated" severity="ignore" />
+    <issue id="PlaySdkIndexNonCompliant" severity="ignore" />
+    <issue id="PlaySdkIndexGenericIssues" severity="ignore" />
+</lint>

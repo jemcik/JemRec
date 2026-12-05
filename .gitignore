@@ -12,6 +12,7 @@
 .externalNativeBuild
 .cxx
 /app/build/
+/libadb/build/
 /app/pure-tests/build/
 
 # Signing material has never been in this repo and never will be. CI decodes a

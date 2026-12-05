@@ -454,17 +454,46 @@ class SaveJournalTest {
             StoppedEarly.Early(t, 12_000L, t + 13_000L),
         )
         assertEquals(name, (save() as Outcome.Saved).name)
-        val notes = org.robolectric.Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java)).allNotifications
-        assertTrue(notes.any { it.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == "Recording stopped early" })
+        val manager = org.robolectric.Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+        fun early() = manager.allNotifications.any { it.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == "Recording stopped early" }
+        assertTrue(early())
+        // Tagged with the recording it is about: it goes with it (1.14).
+        Trash.left(context, name)
+        assertFalse(early())
     }
 
-    /** Told, the early stop is taken out of the entry: a pick-up cut short
-     *  after the telling - its recorder delete cancelled - does not say it
-     *  again (review round 10). */
+    /** Told, the early stop is marked so in the entry, and kept: a pick-up
+     *  cut short after the telling - its recorder delete cancelled - does
+     *  not say it again (review round 10), and still carries it to the
+     *  call's notice (1.14). */
     @Test fun anEarlyStopToldIsNotToldAgain() {
-        SaveJournal.publishing(context, file, emptyList(), StoppedEarly.Early(t, 12_000L, t + 13_000L))
+        val early = StoppedEarly.Early(t, 12_000L, t + 13_000L)
+        SaveJournal.publishing(context, file, emptyList(), early)
         SaveJournal.told(context, file)
-        assertNull((SaveJournal.of(context, file) as SaveJournal.Publishing).early)
+        val entry = SaveJournal.of(context, file) as SaveJournal.Publishing
+        assertEquals(early, entry.early)
+        assertTrue(entry.earlyTold)
+    }
+
+    /** Told before the save was cut short, the early stop is not said again
+     *  by the save that finishes it, but goes to the call's notice all the
+     *  same, which takes the early one's place: taken out of the entry until
+     *  1.14, the call's everyday notice came beside the early one (1.4's
+     *  review round 2, #8). */
+    @Test fun anEarlyStopToldBeforeTheCutIsCarriedNotToldAgain() {
+        fakes.files[file] = stream(50)
+        val place = fakes.file(name).apply { parentFile?.mkdirs(); writeBytes(byteArrayOf(1)) }
+        SaveJournal.publishing(
+            context, file,
+            listOf(SaveJournal.Part(SaveJournal.Place(Uri.fromFile(place), place.path), name, t, true, 1, phoneCall = true, message = false, published = true)),
+            StoppedEarly.Early(t, 12_000L, t + 13_000L),
+        )
+        SaveJournal.told(context, file)
+        val saved = save() as Outcome.Saved
+        assertEquals(name, saved.name)
+        assertEquals(12_000L, saved.earlyMissedMs)
+        val notes = org.robolectric.Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java)).allNotifications
+        assertTrue(notes.none { it.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == "Recording stopped early" })
     }
 
     @Test fun anEarlyStopReadsBackAsWritten() {
@@ -474,5 +503,7 @@ class SaveJournalTest {
             StoppedEarly.Early(t, 7_000L, t + 16_000L),
         )
         assertEquals(publishing, SaveJournal.decode(SaveJournal.encode(publishing)))
+        val told = publishing.copy(earlyTold = true)
+        assertEquals(told, SaveJournal.decode(SaveJournal.encode(told)))
     }
 }

@@ -8,6 +8,9 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -122,10 +125,62 @@ public class HandshakeTest {
 
     @Test
     public void aCallerThatHangsUpIsRefusedForWhatItDidNotSend() throws IOException {
-        assertEquals("hung up before sending a nonce", Handshake.prove(
+        assertEquals("hung up before sending a nonce (java.io.EOFException)", Handshake.prove(
                 new ByteArrayInputStream(new byte[5]), new ByteArrayOutputStream(), TOKEN, new Fixed()));
-        assertEquals("hung up during the handshake", Handshake.prove(
+        assertEquals("hung up during the handshake (java.io.EOFException)", Handshake.prove(
                 new ByteArrayInputStream(concat(hex("client_nonce"), new byte[3])), new ByteArrayOutputStream(),
                 TOKEN, new Fixed()));
+    }
+
+    /** [bytes], then [end], as a socket reads whose far end was killed
+     *  (a reset) or stopped sending (the timeout). */
+    private static InputStream endingAfter(byte[] bytes, IOException end) {
+        return new InputStream() {
+            private int at;
+
+            @Override
+            public int read() throws IOException {
+                if (at == bytes.length) {
+                    throw end;
+                }
+                return bytes[at++] & 0xff;
+            }
+        };
+    }
+
+    @Test
+    public void aCallerResetMidHandshakeIsRefusedAsOneThatHungUp() throws IOException {
+        // A process killed with the recorder's reply unread ends with a reset,
+        // not a close (the 13 AVD, 2026-12-04): refused as a hang-up is, not
+        // thrown to the session's error line.
+        SocketException reset = new SocketException("Connection reset");
+        assertEquals("hung up before sending a nonce (java.net.SocketException: Connection reset)",
+                Handshake.prove(endingAfter(new byte[5], reset), new ByteArrayOutputStream(), TOKEN, new Fixed()));
+        assertEquals("hung up during the handshake (java.net.SocketException: Connection reset)",
+                Handshake.prove(endingAfter(hex("client_nonce"), reset), new ByteArrayOutputStream(), TOKEN,
+                        new Fixed()));
+        // Gone before the recorder's reply: its write fails, as a broken pipe.
+        OutputStream broken = new OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                throw new SocketException("Broken pipe");
+            }
+        };
+        assertEquals("hung up during the handshake (java.net.SocketException: Broken pipe)", Handshake.prove(
+                new ByteArrayInputStream(concat(hex("client_nonce"), hex("client_proof"))), broken, TOKEN,
+                new Fixed()));
+    }
+
+    @Test
+    public void aCallerSilentPastTheTimeoutIsRefusedAsOneThatHungUp() {
+        // A frozen app sends nothing more: the session's read times out, and
+        // the reason says so, where a killed app's says a reset.
+        SocketTimeoutException silence = new SocketTimeoutException("Read timed out");
+        assertEquals("hung up before sending a nonce (java.net.SocketTimeoutException: Read timed out)",
+                Handshake.prove(endingAfter(new byte[0], silence), new ByteArrayOutputStream(), TOKEN,
+                        new Fixed()));
+        assertEquals("hung up during the handshake (java.net.SocketTimeoutException: Read timed out)",
+                Handshake.prove(endingAfter(hex("client_nonce"), silence), new ByteArrayOutputStream(), TOKEN,
+                        new Fixed()));
     }
 }

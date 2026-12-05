@@ -24,7 +24,8 @@ class ScreenWordsTest {
     /** How the checks find words whole: a node of a screen's dump, its text
      *  or content description, or a notification's. */
     private val asANode = listOf(
-        Regex("""on_screen\("([^"]+)"\)"""),
+        // A screen already read may follow (on_screen's dump).
+        Regex("""on_screen\("([^"]+)"[,)]"""),
         Regex("""tap_until\("([^"]+)""""),
         Regex(""""([^"]+)" in sh\("dumpsys notification"""),
         Regex(""""([^"]+)" in notes"""),

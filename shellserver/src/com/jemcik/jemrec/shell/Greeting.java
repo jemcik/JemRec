@@ -164,19 +164,15 @@ final class Greeting {
         }
         File next = new File(FILE.getPath() + ".new");
         try (FileOutputStream out = new FileOutputStream(next)) {
-            byte[] buf = new byte[64 * 1024];
-            int left = length;
-            while (left > 0) {
-                int n = in.read(buf, 0, Math.min(buf.length, left));
-                if (n < 0) {
-                    throw new IOException("greeting cut short, " + left + " bytes missing");
-                }
-                out.write(buf, 0, n);
-                left -= n;
-            }
+            Wire.copy(in, out, length, new byte[64 * 1024]);
             // Written, synced, renamed, the name synced: a power cut leaves
             // the old greeting or the new one whole (Paths.syncNames).
             out.getFD().sync();
+        } catch (IOException e) {
+            // Nothing of one cut short is kept: it sat, up to MAX_BYTES of
+            // it, until the next upload.
+            next.delete();
+            throw e;
         }
         if (!next.renameTo(FILE)) {
             throw new IOException("could not store the greeting");

@@ -89,7 +89,7 @@ internal class PlayClock {
 
     /** Sent to [positionMs] - a seek: as [startsFrom], and that is where it
      *  is, playing or paused, until the sound is under way from there. The
-     *  player itself may be sent up to OpusPreRoll.MS before it, and says so
+     *  player itself is sent a little before it (OpusPreRoll), and says so
      *  until then: paused after a seek, the player's word read 80 ms short
      *  of where it was sent (1.4). A stop meanwhile ([stopped]) keeps it -
      *  Media3 says it is not playing while a seek is under way. */
@@ -191,13 +191,19 @@ internal class PlayClock {
      * playing but not yet under way, where it starts from, or the player's
      * word if that is further on; sent somewhere ([sentTo]) and not yet under
      * way from there, playing or not, there - or the player's word if that is
-     * further on. Never past [durationMs], when that is known (above 0).
+     * further on. Never past [durationMs], when that is known (above 0):
+     * capped here, once, for every way it is read - a seek past the end
+     * while playing, then a pause, held the uncapped place (1.4's review
+     * round 1, #5).
      */
-    fun position(reportedMs: Long, playing: Boolean, nowMs: Long, durationMs: Long): Long {
+    fun position(reportedMs: Long, playing: Boolean, nowMs: Long, durationMs: Long): Long =
+        place(reportedMs, playing, nowMs).let { if (durationMs > 0) minOf(it, durationMs) else it }
+
+    private fun place(reportedMs: Long, playing: Boolean, nowMs: Long): Long {
         if (!playing) {
             return when {
                 heldMs >= 0 -> heldMs
-                soughtMs >= 0 -> maxOf(soughtMs, reportedMs).let { if (durationMs > 0) minOf(it, durationMs) else it }
+                soughtMs >= 0 -> maxOf(soughtMs, reportedMs)
                 else -> reportedMs
             }
         }
@@ -215,7 +221,7 @@ internal class PlayClock {
             atMs = nowMs
             return reportedMs
         }
-        return if (durationMs > 0) minOf(clocked, durationMs) else clocked
+        return clocked
     }
 
     companion object {

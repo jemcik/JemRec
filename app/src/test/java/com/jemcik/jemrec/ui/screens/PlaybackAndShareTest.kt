@@ -164,8 +164,8 @@ class PlaybackAndShareTest : ScreenTest() {
                     .setType(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE).build(),
             ),
         )
-        val proximity = org.robolectric.shadows.ShadowSensor.newInstance(android.hardware.Sensor.TYPE_PROXIMITY)
-            .also { shadowOf(it).setMaximumRange(5f) }
+        val proximity = org.robolectric.shadows.SensorBuilder.newBuilder()
+            .setType(android.hardware.Sensor.TYPE_PROXIMITY).setMaximumRange(5f).build()
         val sensors = shadowOf(app.getSystemService(android.hardware.SensorManager::class.java))
         sensors.addSensor(proximity)
         shadowOf(app.getSystemService(android.os.PowerManager::class.java))

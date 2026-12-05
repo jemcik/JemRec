@@ -930,7 +930,7 @@ class CallMonitorService : Service() {
         startForegroundCompat()
     }
 
-    /** A recorder started since [at] (DaemonLauncher.launchedAtMs): one is
+    /** A recorder started since [at] (DaemonLauncher.startedSince): one is
      *  started only when none answers, once an out-of-date one has quit -
      *  which it does only with no call, recording or fetch under way - or
      *  once a wedged one was killed - so the
@@ -942,7 +942,7 @@ class CallMonitorService : Service() {
      *  escapes the short-call rule (round 31). By the wall clock, as the
      *  recorder names its files: a clock set back in between can hide a
      *  cut, or make one. */
-    private fun cutSince(at: Long) = DaemonLauncher.launchedAtMs > at
+    private fun cutSince(at: Long) = DaemonLauncher.startedSince(at)
 
     /** [files] cut: a recorder started since the newest of them began - by
      *  its start as the recorder named it, not by when its wake came - three

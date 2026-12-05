@@ -12,14 +12,16 @@ import java.nio.ByteBuffer;
 
 public class AudioRecordReader {
 
+    // PATCHED (JemRec, 1.13): a chunk's length, for ChunkStamps; upstream's
+    // ONE_SAMPLE_US went there with its monotonic rule.
     private static final int BYTES_PER_SECOND =
             AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE * AudioConfig.SAMPLE_RATE;
 
     private final AudioRecord recorder;
 
     private final AudioTimestamp timestamp = new AudioTimestamp();
-    // The stamps' arithmetic, shared with the daemon's mono call capture
-    // (JemRec, 1.13): ChunkStamps, which says what it does.
+    // PATCHED (JemRec, 1.13): the stamps' arithmetic, shared with the
+    // daemon's mono call capture: ChunkStamps, which says what it does.
     private final ChunkStamps stamps = new ChunkStamps(AudioConfig.SAMPLE_RATE);
     // PATCHED: the frames read so far, as the capture counts them: where
     // each chunk begins, for its stamp (JemRec, 1.13.2).
@@ -37,6 +39,10 @@ public class AudioRecordReader {
         }
 
         int ret = recorder.getTimestamp(timestamp, AudioTimestamp.TIMEBASE_MONOTONIC);
+        // PATCHED (JemRec, 1.13 and 1.13.2): stamped by ChunkStamps, with the
+        // time the chunk's first frame was captured (framesRead); upstream's
+        // arithmetic here, its guess when there is no stamp and its
+        // monotonic rule are in there.
         boolean stamped = ret == AudioRecord.SUCCESS;
         long pts = stamps.next(stamped ? timestamp.nanoTime : ChunkStamps.NO_STAMP, stamped ? timestamp.framePosition : 0,
                 framesRead, AudioConfig.SAMPLE_RATE, System.nanoTime() / 1000, ChunkStamps.durationUs(r, BYTES_PER_SECOND));

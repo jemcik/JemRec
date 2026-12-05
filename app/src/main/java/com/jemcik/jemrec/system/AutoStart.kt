@@ -132,8 +132,10 @@ internal object AutoStart {
      * hunting. Falls back to the generic phrasing, which is what the phone's
      * own page in Settings will show them.
      */
-    fun label(context: Context): String =
-        labelFor(candidate(context)?.component?.packageName) ?: "the app's start-up settings"
+    fun label(context: Context): String = labelFor(candidate(context)?.component?.packageName) ?: ANY_LABEL
+
+    /** [label] where the screen's own name is not known. */
+    internal const val ANY_LABEL = "the app's start-up settings"
 
     /** The screen's own name, or null for one whose name is not known here. */
     internal fun labelFor(pkg: String?): String? = when (pkg) {

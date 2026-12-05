@@ -127,10 +127,17 @@ internal object VoipAnswerSpike {
         return try {
             // Allowed to start the messenger's call screen from the background,
             // where Android 14+ would otherwise refuse it for this sender.
+            // From 36 ALLOW_ALWAYS: the same as ALLOWED for an app without
+            // the privileged START_ACTIVITIES_FROM_BACKGROUND (ActivityOptions'
+            // docs), which 36 deprecated; 34 and 35 have only ALLOWED.
             val options = if (Build.VERSION.SDK_INT >= 34) {
-                ActivityOptions.makeBasic()
-                    .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                    .toBundle()
+                val mode = if (Build.VERSION.SDK_INT >= 36) {
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                } else {
+                    @Suppress("DEPRECATION")
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                }
+                ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle()
             } else {
                 null
             }

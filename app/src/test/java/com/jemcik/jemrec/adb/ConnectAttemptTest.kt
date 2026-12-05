@@ -111,4 +111,18 @@ class ConnectAttemptTest {
             attempt.line(),
         )
     }
+
+    /** Ports passed over, their sessions not the phone's shell (1.14): named
+     *  in the line the setup report and the revive's log carry. */
+    @Test fun portsPassedOverAreNamed() {
+        val found = AdbdFinder.Found(null, null, listOf(AdbdFinder.Candidate(41_057, null)), LoopbackProbe.Result(null, 28_233, 1, 0, 1_219))
+        val attempt = AdbTransport.Attempt(
+            0, AdbTransport.ConnectOutcome.UNPROVED, found, 0, null, passedOver = listOf(41_057),
+        )
+        assertEquals(
+            "UNPROVED; not the phone's shell: 41057; mDNS gave 41057 (passed over); " +
+                "probe: 28233 ports in 1219 ms, adbd not among them, 1 other listener",
+            attempt.line(),
+        )
+    }
 }

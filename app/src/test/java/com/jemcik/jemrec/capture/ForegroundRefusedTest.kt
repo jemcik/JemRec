@@ -3,6 +3,7 @@ package com.jemcik.jemrec.capture
 import android.app.Notification
 import android.app.Service
 import android.os.Build
+import com.jemcik.jemrec.startCommand
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +42,7 @@ class ForegroundRefusedTest {
     @Test fun aStopRefusedTheForegroundStopsWithoutTakingTheProcess() {
         val controller = Robolectric.buildService(CallMonitorService::class.java).create()
         CallMonitorService.stop(context)
-        controller.withIntent(shadowOf(context).nextStartedService).startCommand(0, 1)
+        controller.startCommand(shadowOf(context).nextStartedService, 0, 1)
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
         controller.destroy()
     }

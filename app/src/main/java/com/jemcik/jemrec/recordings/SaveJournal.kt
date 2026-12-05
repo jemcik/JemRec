@@ -103,6 +103,8 @@ internal object SaveJournal {
         val early: StoppedEarly.Early? = null,
         /** The calls the rules leave out, noted with the parts. */
         val skips: List<Skip> = emptyList(),
+        /** [early] said already ([told]). */
+        val earlyTold: Boolean = false,
     ) : Entry
 
     /** [place] opened for [recfile]: deleted if the save is cut short. */
@@ -131,14 +133,18 @@ internal object SaveJournal {
         put(context, recfile, now.copy(parts = now.parts.map { if (it.place.uri == uri) it.copy(published = true) else it }))
     }
 
-    /** The early stop of [recfile] told: taken out of its entry, so a save
+    /** The early stop of [recfile] told: marked so in its entry, so a save
      *  cut short after the telling is not told again by the one that
      *  finishes it. Told at least once: killed between the telling and
-     *  this, it is told once more - never not at all (review round 10). */
+     *  this, it is told once more - never not at all (review round 10).
+     *  Kept, not taken out: the save that finishes it says it in the call's
+     *  notice, which takes the early one's place - taken out until 1.14, the
+     *  call's everyday notice came beside the early one (1.4's review round
+     *  2, #8). */
     @Synchronized
     fun told(context: Context, recfile: String) {
         val now = of(context, recfile) as? Publishing ?: return
-        if (now.early != null) put(context, recfile, now.copy(early = null))
+        if (now.early != null && !now.earlyTold) put(context, recfile, now.copy(earlyTold = true))
     }
 
     /** [recfile]'s save came to an end, whichever: nothing left to do. */
@@ -186,6 +192,7 @@ internal object SaveJournal {
                 entry.early?.let {
                     put("early", JSONObject().put("start", it.start).put("missed", it.missed).put("ended", it.endedAt).put("carried", it.carried))
                 }
+                if (entry.earlyTold) put("earlyTold", true)
             }.put(
                 "parts",
                 JSONArray(
@@ -234,6 +241,7 @@ internal object SaveJournal {
                             Skip(s.getLong("start"), s.getBoolean("incoming"), s.getInt("seconds"), s.optLong("callAt", -1))
                         }
                     }.orEmpty(),
+                    json.optBoolean("earlyTold", false),
                 )
             }
             else -> null

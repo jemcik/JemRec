@@ -4,13 +4,18 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import com.jemcik.jemrec.calls.CallButton.Event
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +51,28 @@ class CallButtonWindowTest {
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** Frames until the button draws [words]. idle() runs what is due now,
+     *  and a face is drawn at Robolectric's next frame, which may not be:
+     *  in one full run of 2026-12-03 the tap met the face before - Record,
+     *  not Starting - where 15 runs of the class alone and the next full
+     *  run drew it in time. */
+    private fun drawn(words: String) {
+        repeat(10) {
+            if (words in texts(overlays().single())) return
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+        }
+        fail("the button never drew $words: ${texts(overlays().single())}")
+    }
+
+    /** What the button's composition says, read from its semantics. */
+    private fun texts(view: View): List<String> {
+        fun root(v: View): RootForTest? =
+            v as? RootForTest ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { root(g.getChildAt(it)) } }
+        fun all(node: SemanticsNode): List<String> =
+            node.config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty().map { it.text } + node.children.flatMap(::all)
+        return root(view)?.let { all(it.semanticsOwner.unmergedRootSemanticsNode) }.orEmpty()
+    }
 
     private fun overlays(): List<View> =
         (Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)).let { global ->
@@ -187,6 +214,7 @@ class CallButtonWindowTest {
         idle()
         window.show("t2")
         idle()
+        drawn("Record")
         val view = overlays().single()
         assertTrue("laid out: ${view.width}x${view.height}", view.width > 0 && view.height > 0)
         tap(view, x = view.height.toFloat())
@@ -200,6 +228,7 @@ class CallButtonWindowTest {
         window.show("t1")
         window.on(Event.RECORD)
         idle()
+        drawn("Starting")
         val view = overlays().single()
         tap(view, x = view.height.toFloat())
         assertEquals(emptyList<Pair<String, Boolean>>(), answers)

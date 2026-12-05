@@ -51,7 +51,7 @@ class SetupReportTest {
             Step: NEEDS_CONNECTION, paired
             Switches: USB debugging on, Wireless debugging on; Wi-Fi on
             Connects, newest first:
-            - 12 s ago: NOT_FOUND; mDNS gave 36467 (closed); probe: 28232 ports in 1219 ms, adbd not among them, 1 other listeners; port 5555: ConnectException: failed to connect to /127.0.0.1 (port 5555): ECONNREFUSED
+            - 12 s ago: NOT_FOUND; mDNS gave 36467 (closed); probe: 28232 ports in 1219 ms, adbd not among them, 1 other listener; port 5555: ConnectException: failed to connect to /127.0.0.1 (port 5555): ECONNREFUSED
             """.trimIndent(),
             report(listOf(stuck)),
         )

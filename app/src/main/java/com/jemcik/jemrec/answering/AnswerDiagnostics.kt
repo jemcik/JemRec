@@ -86,8 +86,7 @@ object AnswerDiagnostics {
                         "never answer."
                 !permissions -> "The recorder lacks a permission it needs here."
                 !inCallMusic && !screening && !audioUnread ->
-                    "This phone has no way to play a greeting into a call: its audio setup has " +
-                        "no in-call music output."
+                    "This phone has no way to play a greeting into a call: its audio has no in-call music output."
                 else -> null
             }
     }
@@ -345,18 +344,25 @@ object AnswerDiagnostics {
         }
     }
 
-    /** The tested call types, in words: "Works on 2G", "Likely works on
-     *  VoLTE, not tested on 2G". Null when nothing was tested. Pure. */
+    /** The tested call types, in words, one clause per verdict: "Works on
+     *  2G and VoLTE; Does not work on Wi-Fi Calling". One clause per type,
+     *  as before 1.14, ran past Material's three lines in the Test call row
+     *  at 360 dp with four types; grouped, three types fit whatever their
+     *  verdicts, and four unless each has a verdict of its own (screen
+     *  tests, 2026-12-03). Null when nothing was tested. Pure. */
     fun summary(results: Map<String, Verdict>): String? {
         if (results.isEmpty()) return null
-        return results.entries.sortedBy { it.key }.joinToString("; ") { (type, v) ->
+        return Verdict.entries.mapNotNull { v ->
+            val types = results.filterValues { it == v }.keys.sorted()
+            if (types.isEmpty()) return@mapNotNull null
+            val on = if (types.size == 1) types[0] else types.dropLast(1).joinToString(", ") + " and " + types.last()
             when (v) {
-                Verdict.WORKS -> "Works on $type"
-                Verdict.LIKELY -> "Very likely works on $type"
-                Verdict.FAILS -> "Does not work on $type"
-                Verdict.INCONCLUSIVE -> "Test on $type did not finish"
+                Verdict.WORKS -> "Works on $on"
+                Verdict.LIKELY -> "Very likely works on $on"
+                Verdict.FAILS -> "Does not work on $on"
+                Verdict.INCONCLUSIVE -> if (types.size == 1) "Test on $on did not finish" else "Tests on $on did not finish"
             }
-        }
+        }.joinToString("; ")
     }
 
     /** Everything a report needs, for the user to paste into an issue.

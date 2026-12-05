@@ -101,6 +101,23 @@ final class Checks {
     }
 
     /**
+     * Whether a session's failure after the handshake is its client's end,
+     * not the recorder's error: the socket reset or its pipe broken (a
+     * SocketException: JemRec killed mid-transfer, or before it read its
+     * reply), or a client silent past the session's timeout. Said in one
+     * line, where the recorder's own errors keep their stack trace
+     * (LoopbackServer.serve); before the proof the handshake refuses the
+     * same ends (Handshake.prove). A request cut short (EOFException) is not
+     * one here: the app sends its command and value in the write that
+     * carries its proof (DaemonClient.open), so a short request whose proof
+     * arrived arrives whole. The one long enough to arrive in parts, a
+     * greeting's upload, says its own end (Commands.greeting).
+     */
+    static boolean clientGone(Throwable t) {
+        return t instanceof java.net.SocketException || t instanceof java.net.SocketTimeoutException;
+    }
+
+    /**
      * Who a refused connection came from, for the refusal's log line, read
      * from its client's row in /proc/net/tcp: [state] is the row's st column
      * (hex), [uid] its uid; null and -1 for no row. "uid N" while the socket

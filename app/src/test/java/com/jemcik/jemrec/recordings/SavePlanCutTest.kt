@@ -72,4 +72,16 @@ class SavePlanCutTest {
         assertNull(cut.orWhole)
         assertEquals(0, cut.notKept)
     }
+
+    // A trimmed part is told of with its own call's notices alone
+    // (AfterSave.reactToCall), so the cut keeps whose call it is.
+    @Test fun aTrimmedPartKeepsItsCall() {
+        val joined = RecordingSaver.Part("own.ogg", true, t, listOf(0L until 500L), callAt = t - 10_000, call = 7)
+        val other = RecordingSaver.Part("waiting.ogg", true, t + 10_000, listOf(500L until 750L), call = 8)
+        for (tag in listOf("_from2000", "_msg2000")) {
+            val parts = SavePlan.cut(SavePlan.Decision.Save(listOf(joined, other), emptyList()), file(tag), t, tracked).parts
+            assertEquals(tag, listOf(7L, 8L).take(parts.size), parts.map { it.call })
+            assertEquals(tag, t - 10_000, parts.first().callAt)
+        }
+    }
 }

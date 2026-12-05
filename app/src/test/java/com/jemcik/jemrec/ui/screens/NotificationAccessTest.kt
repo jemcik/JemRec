@@ -373,10 +373,10 @@ class NotificationAccessTest : ScreenTest() {
      *  needs none, and Wi-Fi was there when it said so. */
     @Test fun theWordsSayWhatIsMissing() {
         assertEquals(
-            "Could not turn this on: the recorder did not answer. Try again once JemRec is ready to record.",
+            "Not turned on: the recorder did not answer. Try again once it runs",
             grantProblem(Setup.GrantProblem.NO_ANSWER),
         )
-        assertEquals("Could not turn this on: Android refused it.", grantProblem(Setup.GrantProblem.REFUSED))
+        assertEquals("Not turned on: Android refused it", grantProblem(Setup.GrantProblem.REFUSED))
         assertFalse(Setup.GrantProblem.entries.any { "Wi-Fi" in grantProblem(it) })
     }
 }

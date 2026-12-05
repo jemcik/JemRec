@@ -238,16 +238,36 @@ android {
     }
 }
 
+// gradle.properties takes R8 9.5.34 in place of the 9.5.29 that AGP 9.5.3
+// bundles, and AGP only warns, and only when an override is older than its own
+// R8 (its R8VersionCheck, read 2026-12-05): a newer AGP would go on with
+// 9.5.34, and proguard-rules.pro's kotlinx.coroutines rule was measured with
+// this pair. So a new AGP stops the build here until the override is looked
+// at: out if that AGP bundles R8 9.5.34 or later, else this check moved to it.
+androidComponents {
+    val measuredWith = com.android.build.api.AndroidPluginVersion(9, 5, 3)
+    if (providers.gradleProperty("android.r8.versionOverride").isPresent && pluginVersion != measuredWith) {
+        throw GradleException(
+            "AGP is ${pluginVersion.version}, and gradle.properties' android.r8.versionOverride was set " +
+                "for AGP ${measuredWith.version}: take it out if this AGP bundles R8 9.5.34 or later; " +
+                "if not, keep it and move this check in app/build.gradle.kts to the new AGP",
+        )
+    }
+}
+
 dependencies {
     // The embedded ADB client. This is the whole transport: SPAKE2 pairing
     // against the phone's own Wireless debugging, then a TLS connection to
-    // loopback and a shell-privileged stream. Dual licensed GPL-3.0-or-later
-    // OR Apache-2.0; we take it under Apache-2.0. See NOTICE.md.
-    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    // loopback and a shell-privileged stream. libadb-android 3.1.1, vendored
+    // in libadb/ with its fixes (libadb/PATCHES.md). Dual licensed
+    // GPL-3.0-or-later OR Apache-2.0; we take it under Apache-2.0. See
+    // NOTICE.md.
+    implementation(project(":libadb"))
 
-    // Self-signed X.509 for the ADB identity. libadb already pulls bcprov at
-    // RUNTIME (it is a runtime-scope dep in its POM), but runtime scope is not
-    // on the compile classpath, so both are declared explicitly here.
+    // Self-signed X.509 for the ADB identity. libadb already pulls bcprov,
+    // but as its own implementation dependency (libadb/build.gradle.kts),
+    // which is not on the app's compile classpath, so both are declared
+    // explicitly here.
     //
     // The alternative the library's own sample uses is MuntashirAkon's
     // sun-security-android shim, which drags android.sun.* repackaged JDK
@@ -483,3 +503,76 @@ val copyShellServer = tasks.register<Copy>("copyShellServer") {
 }
 
 tasks.named("preBuild") { dependsOn(copyShellServer) }
+
+// What the licences of the libraries in the APK ask to travel with it - their
+// NOTICE files (Apache-2.0, 4(d)), BSD and MIT notices, and spake2-android's
+// LGPL notice and texts - is in src/main/assets/licenses/NOTICES.txt, each
+// entry with its "Built from:" lines. Nothing else carries it: Android's
+// packaging drops each jar's own META-INF/LICENSE and NOTICE, and until 1.14
+// the APK held none of it, for libraries there since the first release
+// (review, 2026-12-05). So the build fails on a library of the release
+// runtime classpath that no line names, and on a line that names none of
+// them. The classpath is more than R8 keeps in the APK: listing a library R8
+// drops errs on the safe side.
+//
+// A line is group:name, group:name:version or :project. A group or a name
+// ending in * matches as a prefix; a version matches only itself, so an entry
+// whose words hold for one version names it. Every module in the graph is
+// checked, those with no files of their own (a BOM, a redirect) too: a
+// pattern covers them.
+val licenceNotices = layout.projectDirectory.file("src/main/assets/licenses/NOTICES.txt")
+val checkLicenceNotices = tasks.register("checkLicenceNotices") {
+    description = "Checks that NOTICES.txt names every library on the release runtime classpath"
+    val carried = configurations.named("releaseRuntimeClasspath").flatMap { classpath ->
+        classpath.incoming.resolutionResult.rootComponent.map { root ->
+            val seen = mutableSetOf<ComponentIdentifier>(root.id)
+            val queue = ArrayDeque(listOf(root))
+            val found = sortedSetOf<String>()
+            while (queue.isNotEmpty()) {
+                for (dependency in queue.removeFirst().dependencies) {
+                    val next = (dependency as? ResolvedDependencyResult)?.selected ?: continue
+                    if (!seen.add(next.id)) continue
+                    queue += next
+                    when (val id = next.id) {
+                        is ModuleComponentIdentifier -> found += "${id.group}:${id.module}:${id.version}"
+                        is ProjectComponentIdentifier -> found += id.projectPath
+                    }
+                }
+            }
+            found.toList()
+        }
+    }
+    inputs.property("carried", carried)
+    inputs.file(licenceNotices)
+    // copyShellServer's output is the whole assets folder, NOTICES.txt's
+    // too: Gradle refuses a build where the two have no order (the full
+    // check, 2026-12-05).
+    mustRunAfter(copyShellServer)
+    val notices = licenceNotices.asFile
+    doLast {
+        val named = Regex("^Built from: (.+)$", RegexOption.MULTILINE)
+            .findAll(notices.readText()).map { it.groupValues[1].trim() }.toList()
+        fun part(pattern: String, value: String) =
+            if (pattern.endsWith("*")) value.startsWith(pattern.dropLast(1)) else pattern == value
+        fun covers(pattern: String, library: String): Boolean {
+            if (pattern.startsWith(":") || library.startsWith(":")) return pattern == library
+            val p = pattern.split(":")
+            val l = library.split(":")
+            return p.size in 2..3 && part(p[0], l[0]) && part(p[1], l[1]) && (p.size == 2 || p[2] == l[2])
+        }
+        val libraries = carried.get()
+        val problems = libraries.filter { library -> named.none { covers(it, library) } }
+            .map { "$it is on the release runtime classpath, and no line in NOTICES.txt names it" } +
+            named.filter { pattern -> libraries.none { covers(pattern, it) } }
+                .map { "NOTICES.txt names $it, and nothing on the release runtime classpath matches it" }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "Licence notices (app/src/main/assets/licenses/NOTICES.txt):\n" +
+                    problems.joinToString("\n") { "  $it" } +
+                    "\nWrite or change its entry with what its licence asks to travel with the app.",
+            )
+        }
+    }
+}
+
+tasks.named("preBuild") { dependsOn(checkLicenceNotices) }

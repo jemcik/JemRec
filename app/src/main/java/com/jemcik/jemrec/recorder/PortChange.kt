@@ -15,29 +15,27 @@ object PortChange {
 
     /** adbd's own restart, when it is told to change its port: gone, then
      *  started again by init. */
-    private const val ADBD_RESTART_MS = 1_000L
+    internal const val ADBD_RESTART_MS = 1_000L
 
     /** Connects tried after adbd restarts, a second or more apart. */
-    private const val PORT_RECONNECTS = 3
+    internal const val PORT_RECONNECTS = 3
 
     /**
      * The ports adbd's classic door may be on, to connect over - only ones
      * adbd's own properties name, as a port dialled on a guess may be anyone's
-     * (CallVault keeps the same rule, LoopbackPorts): the one the property
-     * names, JemRec's or anyone's, alone - adbd then listens there and nowhere
-     * else (AOSP daemon/main.cpp); where it reads empty, the one
-     * persist.adb.tcp.port names, which adbd falls back on then (main.cpp;
-     * set by some ROMs and rooted phones, which the old 5555 fallback reached
-     * when it was 5555); where it cannot be read, the one JemRec asked for
-     * this boot, and a 5555 that 1.10 opened this boot; and
-     * 5555 with no port set only where adbd listens there by default, with no
-     * USB: an emulator (StartWithoutWifi.adbdOnDefaultPort). On a phone with
-     * no port set there is none. Every connect asks here: the revive's, and
-     * setup's through autoConnect's default.
+     * (CallVault keeps the same rule, LoopbackPorts): the one they name
+     * (StartWithoutWifi.configuredPort: service.adb.tcp.port, or
+     * persist.adb.tcp.port where that is empty, as adbd reads them), JemRec's
+     * or anyone's, alone - adbd then listens there and nowhere else (AOSP
+     * daemon/main.cpp); where they did not answer, the one JemRec asked for
+     * this boot, and a 5555 that 1.10 opened this boot; and 5555 with no port
+     * set only where adbd listens there by default, with no USB: an emulator
+     * (StartWithoutWifi.adbdOnDefaultPort). On a phone with no port set there
+     * is none. Every connect asks here: the revive's, and setup's through
+     * autoConnect's default.
      */
     internal fun classicPorts(context: Context): List<Int> = classicPorts(
         configured = StartWithoutWifi.configuredPort(),
-        persist = StartWithoutWifi.persistPort(),
         own = StartWithoutWifi.ownPort(context),
         asked = StartWithoutWifi.armedThisBoot(context),
         legacy = StartWithoutWifi.legacyOpenedThisBoot(context),
@@ -45,16 +43,14 @@ object PortChange {
     )
 
     internal fun classicPorts(
-        configured: Int?,
-        persist: Int?,
+        configured: StartWithoutWifi.PortReading,
         own: Int?,
         asked: Boolean,
         legacy: Boolean,
         defaultPort: Boolean,
     ): List<Int> = when {
-        configured != null && configured > 0 -> listOf(configured)
-        configured == null -> listOfNotNull(
-            persist?.takeIf { it > 0 },
+        configured is StartWithoutWifi.PortReading.Set && configured.port > 0 -> listOf(configured.port)
+        configured == StartWithoutWifi.PortReading.Unknown -> listOfNotNull(
             own.takeIf { asked },
             StartWithoutWifi.LEGACY_PORT.takeIf { legacy || defaultPort },
         ).distinct()
@@ -130,10 +126,19 @@ object PortChange {
         if (open) {
             // Opened is the property saying so; adbd answering on the port is
             // what connectOnPort waits for, and a slow one is not a failure.
-            // Where the property cannot be read, the port answering is all
-            // there is to go on.
+            // Where the property does not answer, or is still empty, a
+            // connection taken on JemRec's own number is all there is to go
+            // on (0 - "usb:" - is a value read, not empty): CallVault
+            // measured the property still empty 2 s after an arm that had
+            // landed, on a booting OnePlus 12 (LoopbackArmWait, 1561721) -
+            // and so main read it before 1.14 told empty from no answer
+            // (1.14's review round 1, A L4).
             val opened = withTimeoutOrNull(Revive.ADBD_SETTLE_MS) {
-                while (w.configuredPort().let { it != port && !(it == null && w.portAnswers(port)) }) {
+                while (w.configuredPort().let {
+                        it != StartWithoutWifi.PortReading.Set(port) &&
+                            !(it !is StartWithoutWifi.PortReading.Set && w.portAnswers(port))
+                    }
+                ) {
                     delay(250)
                 }
                 true

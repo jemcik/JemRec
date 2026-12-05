@@ -103,16 +103,15 @@ class KeepPairedScreenTest : ScreenTest() {
     @Test fun theSummarySaysWhatAndroidDoesAsTheSwitchStands() {
         val on = Fixtures.ready().copy(pairingKept = true)
         assertEquals(
-            "No pairing is forgotten - nor a computer you allowed for USB debugging. " +
-                "Turned off, one older than Android's limit goes at once",
+            "Keeps every pairing and allowed computer. Off drops old ones at once",
             keepPairedSummary(on),
         )
         assertEquals(
-            "Android forgets JemRec's pairing 7 days after it is made. Then JemRec has to pair again",
+            "Android forgets JemRec's pairing 7 days after it is made: pair again",
             keepPairedSummary(on.copy(pairingKept = false)),
         )
         assertEquals(
-            "Android forgets JemRec's pairing 1 day after it is made. Then JemRec has to pair again",
+            "Android forgets JemRec's pairing 1 day after it is made: pair again",
             keepPairedSummary(on.copy(pairingKept = false, pairingDays = 1)),
         )
         assertEquals("Turns off when the recorder is running again", keepPairedSummary(on.copy(keepPairedWaiting = false)))

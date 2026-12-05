@@ -23,7 +23,9 @@ internal class AdbdFinder(private val world: World) {
 
         /** Null where the probe may run, else why not. */
         fun noProbe(): String?
-        fun probe(): LoopbackProbe.Result
+
+        /** The loopback probe, each port in [passOver] counted as not adbd's. */
+        fun probe(passOver: Set<Int>): LoopbackProbe.Result
         fun now(): Long
 
         /** The caller gone (its coroutine cancelled): stop at the next turn. */
@@ -38,7 +40,9 @@ internal class AdbdFinder(private val world: World) {
 
     enum class By { MDNS, PROBE }
 
-    data class Candidate(val port: Int, val answer: AdbdCheck.Answer)
+    /** A port mDNS gave, and its answer - none for one passed over, not
+     *  asked again. */
+    data class Candidate(val port: Int, val answer: AdbdCheck.Answer?)
 
     data class Found(
         /** adbd's port, null if not found. */
@@ -59,7 +63,9 @@ internal class AdbdFinder(private val world: World) {
                 if (candidates.isEmpty()) {
                     "mDNS gave no port"
                 } else {
-                    "mDNS gave " + candidates.joinToString { "${it.port} (${it.answer.name.lowercase()})" }
+                    "mDNS gave " + candidates.joinToString {
+                        "${it.port} (${it.answer?.name?.lowercase() ?: "passed over"})"
+                    }
                 },
             )
             if (probes > 1) append("; probed ").append(probes).append(" times, the last")
@@ -86,14 +92,19 @@ internal class AdbdFinder(private val world: World) {
      * question is up (AdbDebuggingManager MSG_ADBDWIFI_ENABLE, 12 to 16) -
      * and mDNS goes on being heard meanwhile. Review round 1 found the cut-short look ending
      * Allow this Wi-Fi's wait 4.5 s in, the question still on screen.
+     *
+     * [passOver]: ports whose session did not show itself as the phone's
+     * shell (WirelessConnect), not taken again - mDNS's not asked, the
+     * probe's not dialled - and the probe brought forward as after a dead
+     * port: a look after one has passed over what mDNS gave first.
      */
-    fun find(lookMs: Long): Found {
+    fun find(lookMs: Long, passOver: Set<Int> = emptySet()): Found {
         val candidates = mutableListOf<Candidate>()
         var last: LoopbackProbe.Result? = null
         var why: String? = null
         var probes = 0
         val deadline = world.now() + lookMs
-        var probeAt = deadline
+        var probeAt = if (passOver.isEmpty()) deadline else minOf(deadline, world.now() + AFTER_A_DEAD_PORT_MS)
         world.look().use { look ->
             while (!world.cancelled()) {
                 val until = minOf(probeAt, deadline)
@@ -102,6 +113,10 @@ internal class AdbdFinder(private val world: World) {
                     val port = look.next(left)
                     if (port != null) {
                         if (candidates.none { it.port == port }) {
+                            if (port in passOver) {
+                                candidates += Candidate(port, null)
+                                continue
+                            }
                             val answer = world.check(port)
                             candidates += Candidate(port, answer)
                             if (answer == AdbdCheck.Answer.ADBD) {
@@ -118,7 +133,7 @@ internal class AdbdFinder(private val world: World) {
                 why = world.noProbe()
                 if (why == null) {
                     probes++
-                    val result = world.probe()
+                    val result = world.probe(passOver)
                     last = result
                     result.port?.let { return Found(it, By.PROBE, candidates.toList(), result, null, probes) }
                 }

@@ -86,7 +86,7 @@ class RecordingPlayerTest {
 
     @Test fun itOpensSaysReadyOnceAndKnowsItsLength() {
         assertTrue(open(recording(3)))
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
         assertEquals(1, changed)
         assertTrue("about 3 s: ${player.durationMs}", player.durationMs in 2_900..3_100)
         assertEquals(0, player.positionMs)
@@ -103,18 +103,18 @@ class RecordingPlayerTest {
     @Test fun atItsEndItStopsAndSaysSoOnce() {
         assertTrue(open(recording(2)))
         assertTrue(player.start())
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_ENDED)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_ENDED)
         assertEquals(1, finished)
         assertFalse("paused at its end", exo().playWhenReady)
         player.seekTo(0)
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
         assertFalse("not playing by itself", exo().isPlaying)
         assertEquals(1, finished)
     }
 
     /** Paused, its place stays where the pause left it; a seek is shown
-     *  where it is asked, the player itself sent 80 ms before it - its
-     *  decoder up - so the decoder's own pre-roll drop ends there
+     *  where it is asked, the player itself sent its pre-roll before it - its
+     *  decoder decoded - so the decoder's own drop ends before it
      *  (OpusPreRoll; SeekParameters.EXACT lands it on the millisecond). */
     @Test fun aPauseHoldsItsPlaceAndASeekLandsWhereAsked() {
         assertTrue(open(recording(5)))
@@ -123,35 +123,79 @@ class RecordingPlayerTest {
         player.pause()
         val held = player.positionMs
         assertTrue("about a second in: $held", held in 900..1_300)
-        TestPlayerRunHelper.run(exo()).untilPendingCommandsAreFullyHandled()
+        TestPlayerRunHelper.advance(exo()).untilPendingCommandsAreFullyHandled()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS)
         assertEquals("paused, the place stays", held, player.positionMs)
         player.seekTo(3_000)
         assertEquals(3_000, player.positionMs)
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
-        assertEquals(2_920L, exo().currentPosition)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
+        assertEquals(3_000L - OpusPreRoll.MS - OpusPreRoll.PAST_MS, exo().currentPosition)
         assertEquals("shown where it was sent", 3_000, player.positionMs)
     }
 
-    /** Sent somewhere before its decoder is up - at once after opening - it
-     *  is sent where asked: a fresh decoder drops only the pre-skip. */
-    @Test fun aSeekBeforeTheDecoderIsUpIsSentWhereAsked() {
+    /** Sent somewhere before its decoder has decoded - at once after opening
+     *  - it is sent a little before the place, on a fresh decoder, which
+     *  drops only the pre-skip and lands past where it is sent; shown there. */
+    @Test fun aSeekBeforeTheDecoderHasDecodedIsSentFresh() {
         assertTrue(open(recording(5)))
         player.seekTo(2_000)
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
-        assertEquals(2_000L, exo().currentPosition)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
+        assertEquals(2_000L - OpusPreRoll.FRESH_MS, exo().currentPosition)
         assertEquals(2_000, player.positionMs)
     }
 
     /** Opened at a place - a move to the earpiece, the both-ears switch
-     *  (SessionPlayer.reopen) - it starts there, sent nowhere: a seek that
-     *  met a decoder already up dropped 80 ms after it. */
+     *  (SessionPlayer.reopen) - it starts a little before it, on a fresh
+     *  decoder, sent nowhere: a seek that met a decoder already up dropped
+     *  80 ms after it. Shown at the place, paused or playing, until the
+     *  sound is under way. */
     @Test fun openedAtAPlaceItStartsThere() {
         assertTrue(open(recording(5), fromMs = 2_500))
         assertEquals(2_500, player.positionMs)
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
-        assertEquals(2_500L, exo().currentPosition)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
+        assertEquals(2_500L - OpusPreRoll.FRESH_MS, exo().currentPosition)
         assertEquals(2_500, player.positionMs)
+    }
+
+    /** The decoders the player has made, counted as Media3 says it made them. */
+    private fun decodersMade(): () -> Int {
+        var made = 0
+        exo().addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onAudioDecoderInitialized(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) {
+                made++
+            }
+        })
+        return { made }
+    }
+
+    /** A seek that can be sent its pre-roll keeps its decoder, flushed; one
+     *  that cannot - to the start, a replay, or into its first 90 ms - gets a
+     *  fresh one, which drops only the pre-skip: the flushed one dropped the
+     *  first 80 ms (1.4's review round 2, #9). */
+    @Test fun aSeekWithNoRoomForItsPreRollGetsAFreshDecoder() {
+        assertTrue(open(recording(5)))
+        val made = decodersMade()
+        assertTrue(player.start())
+        TestPlayerRunHelper.play(exo()).untilPosition(0, 1_000)
+        assertEquals(1, made())
+        player.seekTo(3_000)
+        TestPlayerRunHelper.advance(exo()).untilPendingCommandsAreFullyHandled()
+        assertEquals("pre-rolled: the same decoder", 1, made())
+        assertEquals(3_000L - OpusPreRoll.MS - OpusPreRoll.PAST_MS, exo().currentPosition)
+        TestPlayerRunHelper.play(exo()).untilPosition(0, 3_500)
+        player.seekTo(0)
+        TestPlayerRunHelper.advance(exo()).untilPendingCommandsAreFullyHandled()
+        TestPlayerRunHelper.play(exo()).untilPosition(0, 500)
+        assertEquals("to the start: a fresh one", 2, made())
+        player.seekTo(40)
+        TestPlayerRunHelper.advance(exo()).untilPendingCommandsAreFullyHandled()
+        TestPlayerRunHelper.play(exo()).untilPosition(0, 500)
+        assertEquals("into the first 90 ms: a fresh one", 3, made())
     }
 
     /** A file with nothing in it is refused from open() itself, before
@@ -161,11 +205,11 @@ class RecordingPlayerTest {
     @Test fun aStartAfterItsEndPlaysItAgain() {
         assertTrue(open(recording(1)))
         assertTrue(player.start())
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_ENDED)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_ENDED)
         assertEquals(1, finished)
         player.seekTo(0)
         assertTrue(player.start())
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_ENDED)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_ENDED)
         assertEquals("played again to its end", 2, finished)
     }
 
@@ -181,7 +225,7 @@ class RecordingPlayerTest {
     @Test fun aFileThatWillNotPlaySaysSo() {
         val junk = File(context.cacheDir, "junk.ogg").apply { writeBytes(ByteArray(4096) { 7 }) }
         assertTrue(open(Uri.fromFile(junk)))
-        TestPlayerRunHelper.run(exo()).untilPlayerError()
+        TestPlayerRunHelper.advance(exo()).untilPlayerError()
         assertEquals(1, failed)
         assertFalse(player.start())
     }
@@ -195,7 +239,7 @@ class RecordingPlayerTest {
         assertEquals(0, player.positionMs)
         assertEquals(0, player.durationMs)
         assertTrue(open(recording(1)))
-        TestPlayerRunHelper.run(exo()).untilState(Player.STATE_READY)
+        TestPlayerRunHelper.advance(exo()).untilState(Player.STATE_READY)
         assertEquals("only the second's ready", 1, changed)
         assertTrue(first !== exo())
     }

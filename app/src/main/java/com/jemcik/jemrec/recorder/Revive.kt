@@ -30,7 +30,7 @@ object Revive {
      *  switch written just before, armShield's or On's - before taking it
      *  for stopped. On the Honor, 2026-10-28, adbd's socket answered 0.55 s
      *  and 1.0 s after the switch-on that started it. */
-    private const val ADBD_START_MS = 2_000L
+    internal const val ADBD_START_MS = 2_000L
 
     /** How long Android's Wi-Fi question is given for an answer: a revive
      *  for the port alone waits this long for Allow before taking it for a
@@ -86,6 +86,10 @@ object Revive {
             // Installs from before 1.5: a Wireless debugging found on is
             // JemRec's, once (NetworkRevive.takeOverOnce).
             w.takeOverOnce()
+            // An ask for the port that never took leaves no note standing
+            // for an open port (StartWithoutWifi.notesStale): here, under the
+            // lock, before this revive's own change.
+            w.forgetStalePortNotes()
         }
 
         val running = w.recorder()
@@ -101,6 +105,11 @@ object Revive {
             // This look switches it off (askWirelessOff) - and where the off
             // took the recorder with it, starts it again.
             if (w.setUp() && !askWirelessOff(w)) return steps(w, onPortChange, request, found)
+            // A setting the recorder missed - an Off lost to a recorder busy
+            // at that moment - sent again: each keep-alive run comes here,
+            // JemRec on or off (SettingsSync). A recorder started below gets
+            // them all from the push after its start.
+            w.keepInStep()?.let { w.note("revive: settings $it") }
             return true
         }
         if (running != null) {
@@ -217,6 +226,9 @@ object Revive {
                 WirelessStep.LEAVE -> Unit
             }
 
+            // A session up before this revive, over the port, is why a close
+            // is left below as surely as a connect that fell back on it.
+            val sessionUp = w.connected
             if (!w.connected) {
                 w.note(if (overPort) "revive: connecting on port ${classic.first()}, no Wi-Fi" else "revive: connecting")
                 // Asked to allow this Wi-Fi: Android's question is on screen, and
@@ -269,8 +281,20 @@ object Revive {
                     // revive's reading now, as it was when read at the end.
                     found.connect = w.lastConnect
                 }
-                portChange != null ->
-                    w.note("revive: port ${w.connectedPort} left open: connected over it, no Wireless debugging here")
+                // Which of the three: until 1.14 it said the last for all, on
+                // the Honor too, where Wireless debugging was on and a test's
+                // session over the port was up (2026-11-28). With the switch
+                // on, its port was there and not taken - refused, or not the
+                // phone's shell (WirelessConnect) - and the connect fell back
+                // on this one (1.14's review round 1, A L5).
+                portChange != null -> w.note(
+                    "revive: port ${w.connectedPort} left open: connected over it, " +
+                        when {
+                            sessionUp -> "a session over it already up"
+                            wirelessDebuggingOn(w) -> "Wireless debugging's port not taken"
+                            else -> "no Wireless debugging here"
+                        },
+                )
             }
         } finally {
             held?.close()
@@ -593,6 +617,10 @@ object Revive {
      * server answering does, and an off and on starts it again. Where it did
      * not run (loopback dropped for the app, the switch read off) nothing
      * changed.
+     *
+     * Never after UNPROVED (since 1.14; NOT_FOUND before): something
+     * answered and took JemRec's key, so no server is missing for an off and
+     * on to start (WirelessConnect).
      */
     internal fun cycleAfterNotFound(
         adbd: AdbdState.State,

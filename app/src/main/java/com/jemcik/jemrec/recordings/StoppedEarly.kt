@@ -74,15 +74,30 @@ internal object StoppedEarly {
         Early(start, missedMs, start + (lastSlot + 1) * CallTracking.PACKET_MS + missedMs)
 
     /** Said, [now] on the saver's clock - not one carried on
-     *  ([Early.carried]). */
-    fun tell(context: Context, early: Early, now: Long) = if (early.carried) Unit else say(context, early.start, early.missed, early.endedAt, now)
+     *  ([Early.carried]) - tagged with its recording, [name]: the call's own
+     *  notice then knows it for its own, and it goes with the recording
+     *  (AfterCall.recordingTag). */
+    fun tell(context: Context, early: Early, now: Long, name: String) =
+        if (early.carried) Unit else say(context, early.start, early.missed, early.endedAt, now, name)
 
     /** [missedMs] in whole seconds, as both notices say it ("about N s"). */
     fun seconds(missedMs: Long): Long = (missedMs + 500) / 1000
 
-    private fun say(context: Context, start: Long, missed: Long, endedAt: Long, now: Long) {
+    private fun say(context: Context, start: Long, missed: Long, endedAt: Long, now: Long, name: String) {
         val seconds = seconds(missed)
         Log.w(TAG, "save: the recording stopped ${missed} ms before the call ended")
+        // An older call's, collected after a newer call stopped early too,
+        // leaves the newer one's notice at this id: it says the same of a
+        // call nearer now, and the list has this one (AfterCall.show reads
+        // it so too; 1.14's review of round 2's fixes). A message's counts
+        // as a newer call's - it carries its start as any call's does: up
+        // until the message's own notice takes it down, or, where that post
+        // failed, the only word of its early stop (1.14's second review of
+        // fixes, n5).
+        if (AfterCall.newerShown(context, start, setOf(NOTIFICATION_ID), setOf(AfterCall.tag(name)))) {
+            Log.i(TAG, "save: a newer call's early notice kept")
+            return
+        }
         runCatching {
             val tap = PendingIntent.getActivity(context, 0, DeepLink.home(context), PendingIntent.FLAG_IMMUTABLE)
             val which = if (now - endedAt <= FRESH_MS) {
@@ -98,7 +113,7 @@ internal object StoppedEarly {
                 "be taken."
             AfterCall.notifyProblem(
                 context, NOTIFICATION_ID,
-                AfterCall.problem(context, "Recording stopped early", text, tap).build(),
+                AfterCall.problem(context, "Recording stopped early", text, tap).addExtras(AfterCall.recordingTag(name, start)).build(),
                 "save",
             )
         }.onFailure { Log.w(TAG, "save: could not say the recording stopped early", it) }

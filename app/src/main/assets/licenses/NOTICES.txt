@@ -1,0 +1,328 @@
+JemRec: the software it carries, and their notices
+==================================================
+
+JemRec is under the Apache License, Version 2.0 (Apache-2.0.txt in this
+folder). It carries the software below. Each entry says where it comes from,
+its licence, and the notices that licence asks to travel with the app. The
+licence texts are in this folder: Apache-2.0.txt, LGPL-3.0.txt, GPL-3.0.txt,
+and the fonts' OFL-*.txt. JemRec's own source is at
+https://github.com/jemcik/JemRec.
+
+"Built from" names a library as JemRec's build knows it: the release build's
+runtime libraries, some of which R8 leaves out of the app. The build fails
+when one of them has no entry, or an entry names none of them
+(checkLicenceNotices, app/build.gradle.kts).
+
+----------------------------------------------------------------------------
+spake2-android - the SPAKE2 exchange of Wireless debugging's pairing
+Built from: com.github.MuntashirAkon.spake2-java:spake2-android:2.2.1
+
+JemRec uses the spake2-android library, and the library and its use are
+covered by the GNU Lesser General Public License, version 3: LGPL-3.0.txt,
+with the GNU General Public License whose terms it adds permissions to,
+GPL-3.0.txt. Its C part, spake2-c, is under version 3 or (at your option)
+any later version (its README).
+
+Copyright (C) 2021 Muntashir Al-Islam.
+
+Its source: https://github.com/MuntashirAkon/spake2-java, tag 2.2.1 (commit
+7615ddd680b990e14513ebb66eac4cb0dbf82464), with its native part from
+https://github.com/MuntashirAkon/spake2-c at commit
+0d15933e5ba3e662cb01245a7ac0dc9fca3eac31. With JemRec's own source, above,
+the app can be built again with a changed copy of the library.
+
+Its native part, libspake2.so, holds code under terms of its own as well:
+
+- spake2.c and ed25519.h, from BoringSSL: Copyright (c) 2020, Google Inc.;
+  Copyright (c) 2021, Muntashir Al-Islam (spake2.c).
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+    SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+    OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+    CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+- curve25519_32.h, from fiat-crypto: Copyright (c) 2015-2020 the
+  fiat-crypto authors.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+- sha512.c, from the GNU C Library: Copyright (C) 2007-2015 Free Software
+  Foundation, Inc.; Copyright (C) 2021 Muntashir Al-Islam. Under the GNU
+  Lesser General Public License, version 2.1 or any later version: here
+  version 3, LGPL-3.0.txt.
+
+- include/spake2/spake2.h: Copyright 2022 Muntashir Al-Islam, under the
+  Apache License 2.0.
+
+----------------------------------------------------------------------------
+libadb-android, changed by JemRec - the ADB client that starts the recorder
+Built from: :libadb
+
+Copyright 2021 Muntashir Al-Islam. Dual licensed GPL-3.0-or-later or
+Apache-2.0; JemRec takes it under the Apache License 2.0. Its source:
+https://github.com/MuntashirAkon/libadb-android, tag 3.1.1. JemRec's copy and
+its changes are in JemRec's source, in libadb/ (libadb/PATCHES.md).
+
+Four of its files are under the BSD 3-Clause licence as well: AdbConnection,
+AdbProtocol and AdbStream, Copyright 2013 Cameron Gutman; and
+AdbAuthenticationFailedException, Copyright 2020 Sam Palmer.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+       this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+    3. Neither the name of the copyright holder nor the names of its
+       contributors may be used to endorse or promote products derived from this
+       software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+One, PRNGFixes, is under the MIT licence as well: Copyright 2013 Google Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------
+Bouncy Castle - cryptography for JemRec's ADB key and for pairing
+Built from: org.bouncycastle:*
+https://www.bouncycastle.org
+
+    Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org).
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+    associated documentation files (the "Software"), to deal in the Software without restriction,
+    including without limitation the rights to use, copy, modify, merge, publish, distribute,
+    sub license, and/or sell copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions: The above copyright notice and this
+    permission notice shall be included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+    NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+    OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------
+Conscrypt - TLS for Wireless debugging, its pairing and its connections
+Built from: org.conscrypt:conscrypt-android
+https://github.com/google/conscrypt
+
+Apache License 2.0. Its NOTICE file, as the licence's section 4(d) asks:
+
+    Copyright 2016 The Android Open Source Project
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+         http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+    -----------------------------------------------------------------------
+    This product contains a modified portion of `Netty`, a configurable network
+    stack in Java, which can be obtained at:
+
+      * LICENSE:
+        * licenses/LICENSE.netty.txt (Apache License 2.0)
+      * HOMEPAGE:
+        * http://netty.io/
+
+    This product contains a modified portion of `Apache Harmony`, modular Java runtime,
+    which can be obtained at:
+
+      * LICENSE:
+        * licenses/LICENSE.harmony.txt (Apache License 2.0)
+      * HOMEPAGE:
+        * https://harmony.apache.org/
+
+Its native part, libconscrypt_jni.so, holds BoringSSL
+(https://boringssl.googlesource.com/boringssl), under the Apache License 2.0.
+
+----------------------------------------------------------------------------
+Kotlin standard library
+Built from: org.jetbrains.kotlin:*
+https://github.com/JetBrains/kotlin
+
+Apache License 2.0. Its NOTICE file:
+
+       =========================================================================
+       ==  NOTICE file corresponding to the section 4 d of                    ==
+       ==  the Apache License, Version 2.0,                                   ==
+       ==  in this case for the Kotlin Compiler distribution.                 ==
+       =========================================================================
+
+       Kotlin Compiler
+       Copyright 2010-2024 JetBrains s.r.o and respective authors and developers
+
+Kotlin's list of third-party code (license/README.md) puts its kotlin.time
+code under these terms as well:
+
+    Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos.
+
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+
+    * Neither the name of JSR-310 nor the names of its contributors
+      may be used to endorse or promote products derived from this software
+      without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+    A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+    CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+    EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+    PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+    LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------------
+kotlinx.coroutines
+Built from: org.jetbrains.kotlinx:kotlinx-coroutines-*
+https://github.com/Kotlin/kotlinx.coroutines
+
+Apache License 2.0. Its NOTICE file:
+
+    =========================================================================
+    ==  NOTICE file corresponding to the section 4 d of                    ==
+    ==  the Apache License, Version 2.0,                                   ==
+    ==  in this case for the kotlinx.coroutines library.                   ==
+    =========================================================================
+
+    kotlinx.coroutines library.
+    Copyright 2016-2024 JetBrains s.r.o and contributors
+
+----------------------------------------------------------------------------
+kotlinx.serialization
+Built from: org.jetbrains.kotlinx:kotlinx-serialization-*
+https://github.com/Kotlin/kotlinx.serialization
+
+Apache License 2.0. Its NOTICE file:
+
+       =========================================================================
+       ==  NOTICE file corresponding to the section 4 d of                    ==
+       ==  the Apache License, Version 2.0,                                   ==
+       ==  in this case for the kotlix.serialization library.                 ==
+       =========================================================================
+
+       kotlinx.serialization library.
+       Copyright 2017-2019 JetBrains s.r.o and respective authors and developers
+
+----------------------------------------------------------------------------
+AndroidX and Jetpack Media3
+Built from: androidx.*:*
+https://android.googlesource.com/platform/frameworks/support,
+https://github.com/androidx/media
+
+Apache License 2.0.
+
+----------------------------------------------------------------------------
+Guava
+Built from: com.google.guava:*
+https://github.com/google/guava
+
+Apache License 2.0.
+
+----------------------------------------------------------------------------
+JSpecify
+Built from: org.jspecify:jspecify
+https://github.com/jspecify/jspecify
+
+Apache License 2.0.
+
+----------------------------------------------------------------------------
+JetBrains Java annotations
+Built from: org.jetbrains:annotations
+https://github.com/JetBrains/java-annotations
+
+Apache License 2.0.
+
+----------------------------------------------------------------------------
+scrcpy, changed by JemRec - the recorder (jemrec-capture.jar)
+
+Copyright (C) 2018 Genymobile; Copyright (C) 2018-2026 Romain Vimont. Apache
+License 2.0. Its source: https://github.com/Genymobile/scrcpy, tag v4.1.
+JemRec's copy and its changes are in JemRec's source, in shellserver/
+(shellserver/PATCHES.md).
+
+----------------------------------------------------------------------------
+Fonts, for the Deck and Multitrack looks
+
+Each under the SIL Open Font License 1.1, its text in this folder:
+
+- Doto: Copyright 2024 The Doto Project Authors. OFL-Doto.txt
+- Share Tech Mono: Copyright (c) 2012 Carrois Type Design, Ralph du Carrois,
+  with Reserved Font Name "Share". OFL-ShareTechMono.txt
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors.
+  OFL-JetBrainsMono.txt
+- Space Grotesk: Copyright 2020 The Space Grotesk Project Authors.
+  OFL-SpaceGrotesk.txt

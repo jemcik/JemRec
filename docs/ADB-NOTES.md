@@ -1,8 +1,10 @@
 # Working notes on libadb-android
 
-Four things about this library cost real time to find. All were measured on the
-target device; none are documented upstream, and three of them fail in ways that
-point at the wrong culprit.
+Five things about this library cost real time to find: the first four on the
+target device, the fifth on the Android 16 emulator. None is documented
+upstream, and four of them fail in ways that point at the wrong culprit. JemRec
+builds the library from source since 1.14 (`libadb/`), with the fifth fixed
+there; the rest are as upstream has them.
 
 ## 1. One stream per command kills the connection after exactly eight
 
@@ -76,10 +78,29 @@ broken. `isConnected()` is what actually settles it, so every call site checks
 
 ## 4. A dead connection yields empty output, not an error
 
-`openStream()` on a manager whose connection has died does not throw. It returns
-a stream that reads as empty, so every command "succeeds" with no output - which
-for a recorder means a file full of nothing and no error anywhere. Checking
-`isConnected` before each command turns that into a visible failure.
+When the connection dies, the library's connection thread closes every stream
+on it. A read begun after that returns end-of-stream (-1) rather than
+throwing - `AdbInputStream` answers -1 for a closed stream before it looks -
+so a command over it "succeeds" with no output, which for a recorder means a
+file full of nothing and no error anywhere. (A read already waiting when the
+stream closes throws "Stream closed." instead.) Checking `isConnected` before
+each command turns that into a visible failure. A new stream is refused:
+`AdbConnection.open` on a connection whose thread has ended throws
+IllegalStateException, "connect() must be called first". The manager's
+`openStream()` says "Not connected to ADB." only after a close of the app's
+own: it asks the socket, which the library closes only then - 3.1.1's code.
+This note used to say an open returned an empty stream.
+
+## 5. An answer that comes before the wait is lost
+
+`AdbConnection.open` sent its OPEN and then waited once on the new stream, with
+no condition. adbd answers at once, so on loopback the connection thread could
+handle the answer before the opener reached its wait: that notify woke nobody,
+and the open waited until the connection was closed. On JemRec's one stream, an
+`exec:sh` where nothing else comes, that was the whole of the proof's 10 s, and
+it looked like a phone that did not answer. Upstream's open pull request #36
+reports it on a Honor on Android 17. Fixed in JemRec's copy: the open waits
+until the stream is answered, opened or closed (`libadb/PATCHES.md`).
 
 ---
 

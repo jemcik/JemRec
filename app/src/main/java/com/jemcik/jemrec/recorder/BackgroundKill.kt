@@ -68,10 +68,33 @@ object BackgroundKill {
     // iAwareR[SmartClean]". REASON_FREEZER is the system reaping a frozen app,
     // the same family. Deliberately NOT treated as this: the user's own Force
     // stop or swipe-away (REASON_USER_REQUESTED = 10) and an app update
-    // (REASON_PACKAGE_STATE_CHANGE = 15, REASON_PACKAGE_UPDATED = 16), which
-    // are expected and not the phone fighting the recorder.
+    // (REASON_PACKAGE_STATE_CHANGE = 15, REASON_PACKAGE_UPDATED = 16, and
+    // one filed as 13: UPDATE_MS), which are expected and not the phone
+    // fighting the recorder.
     const val REASON_OTHER = 13
     const val REASON_FREEZER = 14
+
+    /**
+     * An exit this near JemRec's own update (PackageInfo.lastUpdateTime) is
+     * that update's, whatever its reason says. The installer ends the process
+     * as REASON_PACKAGE_UPDATED, but where a restart of it was already on its
+     * way - a foreground service's, as while a recording plays - Android
+     * notes that restart's invalid start as REASON_OTHER over the update's
+     * record, at the restart's time and the update's importance (AOSP
+     * main@1cdfff55: ProcessList.java 2804, 2860-2861; AppExitInfoTracker
+     * handleNoteAppKillLocked 435-448). On the Honor (1.4's testing) a
+     * reinstall while a recording played read reason 13, "No entry in
+     * mProcessNames", at a foreground service's importance, and JemRec said
+     * it was stopped in the background. lastUpdateTime is set at the
+     * install's commit (InstallPackageHelper.java 2429), moments from both:
+     * a minute either side. A real kill in that minute goes unsaid - the
+     * update ends that process anyway. avid-viewer's fix for the same record
+     * after a self-update (#28, 53f22f01) passes over every exit before the
+     * last update; the minute keeps a kill before it that was not yet told.
+     * The description's words ("INVALID START"), which Crashlytics matches,
+     * are not stable by Android's own reference.
+     */
+    const val UPDATE_MS = 60_000L
 
     /** ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED: an exit at or
      *  above it found the process idle in the background. */
@@ -97,20 +120,43 @@ object BackgroundKill {
      * rule (Checks.backgroundKillStamp): the user's own Force stop leaves the
      * app stopped too, and must not make an older idle kill look like one.
      * [vouched] is the daemon's wake, which has judged with the stopped flag
-     * already, so any system kill counts.
+     * already, so any system kill counts. An exit at JemRec's own update
+     * ([updatedMs], [UPDATE_MS]) never does, vouched or not: the daemon's
+     * dump shows the same rewritten record.
      */
     fun systemKill(
         exits: List<Exit>,
         sinceMs: Long,
         vouched: Boolean = false,
         leftStopped: Boolean = false,
+        updatedMs: Long? = null,
     ): Exit? {
         val newest = exits.maxByOrNull { it.timestampMs }
         return exits
             .filter { it.timestampMs > sinceMs && (it.reason == REASON_OTHER || it.reason == REASON_FREEZER) }
+            .filterNot { atUpdate(it, updatedMs) }
             .filter { vouched || it.importance < IMPORTANCE_CACHED || (leftStopped && it === newest) }
             .maxByOrNull { it.timestampMs }
     }
+
+    /** Whether [exit] came with JemRec's own update at [updatedMs]
+     *  ([UPDATE_MS]); never where the update time could not be read. */
+    internal fun atUpdate(exit: Exit, updatedMs: Long?): Boolean =
+        updatedMs != null && kotlin.math.abs(exit.timestampMs - updatedMs) <= UPDATE_MS
+
+    /**
+     * How far the next look counts from: past the [kill] told, and past every
+     * exit after [sinceMs] passed over as the update's. Android keeps exit
+     * records across updates and drops them only by count (AppExitInfoTracker:
+     * the package-removed receiver returns on a replace; AppExitInfoContainer
+     * keeps config_app_exit_info_history_list_size, no age), so the update's
+     * exit outlives its minute: the next update moves lastUpdateTime, and it
+     * was told then as a stop in the background (1.14's review round 1, A
+     * #1). Moved past as a told kill is: what lies before it was judged now.
+     */
+    internal fun countedTo(exits: List<Exit>, sinceMs: Long, kill: Exit?, updatedMs: Long?): Long =
+        (exits.filter { it.timestampMs > sinceMs && atUpdate(it, updatedMs) } + listOfNotNull(kill))
+            .maxOfOrNull { it.timestampMs }?.coerceAtLeast(sinceMs) ?: sinceMs
 
     /**
      * One kept process start, reduced to what [ownStartWasStopped] needs:
@@ -226,6 +272,11 @@ object BackgroundKill {
         }
     }
 
+    /** When JemRec was last installed or updated; null if it cannot be read. */
+    private fun lastUpdate(context: Context): Long? = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrNull()
+
     /** This process's recent exits, as plain [Exit]s. Empty if unavailable. */
     private fun recentExits(context: Context): List<Exit> {
         val am = context.getSystemService(ActivityManager::class.java) ?: return emptyList()
@@ -296,16 +347,22 @@ object BackgroundKill {
         }
         // The daemon's wake has judged with the stopped flag already.
         val leftStopped = !fromDaemon && startedStopped(context)
-        val kill = systemKill(exits, since, vouched = fromDaemon, leftStopped = leftStopped)
+        val updated = lastUpdate(context)
+        val kill = systemKill(exits, since, vouched = fromDaemon, leftStopped = leftStopped, updatedMs = updated)
         val newest = exits.maxByOrNull { it.timestampMs }
         ReviveLog.note(context, "backgroundkill: $where; " +
-            "newest exit ${newest?.let { "reason ${it.reason} importance ${it.importance} at ${it.timestampMs}" }}; " +
+            "newest exit ${newest?.let {
+                "reason ${it.reason} importance ${it.importance} at ${it.timestampMs}" +
+                    if (atUpdate(it, updated)) " (JemRec's update)" else ""
+            }}; " +
             "started stopped ${if (fromDaemon) "not read (the recorder judged)" else leftStopped}; " +
             (if (kill != null) "warning of ${kill.timestampMs}" else "nothing new"))
-        if (kill == null) return
         // Advanced before the screen check, so a phone with no vendor screen
-        // (nothing to point at, so no warning) does not look again every time.
-        prefs.edit { putLong(KEY_LAST, kill.timestampMs) }
+        // (nothing to point at, so no warning) does not look again every time;
+        // and past the update's exit, told or not (countedTo).
+        val counted = countedTo(exits, since, kill, updated)
+        if (counted != since) prefs.edit { putLong(KEY_LAST, counted) }
+        if (kill == null) return
         val screen = AutoStart.screen(context) ?: return
         Log.i(TAG, "backgroundkill: system killed JemRec at ${kill.timestampMs} (reason ${kill.reason}, $where); warning")
         post(
@@ -320,9 +377,15 @@ object BackgroundKill {
      * recorder after a cable - the commoner harm, measured on the Honor
      * (2026-10-25): two tries, frozen both times, never killed, and in one the
      * recorder stayed down 8.5 minutes until the screen was touched. A freeze
-     * leaves no exit record, so [checkOwnRecords] cannot see it; CableWatch times
-     * its own restart and calls this when it took longer than a restart can
-     * (CableWatch.heldBack). Each stall is its own event, so no dedup here.
+     * leaves no exit record, so [checkOwnRecords] cannot see it; CableWatch
+     * reads the clock from the watch's last look that found the recorder up,
+     * then every second while it restarts the recorder, and calls this at a
+     * gap of a minute or more while JemRec is kept awake and the recorder
+     * did not run through it (CableWatch.ticking, keptAwake, ranThrough,
+     * FROZEN_MS) - and again, with the whole time, once the recorder is
+     * back, if JemRec is kept awake still and no later gap found the
+     * recorder running through it. Each stall is its own event, so no dedup
+     * here.
      */
     fun warnHeldBack(context: Context, tookMs: Long) {
         // The restart runs on through a STOP (CableWatch.bringBack), so the
@@ -344,7 +407,8 @@ object BackgroundKill {
     private fun watching(context: Context) = RecorderSwitch.isOn(context) && Setup.isComplete(context)
 
     /** Whole minutes for the warning, rounded, and never "0 min": the shortest
-     *  stall that warns is over CableWatch.AWAKE_MS, a minute and a half. */
+     *  stall that warns is CableWatch.FROZEN_MS, a minute, and the time told
+     *  counts from the cable. */
     internal fun heldBackMinutes(tookMs: Long): Long = maxOf(1L, (tookMs + 30_000L) / 60_000L)
 
     /**

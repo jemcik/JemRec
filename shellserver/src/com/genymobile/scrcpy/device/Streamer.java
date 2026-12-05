@@ -67,10 +67,11 @@ public final class Streamer {
 
     public void writePacket(ByteBuffer buffer, long pts, boolean config, boolean keyFrame) throws IOException {
         if (!config && !buffer.hasRemaining()) {
-            // JemRec: an encoder buffer of no bytes - which MediaCodec may
-            // hand out, at the end of the stream for one - is no packet: an
-            // empty Opus packet is not one (RFC 6716 3.4 [R1]), and scrcpy's
-            // own reader refuses a length of 0 (app/src/demuxer.c).
+            // PATCHED (JemRec, 1.13.5): an encoder buffer of no bytes -
+            // which MediaCodec may hand out, at the end of the stream for
+            // one - is no packet: an empty Opus packet is not one (RFC 6716
+            // 3.4 [R1]), and scrcpy's own reader refuses a length of 0
+            // (app/src/demuxer.c).
             return;
         }
         if (config) {

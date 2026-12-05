@@ -221,6 +221,35 @@ def owners_look() -> dict:
     return was
 
 
+def screen() -> str:
+    """The screen as uiautomator sees it, as this dump saw it: the file is
+    removed first, since a dump that fails leaves the last one's in place,
+    and a tap aimed by an older screen lands where a node used to be
+    (emulator_checks' dump_screen, 1.14's review rounds 22 and 23), and
+    in /data/local/tmp, as there: not in the phone's storage, the owner's
+    own. Tried three times; then "", said as such - the readers here look
+    for a node to tap or a tab picked, so a screen not read finds
+    neither."""
+    said = ""
+    for attempt in range(3):
+        if attempt:
+            time.sleep(0.5)
+        said, answered, xml = shell(
+            "rm -f /data/local/tmp/ui.xml; uiautomator dump /data/local/tmp/ui.xml 2>&1; "
+            f"echo {DUMP_SPLIT}; cat /data/local/tmp/ui.xml 2>/dev/null"
+        ).partition(DUMP_SPLIT)
+        if "<hierarchy" in xml:
+            return xml.strip()
+        said = " ".join(said.split())[:200] or (
+            "uiautomator said nothing" if answered else "adb's shell gave no answer"
+        )
+    print(f"    !! the screen not read in 3 tries: {said}")
+    return ""
+
+
+DUMP_SPLIT = "jemrec_dump_ends_here"  # between what uiautomator said and the file
+
+
 def selected(label: str) -> bool:
     """Whether the node carrying exactly this text or description is
     selected, or the node round it - a tab. Round it: the looks' tabs are
@@ -228,9 +257,8 @@ def selected(label: str) -> bool:
     one - asked of it, the Calls tab never opened, in every look."""
     import xml.etree.ElementTree as ET
 
-    shell("uiautomator dump /sdcard/ui.xml")
     try:
-        root = ET.fromstring(shell("cat /sdcard/ui.xml"))
+        root = ET.fromstring(screen())
     except ET.ParseError:
         return False
     parent = {child: node for node in root.iter() for child in node}
@@ -274,21 +302,24 @@ def grab(path: pathlib.Path) -> None:
     print(f"    {path.relative_to(ROOT)}  {len(png) // 1024} kB")
 
 
-def centre(label: str, exact: bool = False):
+def centre(label: str, exact: bool = False, text_only: bool = False):
     """Where the node carrying this text or description is, or None.
 
     By substring unless `exact`: the Calls tab has to be asked for exactly,
     or the favourites chip - "Only calls with favourite contacts" - answers.
+    `text_only` asks the text alone: a call's photo carries the caller's name
+    as its description (Avatars.kt) and comes first in the dump, and a tap on
+    the photo selects the call where a tap on the name opens its player - all
+    six home.png were the list in selection mode (2026-12-05, the Honor).
     """
-    box = bounds(label, exact)
+    box = bounds(label, exact, text_only)
     return ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2) if box else None
 
 
-def bounds(label: str, exact: bool = False):
+def bounds(label: str, exact: bool = False, text_only: bool = False):
     """The box (left, top, right, bottom) of the node carrying this text or
     description, or None - as centre() finds it."""
-    shell("uiautomator dump /sdcard/ui.xml")
-    xml = shell("cat /sdcard/ui.xml")
+    xml = screen()
     # Node by node: one regex over the whole dump lets a node's empty text=""
     # swallow the next node's content-desc, which is the only thing the gear
     # carries.
@@ -296,7 +327,8 @@ def bounds(label: str, exact: bool = False):
         box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
         if not box:
             continue
-        labels = [l for l in re.findall(r'(?:text|content-desc)="([^"]*)"', node) if l]
+        which = r'text' if text_only else r'(?:text|content-desc)'
+        labels = [l for l in re.findall(which + r'="([^"]*)"', node) if l]
         if any(label.lower() == l.lower() if exact else label.lower() in l.lower() for l in labels):
             return tuple(map(int, box.groups()))
     return None
@@ -310,7 +342,7 @@ PLAYING = "Olivia Bennett"
 
 def play_first() -> None:
     """The first call opened in its player, paused two fifths of the way in."""
-    if not tap(PLAYING, "the first recording"):
+    if not tap(PLAYING, "the first recording", text_only=True):
         return
     box = bounds("Position in the recording")
     if not box:
@@ -320,11 +352,11 @@ def play_first() -> None:
     shell(f"input tap {x} {(box[1] + box[3]) // 2}")
     time.sleep(1)
     # Paused, so the time under it is the time tapped.
-    tap(PLAYING, "the first recording, to pause it")
+    tap(PLAYING, "the first recording, to pause it", text_only=True)
 
 
-def tap(label: str, what: str, exact: bool = False) -> bool:
-    point = centre(label, exact)
+def tap(label: str, what: str, exact: bool = False, text_only: bool = False) -> bool:
+    point = centre(label, exact, text_only)
     if not point:
         print(f"    !! could not find {what} ({label!r})")
         return False

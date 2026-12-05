@@ -13,7 +13,9 @@ object SystemProperty {
     /** By its full path, not looked up on PATH (CodeQL, code-scanning alert
      *  67): Android's own, in every build. */
     private const val GETPROP = "/system/bin/getprop"
-    private const val GETPROP_MS = 2_000L
+    /** Internal for CableWatchTest: a USB state's watch reads two before
+     *  its restart's first read of the clock. */
+    internal const val GETPROP_MS = 2_000L
     private const val EXIT_POLL_MS = 2L
 
     /**

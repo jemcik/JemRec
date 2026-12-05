@@ -111,8 +111,9 @@ object PairingNotification {
             )
 
             builder.addAction(
+                // The icon as the deprecated int form made it (AOSP Notification.java).
                 Notification.Action.Builder(
-                    android.R.drawable.ic_menu_send, "Enter code", pending,
+                    android.graphics.drawable.Icon.createWithResource("", android.R.drawable.ic_menu_send), "Enter code", pending,
                 ).addRemoteInput(remoteInput).build()
             )
         }

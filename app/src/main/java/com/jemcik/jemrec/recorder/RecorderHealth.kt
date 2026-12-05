@@ -9,6 +9,7 @@ import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.calls.AfterCall
+import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
@@ -384,10 +385,7 @@ internal object RecorderHealth {
             .setOnlyAlertOnce(true)
             .setDeleteIntent(gone)
             .apply {
-                // Silent as AndroidX's NotificationCompat.setSilent makes one:
-                // in a group whose summary alone may alert (there is none),
-                // as the platform builder has no such switch.
-                if (silent) setGroup(SILENT_GROUP).setGroupAlertBehavior(android.app.Notification.GROUP_ALERT_SUMMARY)
+                if (silent) silenced(SILENT_GROUP)
             }
             .build()
         AfterCall.notifyProblem(context, NOTIFICATION_ID, notification, "health")

@@ -42,6 +42,13 @@ final class Commands {
 
     static void run(Socket client) throws Exception {
         int command = client.getInputStream().read();
+        if (command < 0) {
+            // No command: the app stopped before it came (seen while the app
+            // wrote it apart from its proof, until 1.14). Refused, as a value
+            // byte that never came is (Wire.isOffOrOn), not called unknown.
+            LoopbackServer.refuse(client, "no command after the proof (" + command + ")");
+            return;
+        }
         if (command == Wire.COMMAND_PING) {
             pong(client);
             return;
@@ -66,7 +73,7 @@ final class Commands {
         }
         if (command == Wire.COMMAND_DEBUGGING_OFF) {
             int go = client.getInputStream().read();
-            if (go != 0 && go != 1) {
+            if (!Wire.isOffOrOn(go)) {
                 // Only an explicit 1 switches debugging off: a byte that
                 // never came reads as -1, and must not count as a go.
                 LoopbackServer.refuse(client, "debugging off without a 0 or 1 (" + go + ")");
@@ -302,6 +309,11 @@ final class Commands {
         }
         if (command == Wire.COMMAND_SET_TRACKING) {
             int value = client.getInputStream().read();
+            if (!Wire.isOffOrOn(value)) {
+                // A byte that never came is no off: tracking stays as it is.
+                LoopbackServer.refuse(client, "tracking without a 0 or 1 (" + value + ")");
+                return;
+            }
             Tracking.trackingOn = value == 1;
             Tracking.applyTracking();
             Wire.reply(client.getOutputStream(), Wire.track(Tracking.trackingOn));
@@ -331,6 +343,11 @@ final class Commands {
         }
         if (command == Wire.COMMAND_SKIP) {
             int value = client.getInputStream().read();
+            if (!Wire.isOffOrOn(value)) {
+                // A byte that never came cancels no skip asked before it.
+                LoopbackServer.refuse(client, "skip without a 0 or 1 (" + value + ")");
+                return;
+            }
             String what;
             synchronized (Calls.LOCK) {
                 RecordingSession rec = Calls.activeRecording;
@@ -578,7 +595,15 @@ final class Commands {
             case 'P':
                 // A whole greeting over loopback takes a moment at most.
                 client.setSoTimeout(30_000);
-                Greeting.put(in, in.readInt());
+                try {
+                    Greeting.put(in, in.readInt());
+                } catch (java.io.EOFException e) {
+                    // JemRec gone mid-upload, killed or closed: its end, in
+                    // one line at info as a reset is (Checks.clientGone), and
+                    // the greeting left as it was.
+                    Ln.i("greeting: the upload ended early, nothing stored: " + e);
+                    return;
+                }
                 reply(client, Wire.greeting(Greeting.FILE.length()));
                 break;
             case 'D':
@@ -825,7 +850,9 @@ final class Commands {
         return Wire.watch(Main.STARTED_AT, CallWatch.watching, looperResponds(), Calls.recordingMode,
                 Calls.callActive, CallWatch.callEvents.get(), CallWatch.lastCallEventAt, CallWatch.offHooks.get(),
                 CallWatch.lastOffHookAt, rec == null ? 0 : rec.startedAt, Voip.apps().size(), Voip.armed(),
-                Tracking.trackingOn, Answering.answerSettings.on, Greeting.present());
+                Tracking.trackingOn, Answering.answerSettings.on, Greeting.present(),
+                String.join(",", Voip.apps()), Quality.bitRate, CallForm.current.wire,
+                Answering.answerSettings.wire(), Greeting.present() ? Greeting.FILE.length() : 0);
     }
 
     /**

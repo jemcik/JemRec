@@ -69,15 +69,27 @@ internal class FakePhone : ReviveWorld {
     var step = StartWithoutWifi.PortStep.LEAVE
     var ready = false
 
-    /** service.adb.tcp.port: 0 for none, null for a property that cannot be
-     *  read. */
-    var configured: Int? = 0
+    /** adbd's port property as read (StartWithoutWifi.configuredPort). */
+    var reading: StartWithoutWifi.PortReading = StartWithoutWifi.PortReading.Set(0)
+
+    /** [reading] by number, as most tests set it: a port set (0 for none,
+     *  `usb:`), null for a property that did not answer. */
+    var configured: Int?
+        get() = (reading as? StartWithoutWifi.PortReading.Set)?.port
+        set(value) {
+            reading = value?.let { StartWithoutWifi.PortReading.Set(it) } ?: StartWithoutWifi.PortReading.Unknown
+        }
 
     /** JemRec's own number, once picked: [OWN_PORT] at the first arm. */
     var own: Int? = null
 
     /** The port set answers: adbd up on it. */
     var answers = false
+
+    /** adbd comes back on the port asked for while its property still reads
+     *  empty: the lag CallVault measured (LoopbackArmWait). */
+    var propertyLags = false
+    private var listening: Int? = null
 
     /** JemRec asked adbd for its port this boot (StartWithoutWifi.noteArmed). */
     var armed = false
@@ -88,6 +100,10 @@ internal class FakePhone : ReviveWorld {
     /** adbd keeps the port it is asked for: false for one whose `tcpip:`
      *  leaves the property as it was. */
     var keepsPort = true
+
+    /** getprop stops answering once adbd restarts - past its 2 s - while
+     *  adbd itself comes back as asked. */
+    var unreadableAfterRestart = false
 
     override var connected = false
     override var connectedPort = 0
@@ -112,6 +128,15 @@ internal class FakePhone : ReviveWorld {
     override suspend fun pushMode() {
         did += "push"
     }
+
+    /** What the recorder's settings look finds to send again, as its log
+     *  words; null for nothing (SettingsSync.keepInStep). Counted apart from
+     *  [did]: it only reads, where nothing differs, and every revive that
+     *  finds the recorder up makes one. */
+    var settingsStale: String? = null
+    var settingsLooks = 0
+
+    override suspend fun keepInStep(): String? = settingsStale.also { settingsLooks++ }
     /** The stand-down's one ping misses a recorder that is up, and the
      *  session stays open (DaemonLauncher.standDown). */
     var standDownMisses = false
@@ -269,10 +294,14 @@ internal class FakePhone : ReviveWorld {
 
     override fun portStep() = step
     override fun portReady() = ready
-    override fun configuredPort() = configured
+    override fun configuredPort() = reading
+    override fun forgetStalePortNotes() {
+        if (StartWithoutWifi.notesStale(reading, own, armed, legacyThisBoot = false)) noteClosed()
+    }
     override fun classicPorts() =
-        PortChange.classicPorts(configured, persist = null, own = own, asked = armed, legacy = false, defaultPort = emulator)
-    override fun portAnswers(port: Int) = answers && (configured == port || configured == null)
+        PortChange.classicPorts(reading, own = own, asked = armed, legacy = false, defaultPort = emulator)
+    override fun portAnswers(port: Int) =
+        answers && (reading == StartWithoutWifi.PortReading.Set(port) || reading == StartWithoutWifi.PortReading.Unknown || listening == port)
     override fun ownPort() = own
     override fun ensureOwnPort() = own ?: OWN_PORT.also { own = it }
     override fun noteArmed() {
@@ -285,6 +314,7 @@ internal class FakePhone : ReviveWorld {
     }
     override fun noteClosed() {
         did += "note closed"
+        armed = false
     }
     override fun noteCloseFailed() {
         did += "note close failed"
@@ -302,9 +332,15 @@ internal class FakePhone : ReviveWorld {
         did += "restart $service"
         // init starts it again with the property as asked, the port with it.
         if (keepsPort || !service.startsWith("tcpip:")) configured = service.removePrefix("tcpip:").toIntOrNull() ?: 0
-        answers = configured != 0
+        answers = reading.set != false
         connected = false
-        return Result.success(if (configured != 0) "restarting in TCP mode port: $configured" else "restarting in USB mode")
+        val said = if (reading.set != false) "restarting in TCP mode port: $configured" else "restarting in USB mode"
+        if (unreadableAfterRestart) reading = StartWithoutWifi.PortReading.Unknown
+        if (propertyLags && service.startsWith("tcpip:")) {
+            listening = service.removePrefix("tcpip:").toInt()
+            reading = StartWithoutWifi.PortReading.NotSet
+        }
+        return Result.success(said)
     }
     override suspend fun close() {
         did += "close"

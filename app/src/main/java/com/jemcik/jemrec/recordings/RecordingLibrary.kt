@@ -82,7 +82,8 @@ internal object RecordingLibrary {
         // heard of: every one, after a reinstall (RecordingTags). Before the
         // marks are read - and auto-delete reads them from here.
         RecordingMarks.recover(context, listed)
-        val found = RecordingMarks.Starts.onto(context, RecordingMarks.onto(context, listed))
+        // Numbered once each part's call start is on it (Starts).
+        val found = PartNumbers.numbered(RecordingMarks.Starts.onto(context, RecordingMarks.onto(context, listed)))
         return if (withCallers) RecordingMarks.withCallers(context, found) else RecordingMarks.withDirections(context, found)
     }
 

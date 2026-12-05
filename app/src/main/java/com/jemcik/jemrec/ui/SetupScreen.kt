@@ -640,9 +640,11 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
             } else {
                 // Both switches on but the session did not open - rarer.
                 // What the last connect found decides the words (#140):
-                // adbd turned JemRec's key away, or nothing on this phone
+                // adbd turned JemRec's key away; nothing on this phone
                 // answered as Wireless debugging - the look and the loopback
-                // probe both found no adbd (AdbdFinder).
+                // probe both found no adbd (AdbdFinder); or what answered was
+                // not shown to be the phone's shell (UNPROVED, 1.14). The
+                // last two have one remedy: Wireless debugging off and on.
                 val usbHidden = state.usbDebugging == GlobalSettings.Reading.UNKNOWN
                 when (state.connectOutcome) {
                     AdbTransport.ConnectOutcome.REFUSED -> {
@@ -663,11 +665,18 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                             CopySetupReport(vm)
                         }
                     }
-                    AdbTransport.ConnectOutcome.NOT_FOUND -> {
+                    AdbTransport.ConnectOutcome.NOT_FOUND, AdbTransport.ConnectOutcome.UNPROVED -> {
                         Text(
                             (if (usbHidden) "Wireless debugging is on" else "Both switches are on") +
-                                ", but nothing on this phone answers for Wireless " +
-                                "debugging. In Settings, turn Wireless debugging off and " +
+                                (
+                                    if (state.connectOutcome == AdbTransport.ConnectOutcome.UNPROVED) {
+                                        ", and something answers for Wireless debugging, but " +
+                                            "JemRec could not confirm it is this phone's own."
+                                    } else {
+                                        ", but nothing on this phone answers for Wireless debugging."
+                                    }
+                                    ) +
+                                " In Settings, turn Wireless debugging off and " +
                                 "on again" + (if (usbHidden) ", and check that USB debugging is on" else "") +
                                 " - JemRec connects while you are there - then come back.",
                             style = MaterialTheme.typography.bodyMedium,

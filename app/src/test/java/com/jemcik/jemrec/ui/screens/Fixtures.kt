@@ -63,6 +63,20 @@ object Fixtures {
         recording("20260928_091600", false, null, "0:15", whenLabel = "28 Sept, 09:16"),
     )
 
+    /** The list with one call recorded in two parts - the recorder lost
+     *  four minutes in and back: each row says which part (PartNumbers). */
+    fun inParts(): List<Recording> = recordings().flatMap { r ->
+        if (!r.name.startsWith("20261021_101100")) {
+            listOf(r)
+        } else {
+            listOf(
+                recording("20261021_101500", true, "+44 7700 900461", "6:02")
+                    .copy(part = true, partOf = Recording.PartOf(2, 2)),
+                r.copy(durationLabel = "3:58", part = true, partOf = Recording.PartOf(1, 2)),
+            )
+        }
+    }
+
     /** Three recordings in Recently deleted, going in 5, 14 and 23 days -
      *  counted from now, as the screen counts them. */
     fun trashed(): List<Recording> = recordings().take(3).zip(listOf("21 Oct, 16:02", "21 Oct, 15:24", "21 Oct, 10:11"))

@@ -2,26 +2,49 @@
 
 JemRec is licensed under the Apache License, Version 2.0.
 
+The APK carries what each library's licence asks to travel with it - the
+notices and the licence texts - in `app/src/main/assets/licenses/`:
+`NOTICES.txt` lists every library on the release runtime classpath (R8 keeps
+fewer), with those notices. The build fails when one of them is a library
+that file does not name (`checkLicenceNotices`, `app/build.gradle.kts`).
+
 ## libadb-android
 
 Copyright 2021 Muntashir Al-Islam.
 Dual licensed GPL-3.0-or-later **OR** Apache-2.0. JemRec takes it under
 **Apache-2.0**, which the author explicitly offers ("Use whatever license you
-need for your project").
+need for your project"). Five of its files carry terms of their own as well,
+AND the dual licence, as their SPDX headers say: BSD-3-Clause in
+`AdbConnection`, `AdbProtocol` and `AdbStream` (Copyright 2013 Cameron Gutman)
+and `AdbAuthenticationFailedException` (Copyright 2020 Sam Palmer), and MIT in
+`PRNGFixes` (Copyright 2013 Google Inc.).
 
 <https://github.com/MuntashirAkon/libadb-android>
+
+Vendored, as source, in `libadb/` since 1.14: tag **3.1.1** (commit
+`c849886`), built with the app. JemRec's changes are listed in
+`libadb/PATCHES.md` and marked in place; every other file is the tag's. The
+licence texts are in `libadb/COPYING` and `libadb/LICENSES/`, as upstream
+ships them.
 
 Note the library's own caveat, repeated here rather than buried: it has never
 had a security audit.
 
-Pulled in transitively: `spake2-android` (BoringSSL's SPAKE2, Apache-2.0 /
-OpenSSL licence) for the pairing exchange.
+Its dependency `spake2-android` 2.2.1, for the pairing exchange, is taken
+prebuilt from JitPack. Copyright 2021 Muntashir Al-Islam, under the
+**LGPL-3.0**; its C part, spake2-c, under the LGPL-3.0-or-later. That holds
+BoringSSL's SPAKE2 (ISC, Copyright 2020 Google Inc.), fiat-crypto's Curve25519
+code (MIT) and the GNU C Library's SHA-512 (LGPL-2.1-or-later) as well. The
+APK carries the notice and the LGPL and GPL texts that the LGPL's section 4
+asks for.
+<https://github.com/MuntashirAkon/spake2-java>
 
 ## Bouncy Castle
 
-Copyright 2000-2025 The Legion of the Bouncy Castle Inc. MIT-style licence.
-Used only to assemble the ASN.1 of the self-signed X.509 certificate that
-carries this app's ADB public key. <https://www.bouncycastle.org/licence.html>
+Copyright 2000-2026 The Legion of the Bouncy Castle Inc. MIT licence. JemRec
+uses it to assemble the ASN.1 of the self-signed X.509 certificate that
+carries its ADB public key; libadb, for the pairing exchange's HKDF and
+AES-GCM and the key's Base64. <https://www.bouncycastle.org/licence.html>
 
 ## Conscrypt
 
@@ -34,7 +57,8 @@ exemptions altogether. <https://github.com/google/conscrypt>
 
 ## scrcpy
 
-Copyright 2018 Genymobile, Apache-2.0. Vendored, as source, in `shellserver/`:
+Copyright 2018 Genymobile; Copyright 2018-2026 Romain Vimont. Apache-2.0.
+Vendored, as source, in `shellserver/`:
 an audio-only fork of `scrcpy-server` at tag **v4.1**, 23 of its 90 server
 files, built from source by `shellserver/build.sh`. Package names are left as
 `com.genymobile.scrcpy` so that a diff against upstream is a diff.

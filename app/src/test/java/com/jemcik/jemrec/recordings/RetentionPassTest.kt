@@ -199,7 +199,7 @@ class RetentionPassTest {
         listOf(saved(3.0, message = true), saved(10.0), saved(0.0)).forEach { kept ->
             assertFalse(Retention.dropIfTooShort(app, kept))
             assertTrue(kept.name, File(kept.filePath!!).exists())
-            File(kept.filePath!!).delete()
+            File(kept.filePath).delete()
         }
         // And nothing at all with the rule off.
         Retention.setMinSeconds(app, 0)

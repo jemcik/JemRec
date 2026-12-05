@@ -63,8 +63,11 @@ public final class IO {
 
     public static String toString(InputStream inputStream) {
         StringBuilder builder = new StringBuilder();
-        // Through a reader: Scanner(InputStream, Charset) is Android 14 and
-        // later, and the daemon runs from 12.
+        // PATCHED (JemRec, 0.21.1): UTF-8 named, through a reader. Error
+        // Prone fails the build on a charset left to the default (#46), and
+        // the Scanner(InputStream, Charset) it suggests is Android 14 and
+        // later, where the daemon runs from 12. Android's default is UTF-8
+        // anyway, so what it reads is the same.
         Scanner scanner = new Scanner(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
         while (scanner.hasNextLine()) {
             builder.append(scanner.nextLine()).append('\n');
@@ -72,9 +75,24 @@ public final class IO {
         return builder.toString();
     }
 
+    /**
+     * PATCHED (JemRec, 1.14): a reset counts as well as a broken pipe.
+     * Whether a write failed because the client closed its end: a broken
+     * pipe, or a reset. A client that closes with data still unread resets
+     * the connection, and Linux returns ECONNRESET to the next write, EPIPE
+     * only to those after it (sk_stream_error). Upstream checks EPIPE alone
+     * (Genymobile/scrcpy c939183, 2026-11-19): the self-test's live capture,
+     * closed so as the test passed, logged "Audio encoding error" with its
+     * stack trace (the Android 13 AVD, 2026-11-28). The recorder's
+     * handshake missed such a reset the same way (Handshake.prove).
+     */
     public static boolean isBrokenPipe(IOException e) {
         Throwable cause = e.getCause();
-        return cause instanceof ErrnoException && ((ErrnoException) cause).errno == OsConstants.EPIPE;
+        if (!(cause instanceof ErrnoException)) {
+            return false;
+        }
+        int errno = ((ErrnoException) cause).errno;
+        return errno == OsConstants.EPIPE || errno == OsConstants.ECONNRESET;
     }
 
     public static boolean isBrokenPipe(Exception e) {

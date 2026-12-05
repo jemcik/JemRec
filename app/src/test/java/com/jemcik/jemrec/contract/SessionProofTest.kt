@@ -56,6 +56,35 @@ class SessionProofTest {
         }
     }
 
+    /** The process has one libadb manager: a connect beside another took
+     *  that one's session for its own (1.14's review round 1). Every
+     *  function that dials runs under one lock, the public ones taking it. */
+    @Test
+    fun connectsRunOneAtATime() {
+        assertTrue(
+            "connect() takes the lock",
+            "suspend fun connect(context: Context, host: String, port: Int): Result<Unit> =\n        connects.withLock { connectLocked(" in transport,
+        )
+        assertTrue(
+            "autoConnect() takes the lock",
+            "): Result<Unit> = connects.withLock { autoConnectLocked(" in transport,
+        )
+        // Only those two reach the locked bodies, and the bodies are private.
+        assertEquals(1, Regex("""(?<!fun )\bconnectLocked\(""").findAll(transport).count())
+        assertEquals(1, Regex("""(?<!fun )\bautoConnectLocked\(""").findAll(transport).count())
+        assertTrue("private suspend fun connectLocked(" in transport && "private suspend fun autoConnectLocked(" in transport)
+        // Every dial is inside one of them: libadbConnect's two callers.
+        // autoConnect's holds functions of its own (WirelessConnect's world):
+        // to the next class, not the next fun.
+        val auto = transport.indexOf("private suspend fun autoConnectLocked(")
+        val locked = listOf(body("private suspend fun connectLocked("), auto until transport.indexOf("private class Tried(", auto))
+        val trying = body("private suspend fun connectTrying(")
+        val dials = Regex("""(?<!fun )\b(libadbConnect|connectTrying)\(mgr, """).findAll(transport).map { it.range.first }
+            .filter { it !in trying }.toList()
+        assertTrue("dials found", dials.isNotEmpty())
+        for (at in dials) assertTrue("the dial at ${line(at)} is not under the lock", locked.any { at in it })
+    }
+
     @Test
     fun commandsRunOnlyOnTheSessionShown() {
         // exec and restartAdbd take the shown session (live()) under exec's
@@ -83,9 +112,11 @@ class SessionProofTest {
         val passes = transport.lastIndexOf("passOnCancel(result)", keeps)
         val noticed = transport.lastIndexOf("coroutineContext.ensureActive()", keeps)
         assertTrue("autoConnect passes a cancel on before it keeps the look", passes in 0 until keeps && noticed in passes until keeps)
+        // After each look of the finder, before its port is dialled
+        // (WirelessConnect's World.find, since 1.14).
         assertTrue(
             "and stops after the finder",
-            Regex("""\.find\(timeoutMs\)\.also \{ found = it \}\s+job\.ensureActive\(\)""").containsMatchIn(transport),
+            Regex("""\.find\(lookMs, passOver\)\.also \{ job\.ensureActive\(\) \}""").containsMatchIn(transport),
         )
         // libadb's connection classes are AdbTransport's alone.
         val others = Repo.appFiles().filter { (name, code) ->

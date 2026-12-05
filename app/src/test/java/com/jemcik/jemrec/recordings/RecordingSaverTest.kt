@@ -1009,10 +1009,17 @@ class RecordingSaverTest {
     @Test fun aRecordingThatStoppedEarlyCarriesWhatItMissedToItsNotice() {
         val file = recfile(incoming = false)
         fakes.files[file] = stream(50)
-        track(CallTracking.Tracked(t, false, null, listOf(t), t + 20_000))
+        val call = CallTracking.Tracked(t, false, null, listOf(t), t + 20_000)
+        track(call)
         val saved = save(file, incoming = false) as Outcome.Saved
         assertEquals(1, stoppedEarlyNotices())
         assertTrue("${saved.earlyMissedMs}", saved.earlyMissedMs in 18_500L..19_500L)
+        // Whose call it is, for the notice of a call's recordings saved
+        // together (AfterSave.reactToCall); and the early notice goes with
+        // the recording, tagged with its name (1.14).
+        assertEquals(call.id, saved.call)
+        Trash.left(context, saved.name)
+        assertEquals(0, stoppedEarlyNotices())
     }
 
     /** A save killed between publishing and telling: the next one, finishing

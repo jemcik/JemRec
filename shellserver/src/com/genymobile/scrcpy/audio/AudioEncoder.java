@@ -125,6 +125,8 @@ public final class AudioEncoder implements AsyncProcessor {
                 throw new IOException("Could not read audio: " + r);
             }
 
+            // PATCHED (JemRec, 1.13.2): each chunk queued is kept with the
+            // time it was captured, for its packet's stamp (CaptureTimes).
             if (recreatePts) {
                 captureTimes.queued(bufferInfo.size / (AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE),
                         capture.stampedWhenCaptured() ? bufferInfo.presentationTimeUs : CaptureTimes.UNKNOWN);
@@ -159,7 +161,8 @@ public final class AudioEncoder implements AsyncProcessor {
         }
 
         long pts = bufferInfo.presentationTimeUs;
-        // scrcpy's own: the time the packet left the encoder, less its length.
+        // PATCHED (JemRec, 1.13.2): scrcpy's stamp - the time the packet left
+        // the encoder, less its length - kept as fromNow, no longer set here.
         long fromNow = pts;
         if (previousPts != 0) {
             long now = System.nanoTime() / 1000;
@@ -228,8 +231,9 @@ public final class AudioEncoder implements AsyncProcessor {
     }
 
     @TargetApi(AndroidVersions.API_23_ANDROID_6_0)
-    // Upstream scrcpy's: its cleanup throws on an interrupt it says should
-    // never happen, from inside finally. Kept as upstream wrote it.
+    // PATCHED (#46), an annotation only: upstream scrcpy's cleanup throws on
+    // an interrupt it says should never happen, from inside finally. Kept as
+    // upstream wrote it.
     @SuppressWarnings("Finally")
     private void encode() throws IOException, ConfigurationException, AudioCaptureException {
         if (Build.VERSION.SDK_INT < AndroidVersions.API_30_ANDROID_11) {
@@ -371,6 +375,7 @@ public final class AudioEncoder implements AsyncProcessor {
                 Ln.e("Audio encoder '" + encoderName + "' for " + codec.getName() + " not found");
                 throw new ConfigurationException("Unknown encoder: " + encoderName);
             } catch (IOException e) {
+                // PATCHED: LogUtils listing dropped, as above.
                 Ln.e("Could not create audio encoder '" + encoderName + "' for " + codec.getName());
                 throw e;
             }

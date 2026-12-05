@@ -27,8 +27,11 @@ class AfterCallReceiver : BroadcastReceiver() {
         val call = AfterCall.Call.from(intent) ?: return
         when (intent.action) {
             AfterCall.ACTION_DELETE_ASK -> AfterCall.askDelete(context, call)
-            // Back to how it was - or, if the everyday notification has been
-            // switched off since, away.
+            // Back to how it was - or away, if the everyday notification has
+            // been switched off since, or a newer call's notice is up:
+            // AfterCall.show refuses it, and cancel leaves a newer one at its
+            // id, or takes this call's question where the newer one has
+            // another id (the early notice, a silent recording's warning).
             AfterCall.ACTION_DELETE_CANCEL -> if (!AfterCall.show(context, call)) AfterCall.cancel(context, call)
             AfterCall.ACTION_DELETE_CONFIRM -> {
                 // Deleting is a ContentResolver call: off the main thread, and

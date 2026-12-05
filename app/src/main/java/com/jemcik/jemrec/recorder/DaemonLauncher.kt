@@ -2,6 +2,7 @@ package com.jemcik.jemrec.recorder
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.SystemClock
 import android.util.Log
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.AnsweringMachine
@@ -144,6 +145,33 @@ object DaemonLauncher {
      *  the watch's looks (CallMonitorService.cutSince; review rounds 30, 31). */
     @Volatile
     internal var launchedAtMs = 0L
+
+    /** [launchedAtMs]'s twin on the clock since boot (elapsedRealtime): for
+     *  a span JemRec timed on that clock - a gap between two of the cable
+     *  watch's reads (CableWatch.ranThrough) - which a date moved during it
+     *  would skew on the wall clock. Set once the launch command has
+     *  returned, not before it as [launchedAtMs] is: its subshell has forked
+     *  app_process by then (exec waits for the shell's end marker,
+     *  AdbTransport's ShellSession.run), and the start needs nothing more of
+     *  JemRec. A freeze that held the command back is then read as a start
+     *  inside the gap, and told (1.14's fifth review of fixes, A L1). One
+     *  after the command reached adbd and before this write reads either
+     *  way: adbd starts the recorder inside the freeze on its own, and at
+     *  the thaw this write and the tick's read race - told where the write
+     *  runs first with a clock read after the freeze, run through where the
+     *  tick reads first or the clock was read before it - and either is
+     *  fair of it (1.14's sixth review of fixes, A n1, B L1; the seventh's,
+     *  n2). */
+    @Volatile
+    internal var launchedAtBootMs = 0L
+
+    /** Whether a recorder was started here after [atMs]: by [launchedAtMs],
+     *  or by [launchedAtBootMs] where [atMs] is on the clock since boot
+     *  ([sinceBoot]). 0, none since the process began, is after no time.
+     *  The one comparison for a call's cut (CallMonitorService.cutSince)
+     *  and a cable's gap (CableWatch.ranThrough). */
+    internal fun startedSince(atMs: Long, sinceBoot: Boolean = false): Boolean =
+        (if (sinceBoot) launchedAtBootMs else launchedAtMs) > atMs
 
     @Volatile
     private var bundled: String? = null
@@ -442,14 +470,18 @@ object DaemonLauncher {
             // setsid is doing the real work here, and `nohup ... &` alone is
             // not enough - measured, not guessed. The identical command run
             // from a USB `adb shell` started the daemon fine, while through
-            // this one-shot `shell:` service it left a zero-byte log and no
-            // process.
+            // the one-shot `shell:` service exec used then it left a
+            // zero-byte log and no process.
             //
-            // The difference is who closes the stream and when. exec() reads to
-            // EOF and closes; stdout here is redirected to a file, so EOF is
-            // immediate, the stream closes at once and adbd tears down the
+            // The difference is who closes the stream and when. exec() read to
+            // EOF and closed; stdout here is redirected to a file, so EOF was
+            // immediate, the stream closed at once and adbd tore down the
             // whole process GROUP - taking the freshly backgrounded app_process
             // with it. nohup only blocks SIGHUP, which is not what arrives.
+            // exec now runs each command in a subshell on one kept shell and
+            // returns at its end marker (AdbTransport's ShellSession.run), not
+            // at EOF; that shell is closed in its turn - a timeout, a new
+            // connection - and the recorder outlives it.
             //
             // setsid puts the daemon in a new session with its own process
             // group, so there is nothing left for that teardown to kill.
@@ -487,6 +519,7 @@ object DaemonLauncher {
                     "CLASSPATH=$DEVICE_PATH setsid nohup " +
                     "app_process / $MAIN_CLASS $PORT < /dev/null > $LOG_PATH 2>&1 &"
             )
+            launchedAtBootMs = SystemClock.elapsedRealtime()
             ReviveLog.note(context, "start: launch command returned")
 
             // Starting is not the same as listening, and listening is not the
@@ -495,10 +528,10 @@ object DaemonLauncher {
             //
             // Waiting on a ping rather than on a bare connect. A plain connect
             // proves only that something owns the port - it would be satisfied
-            // by a stale daemon from a previous version - and it left
-            // "session: unknown command -1" in the daemon's log every time,
-            // because a connection that sends no command byte looks like a
-            // client that hung up.
+            // by a stale daemon from a previous version - and it left a line
+            // in the daemon's log every time ("no handshake (first byte -1)"
+            // since the handshake), because a connection that sends nothing
+            // looks like a client that hung up.
             var started = false
             var tries = 0
             repeat(20) {
@@ -515,7 +548,6 @@ object DaemonLauncher {
             }
             Log.i(TAG, "daemon: listening on 127.0.0.1:$PORT")
             _changed.tryEmit(Unit)
-            Unit
         }
     }
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -47,6 +48,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.longClick
@@ -61,6 +63,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -112,6 +115,7 @@ import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
 import com.jemcik.jemrec.ui.theme.Looks
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -309,6 +313,33 @@ class BehaviourTest : ScreenTest() {
         compose.onAllNodesWithText("Caller 0").assertCountEquals(0)
     }
 
+    /** Typed into, the search narrows the list and keeps what was typed,
+     *  typing on where it left off once the list has narrowed; Clear empties
+     *  both. The field is focused as it opens, for the keyboard. 1.14 moved
+     *  it to a TextFieldState that owns its text and cursor. */
+    @Test fun theSearchFieldNarrowsTheListAndClears() {
+        val vm = viewModel(Fixtures.ready())
+        showApp(vm)
+        compose.onNodeWithContentDescription("Search recordings").performClick()
+        compose.waitForIdle()
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsFocused()
+        field.performTextInput("Oli")
+        compose.waitForIdle()
+        assertEquals("Oli", vm.state.value.recordingsNarrowing.query)
+        field.performTextInput("via")
+        compose.waitForIdle()
+        assertEquals("Olivia", vm.state.value.recordingsNarrowing.query)
+        compose.onNodeWithText("Olivia Bennett").assertExists()
+        compose.onAllNodesWithText("Marcus Chen").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.waitForIdle()
+        assertEquals("", vm.state.value.recordingsNarrowing.query)
+        compose.onAllNodesWithContentDescription("Clear search").assertCountEquals(0)
+        compose.onNodeWithText("Marcus Chen").assertExists()
+        field.assertIsFocused()
+    }
+
     /** On a phone on its side the header is beside the list: the rows begin
      *  right of the gear, and the list starts at the top, not under it. */
     @Config(qualifiers = "w800dp-h360dp-land-hdpi")
@@ -336,6 +367,67 @@ class BehaviourTest : ScreenTest() {
         compose.onNodeWithText("Kept").performClick()
         compose.waitForIdle()
         assertTrue(vm.state.value.recordingsNarrowing.kept)
+    }
+
+    /** On its side one panel draws the search for both tabs: each tab shows
+     *  its own words, and what is typed goes to that tab's list alone. The
+     *  field holds its own text since 1.14 (ListSearchField's per-tab key). */
+    @Config(qualifiers = "w800dp-h360dp-land-hdpi")
+    @Test fun onAPhoneOnItsSideEachTabKeepsItsOwnSearch() {
+        val vm = viewModel(
+            Fixtures.ready().copy(
+                recordingsNarrowing = RecordingsNarrowing(query = "Oli", searchOpen = true),
+                callsNarrowing = CallsNarrowing(query = "Mar", searchOpen = true),
+            ),
+        )
+        showApp(vm)
+        fun shown() = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        fun tab(name: String) {
+            compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasText(name)).performClick()
+            compose.waitForIdle()
+        }
+        assertEquals("Oli", shown())
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        tab("Calls")
+        assertEquals("Mar", shown())
+        // Each tab's own field, focused as it comes: typing needs no tap
+        // (1.14's review round 1).
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        compose.onNode(hasSetTextAction()).performTextInput("cus")
+        compose.waitForIdle()
+        assertEquals("Marcus", vm.state.value.callsNarrowing.query)
+        assertEquals("Oli", vm.state.value.recordingsNarrowing.query)
+        tab("Recordings")
+        assertEquals("Oli", shown())
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        assertEquals("Marcus", vm.state.value.callsNarrowing.query)
+    }
+
+    /** Folded and opened again before the fold has finished: the field
+     *  shows the query, empty, not the words it was folding away with - the
+     *  next key sent them up over the list (1.14's review round 1). */
+    @Test fun theSearchFoldedAndOpenedMidFoldStartsEmpty() {
+        val vm = viewModel(Fixtures.ready().copy(recordingsNarrowing = RecordingsNarrowing(query = "Oli", searchOpen = true)))
+        showApp(vm)
+        fun shown() = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        assertEquals("Oli", shown())
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithContentDescription("Search recordings").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("", vm.state.value.recordingsNarrowing.query)
+            compose.onNodeWithContentDescription("Search recordings").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeByFrame()
+            assertTrue(vm.state.value.recordingsNarrowing.searchOpen)
+            assertEquals("", shown())
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.waitForIdle()
+        assertEquals("", shown())
+        assertEquals("", vm.state.value.recordingsNarrowing.query)
     }
 
     /** A narrowed list says so - what narrows it, how many of how many - and
@@ -1438,6 +1530,28 @@ class BehaviourTest : ScreenTest() {
             .performSemanticsAction(SemanticsActions.SetProgress) { it(120_000f) }
         compose.waitForIdle()
         assertEquals(120_000, vm.state.value.positionMs)
+    }
+
+    /** A whole drag on the plain slider seeks to where the finger let go,
+     *  and the thumb follows the finger on the way. 1.14 moved the slider to
+     *  a SliderState (material3 1.5 deprecated the value overload). */
+    @Test fun aDragOnThePlainSliderSeeksWhereItEnds() {
+        val vm = viewModel(Fixtures.playing(positionMs = 0, playing = false, waveform = null))
+        showApp(vm)
+        val slider = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        val at = { slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current }
+        slider.performTouchInput {
+            down(Offset(width * 0.05f, centerY))
+            repeat(10) { moveBy(Offset(width * 0.045f, 0f)) }
+        }
+        compose.waitForIdle()
+        val held = at()
+        assertTrue("the thumb follows the finger: $held", held > 50_000f)
+        assertEquals("no seek before the finger lifts", 0, vm.state.value.positionMs)
+        slider.performTouchInput { up() }
+        compose.waitForIdle()
+        val sought = vm.state.value.positionMs
+        assertTrue("sought where it ended: $sought, the thumb at $held", abs(sought - held) < 5_000f)
     }
 
     /** ...and a drag the waveform cuts short - it arrives mid-drag and takes

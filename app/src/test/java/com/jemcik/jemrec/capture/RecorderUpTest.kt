@@ -90,10 +90,12 @@ class RecorderUpTest {
 
         assertTrue(CaptureDaemon.revive(context))
 
-        // armShield first, with the recorder up too; one ping, and nothing
-        // pushed to it, no session closed: it returned at the current check.
+        // armShield first, with the recorder up too; one ping, one look at
+        // its settings (SettingsSync) - unanswered here, as by a recorder
+        // too old for it: nothing judged - and nothing pushed to it, no
+        // session closed: it returned at the current check.
         assertEquals(1, TestPhone.get(context, TestPhone.USB))
-        assertEquals(listOf("P"), heard())
+        assertEquals(listOf("P", "W"), heard())
         assertEquals(
             listOf("revive: start", "revive: recorder answers, build $build", "revive: recorder up (connect NONE)"),
             TestPhone.reviveLog(context),
@@ -104,6 +106,25 @@ class RecorderUpTest {
         assertNull(alerts.getNotification(34))
         assertFalse(Prefs.of(context).contains("cable_stopped_adbd"))
         assertFalse(Prefs.of(context).contains("wireless_debugging_switched_on"))
+    }
+
+    /** 1.13.5's low 3: a setting the recorder missed - here the mode, its
+     *  On lost - is sent again by the revive that finds it up and current,
+     *  and said; the rest, in step, are not (SettingsSync). */
+    @Test fun aCurrentRecorderThatMissedASettingIsSentItAgain() = runBlocking {
+        val recorder = up()
+        val wanted = com.jemcik.jemrec.recorder.SettingsSync.wanted(context)
+        recorder.replies["W"] = "WATCH 1 since=1 watching=1 looper=ok mode=0 call=0 events=0 lastevent=0 " +
+            "offhooks=0 lastoffhook=0 recording=0 voip=0 voiparmed=0 tracking=${if (wanted.tracking) 1 else 0} " +
+            "answer=0 greeting=0 voipapps=${wanted.messengers} quality=${wanted.quality} form=${wanted.form} " +
+            "answering=${wanted.answering} greetingbytes=${wanted.greetingBytes}"
+        assertTrue("the switch on: a mode other than Off is wanted", wanted.mode != 0)
+
+        assertTrue(CaptureDaemon.revive(context))
+
+        assertEquals(listOf("P", "W", "E"), heard())
+        assertEquals(wanted.mode, recorder.heard.last().payload.single().toInt())
+        assertTrue(TestPhone.reviveLog(context).toString(), "revive: settings sent again: mode" in TestPhone.reviveLog(context))
     }
 
     @Test fun anOutOfDateRecorderOffWifiIsStillARecorderUp() = runBlocking {
@@ -246,11 +267,12 @@ class RecorderUpTest {
         // The missed-call check reads the call log, and asks nothing without it.
         shadowOf(context).grantPermissions(Manifest.permission.READ_CALL_LOG)
         assertEquals(Result.success(), keepAlive())
-        // The revive's ping, the Default USB configuration asked of the
+        // The revive's ping and its look at the recorder's settings
+        // (SettingsSync), the Default USB configuration asked of the
         // recorder up (UsbDefault.check), then the reconcile's list, then the
         // missed-call check's (MissedCalls.check asks what the recorder
         // still holds).
-        assertEquals(listOf("P", "U", "L", "L"), heard())
+        assertEquals(listOf("P", "W", "U", "L", "L"), heard())
         val log = TestPhone.reviveLog(context)
         assertEquals(listOf("keepalive: run (attempt 1)", "revive: start"), log.take(2))
         assertEquals("revive: recorder up (connect NONE)", log.last())
@@ -266,7 +288,7 @@ class RecorderUpTest {
         up()
         val result = runBlocking { TestListenableWorkerBuilder<UsbDebuggingWatch>(context).build().doWork() }
         assertEquals(Result.success(), result)
-        assertEquals(listOf("P"), heard())
+        assertEquals(listOf("P", "W"), heard())
         assertEquals(
             listOf("usbwatch: USB debugging changed", "revive: start"),
             TestPhone.reviveLog(context).take(2),

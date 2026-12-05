@@ -106,11 +106,11 @@ object VoipApps {
     /** imo 2026.10: with a Bluetooth media device connected and not on the
      *  headset's call channel, imo plays the call on the media stream. */
     private const val IMO_BLUETOOTH =
-        "With Bluetooth headphones, imo may play the call as media sound, which isn't recorded"
+        "imo may play a call as media with Bluetooth headphones: not recorded"
 
     /** imo Lite 9.8: its native engine can ask for the music stream; when,
      *  its Java does not say. */
-    private const val IMO_LITE_MEDIA = "imo Lite may play a call as media sound, which isn't recorded"
+    private const val IMO_LITE_MEDIA = "imo Lite may play a call as media: not recorded"
 
     /** Zoom 7.2.5: Original sound keeps the phone out of communication mode,
      *  so the call is never seen - where Zoom sets the mode itself; with its
@@ -125,8 +125,7 @@ object VoipApps {
      *  WeChat's Java - only Tencent's streaming SDK, from native code - so
      *  both likely ones are named. */
     private const val WECHAT_SHARED_SOUND =
-        "After WeChat shares the phone's sound, in a live stream or a screen share, " +
-            "only your side is recorded until the phone restarts"
+        "After a WeChat stream or screen share: only your side, until a restart"
 
     /** For a package not on the list, which should never be recording - but
      *  a file the daemon made is saved whatever it is. Called "Messenger"

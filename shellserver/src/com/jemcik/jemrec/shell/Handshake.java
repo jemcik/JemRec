@@ -1,11 +1,9 @@
 package com.jemcik.jemrec.shell;
 
 import java.io.DataInputStream;
-import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -66,15 +64,28 @@ final class Handshake {
      * null once the client has proved it knows [token]; otherwise why not,
      * for the refusal's log line - and nothing sent that helps anyone.
      * [random] chooses this side's nonce.
+     *
+     * A client gone mid-handshake is refused, however its end came: a close
+     * (end of stream), a silence (the timeout), or a reset. A process killed
+     * with the recorder's reply unread in its socket ends with a reset, not
+     * a close: a force-stop of JemRec between its nonce and its proof (the
+     * 13 AVD, 2026-12-04). That reset, and the broken pipe of a reply
+     * written to a client already gone, went past the refusal and were
+     * logged as the recorder's own error, with its stack trace: seven times
+     * in the emulator runs' logs of 2026-11-27 to 29, six resets and a
+     * broken pipe at the reply, 7 ms after Android logged JemRec dead.
+     * nginx counts a client's reset, broken pipe and timeout as one class
+     * too, logged at info (ngx_connection_error). The reason names the end
+     * (the exception): a killed app's reset and a frozen one's silence are
+     * told apart by it.
      */
-    static @Nullable String prove(InputStream stream, OutputStream out, String token, Random random)
-            throws IOException {
+    static @Nullable String prove(InputStream stream, OutputStream out, String token, Random random) {
         DataInputStream in = new DataInputStream(stream);
         byte[] clientNonce = new byte[NONCE_BYTES];
         try {
             in.readFully(clientNonce);
-        } catch (EOFException | SocketTimeoutException e) {
-            return "hung up before sending a nonce";
+        } catch (IOException e) {
+            return "hung up before sending a nonce (" + e + ")";
         }
 
         if (token.isEmpty()) {
@@ -86,15 +97,14 @@ final class Handshake {
 
         byte[] daemonNonce = new byte[NONCE_BYTES];
         random.nextBytes(daemonNonce);
-        out.write(daemonNonce);
-        out.write(daemonProof(key, clientNonce, daemonNonce));
-        out.flush();
-
         byte[] proof = new byte[MAC_BYTES];
         try {
+            out.write(daemonNonce);
+            out.write(daemonProof(key, clientNonce, daemonNonce));
+            out.flush();
             in.readFully(proof);
-        } catch (EOFException | SocketTimeoutException e) {
-            return "hung up during the handshake";
+        } catch (IOException e) {
+            return "hung up during the handshake (" + e + ")";
         }
         // Constant-time, so the comparison itself leaks nothing about how
         // much of a guess was right.

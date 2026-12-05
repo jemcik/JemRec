@@ -167,7 +167,7 @@ class CallButtonScreenTest : ScreenTest() {
     @Test fun onButNotAllowedItSaysWhyAndCanBeSwitchedOff() {
         settings(askFirst().copy(callButton = true, overlayAllowed = false))
         switch.assertIsOn()
-        compose.onNodeWithText("Not shown: Display over other apps is off for JemRec", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Not shown: needs Display over other apps", substring = true).assertIsDisplayed()
         snap("settings-ask-first-button-not-allowed")
     }
 

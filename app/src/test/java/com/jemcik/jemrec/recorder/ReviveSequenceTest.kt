@@ -50,8 +50,24 @@ class ReviveSequenceTest {
     @Test fun anUpToDateRecorderWithNoPortChangeIsLeftAsItIs() = runTest {
         val phone = FakePhone().apply { recorder = DaemonClient.Answer(2, "1a2b3c4d") }
         assertEquals(true to ConnectOutcome.NONE, revive(phone))
+        // Its settings read, nothing to send: no line in the log.
         assertEquals(listOf("probe"), phone.did)
+        assertEquals(1, phone.settingsLooks)
+        assertTrue(phone.log.none { it.startsWith("revive: settings") })
         assertEquals(0L, ms())
+    }
+
+    /** 1.13.5's low 3: an Off lost to a busy recorder is sent again by the
+     *  next revive that finds the recorder up - the keep-alive's - and said
+     *  in the log; JemRec off or on, the same path. */
+    @Test fun aSettingTheRecorderMissedIsSentAgainAndSaid() = runTest {
+        val phone = FakePhone().apply {
+            recorder = DaemonClient.Answer(2, "1a2b3c4d")
+            settingsStale = "sent again: mode"
+        }
+        assertEquals(true to ConnectOutcome.NONE, revive(phone))
+        assertEquals(listOf("probe"), phone.did)
+        assertEquals("revive: settings sent again: mode", phone.log.last())
     }
 
     @Test fun switchedOnAndRefusedWhileTheRecorderIsUpItWaitsForAnAllowThenGivesUp() = runTest {
@@ -131,6 +147,8 @@ class ReviveSequenceTest {
         assertTrue(up)
         assertEquals(0, portChange)
         assertEquals(listOf("probe", wifiOn, "note switched on", "note jemrecs", "autoConnect 5000") + started, phone.did)
+        // Started afresh: its settings come with the push after the start.
+        assertEquals(0, phone.settingsLooks)
         assertTrue("revive: the port left as it is: a call came" in phone.log)
         assertTrue("revive: Wireless debugging left on: a call is up; asked at the next look" in phone.log)
         assertTrue(phone.wireless)
@@ -241,6 +259,22 @@ class ReviveSequenceTest {
         assertEquals(listOf("probe", "autoConnect 5000"), phone.did)
     }
 
+    /** The same phone, but what answered was not shown to be its shell
+     *  (UNPROVED, 1.14): something took the key, so no missing server is
+     *  started by an off and on - the switch is left as it is. */
+    @Test fun aSessionNotShownToBeTheShellIsNotSwitchedOffAndOn() = runTest {
+        val phone = FakePhone().apply {
+            adbd[0] = State.UNKNOWN
+            connects += ConnectOutcome.UNPROVED
+        }
+
+        assertEquals(false to ConnectOutcome.UNPROVED, revive(phone))
+
+        assertEquals(listOf("probe", "autoConnect 5000"), phone.did)
+        assertFalse(phone.log.any { "switching off and on" in it })
+        assertTrue(phone.log.toString(), phone.log.any { it.startsWith("revive: no ADB session (UNPROVED)") })
+    }
+
     @Test fun allowThisWifiAsksAgainLooksTwentySecondsAndNotesACancel() = runTest {
         // Refused here before; Android 12 keeps the switch off while it asks,
         // and after Cancel.
@@ -278,7 +312,39 @@ class ReviveSequenceTest {
         assertTrue(revive(phone).first)
 
         assertEquals(listOf("probe", "autoConnect 5000") + started, phone.did)
-        assertTrue("revive: port 62817 left open: connected over it, no Wireless debugging here" in phone.log)
+        // Wireless debugging on: its port was there, and not taken.
+        assertTrue(phone.log.toString(), "revive: port 62817 left open: connected over it, Wireless debugging's port not taken" in phone.log)
+
+        // Off, and Android not having it on this Wi-Fi: none to take.
+        val off = FakePhone().apply {
+            step = PortStep.CLOSE
+            wireless = false
+            refusing = true
+            own = FakePhone.OWN_PORT
+            configured = FakePhone.OWN_PORT
+            autoPort = FakePhone.OWN_PORT
+            connects += ConnectOutcome.CONNECTED
+        }
+        assertTrue(revive(off).first)
+        assertTrue(off.log.toString(), "revive: port 62817 left open: connected over it, no Wireless debugging here" in off.log)
+    }
+
+    /** A session over the port already up - a computer's, or a test's - is
+     *  left as it is too, and the note says so, not that Wireless debugging
+     *  is missing (the Honor, 2026-11-28). */
+    @Test fun aCloseIsNotMadeOverASessionAlreadyUpOnThePort() = runTest {
+        val phone = FakePhone().apply {
+            step = PortStep.CLOSE
+            own = FakePhone.OWN_PORT
+            configured = FakePhone.OWN_PORT
+            connected = true
+            connectedPort = FakePhone.OWN_PORT
+        }
+
+        assertTrue(revive(phone).first)
+
+        assertFalse(phone.did.any { it.startsWith("autoConnect") })
+        assertTrue("revive: port 62817 left open: connected over it, a session over it already up" in phone.log)
     }
 
     @Test fun aCloseOverWirelessDebuggingIsMadeAndReadBack() = runTest {
@@ -298,6 +364,30 @@ class ReviveSequenceTest {
             phone.did,
         )
         assertTrue("revive: port 62817 closed" in phone.log)
+    }
+
+    /** 1.14: getprop not answering after adbd's restart (past its 2 s) is
+     *  neither the port set nor none: the open is read back by adbd
+     *  answering on the port, and the close by its silence. */
+    @Test fun anUnreadPropertyAfterTheRestartGoesByThePort() = runTest {
+        val open = FakePhone().apply {
+            step = PortStep.OPEN
+            unreadableAfterRestart = true
+            connects += listOf(ConnectOutcome.CONNECTED, ConnectOutcome.CONNECTED)
+        }
+        assertTrue(revive(open).first)
+        assertTrue("revive: port 62817 opened" in open.log)
+        assertTrue("note open failed" !in open.did)
+
+        val close = FakePhone().apply {
+            step = PortStep.CLOSE
+            own = FakePhone.OWN_PORT
+            configured = FakePhone.OWN_PORT
+            unreadableAfterRestart = true
+            connects += listOf(ConnectOutcome.CONNECTED, ConnectOutcome.CONNECTED)
+        }
+        assertTrue(revive(close).first)
+        assertTrue("revive: port 62817 closed" in close.log)
     }
 
     @Test fun offWifiWithThePortOpenItConnectsOverIt() = runTest {
@@ -355,6 +445,42 @@ class ReviveSequenceTest {
         assertEquals(listOf("adb_enabled=1", "probe"), phone.did)
     }
 
+    /** 1.14: a note of JemRec's port standing where adbd's property names
+     *  none - the restart that would set it never took - is forgotten at
+     *  the revive's first step, under its lock and before anything it does
+     *  (StartWithoutWifi.notesStale); one the property bears out stays. */
+    @Test fun aPortNoteThePropertyDeniesIsForgottenFirst() = runTest {
+        val phone = FakePhone().apply {
+            recorder = DaemonClient.Answer(2, "1a2b3c4d")
+            own = FakePhone.OWN_PORT
+            armed = true
+            reading = StartWithoutWifi.PortReading.NotSet
+        }
+        assertTrue(revive(phone).first)
+        assertEquals(listOf("note closed", "probe"), phone.did)
+        assertEquals(false, phone.armed)
+
+        val kept = FakePhone().apply {
+            recorder = DaemonClient.Answer(2, "1a2b3c4d")
+            own = FakePhone.OWN_PORT
+            armed = true
+            reading = StartWithoutWifi.PortReading.Set(FakePhone.OWN_PORT)
+        }
+        assertTrue(revive(kept).first)
+        assertEquals(listOf("probe"), kept.did)
+        assertEquals(true, kept.armed)
+
+        // A property that did not answer is no reason to forget it.
+        val unread = FakePhone().apply {
+            recorder = DaemonClient.Answer(2, "1a2b3c4d")
+            own = FakePhone.OWN_PORT
+            armed = true
+            reading = StartWithoutWifi.PortReading.Unknown
+        }
+        assertTrue(revive(unread).first)
+        assertEquals(listOf("probe"), unread.did)
+    }
+
     @Test fun aFailedStartIsDownAndStandsNothingDown() = runTest {
         val phone = FakePhone().apply {
             connects += ConnectOutcome.CONNECTED
@@ -382,6 +508,25 @@ class ReviveSequenceTest {
             phone.did,
         )
         assertTrue("revive: port 62817 not opened; not asked again this boot" in phone.log)
+    }
+
+    @Test fun anOpenWhosePropertyLagsIsOpened() = runTest {
+        // adbd back on JemRec's number, its property still empty: opened, as
+        // main read it, and the start goes over the port (1.14's review
+        // round 1; CallVault's LoopbackArmWait measured the lag).
+        val phone = FakePhone().apply {
+            step = PortStep.OPEN
+            propertyLags = true
+            connects += listOf(ConnectOutcome.CONNECTED, ConnectOutcome.CONNECTED)
+        }
+
+        assertTrue(revive(phone).first)
+
+        assertEquals(
+            listOf("probe", "autoConnect 5000", "note armed", "restart tcpip:62817", "close", "connect 62817") + started,
+            phone.did,
+        )
+        assertTrue(phone.log.toString(), "revive: port 62817 opened" in phone.log)
     }
 
     @Test fun offWifiItStartsOverAPortSomeoneElseOpened() = runTest {

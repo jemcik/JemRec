@@ -89,6 +89,28 @@ class HomeScreenshots : ScreenTest() {
         snap("multitrack-landscape-dark")
     }
 
+    // A call recorded in parts, each row saying which: in each look, and at
+    // the hardest size, where the part gives way before the time.
+    @Test fun callInParts() {
+        home(Fixtures.ready().copy(recordings = Fixtures.inParts()))
+        snap("home-call-in-parts")
+    }
+
+    @Test fun deckCallInParts() {
+        home(Fixtures.ready().copy(recordings = Fixtures.inParts()), look = deck)
+        snap("deck-call-in-parts")
+    }
+
+    @Test fun multitrackCallInParts() {
+        home(Fixtures.ready().copy(recordings = Fixtures.inParts()), look = multitrack)
+        snap("multitrack-call-in-parts")
+    }
+
+    @Test fun callInPartsLargeText() {
+        home(Fixtures.ready().copy(recordings = Fixtures.inParts()), fontScale = 2f)
+        snap("home-call-in-parts-large-text")
+    }
+
     @Test fun withTheSelectionTip() {
         home(Fixtures.ready().copy(selectHintSeen = false))
         snap("home-tip")

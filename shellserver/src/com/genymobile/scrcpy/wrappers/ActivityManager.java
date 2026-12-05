@@ -36,6 +36,10 @@ public final class ActivityManager {
             IInterface am = (IInterface) getDefaultMethod.invoke(null);
             return new ActivityManager(am);
         } catch (ReflectiveOperationException e) {
+            // PATCHED (#46): a LinkageError, where upstream throws an
+            // AssertionError, as Error Prone's
+            // RethrowReflectiveOperationExceptionAsLinkageError asks. No catch
+            // here names either; a catch-all takes both alike.
             throw new LinkageError(e.getMessage(), e);
         }
     }

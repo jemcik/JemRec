@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -19,6 +20,7 @@ import com.jemcik.jemrec.capture.AudioCheck
 import com.jemcik.jemrec.minutesSeconds
 import com.jemcik.jemrec.recordings.DeleteResult
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.RecordingMarks
@@ -82,6 +84,25 @@ internal object AfterCall {
     private const val MESSAGE_CHANNEL_ID = "jemrec.messages.v1"
     private const val NOTIFICATION_ID = 33
     private const val MESSAGE_ID_BASE = 3400
+
+    /**
+     * A silent recording's warning, apart from the everyday notice (1.14),
+     * so the next call's everyday notice does not replace it: at
+     * [NOTIFICATION_ID] it took the warning down before the user had seen
+     * it (1.14's review round 1, B #1). One id, no notify tag: a newer silent
+     * call's warning replaces an older one's, and an earlier call's does
+     * not take a newer call's place here (show). The other
+     * recorders keep a failure apart the same way: ShizuCallRecorder's error
+     * notice and its after-call one have ids of their own (2 and 3,
+     * RecordingNotificationHelper, 3a29c2a), CallVault one per kind of failure
+     * (SilentFailureNotifier, 1561721); BCR gives every notice a new id
+     * (Preferences.nextNotificationId, addb730).
+     */
+    private const val SILENT_ID = 40
+
+    /** The group that keeps a call's notice that stopped early from making
+     *  a sound of its own (silenced). */
+    private const val EARLY_GROUP = "jemrec.aftercall.early"
     private const val KEY_ENABLED = "after_call_notice"
 
     /** Long enough to come back to after the call; short enough not to sit in
@@ -89,7 +110,7 @@ internal object AfterCall {
     private const val TIMEOUT_MS = 12L * 60 * 60 * 1000
 
     /** A recording the reconcile saved long after its call is history by
-     *  then, not news - the list is where it belongs. */
+     *  then, not news - the list is where it belongs; unless it is silent. */
     private const val FRESH_MS = 30L * 60 * 1000
 
     const val ACTION_DELETE_ASK = "com.jemcik.jemrec.aftercall.DELETE_ASK"
@@ -105,12 +126,13 @@ internal object AfterCall {
     }
 
     /** The everyday notification. Not a silent recording's warning, which
-     *  shares its id and does not depend on the switch. */
+     *  does not depend on the switch: it is at [SILENT_ID] since 1.14, and
+     *  none from before can be at this id - an update cancels every
+     *  notification of the app (AOSP android14-release,
+     *  NotificationManagerService's package receiver: ACTION_PACKAGE_ADDED
+     *  and a replacing REMOVED both cancel; 1.14's review round 2). */
     private fun cancel(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications
-            .filter { it.id == NOTIFICATION_ID && it.notification.channelId != PROBLEM_CHANNEL_ID }
-            .forEach { manager.cancel(it.id) }
+        context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
     /** One saved call, as much as the notification and its buttons need. */
@@ -137,6 +159,10 @@ internal object AfterCall {
         /** How much of the call's end was not recorded, in ms - its recording
          *  stopped early (StoppedEarly) - or null. */
         val missedMs: Long? = null,
+        /** Not the last call: saved over [FRESH_MS] after it, or older than
+         *  a call a notice shows ([newerShown]). Only a problem is told of
+         *  it, never in the last call's place. */
+        val earlier: Boolean = false,
     ) {
         data class Part(val name: String, val uri: Uri, val filePath: String?)
 
@@ -156,6 +182,7 @@ internal object AfterCall {
                 putStringArrayList("partPaths", ArrayList(parts.map { it.filePath.orEmpty() }))
                 putDouble("between", between)
                 putLong("missed", missedMs ?: -1L)
+                putBoolean("earlier", earlier)
             },
         )
 
@@ -174,6 +201,7 @@ internal object AfterCall {
                     parts = partsOf(intent),
                     between = intent.getDoubleExtra("between", 0.0),
                     missedMs = intent.getLongExtra("missed", -1L).takeIf { it >= 0 },
+                    earlier = intent.getBooleanExtra("earlier", false),
                 )
             }.getOrNull()
 
@@ -205,27 +233,48 @@ internal object AfterCall {
         if (Retention.dropIfTooShort(context, saved)) return
         val parts = call.sortedBy { it.startMillis }
         val endedAt = parts.maxOf { it.startMillis + (it.seconds * 1000).toLong() }
+        // Silent only if every part long enough to judge is (AudioCheck).
+        val verdict = AudioCheck.ofCall(parts.map { AudioCheck.check(context, it.uri) })
         // A message is news whenever it turns up: the user did not hear it.
-        if (!saved.message && System.currentTimeMillis() - endedAt > FRESH_MS) {
+        // Any other recording saved long after its call is history by then,
+        // told only if silent: until 1.14 one was not checked, and a silent
+        // one never said (1.4's found (c)).
+        val late = !saved.message && System.currentTimeMillis() - endedAt > FRESH_MS
+        if (late && verdict != AudioCheck.Verdict.SILENT) {
             Log.i(TAG, "aftercall: ${FileNames.forLog(saved.name)} is from a while ago, not announcing it")
             // Not announced, but drawn: its waveform as any saved call's, or
             // it waited for the list's fill-in - the app open, its turn come.
             parts.forEach { Waveforms.levels(context, it.name, it.uri) }
             return
         }
-        // Silent only if every part long enough to judge is (AudioCheck).
-        val verdict = AudioCheck.ofCall(parts.map { AudioCheck.check(context, it.uri) })
         val caller = runCatching { callerFor(context, saved, incoming) }.getOrNull()
         val first = parts.first()
-        val told = Call(
-            first.name, first.uri, first.filePath, parts.sumOf { it.seconds }, incoming,
-            if (parts.size > 1) first.startMillis else startMillis, caller, verdict, saved.message,
-            parts = if (parts.size > 1) parts.map { Call.Part(it.name, it.uri, it.filePath) } else emptyList(),
-            between = between(parts),
-            // The last part's: an earlier one that stopped is carried on.
-            missedMs = parts.lastOrNull { it.earlyMissedMs != null }?.earlyMissedMs,
-        )
-        if (show(context, told)) tookThePlaceOfOthers(context, told)
+        val at = if (parts.size > 1) first.startMillis else startMillis
+        // What is shown read and the notice posted under one lock: two saves
+        // told at once each read the other's notice as not there yet (1.14's
+        // review round 1, B nit). It orders JemRec's own reads and posts, not
+        // Android's listing: a post is listed (getAppActiveNotifications reads
+        // the enqueued ones too) only once the notification service's handler
+        // has run it (AOSP android14-release, NotificationManagerService:
+        // enqueueNotificationInternal posts to mHandler, and
+        // EnqueueNotificationRunnable adds the record to the enqueued list),
+        // so two saves within that moment can still miss each other (round 2).
+        synchronized(this) {
+            val told = Call(
+                first.name, first.uri, first.filePath, parts.sumOf { it.seconds }, incoming,
+                at, caller, verdict, saved.message,
+                parts = if (parts.size > 1) parts.map { Call.Part(it.name, it.uri, it.filePath) } else emptyList(),
+                between = between(parts),
+                // The last part's: an earlier one that stopped is carried on.
+                missedMs = parts.lastOrNull { it.earlyMissedMs != null }?.earlyMissedMs,
+                // Not its own notices: a joined part that stopped early
+                // has the early notice tagged with that part's later start
+                // (StoppedEarly), which made the call earlier than itself
+                // (1.14's review round 2, B L3).
+                earlier = late || newerShown(context, at, mine = parts.mapTo(HashSet()) { tag(it.name) }),
+            )
+            if (show(context, told)) tookThePlaceOfOthers(context, told)
+        }
         // Its waveform worked out now, the notification up and nobody waiting:
         // the player then draws it at once. A 30-minute call's takes about
         // 2.5 s (the Honor, 2026-10-23, Waveforms).
@@ -236,17 +285,97 @@ internal object AfterCall {
      * What this call's notice, just posted for the first time, makes old:
      * a message cut short says so itself, and the early notice its save
      * posted goes; a call that stopped early has its notice at the early
-     * id, and the last call's everyday notice goes, as a newer call's always
-     * replaces it (not a silent recording's warning, a problem kept). Here,
-     * not in [show]: Keep shows a notice again, and a newer call's notice by
-     * then would have gone with it (review round 2 of 1.4).
+     * id, and a silent one at its own (since 1.14), and the last call's
+     * everyday notice goes, as a newer call's always replaces it (not a
+     * silent recording's warning, a problem kept; 1.14's review round 2) - not
+     * an earlier call's: one collected late, within [FRESH_MS], took a
+     * newer call's notice down (1.4's review round 3, #1). Here, not in
+     * [show]: Keep shows a notice again, and a newer call's notice by then
+     * would have gone with it (review round 2 of 1.4).
      */
     private fun tookThePlaceOfOthers(context: Context, call: Call) {
         when {
-            call.message && call.missedMs != null -> cancelProblem(context, StoppedEarly.NOTIFICATION_ID)
-            early(call) -> cancel(context)
+            call.message && call.missedMs != null -> cancelEarlyNoticeOf(context, call)
+            (early(call) || silent(call)) && !call.earlier -> cancel(context)
         }
     }
+
+    /**
+     * The early notice (StoppedEarly) unless it is listed as another call's:
+     * it is at one id for every call, and the message's own one may not have
+     * been posted - its post threw - leaving an older call's up (1.4's
+     * review round 3, #2). One not listed yet is cancelled all the same:
+     * Android takes a post and a cancel in turn, and the post a moment ago
+     * may not be listed (NotificationManagerService enqueues it; review round
+     * 18). One untagged is taken as this call's and cancelled: none can be
+     * up, an update cancelling every notification of the app (AOSP
+     * android14-release, NotificationManagerService's package receiver),
+     * and 1.14 tags its own.
+     */
+    private fun cancelEarlyNoticeOf(context: Context, call: Call) {
+        runCatching {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val mine = ownTags(call)
+            val another = manager.activeNotifications.any {
+                it.id == StoppedEarly.NOTIFICATION_ID && tagOf(it.notification).let { t -> t != null && t !in mine }
+            }
+            if (!another) manager.cancel(StoppedEarly.NOTIFICATION_ID)
+        }
+    }
+
+    /**
+     * Whether a call's notice - the everyday one, the early one or a silent
+     * recording's - shows a call begun after [start]: one begun at [start]
+     * is then an earlier call (Call.earlier). All three: until 1.14's review
+     * round 1 (B #4) only the everyday one was read, and with a newer call
+     * told as stopped early, or the everyday notice switched off, an older
+     * call was told as the last. Compared on the clock since boot
+     * ([sinceBoot]): a clock set back between two calls - a phone booted
+     * with a wrong date, then set by the network - made the newer call the
+     * older (1.14's review round 1, B #5; round 2 found its first rule, "not
+     * one dated after now", held only for a set-back longer than the time
+     * since the newer call); a date moved forward after the newer call's
+     * start, or back after the older's, before that start is turned and
+     * not in the other's, by more than the time between the two starts,
+     * still reads the two the wrong way round ([sinceBoot]; 1.14's fifth
+     * review of fixes, A n2). Never this call's own notices, [mine].
+     */
+    internal fun newerShown(
+        context: Context,
+        start: Long,
+        ids: Set<Int> = setOf(NOTIFICATION_ID, StoppedEarly.NOTIFICATION_ID, SILENT_ID),
+        mine: Set<String> = emptySet(),
+    ): Boolean = runCatching {
+        val from = sinceBoot(start)
+        context.getSystemService(NotificationManager::class.java).activeNotifications.any {
+            it.id in ids && tagOf(it.notification) !in mine &&
+                it.notification.extras.getLong(EXTRA_CALL_AT, Long.MIN_VALUE) > from
+        }
+    }.getOrDefault(false)
+
+    /** The tags of [call]'s own recordings: its notices are not another's. */
+    private fun ownTags(call: Call): Set<String> = (call.parts.map { it.name } + call.name).mapTo(HashSet(), ::tag)
+
+    /**
+     * A call's start, [wallAt], on the clock since boot, which no setting of
+     * the date moves: read against the wall clock as it is now, the one the
+     * call's start was read on - unless the date was set between that read
+     * and this one. Moved by more than the time between two calls' starts,
+     * from one call's start until its start is turned here and not in the
+     * other's - forward in the newer call's, or back in the older's - the
+     * two read the wrong way round, whichever is turned second: the newer
+     * call's notice withheld, or the older's, collected late, in the newer
+     * call's place (ARCHITECTURE, After a call; left so by the user's
+     * decision, 2026-12-03, the same cause).
+     * Notices never span two boots: a restart takes them, and so does an
+     * update (AOSP android14-release, NotificationManagerService's package
+     * receiver).
+     */
+    internal fun sinceBoot(
+        wallAt: Long,
+        wallNow: Long = System.currentTimeMillis(),
+        bootNow: Long = SystemClock.elapsedRealtime(),
+    ): Long = bootNow - (wallNow - wallAt)
 
     /** Seconds between a call's parts ([parts] by start) not recorded. */
     internal fun between(parts: List<RecordingSaver.Outcome.Saved>): Double =
@@ -276,6 +405,25 @@ internal object AfterCall {
         // A message is something the user did not hear: posted whether or not
         // they want the everyday after-call notice.
         if (!problem && !call.message && !enabled(context)) return false
+        // Earlier as the save found it, or since: Keep shows a call's notice
+        // again, and a newer call's may have come meanwhile (1.14's review
+        // of round 2's fixes - Keep's re-post took the newer call's place).
+        val mine = ownTags(call)
+        val earlier = call.earlier || (!call.message && newerShown(context, call.startMillis, mine = mine))
+        // An earlier call's everyday notice would take the last call's place:
+        // the list has it.
+        if (earlier && !problem && !call.message) {
+            Log.i(TAG, "aftercall: ${FileNames.forLog(call.name)} is an earlier call's; the last call's notice kept")
+            return false
+        }
+        // Nor does an earlier call's silent recording, or one that stopped
+        // early, replace a newer call's warning at its id: that one says the
+        // same of a call nearer now (the early id: 1.14's review of round 2's
+        // fixes - an older call collected late took a newer call's place).
+        if ((silent(call) || early(call)) && earlier && newerShown(context, call.startMillis, setOf(idFor(call)), mine)) {
+            Log.i(TAG, "aftercall: ${FileNames.forLog(call.name)} has a problem; a newer call's warning kept")
+            return false
+        }
         ensureChannels(context)
 
         val who = call.caller ?: if (call.incoming) "Incoming call" else "Outgoing call"
@@ -338,14 +486,37 @@ internal object AfterCall {
                 builder.setContentTitle("Recording stopped early")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
+                    // The early notice its save posted made the sound: this
+                    // one takes its place, in place while it is up
+                    // (setOnlyAlertOnce), and silent once dismissed, when
+                    // Android would post it as new, sound and all (1.4's
+                    // review round 1, #6; "Update a notification",
+                    // developer.android.com).
+                    .silenced(EARLY_GROUP)
                     .addAction(action("Play", open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
                 if (call.parts.isEmpty()) builder.addAction(action("Share", open(context, DeepLink.Kind.SHARE, call.name, request = 2)))
                 builder.addAction(action("Delete", receiver(context, ACTION_DELETE_ASK, call), unlocked = true))
             }
             problem -> {
-                val text = "$who, $length$inParts. No sound came through. This happens on calls over " +
-                    "Wi-Fi calling, and on some phones always. Run the self-test to check this phone."
-                builder.setContentTitle("Last call recorded, but silent")
+                // What brought the sound back on some phones (#145; BCR #214
+                // and #530: a silent Xiaomi capture fixed by 16 kHz),
+                // named where it is off. "May": on a Sony it was mono that
+                // came out silent (BCR #943); and no word on why. A phone
+                // call's only: the setting is the form of the call capture
+                // alone (the recorder's CallForm), and a messenger call is
+                // taken another way (Voip.newCapture; B #2).
+                // Nor Wi-Fi calling's part for a messenger call, which never
+                // goes over it (1.14's review round 2, B L5). Not the app's
+                // Settings line either (VoipApps.App.note): each names
+                // another failure - not recorded, or one side - not silence.
+                val phoneCall = FileNames.parse(call.name)?.app == null
+                val mono = if (MonoCallsSetting.of(context) || !phoneCall) "" else "; there, Phone calls in mono (Settings, Troubleshooting) may bring it back"
+                val why = if (phoneCall) " This happens on calls over Wi-Fi calling, and on some phones always$mono." else ""
+                val text = "$who, $length$inParts. No sound came through.$why Run the self-test to check this phone."
+                // One title, the last call or an earlier one: who is in the
+                // text and the call's time beside it (setWhen), and a "Last
+                // call" would go stale under a newer call's notice.
+                builder.setContentTitle("Call recorded, but silent")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
                     .addAction(action("Play", open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
@@ -397,12 +568,14 @@ internal object AfterCall {
         else -> CHANNEL_ID
     }
 
-    /** One notification for the last call; one for each message; and for a
+    /** One notification for the last call; one for each message; for a
      *  call that stopped early, the early notice's own, replaced in place -
-     *  posted at its save, it stays if the process dies before this one. */
+     *  posted at its save, it stays if the process dies before this one; and
+     *  one for a silent recording ([SILENT_ID]). */
     private fun idFor(call: Call): Int = when {
         call.message -> messageId(call.name)
         early(call) -> StoppedEarly.NOTIFICATION_ID
+        silent(call) -> SILENT_ID
         else -> NOTIFICATION_ID
     }
 
@@ -411,11 +584,33 @@ internal object AfterCall {
     /** What ties a notification to its recording: see [gone]. */
     private const val EXTRA_RECORDING = "com.jemcik.jemrec.aftercall.RECORDING"
 
-    private fun recordingOf(call: Call) = Bundle().apply { putString(EXTRA_RECORDING, tag(call.name)) }
+    /** When the call a notice is about began, on the clock since boot
+     *  ([sinceBoot]): see [newerShown]. */
+    private const val EXTRA_CALL_AT = "com.jemcik.jemrec.aftercall.CALL_SINCE_BOOT"
+
+    private fun recordingOf(call: Call) = recordingTag(call.name, call.startMillis)
+
+    /** What ties a notice to the recording [name] - the early one a save
+     *  posts too (StoppedEarly): [gone] takes it down with the recording, as
+     *  the short-call rule's trash does (1.4's review round 3, #3), and the
+     *  message's own notice only its own ([cancelEarlyNoticeOf]). */
+    internal fun recordingTag(name: String) = Bundle().apply { putString(EXTRA_RECORDING, tag(name)) }
+
+    /** [recordingTag], and when its call began, [callAt] on the wall clock,
+     *  kept on the clock since boot for [newerShown]: the early notice a
+     *  save posts (StoppedEarly). */
+    internal fun recordingTag(name: String, callAt: Long) = recordingTag(name).apply { putLong(EXTRA_CALL_AT, sinceBoot(callAt)) }
+
+    /** Silent as AndroidX's NotificationCompat.setSilent makes one (core
+     *  1.19.0, NotificationCompatBuilder): in a [group] whose summary alone
+     *  may alert - there is none - as the platform builder has no such
+     *  switch (Notification.suppressAlertingDueToGrouping). */
+    internal fun Notification.Builder.silenced(group: String): Notification.Builder =
+        setGroup(group).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
 
     /** The name's hash: extras are open to any notification listener the user
      *  allowed, and a file name can hold a caller's number. */
-    private fun tag(name: String) = WaveformCache.hashOf(name)
+    internal fun tag(name: String) = WaveformCache.hashOf(name)
 
     private fun tagOf(notification: Notification) = notification.extras.getString(EXTRA_RECORDING)
 
@@ -499,8 +694,24 @@ internal object AfterCall {
         }
     }
 
+    /**
+     * [call]'s notice taken down - Keep, where show() refuses it again - but
+     * not another call's put in its place since: a newer silent call's
+     * warning is at the same id (1.14's review round 2, B n3), as a newer
+     * call's everyday notice is. One untagged is taken as this call's and
+     * cancelled, as in [cancelEarlyNoticeOf]; one not listed yet is
+     * cancelled all the same.
+     */
     fun cancel(context: Context, call: Call) {
-        context.getSystemService(NotificationManager::class.java).cancel(idFor(call))
+        runCatching {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val id = idFor(call)
+            val mine = ownTags(call)
+            val another = manager.activeNotifications.any {
+                it.id == id && tagOf(it.notification).let { t -> t != null && t !in mine }
+            }
+            if (!another) manager.cancel(id)
+        }
     }
 
     /** [text] in place of [call]'s notification - the question it answers. */

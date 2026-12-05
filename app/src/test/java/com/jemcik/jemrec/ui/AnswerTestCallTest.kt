@@ -76,6 +76,25 @@ class AnswerTestCallTest {
         return said.singleOrNull()
     }
 
+    /** The machine's push - switched on, or a setting of it changed -
+     *  brings the recorder the greeting first: with the machine off, the
+     *  keep-alive does not keep it in step (SettingsSync.stale; 1.14's
+     *  review round 1). The switch itself waits for the screen's checks;
+     *  its push is this one. */
+    @Test fun thePushSendsTheGreetingFirst() {
+        Greeting.save(context, ByteArray(9_600))
+        AnsweringMachine.setEnabled(context, true)
+        try {
+            controller.setLongest(60)
+            eventually("the machine's settings to be sent") { recorder.heard.any { it.key == "N" } }
+            val keys = recorder.heard.map { it.key }.filter { it.startsWith("G") || it == "N" }
+            assertEquals(listOf("GQ", "GP", "N"), keys)
+        } finally {
+            AnsweringMachine.setEnabled(context, false)
+            Greeting.delete(context)
+        }
+    }
+
     @Test fun aBadNumber() = assertEquals("that number cannot be dialled", armedWith("TEST bad-number"))
 
     @Test fun anEmergencyNumber() =
@@ -1622,7 +1641,7 @@ class AnswerTestCallTest {
         eventually("recording") { screen.state.value.recordingTake }
         screen.stopTake()
         eventually("logged") { said.any { "pick up the answering machine" in it } }
-        assertEquals(listOf("the recorder will get the new greeting when it next restarts"), told.toList())
+        assertEquals(listOf("the recorder will get the new greeting once the answering machine is on"), told.toList())
     }
 
     /** A delete the recorder missed is said: it answered calls with the
@@ -1633,7 +1652,7 @@ class AnswerTestCallTest {
         val told = CopyOnWriteArrayList<String>()
         val screen = AnswerController(context, scope, { said += it }, tell = { told += it })
         screen.deleteGreeting()
-        eventually("told") { told.any { "drop the greeting when it next restarts" in it } }
+        eventually("told") { told.any { "drop the greeting ${com.jemcik.jemrec.recorder.SettingsSync.NEXT_CHECK}" in it } }
     }
 
     /** A setting that did not reach the recorder is told on this screen, and

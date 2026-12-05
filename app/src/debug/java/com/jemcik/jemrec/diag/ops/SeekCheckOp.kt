@@ -9,23 +9,12 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import androidx.annotation.OptIn
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.RenderersFactory
-import androidx.media3.exoplayer.SeekParameters
-import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.extractor.ExtractorsFactory
-import androidx.media3.extractor.ogg.OggExtractor
 import com.jemcik.jemrec.audio.OpusOggWriter
 import com.jemcik.jemrec.audio.PcmDecoder
-import com.jemcik.jemrec.playback.OpusPreRoll
+import com.jemcik.jemrec.playback.Output
+import com.jemcik.jemrec.playback.RecordingPlayer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -38,27 +27,28 @@ import kotlin.math.sqrt
 // Where the sound after a seek begins, against where it was sent: the
 // release check seek_preroll (tools/emulator_checks.py). Android's Opus
 // decoder drops its 80 ms pre-roll after every flush, and Media3 feeds it from
-// the target's own packet, so until 1.4 the sound began 54-93 ms after the
+// the target's own packet, so until 1.4 the sound began up to 93 ms after the
 // target (the 12 and 17 emulators, 2026-11-20); OpusPreRoll sends the player
-// 80 ms early once its decoder is up.
+// 90 ms early once its decoder has decoded: the 80 ms and 10 more, as its
+// drop ended up to 7 ms past the target (OpusPreRoll.PAST_MS).
 //
 // Twenty seconds of noise - a different sample every time, so a match is
 // found in one place only - encoded by Android's Opus encoder and written by
 // JemRec's own OpusOggWriter, as a recording is; decoded straight through
-// (PcmDecoder) for the reference; then played by an ExoPlayer built as
-// RecordingPlayer builds its own (one MediaCodecAudioRenderer, OggExtractor,
-// SeekParameters.EXACT) with a tee as its one processor, and sent where
-// OpusPreRoll says: seeks while it plays, seeks while it is paused and then
-// played; and opened at a place, as a reopen is (SessionPlayer.reopen,
-// RecordingPlayer.open) - opened and then sent there, as reopens were until
-// 1.4, one of three in a run on the 17 emulator lost 74 ms (2026-11-20): the decoder
-// was up before the seek arrived. Where each seek's sound begins is found by
-// matching 50 ms of it from 20 ms in against the reference, within 150 ms
-// either way of its target: past its first packet, which a fresh decoder (a
-// reopen) decodes with no pre-roll, so not quite as a straight decode does -
-// the first reopen in the first run, on a packet's start, matched 0.85-0.87
-// from its first sample (the 12 and 17 emulators, 2026-11-20). That first
-// match is said too, as r0. RecordingPlayer's own use of OpusPreRoll is
+// (PcmDecoder) for the reference; then played by RecordingPlayer itself, a
+// tee after its processors (until 1.14 by a player of the check's own, built
+// as RecordingPlayer built its own: 1.4's review round 2, #11), and sent as
+// the app sends it: seeks while it plays; seeks while it is paused and then
+// played; opened at a place, as a reopen is (SessionPlayer.reopen); seeks to
+// the start and into its first 90 ms, where no pre-roll can be sent (a
+// replay); and a seek moments after opening, at six delays, where the
+// decoder comes up (1.4's review round 1, #1). Where each seek's sound begins
+// is found by matching 50 ms of it from 20 ms in against the reference,
+// within 150 ms either way of its target: past its first packet, which a
+// fresh decoder decodes with no pre-roll, so not quite as a straight decode
+// does - the first reopen in the first run, on a packet's start, matched
+// 0.85-0.87 from its first sample (the 12 and 17 emulators, 2026-11-20).
+// That first match is said too, as r0. RecordingPlayer's own rules are
 // unit-tested (RecordingPlayerTest).
 //   --es op seekcheck
 // Out: one line per seek, "seek <way> <target ms> skip <ms> r <match> r0
@@ -69,7 +59,11 @@ internal object SeekCheckOp : DiagOp {
     private const val SECONDS = 20
     private val PLAYING = listOf(2_000L, 4_010L, 6_015L, 8_019L, 10_007L, 12_345L)
     private val PAUSED = listOf(14_000L, 15_013L, 16_505L)
-    private val REOPENED = listOf(3_000L, 7_013L, 11_519L)
+    private val REOPENED = listOf(0L, 3_000L, 7_013L, 11_519L)
+    private val START = listOf(0L, 40L)
+
+    /** How long after the open each "soon" seek is sent, and where to. */
+    private val SOON = listOf(0L, 40L, 80L, 120L, 160L, 200L).zip(listOf(5_000L, 6_007L, 7_011L, 8_013L, 9_017L, 10_019L))
 
     override suspend fun run(appContext: Context, intent: Intent) {
         val file = File(appContext.cacheDir, "seekcheck.ogg")
@@ -99,6 +93,26 @@ internal object SeekCheckOp : DiagOp {
                 probe.play()
                 Thread.sleep(900)
                 lines.append(match.line("reopened", target, probe.after(0))).append('\n')
+            }
+        }
+        Probe(appContext, Uri.fromFile(file)).use { probe ->
+            probe.start()
+            for (target in START) {
+                val segment = probe.seek(target)
+                Thread.sleep(700)
+                lines.append(match.line("start", target, probe.after(segment))).append('\n')
+                // On into the file again, its decoder well past the start.
+                probe.seek(4_000)
+                Thread.sleep(500)
+            }
+        }
+        for ((delay, target) in SOON) {
+            Probe(appContext, Uri.fromFile(file)).use { probe ->
+                probe.play()
+                Thread.sleep(delay)
+                val segment = probe.seek(target)
+                Thread.sleep(900)
+                lines.append(match.line("soon$delay", target, probe.after(segment))).append('\n')
             }
         }
         report(appContext, "seekcheck", lines.append("seekcheck: done").toString())
@@ -188,6 +202,8 @@ internal object SeekCheckOp : DiagOp {
         private val sums = DoubleArray(reference.size + 1).also { for (i in reference.indices) it[i + 1] = it[i] + reference[i] }
         private val squares = DoubleArray(reference.size + 1).also { for (i in reference.indices) it[i + 1] = it[i] + reference[i] * reference[i] }
 
+        fun line(way: String, targetMs: Long, after: Pair<DoubleArray?, String>): String = line(way, targetMs, after.first) + " segments " + after.second
+
         fun line(way: String, targetMs: Long, left: DoubleArray?): String {
             if (left == null) return "seek $way $targetMs no sound"
             val lead = left.indexOfFirst { it != 0.0 }.takeIf { it >= 0 } ?: return "seek $way $targetMs no sound"
@@ -230,54 +246,33 @@ internal object SeekCheckOp : DiagOp {
         }
     }
 
-    /** An ExoPlayer built as RecordingPlayer builds its own, with a tee, on a
-     *  thread of its own, sent where OpusPreRoll says. */
+    /** RecordingPlayer, a tee after its processors, on a thread of its
+     *  own, opened at [fromMs]. */
     private class Probe(context: Context, uri: Uri, fromMs: Long = 0) : AutoCloseable {
         private val lock = Any()
         private val segments = mutableListOf<ByteArrayOutputStream>()
         private val thread = HandlerThread("seekcheck").apply { start() }
         private val handler = Handler(thread.looper)
 
-        @Volatile private var decoderUp = false
+        private val player: RecordingPlayer = on {
+            RecordingPlayer(context).apply {
+                tee = TeeAudioProcessor(object : TeeAudioProcessor.AudioBufferSink {
+                    override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
+                        synchronized(lock) { segments += ByteArrayOutputStream() }
+                    }
 
-        private val player: ExoPlayer = on {
-            val tee = TeeAudioProcessor(object : TeeAudioProcessor.AudioBufferSink {
-                override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
-                    synchronized(lock) { segments += ByteArrayOutputStream() }
+                    override fun handleBuffer(buffer: ByteBuffer) {
+                        val bytes = ByteArray(buffer.remaining())
+                        buffer.duplicate().get(bytes)
+                        synchronized(lock) { (segments.lastOrNull() ?: ByteArrayOutputStream().also { segments += it }).write(bytes) }
+                    }
+                })
+                // Each side in its own ear: the left channel as recorded,
+                // to match against the left of the straight decode.
+                check(open(uri, Output.SPEAKER, bothEars = false, onChanged = {}, onFinished = {}, onFailed = {}, fromMs = fromMs.toInt())) {
+                    "the player did not open"
                 }
-
-                override fun handleBuffer(buffer: ByteBuffer) {
-                    val bytes = ByteArray(buffer.remaining())
-                    buffer.duplicate().get(bytes)
-                    synchronized(lock) { (segments.lastOrNull() ?: ByteArrayOutputStream().also { segments += it }).write(bytes) }
-                }
-            })
-            val sink = DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(tee)).build()
-            val renderers = RenderersFactory { h, _, audio, _, _ ->
-                arrayOf(MediaCodecAudioRenderer(context, MediaCodecSelector.DEFAULT, h, audio, sink))
             }
-            val sources = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(context), ExtractorsFactory { arrayOf(OggExtractor()) })
-            ExoPlayer.Builder(context, renderers, sources)
-                .setLooper(thread.looper)
-                .setSeekParameters(SeekParameters.EXACT)
-                .build().apply {
-                    addAnalyticsListener(object : AnalyticsListener {
-                        override fun onAudioDecoderInitialized(
-                            eventTime: AnalyticsListener.EventTime,
-                            decoderName: String,
-                            initializedTimestampMs: Long,
-                            initializationDurationMs: Long,
-                        ) {
-                            decoderUp = true
-                        }
-
-                        override fun onAudioDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
-                            decoderUp = false
-                        }
-                    })
-                    setMediaItem(MediaItem.fromUri(uri), fromMs)
-                    prepare()
-                }
         }
 
         private fun <T> on(block: () -> T): T {
@@ -295,32 +290,36 @@ internal object SeekCheckOp : DiagOp {
         fun start() {
             play()
             val began = SystemClock.elapsedRealtime()
-            while (!on { player.isPlaying } && SystemClock.elapsedRealtime() - began < 10_000) Thread.sleep(50)
+            while (on { player.positionMs } < 300 && SystemClock.elapsedRealtime() - began < 10_000) Thread.sleep(50)
             Thread.sleep(1_200)
         }
 
-        fun play() = on { player.play() }
+        fun play() = on { check(player.start()) { "the player would not start" } }
 
         fun pause() = on { player.pause() }
 
-        /** Sent to [targetMs] as RecordingPlayer sends it; the segments that
-         *  were before it, for [after]. */
+        /** Sent to [targetMs] as the app sends it; the segments that were
+         *  before it, for [after]. */
         fun seek(targetMs: Long): Int {
             val before = synchronized(lock) { segments.size }
-            on { player.seekTo(OpusPreRoll.seekFrom(targetMs, decoderUp)) }
+            on { player.seekTo(targetMs.toInt()) }
             return before
         }
 
         /** The left channel of the longest segment begun since [before]: what
-         *  the sink was given after the seek's flush. */
-        fun after(before: Int): DoubleArray? {
-            val bytes = synchronized(lock) { segments.drop(before).maxByOrNull { it.size() }?.toByteArray() } ?: return null
+         *  the sink was given after the seek's flush; and the frames in each
+         *  segment since, in turn - a fresh decoder may make the sink start
+         *  another (said, to tell a split from a late start). */
+        fun after(before: Int): Pair<DoubleArray?, String> {
+            val since = synchronized(lock) { segments.drop(before).map { it.toByteArray() } }
+            val sizes = since.joinToString(",") { (it.size / 4).toString() }
+            val bytes = since.maxByOrNull { it.size } ?: return null to sizes
             val samples = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-            return DoubleArray(samples.remaining() / 2) { samples.get(it * 2).toDouble() }
+            return DoubleArray(samples.remaining() / 2) { samples.get(it * 2).toDouble() } to sizes
         }
 
         override fun close() {
-            runCatching { on { player.release() } }
+            runCatching { on { player.close() } }
             thread.quitSafely()
         }
     }

@@ -171,6 +171,17 @@ class PlayClockTest {
         assertEquals(60_000, clock.position(59_920, playing = false, nowMs = 6_000, durationMs = 60_000))
     }
 
+    /** Sent past the end while playing, then paused: the place held is the
+     *  end too (1.4's review round 1, #5: it held the place sent). */
+    @Test fun aPlaceSentPastTheEndWhilePlayingIsHeldAtTheEnd() {
+        clock.startsFrom(10_000)
+        clock.underWay(atMs = 5_000)
+        clock.sentTo(70_000)
+        assertEquals(60_000, clock.position(59_920, playing = true, nowMs = 5_300, durationMs = 60_000))
+        clock.pausedAt(reportedMs = 59_920, nowMs = 5_300, durationMs = 60_000)
+        assertEquals(60_000, clock.position(59_920, playing = false, nowMs = 6_000, durationMs = 60_000))
+    }
+
     @Test fun aPausedPlaceIsNeverPastTheEnd() {
         clock.startsFrom(59_900)
         clock.underWay(atMs = 5_000)

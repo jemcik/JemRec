@@ -45,12 +45,15 @@ class NoticeOfAGoneRecordingTest {
 
     private fun shown() = manager.activeNotifications.size
 
-    /** A recording in app storage, listed, its notification up. */
+    /** A recording in app storage, listed, its notification up: begun when
+     *  its name says, so the later of two calls is the newer (AfterCall.show
+     *  leaves a newer call's notice up, since 1.14). */
     private fun recorded(daysAgo: Long = 1, message: Boolean = false): AfterCall.Call {
-        val name = RecordingStore.nameFor(Date(System.currentTimeMillis() - daysAgo * day), incoming = true)
+        val at = System.currentTimeMillis() - daysAgo * day
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
         val file = FakeStorage.appFile(app, name)
         val call = AfterCall.Call(
-            name, FakeStorage.appUri(app, file), file.absolutePath, 12.0, true, 0L, "Priya Shah", AudioCheck.Verdict.FINE, message,
+            name, FakeStorage.appUri(app, file), file.absolutePath, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE, message,
         )
         assertEquals(true, AfterCall.show(app, call))
         return call
@@ -225,6 +228,8 @@ class NoticeOfAGoneRecordingTest {
         // A name can hold a caller's number.
         val call = recorded(message = true)
         val extras = manager.activeNotifications.single().notification.extras
+        // Every extra whatever its type, which only the untyped get reads.
+        @Suppress("DEPRECATION")
         extras.keySet().forEach { assertEquals(it, false, "${extras.get(it)}".contains(call.name)) }
     }
 
@@ -244,9 +249,11 @@ class NoticeOfAGoneRecordingTest {
         assertEquals(1, shown())
         AfterCall.setEnabled(app, true)
         recorded()
-        assertEquals(1, shown())
+        // On an id of its own since 1.14: the next call's notice stands
+        // beside it (1.14's review round 1, B M1), and goes alone.
+        assertEquals(2, shown())
         AfterCall.setEnabled(app, false)
-        assertEquals(0, shown())
+        assertEquals(listOf(AfterCall.PROBLEM_CHANNEL_ID), manager.activeNotifications.map { it.notification.channelId })
         AfterCall.setEnabled(app, true)
     }
 

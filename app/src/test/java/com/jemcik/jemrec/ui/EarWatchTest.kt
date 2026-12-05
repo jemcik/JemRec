@@ -21,9 +21,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.shadows.SensorBuilder
 import org.robolectric.shadows.SensorEventBuilder
 import org.robolectric.shadows.ShadowPowerManager
-import org.robolectric.shadows.ShadowSensor
 import java.time.Duration
 
 /** Listening at the ear on a phone: the sensor, the lock that darkens the
@@ -38,7 +38,7 @@ class EarWatchTest {
     private val power = shadowOf(app.getSystemService(PowerManager::class.java))
     private val audio = shadowOf(app.getSystemService(AudioManager::class.java))
     /** The Honor's: 0 near, 5 far. */
-    private val proximity: Sensor = ShadowSensor.newInstance(Sensor.TYPE_PROXIMITY).also { shadowOf(it).setMaximumRange(5f) }
+    private val proximity: Sensor = SensorBuilder.newBuilder().setType(Sensor.TYPE_PROXIMITY).setMaximumRange(5f).build()
 
     private var now = 0L
     /** What the watch did on the player, in order. */

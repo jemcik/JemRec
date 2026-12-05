@@ -25,6 +25,9 @@ internal fun offModeTitle(mode: OffMode): String = when (mode) {
  * the one case left, a Wireless debugging the user switched on, which the
  * last two still switch off (DebugSwitchesOff.switchOff). [portSet]: adbd is
  * on Start without Wi-Fi's port, so the third comes back with no Wi-Fi too.
+ * Until 1.14 the third's also said "No answering machine until then", which
+ * took it to four lines at 360 dp, past Material's three (SettingsLinesTest):
+ * turning off away from Wi-Fi asks first, and says so (TurnOffAwayFromWifiDialog).
  */
 internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, String>> = when (mode) {
     OffMode.KEEP_DEBUGGING -> listOf(
@@ -37,7 +40,7 @@ internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, St
     )
     OffMode.ALL_DEBUGGING_OFF -> listOf(
         "Switches off:" to "Developer options, USB debugging",
-        "Back on:" to "${if (portSet) "anywhere" else "needs Wi-Fi"}, about 15 s. No answering machine until then",
+        "Back on:" to "${if (portSet) "anywhere" else "needs Wi-Fi"}, about 15 s",
     )
 }
 

@@ -31,8 +31,9 @@ import java.util.Locale
  * nobody can read. So the list gets a stand-in - eight calls that never happened,
  * with the shapes a real list has: contacts with a picture, contacts without one,
  * bare numbers, a call the log could not name at all, both directions, a
- * favourite, a message the answering machine took, and times spread across
- * today, this week and before it, so the filter chips have something to filter.
+ * favourite, a message the answering machine took, a call recorded in two parts,
+ * and times spread across today, this week and before it, so the filter chips
+ * have something to filter.
  *
  * DEBUG ONLY, structurally. This whole source set is absent from a release APK,
  * so a shipped build contains no code that could fill Recordings.override - which
@@ -116,21 +117,25 @@ internal object DemoRecordings {
     fun calls(context: Context): List<CallHistory.Call> {
         val now = System.currentTimeMillis()
         // A messenger call is not in the phone's call log, so not here either.
-        val recorded = recordings(context).zip(CALLS).filter { (_, call) -> call.app == null }.map { (recording, call) ->
-            CallHistory.Call(
-                // The log dates a call from when it started ringing; the
-                // recording, from when it was answered.
-                at = now - call.minutesAgo * 60_000 - 8_000,
-                seconds = call.seconds,
-                kind = if (call.incoming) CallHistory.Kind.INCOMING else CallHistory.Kind.OUTGOING,
-                label = call.caller ?: call.number ?: "Unknown number",
-                number = call.number,
-                photo = recording.callerPhoto,
-                favorite = call.favorite,
-                recording = recording,
-                status = CallHistory.Status.RECORDED,
-            )
-        }
+        // A call in parts is one call in the log, with its first part, as
+        // the Calls tab plays it.
+        val recorded = recordings(context).zip(CALLS)
+            .filter { (_, call) -> call.app == null && (call.partOf?.index ?: 1) == 1 }
+            .map { (recording, call) ->
+                CallHistory.Call(
+                    // The log dates a call from when it started ringing; the
+                    // recording, from when it was answered.
+                    at = now - call.minutesAgo * 60_000 - 8_000,
+                    seconds = call.callSeconds ?: call.seconds,
+                    kind = if (call.incoming) CallHistory.Kind.INCOMING else CallHistory.Kind.OUTGOING,
+                    label = call.caller ?: call.number ?: "Unknown number",
+                    number = call.number,
+                    photo = recording.callerPhoto,
+                    favorite = call.favorite,
+                    recording = recording,
+                    status = CallHistory.Status.RECORDED,
+                )
+            }
         fun unrecorded(minutesAgo: Long, kind: CallHistory.Kind, label: String, seconds: Int, status: CallHistory.Status) =
             CallHistory.Call(now - minutesAgo * 60_000, seconds, kind, label, label, status = status)
         val others = listOf(
@@ -167,6 +172,11 @@ internal object DemoRecordings {
         val app: String? = null,
         /** A message the answering machine took. */
         val message: Boolean = false,
+        /** Which part of a call recorded in parts - the recorder started
+         *  again in it - as the real list numbers it (PartNumbers). */
+        val partOf: Recording.PartOf? = null,
+        /** The whole call's length, for its first part: the log's. */
+        val callSeconds: Int? = null,
     )
 
     private val CALLS = listOf(
@@ -175,7 +185,12 @@ internal object DemoRecordings {
         Call(3 * 60 + 20, false, "Marcus Chen", "+14155550136", 725, 5_663_129,
             photo = "demo_face_2", app = "whatsapp"),
         Call(6 * 60 + 5, true, "+44 7700 900461", "+447700900461", 47, 360_448, message = true),
-        Call(26 * 60, false, "Priya Raman", "+919820098200", 158, 1_258_291),
+        // 158 s in all: 47 s, 13 s lost while the recorder started again,
+        // then 98 s.
+        Call(26 * 60 - 1, false, "Priya Raman", "+919820098200", 98, 780_288,
+            partOf = Recording.PartOf(2, 2)),
+        Call(26 * 60, false, "Priya Raman", "+919820098200", 47, 374_784,
+            partOf = Recording.PartOf(1, 2), callSeconds = 158),
         Call(2 * 24 * 60 + 3 * 60, true, "Daniel Okafor", "+2348031234567", 2462, 18_664_653),
         Call(4 * 24 * 60 + 90, false, "477", "477", 79, 618_496),
         Call(9 * 24 * 60 + 5 * 60, true, "Sofia Marchetti", "+390612345678", 534, 4_089_446, app = "meet"),
@@ -207,6 +222,8 @@ internal object DemoRecordings {
                 number = call.number,
                 callerFavorite = call.favorite,
                 message = call.message,
+                part = call.partOf != null,
+                partOf = call.partOf,
             )
         }
     }

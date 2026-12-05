@@ -218,6 +218,18 @@ class SetupScreenshots : ScreenTest() {
         snap("setup-connection-not-found")
     }
 
+    /** Something answered as Wireless debugging, and no session on it
+     *  showed itself as the phone's shell (1.14): the same remedy as
+     *  nothing answering, said as it is. */
+    @Test fun connectionStepWhereWhatAnswersIsNotShownToBeThePhones() {
+        step(Fixtures.ready().copy(step = SetupStep.NEEDS_CONNECTION, connectOutcome = AdbTransport.ConnectOutcome.UNPROVED))
+        compose.onNodeWithText("could not confirm it is this phone's own", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Open settings").assertIsDisplayed()
+        compose.onNodeWithText("Copy a report").assertIsDisplayed()
+        compose.onAllNodes(hasText("nothing on this phone answers", substring = true)).assertCountEquals(0)
+        snap("setup-connection-unproved")
+    }
+
     /** adbd answered, and turned JemRec's key away: pair again. */
     @Test fun connectionStepWhereThePairingIsTurnedAway() {
         step(Fixtures.ready().copy(step = SetupStep.NEEDS_CONNECTION, connectOutcome = AdbTransport.ConnectOutcome.REFUSED))

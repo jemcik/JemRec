@@ -1822,7 +1822,7 @@ class CallMonitorServiceTest {
         assertEquals(listOf("Talk to them", "Hang up"), n.buttons())
         val tickets = n.actions.zip(listOf("com.jemcik.jemrec.TALK", "com.jemcik.jemrec.HANG_UP")).map { (button, action) ->
             val pending = shadowOf(button.actionIntent)
-            assertTrue(pending.isServiceIntent)
+            assertTrue(button.actionIntent.isService)
             assertEquals(action, pending.savedIntent.action)
             assertEquals(CallMonitorService::class.java.name, pending.savedIntent.component?.className)
             assertEquals(action.hashCode(), pending.requestCode)

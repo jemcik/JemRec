@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -264,13 +266,23 @@ internal fun DirectionArrow(
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     description: String = if (incoming) "Incoming" else "Outgoing",
 ) {
+    // Right to left, the arrow is the mirror image - out up-left, in
+    // down-right - as Material mirrors its call_made and call_received
+    // icons (Material Icons Guide, "Which icons should be mirrored for
+    // RTL?"; Compose's Icons.AutoMirrored.Filled.CallMade). The user's
+    // choice, 2026-12-03.
+    // The auto-mirrored arrow flips before it is turned, so the turn is
+    // mirrored too: turned as left to right, out would point down-left, as
+    // in. Until 1.14 the arrow was not mirrored at all.
+    val turn = if (incoming) 135f else -45f
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Icon(
-        Icons.Filled.ArrowForward,
+        Icons.AutoMirrored.Filled.ArrowForward,
         contentDescription = description,
         tint = tint,
         modifier = Modifier
             .size(14.dp)
-            .rotate(if (incoming) 135f else -45f),
+            .rotate(if (rtl) -turn else turn),
     )
 }
 

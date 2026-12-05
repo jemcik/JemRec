@@ -12,6 +12,7 @@ import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.AudioCheck
 import com.jemcik.jemrec.recordings.AfterSave
+import com.jemcik.jemrec.recordings.StoppedEarly
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.recordings.reactToCall
 import org.junit.Assert.assertEquals
@@ -97,7 +98,7 @@ class AfterCallNotificationTest {
         // every notification's Play the newest call's.
         fun opens(pending: PendingIntent, request: Int, kind: DeepLink.Kind) {
             val shadow = shadowOf(pending)
-            assertTrue(shadow.isActivityIntent)
+            assertTrue(pending.isActivity)
             assertEquals(request, shadow.requestCode)
             assertEquals(MainActivity::class.java.name, shadow.savedIntent.component?.className)
             assertEquals(c.name, shadow.savedIntent.identifier)
@@ -107,7 +108,7 @@ class AfterCallNotificationTest {
         opens(n.button("Play"), 3301, DeepLink.Kind.PLAY)
         opens(n.button("Share"), 3302, DeepLink.Kind.SHARE)
         val delete = shadowOf(n.button("Delete"))
-        assertTrue(delete.isBroadcastIntent)
+        assertTrue(n.button("Delete").isBroadcast)
         assertEquals(AfterCallReceiver::class.java.name, delete.savedIntent.component?.className)
         assertEquals(AfterCall.ACTION_DELETE_ASK, delete.savedIntent.action)
         assertEquals(3300 + AfterCall.ACTION_DELETE_ASK.hashCode(), delete.requestCode)
@@ -124,9 +125,11 @@ class AfterCallNotificationTest {
         assertEquals("Recorded, 60:00", posted(33)!!.text())
     }
 
+    /** Newest by its start: since 1.14 an earlier call's notice leaves a
+     *  newer one's up (AfterCall.show), so the two calls begin apart. */
     @Test fun theNewestCallReplacesTheLast() {
         AfterCall.show(context, call(name = "a.ogg", caller = "Anna"))
-        AfterCall.show(context, call(name = "b.ogg", caller = "Bob"))
+        AfterCall.show(context, call(name = "b.ogg", caller = "Bob").copy(startMillis = start + 120_000))
         assertEquals("Bob", posted(33)!!.title())
         assertEquals(1, shadowOf(manager).allNotifications.size)
     }
@@ -155,11 +158,13 @@ class AfterCallNotificationTest {
     @Test fun aSilentRecordingIsAProblemToldWhateverTheSwitch() {
         AfterCall.setEnabled(context, false)
         assertTrue(AfterCall.show(context, call(verdict = AudioCheck.Verdict.SILENT)))
-        val n = posted(33)!!
+        assertNull("on an id of its own", posted(33))
+        val n = posted(40)!!
         assertEquals(AfterCall.PROBLEM_CHANNEL_ID, n.channelId)
-        assertEquals("Last call recorded, but silent", n.title())
+        assertEquals("Call recorded, but silent", n.title())
         val text = "Anna, 1:05. No sound came through. This happens on calls over Wi-Fi calling, " +
-            "and on some phones always. Run the self-test to check this phone."
+            "and on some phones always; there, Phone calls in mono (Settings, Troubleshooting) may bring it back. " +
+            "Run the self-test to check this phone."
         assertEquals(text, n.text())
         assertEquals(text, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
         assertEquals(Notification.CATEGORY_ERROR, n.category)
@@ -262,6 +267,11 @@ class AfterCallNotificationTest {
         assertEquals(listOf("Play", "Share", "Delete"), n.buttons())
         // Replacing the early one in place: no second sound, kept until seen as it was.
         assertTrue(n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        // ...and none once the early one was dismissed, when Android posts it
+        // as new (1.4's review round 1, #6): silent as NotificationCompat's
+        // setSilent makes one.
+        assertEquals("jemrec.aftercall.early", n.group)
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, n.groupAlertBehavior)
         // A problem, said as every problem is.
         assertEquals(Notification.CATEGORY_ERROR, n.category)
         assertEquals(0L, n.timeoutAfter)
@@ -283,27 +293,42 @@ class AfterCallNotificationTest {
         assertNull(posted(33))
     }
 
-    /** The early notice a save posts, as StoppedEarly posts it. */
-    private fun earlyNoticeUp() {
+    /** The early notice a save posts, as StoppedEarly posts it: tagged with
+     *  its recording, [name], since 1.14; untagged, as one posted before. */
+    private fun earlyNoticeUp(name: String? = null) {
         AfterCall.ensureChannels(context)
         manager.notify(37, Notification.Builder(context, AfterCall.PROBLEM_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle("Recording stopped early").build())
+            .setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle("Recording stopped early")
+            .apply { if (name != null) addExtras(AfterCall.recordingTag(name)) }.build())
     }
 
-    /** A saved recording, told as the save tells it (AfterCall.saved). */
-    private fun told(name: String, seconds: Double, message: Boolean = false, missedMs: Long? = null) {
+    /** A saved recording, told as the save tells it (AfterCall.saved): its
+     *  call begun [at], its audio judged [verdict] where one is given. */
+    private fun told(
+        name: String,
+        seconds: Double,
+        message: Boolean = false,
+        missedMs: Long? = null,
+        at: Long = System.currentTimeMillis() - 120_000,
+        verdict: AudioCheck.Verdict? = null,
+    ) {
         val saved = com.jemcik.jemrec.recordings.RecordingSaver.Outcome.Saved(
             name = name, seconds = seconds, uri = Uri.parse("content://media/external/audio/media/${name.hashCode()}"),
-            filePath = null, incoming = true, startMillis = System.currentTimeMillis() - 120_000,
+            filePath = null, incoming = true, startMillis = at,
             message = message, earlyMissedMs = missedMs,
         )
         com.jemcik.jemrec.recordings.Waveforms.override = { emptyList() }
+        if (verdict != null) AudioCheck.override = { verdict }
         try {
             AfterCall.saved(context, saved, true, saved.startMillis)
         } finally {
             com.jemcik.jemrec.recordings.Waveforms.override = null
+            AudioCheck.override = null
         }
     }
+
+    /** The everyday notice of a call begun [at]. */
+    private fun shownAt(at: Long, caller: String = "Bob") = AfterCall.show(context, call(name = "newer.ogg", caller = caller).copy(startMillis = at))
 
     /** A message cut short says so in its own notice, and the early one its
      *  save posted goes: one notice. */
@@ -345,10 +370,294 @@ class AfterCallNotificationTest {
     @Test fun keepingAnEarlyNoticeLeavesANewerCallsNotice() {
         val early = call(name = "early.ogg").copy(missedMs = 40_000)
         AfterCall.show(context, early)
-        AfterCall.show(context, call(name = "newer.ogg", caller = "Bob"))
+        AfterCall.show(context, call(name = "newer.ogg", caller = "Bob").copy(startMillis = start + 120_000))
         AfterCallReceiver().onReceive(context, early.into(Intent(AfterCall.ACTION_DELETE_CANCEL)))
         assertEquals("Bob", posted(33)!!.title())
         assertEquals("Recording stopped early", posted(37)!!.title())
+    }
+
+    /** A message cut short leaves an early notice that is another call's:
+     *  its own may not have been posted (1.4's review round 3, #2)... */
+    @Test fun aMessageCutShortLeavesAnotherCallsEarlyNotice() {
+        earlyNoticeUp("20261121_095000_in.ogg")
+        told("20261121_100000_in.ogg", 17.9, message = true, missedMs = 12_000)
+        assertEquals("Recording stopped early", posted(37)!!.title())
+        assertNotNull(posted(messageId("20261121_100000_in.ogg")))
+    }
+
+    /** ...and takes its own down. */
+    @Test fun aMessageCutShortTakesItsOwnEarlyNoticeDown() {
+        earlyNoticeUp("20261121_100000_in.ogg")
+        told("20261121_100000_in.ogg", 17.9, message = true, missedMs = 12_000)
+        assertNull(posted(37))
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+    }
+
+    /** An early call collected after a newer call's notice went up - the
+     *  reconcile, within the half hour - is told at the early id, and the
+     *  newer call's notice stays (1.4's review round 3, #1). */
+    @Test fun anEarlyCallCollectedLateLeavesANewerCallsNotice() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 60_000)
+        told("20261121_100500_in.ogg", 30.0, missedMs = 40_000, at = now - 300_000)
+        assertEquals("Bob", posted(33)!!.title())
+        assertEquals("Recording stopped early", posted(37)!!.title())
+    }
+
+    /** An earlier call's everyday notice would take the last call's place:
+     *  not posted, the newer one kept. */
+    @Test fun anEarlierCallsEverydayNoticeLeavesTheNewerOne() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 60_000)
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
+        assertEquals("Bob", posted(33)!!.title())
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+    }
+
+    /** An earlier call's silent recording is told, on an id of its own: the
+     *  last call's notice stays. */
+    @Test fun anEarlierCallsSilentRecordingIsToldBesideTheLastCalls() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 60_000)
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
+        assertEquals("Bob", posted(33)!!.title())
+        val n = posted(40)!!
+        assertEquals("Call recorded, but silent", n.title())
+        assertEquals(AfterCall.PROBLEM_CHANNEL_ID, n.channelId)
+    }
+
+    /** A silent call, then a fine one: the fine one's everyday notice does
+     *  not take the warning's place - each on its own id, as
+     *  ShizuCallRecorder and CallVault keep their failure notices (1.14's
+     *  review round 1). */
+    @Test fun aSilentCallThenAFineOneBothStand() {
+        val now = System.currentTimeMillis()
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
+        told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.FINE)
+        assertEquals("Call recorded, but silent", posted(40)!!.title())
+        assertEquals("Recorded, 40 s", posted(33)!!.text())
+        assertEquals(2, shadowOf(manager).allNotifications.size)
+    }
+
+    /** A fine call, then a newer one that came out silent: the newer call's
+     *  warning replaces the older call's everyday notice, as any newer
+     *  call's notice does - one notice for the last call, as in 1.13, where
+     *  the warning took its id (1.14's review round 2, B L2). */
+    @Test fun aFineCallThenASilentOneLeavesTheWarningAlone() {
+        val now = System.currentTimeMillis()
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
+        told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.SILENT)
+        assertNull(posted(33))
+        assertEquals("Call recorded, but silent", posted(40)!!.title())
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+    }
+
+    /** An earlier call's silent warning does not take a newer call's place
+     *  at its id; a newer call's does. */
+    @Test fun anEarlierSilentCallLeavesTheNewerOnesWarning() {
+        val now = System.currentTimeMillis()
+        told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.SILENT)
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
+        assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 40 s."))
+        told("20261121_101500_in.ogg", 50.0, at = now - 30_000, verdict = AudioCheck.Verdict.SILENT)
+        assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 50 s."))
+    }
+
+    /** Keep on an older call's question, a newer silent call's warning at
+     *  the id since: the newer warning stays. The older call was the last
+     *  at its save, so only a look at Keep's time tells (1.14's review of
+     *  round 2's fixes; round 2, B n3: Keep cancelled by id). */
+    @Test fun keepOnAnOlderSilentCallLeavesTheNewerCallsWarning() {
+        val now = System.currentTimeMillis()
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
+        val receiver = AfterCallReceiver()
+        receiver.onReceive(context, shadowOf(posted(40)!!.button("Delete")).savedIntent)
+        val keep = shadowOf(posted(40)!!.button("Keep")).savedIntent
+        told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.SILENT)
+        receiver.onReceive(context, keep)
+        assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 40 s."))
+    }
+
+    /** The same for the everyday notice: Keep on an older call's question
+     *  leaves the newer call's notice that took its place. */
+    @Test fun keepOnAnOlderCallLeavesTheNewerCallsNotice() {
+        val now = System.currentTimeMillis()
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
+        val receiver = AfterCallReceiver()
+        receiver.onReceive(context, shadowOf(posted(33)!!.button("Delete")).savedIntent)
+        val keep = shadowOf(posted(33)!!.button("Keep")).savedIntent
+        told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.FINE)
+        receiver.onReceive(context, keep)
+        assertEquals("Recorded, 40 s", posted(33)!!.text())
+    }
+
+    /** Two calls that stopped early, the older collected after the newer
+     *  was told: the newer call's notice stays at the early id - neither the
+     *  older's early notice at its save nor its own notice takes it (1.14's
+     *  review of round 2's fixes). */
+    @Test fun anEarlierCallThatStoppedEarlyLeavesTheNewerOnesNotice() {
+        val now = System.currentTimeMillis()
+        StoppedEarly.tell(context, StoppedEarly.Early(now - 60_000, 12_000, now - 5_000), now, "20261121_101000_in.ogg")
+        StoppedEarly.tell(context, StoppedEarly.Early(now - 600_000, 30_000, now - 500_000), now, "20261121_100500_in.ogg")
+        told("20261121_100500_in.ogg", 30.0, at = now - 600_000, missedMs = 30_000)
+        val n = posted(37)!!
+        assertTrue(n.text()!!, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("about 12 s"))
+    }
+
+    /** A newer call is read from every after-call notice: an early one at
+     *  its id says one too. */
+    @Test fun aNewerCallsEarlyNoticeCountsAsShown() {
+        val now = System.currentTimeMillis()
+        com.jemcik.jemrec.recordings.StoppedEarly.tell(
+            context, com.jemcik.jemrec.recordings.StoppedEarly.Early(now - 60_000, 12_000, now - 5_000), now, "newer.ogg",
+        )
+        told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
+        assertNull(posted(33))
+        assertNotNull(posted(37))
+    }
+
+    /** The date set back an hour between two calls - a phone booted with a
+     *  wrong date, then set by the network: the newer call begins, on the
+     *  wall clock, before the older did, and is still the newer (1.14's
+     *  review round 1, B #5). The date set back is the clock since boot run
+     *  on with the wall clock still, as AfterCall reads the two (Robolectric
+     *  moves only the first): an hour on, the newer call began 90 s ago on
+     *  the wall clock, before the older call's 60 s, and is saved now. */
+    @Test fun aClockSetBackAnHourLeavesTheNewerCallNewer() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 60_000)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofHours(1))
+        told("20261121_100500_in.ogg", 30.0, at = now - 90_000, verdict = AudioCheck.Verdict.FINE)
+        assertEquals("Recorded, 30 s", posted(33)!!.text())
+    }
+
+    /** The same for a set-back shorter than the time since the older call:
+     *  "a notice dated after now", round 1's rule, missed it (round 2, B
+     *  nit 4). */
+    @Test fun aClockSetBackTwoMinutesLeavesTheNewerCallNewer() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 60_000)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(2))
+        // Begun 30 s after the older call's notice went up, 90 s ago on the
+        // wall clock: before the older call's 60 s.
+        told("20261121_100500_in.ogg", 30.0, at = now - 90_000, verdict = AudioCheck.Verdict.FINE)
+        assertEquals("Recorded, 30 s", posted(33)!!.text())
+    }
+
+    /** A call whose joined second part stopped early: its own early notice,
+     *  tagged with that part's later start, does not make it an earlier
+     *  call - the older call's everyday notice goes, one notice for the last
+     *  call (1.14's review round 2, B L3). */
+    @Test fun aCallsOwnEarlyNoticeIsNotANewerCall() {
+        val now = System.currentTimeMillis()
+        shownAt(now - 600_000)
+        fun part(name: String, at: Long, missed: Long? = null) = com.jemcik.jemrec.recordings.RecordingSaver.Outcome.Saved(
+            name = name, seconds = 40.0, uri = Uri.parse("content://media/external/audio/media/${name.hashCode()}"),
+            filePath = null, incoming = true, startMillis = at, earlyMissedMs = missed,
+        )
+        val first = part("20261121_100000_in.ogg", now - 300_000)
+        val second = part("20261121_100140_in.ogg", now - 200_000, missed = 12_000)
+        com.jemcik.jemrec.recordings.StoppedEarly.tell(
+            context, com.jemcik.jemrec.recordings.StoppedEarly.Early(second.startMillis, 12_000, now - 140_000), now, second.name,
+        )
+        com.jemcik.jemrec.recordings.Waveforms.override = { emptyList() }
+        AudioCheck.override = { AudioCheck.Verdict.FINE }
+        try {
+            AfterCall.saved(context, second, true, second.startMillis, call = listOf(first, second))
+        } finally {
+            com.jemcik.jemrec.recordings.Waveforms.override = null
+            AudioCheck.override = null
+        }
+        assertNull("the older call's notice", posted(33))
+        assertNotNull(posted(37))
+    }
+
+    /** A recording saved long after its call is history - the list has it -
+     *  unless it is silent: until 1.14 it was not checked, and a silent one
+     *  never said. */
+    @Test fun aLateRecordingIsToldOnlyIfSilent() {
+        val hoursAgo = System.currentTimeMillis() - 2 * 60 * 60_000L
+        told("20261121_080000_in.ogg", 30.0, at = hoursAgo, verdict = AudioCheck.Verdict.FINE)
+        assertEquals(0, shadowOf(manager).allNotifications.size)
+        told("20261121_080000_in.ogg", 30.0, at = hoursAgo, verdict = AudioCheck.Verdict.SILENT)
+        assertEquals("Call recorded, but silent", posted(40)!!.title())
+        assertNull(posted(33))
+    }
+
+    /** The silent warning names Phone calls in mono only where it is off,
+     *  and only for a phone call: the setting is the call capture's, which
+     *  a messenger call is not recorded by. */
+    @Test fun theSilentWarningNamesMonoOnlyWhereItIsOff() {
+        val plain = "Anna, 1:05. No sound came through. This happens on calls over Wi-Fi calling, " +
+            "and on some phones always. Run the self-test to check this phone."
+        AfterCall.show(context, call(name = "20261020_203501_in_viber.ogg", verdict = AudioCheck.Verdict.SILENT))
+        // Nor Wi-Fi calling, which a messenger call never goes over.
+        assertEquals("a messenger call", "Anna, 1:05. No sound came through. Run the self-test to check this phone.", posted(40)!!.text())
+        com.jemcik.jemrec.recordings.MonoCallsSetting.set(context, true)
+        // A later call: an earlier one leaves a newer one's warning (1.14).
+        AfterCall.show(context, call(verdict = AudioCheck.Verdict.SILENT).copy(startMillis = start + 120_000))
+        assertEquals("mono on", plain, posted(40)!!.text())
+    }
+
+    /** The early notice a save posts says whose it is, and goes with its
+     *  recording - trashed by the short-call rule, say (1.4's review round
+     *  3, #3) - not with another's. */
+    @Test fun theEarlyNoticeGoesWithItsRecording() {
+        val now = System.currentTimeMillis()
+        com.jemcik.jemrec.recordings.StoppedEarly.tell(
+            context, com.jemcik.jemrec.recordings.StoppedEarly.Early(now - 60_000, 12_000, now - 5_000), now, "short.ogg",
+        )
+        assertNotNull(posted(37))
+        Trash.left(context, "other.ogg")
+        assertNotNull(posted(37))
+        Trash.left(context, "short.ogg")
+        assertNull(posted(37))
+    }
+
+    /** Two files saved together, call waiting under a revived recorder: each
+     *  file's outcome its last call's (RecordingSaver.write). The notice
+     *  tells the call it is about, not the other call's recording as a part
+     *  of it (1.4's review round 1, #3); the other, an earlier call, is told
+     *  only if silent. */
+    private fun twoCallsSavedTogether(heldVerdict: AudioCheck.Verdict): Pair<Uri, String> {
+        val now = System.currentTimeMillis()
+        fun saved(name: String, seconds: Double, at: Long, call: Long) = com.jemcik.jemrec.recordings.RecordingSaver.Outcome.Saved(
+            name = name, seconds = seconds, uri = Uri.parse("content://media/external/audio/media/${name.hashCode()}"),
+            filePath = null, incoming = true, startMillis = at, part = true, call = call,
+        )
+        val held = saved("20261119_134256_in.ogg", 35.6, now - 150_000, call = now - 160_000)
+        val answered = saved("20261119_134345_in.ogg", 73.8, now - 150_000 + 48_400, call = now - 100_000)
+        com.jemcik.jemrec.recordings.Waveforms.override = { emptyList() }
+        AudioCheck.override = { if (it == held.uri) heldVerdict else AudioCheck.Verdict.FINE }
+        try {
+            kotlinx.coroutines.runBlocking {
+                AfterSave.reactToCall(
+                    context,
+                    listOf(Triple("jemrec_rec_1_in.dat", true, held), Triple("jemrec_rec_2_joined_in.dat", true, answered)),
+                    own = "jemrec_rec_2_joined_in.dat", AfterSave.Collector.HANG_UP, {},
+                )
+            }
+        } finally {
+            com.jemcik.jemrec.recordings.Waveforms.override = null
+            AudioCheck.override = null
+        }
+        return held.uri to answered.name
+    }
+
+    @Test fun anotherCallsRecordingIsNotAPartOfThisOnes() {
+        val (_, answered) = twoCallsSavedTogether(AudioCheck.Verdict.FINE)
+        val n = posted(33)!!
+        assertEquals("Recorded, 1:13", n.text())
+        assertEquals(answered, shadowOf(n.button("Play")).savedIntent.identifier)
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+    }
+
+    @Test fun anotherCallsSilentRecordingIsToldAsAnEarlierCalls() {
+        twoCallsSavedTogether(AudioCheck.Verdict.SILENT)
+        assertEquals("Recorded, 1:13", posted(33)!!.text())
+        val n = posted(40)!!
+        assertEquals("Call recorded, but silent", n.title())
+        assertTrue(n.text()!!, n.text()!!.startsWith("Incoming call, 35 s. No sound came through."))
     }
 
     /** The call's reaction hands every saved part to the one notice: told by
