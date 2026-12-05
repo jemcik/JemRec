@@ -34,6 +34,7 @@ object AnswerDiagnostics {
     private const val KEY_STAGE_ONE = "answer_stage_one"
     private const val KEY_RESULT = "answer_result_"
     private const val KEY_MIXER = "answer_mixer_"
+    private const val KEY_MESSAGES = "answer_messages_"
     private const val KEY_TEST = "answer_test"
     private const val KEY_CLEARED = "answer_cleared_by_update"
     private const val VOLTE = "VoLTE"
@@ -59,6 +60,138 @@ object AnswerDiagnostics {
         /** The test did not get far enough to tell. */
         INCONCLUSIVE,
     }
+
+    /**
+     * What a test call showed of the recording a message would be (1.15).
+     * The machine's verdict says the greeting reached the caller; this says
+     * whether the caller would reach the recording. On a Redmi Note 10T the
+     * answering machine worked only with Phone calls in mono: in stereo "the
+     * greeting playback and recording did not work correctly", while calls
+     * answered by hand recorded both voices either way (discussion #74,
+     * 2026-12-01 to 2026-12-04). Two ways a capture's form can fail a call
+     * the machine answers, as the recorder sees them: the recording stops
+     * (the greeting is then not played into it, and the test said only
+     * INCONCLUSIVE), or it runs without the caller (the test passed, the
+     * message silent).
+     */
+    enum class MessageCheck {
+        /** The caller's side reached the recording after the beep. */
+        RECORDED,
+
+        /** Nothing did, in an incoming test: someone was asked to speak. */
+        NONE,
+
+        /** The recording stopped during the test. */
+        STOPPED,
+    }
+
+    /** A [check] and the capture form the test call ran in: "stereo",
+     *  "mono", or "stereo-refused" (mono asked for, the phone would not open
+     *  it) - the recorder's CallForm.said. */
+    data class Messages(val check: MessageCheck, val form: String)
+
+    /** Sound after the beep that counts as the caller's side recorded: the
+     *  recorder's SPEECH_MS, half a second, its first words. Less is a click
+     *  or a breath. */
+    const val HEARD_MS = 500L
+
+    /**
+     * What the test call's result says of a message's recording; null when
+     * it cannot tell - a recorder before 1.15, whose line has no [lost], no
+     * beep, or an outgoing test with no sound, where nobody was asked to
+     * speak. [asked]: the form the setting asked for, for a test whose
+     * recording got no audio at all ("none"). A stop wins: what came before
+     * it says nothing of what was lost. Pure.
+     */
+    fun messages(result: Map<String, String>, incoming: Boolean, asked: String): Messages? {
+        val lost = result["lost"] ?: return null
+        val form = result["form"]?.takeIf { it != "none" } ?: asked
+        if (lost == "1") return Messages(MessageCheck.STOPPED, form)
+        if (lost != "0") return null
+        val ms = result["aftersound"]?.toLongOrNull() ?: return null
+        return when {
+            ms >= HEARD_MS -> Messages(MessageCheck.RECORDED, form)
+            ms >= 0 && incoming -> Messages(MessageCheck.NONE, form)
+            else -> null
+        }
+    }
+
+    /**
+     * What to keep of a call type's message results after a test: its own
+     * where it could tell ([new]); else the [old] one - unless that said the
+     * recording stopped and this test's ran through ([lost] "0"), which a
+     * Messages row would otherwise go on contradicting (1.15's review). A
+     * silence is kept: a test that could not judge the caller's sound says
+     * nothing against it. Null: keep none. Pure.
+     */
+    fun messagesAfter(old: Messages?, new: Messages?, lost: String?): Messages? = when {
+        new != null -> new
+        lost == "0" && old?.check == MessageCheck.STOPPED -> null
+        else -> old
+    }
+
+    /** A [callType] test's result for a message, by [messagesAfter]. */
+    fun recordMessages(context: Context, callType: String, new: Messages?, lost: String?) {
+        val keep = messagesAfter(messagesResults(context)[callType], new, lost)
+        Prefs.of(context).edit {
+            if (keep == null) {
+                remove(KEY_MESSAGES + callType)
+            } else {
+                putString(KEY_MESSAGES + callType, "${keep.check.name} ${keep.form}")
+            }
+        }
+    }
+
+    /** Each call type's last test that could tell, and what it showed. */
+    fun messagesResults(context: Context): Map<String, Messages> =
+        Prefs.of(context).all.entries
+            .filter { it.key.startsWith(KEY_MESSAGES) }
+            .mapNotNull { e ->
+                val words = (e.value as? String)?.split(' ') ?: return@mapNotNull null
+                val check = runCatching { MessageCheck.valueOf(words[0]) }.getOrNull() ?: return@mapNotNull null
+                words.getOrNull(1)?.let { e.key.removePrefix(KEY_MESSAGES) to Messages(check, it) }
+            }
+            .toMap()
+
+    /**
+     * The Messages row: a test that found the recording stop, or nothing of
+     * the caller after the beep, and what to try - Phone calls in mono the
+     * other way. Not for a test asked in the form the setting no longer
+     * asks for ([monoNow]; a refused mono was asked as mono): the user has
+     * switched it, and the next test tells. No switch to name for a call
+     * through the mixer ([mixer]), where the setting is not used, nor where
+     * the phone would not open mono: then the row's tap does not offer it
+     * either ([MessagesProblem.trySwitch], 1.15's review). Null when there
+     * is nothing to say. Pure.
+     */
+    fun messagesProblem(messages: Map<String, Messages>, mixer: Set<String>, monoNow: Boolean): MessagesProblem? {
+        val (type, m) = messages.entries.sortedBy { it.key }.firstOrNull { (_, m) ->
+            m.check != MessageCheck.RECORDED && (m.form == "mono" || m.form == "stereo-refused") == monoNow
+        } ?: return null
+        // Three lines at most at 360 dp, as Material's list items (the screen
+        // tests check it): the row's title says what it is about, a tap
+        // goes to Settings, where the switch is.
+        val stopped = m.check == MessageCheck.STOPPED
+        val found = if (stopped) "Recording stopped in the $type test" else "Silent after the beep in the $type test"
+        val way = if (m.form == "mono") "off" else "on"
+        return when {
+            type in mixer -> MessagesProblem("$found. Phone calls in mono is not used for these calls.", false)
+            m.form == "stereo-refused" -> MessagesProblem("$found, and this phone would not record it in mono.", false)
+            stopped -> MessagesProblem("$found. Switch $way Phone calls in mono, then test again.", true)
+            else -> MessagesProblem("$found. If the caller spoke, switch $way Phone calls in mono.", true)
+        }
+    }
+
+    /** The Messages row's [text], and whether Phone calls in mono is what
+     *  to try - the row's tap shows it only then. */
+    data class MessagesProblem(val text: String, val trySwitch: Boolean)
+
+    /** A message's recording in a test, in the report's words. */
+    private fun messagesWords(m: Messages): String = when (m.check) {
+        MessageCheck.RECORDED -> "caller's side after the beep recorded"
+        MessageCheck.NONE -> "nothing from the caller after the beep"
+        MessageCheck.STOPPED -> "recording stopped"
+    } + " (${m.form})"
 
     /** What the no-call checks found. */
     data class StageOne(
@@ -282,7 +415,9 @@ object AnswerDiagnostics {
      *  file the route before it under the one after - for a clearing
      *  (AnsweringMachine.settleRoutesByPath). */
     internal fun resultKeys(context: Context): List<String> =
-        Prefs.of(context).all.keys.filter { it.startsWith(KEY_RESULT) || it.startsWith(KEY_MIXER) || it == KEY_TEST }
+        Prefs.of(context).all.keys.filter {
+            it.startsWith(KEY_RESULT) || it.startsWith(KEY_MIXER) || it.startsWith(KEY_MESSAGES) || it == KEY_TEST
+        }
 
     /**
      * Whether a phone's route and test results from before 0.31 are put
@@ -373,6 +508,7 @@ object AnswerDiagnostics {
         route: String,
         appVersion: String,
         mixer: Set<String> = emptySet(),
+        messages: Map<String, Messages> = emptyMap(),
     ): String =
         buildString {
             appendLine("JemRec $appVersion - answering machine report")
@@ -382,7 +518,10 @@ object AnswerDiagnostics {
                 appendLine("Test calls: none yet")
             } else {
                 results.entries.sortedBy { it.key }.forEach { (type, v) ->
-                    appendLine("Test call on $type: $v" + if (type in mixer) " (through the mixer)" else "")
+                    appendLine(
+                        "Test call on $type: $v" + (if (type in mixer) " (through the mixer)" else "") +
+                            (messages[type]?.let { "; " + messagesWords(it) } ?: ""),
+                    )
                 }
             }
         }.trimEnd()

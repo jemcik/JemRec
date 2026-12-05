@@ -103,6 +103,45 @@ class AnswerScreenshots : ScreenTest() {
         snapWithDialog("answering-heard")
     }
 
+    /** A test whose recording stopped (1.15): the Messages row, under the
+     *  Test call row, names the switch to try. */
+    @Config(qualifiers = "+h1700dp")
+    @Test fun aTestWhoseRecordingStopped() {
+        answering(
+            ready.copy(
+                results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS, "VoLTE" to AnswerDiagnostics.Verdict.INCONCLUSIVE),
+                messages = mapOf(
+                    "VoLTE" to AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"),
+                ),
+            ),
+        )
+        snap("answering-messages-stopped")
+    }
+
+    @Config(qualifiers = "+h1700dp-night")
+    @Test fun aTestWhoseRecordingStoppedInMultitrackDark() {
+        answering(
+            ready.copy(
+                messages = mapOf("2G" to AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo")),
+            ),
+            look = LookChoice(Look.MULTITRACK),
+        )
+        snap("answering-messages-stopped-multitrack-dark")
+    }
+
+    /** The longest of its texts, in large text: taller, so the test
+     *  section is in it. */
+    @Config(qualifiers = "+h2700dp")
+    @Test fun nothingFromTheCallerInLargeText() {
+        answering(
+            ready.copy(
+                messages = mapOf("2G" to AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.NONE, "stereo")),
+            ),
+            fontScale = 2f,
+        )
+        snap("answering-messages-none-large-text")
+    }
+
     @Config(qualifiers = "+h1700dp")
     @Test fun largeText() {
         answering(ready, fontScale = 2f)

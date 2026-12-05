@@ -29,6 +29,15 @@ public class CallFormTest {
         assertEquals(CallForm.STEREO, CallForm.from("stereo", CallForm.MONO));
     }
 
+    /** How a test call names the form it ran in: a refused mono is told
+     *  apart, as the setting then changes nothing for that phone. */
+    @Test
+    public void aTestCallNamesTheFormTheCallGot() {
+        assertEquals("stereo", CallForm.said(CallForm.STEREO, CallForm.STEREO));
+        assertEquals("mono", CallForm.said(CallForm.MONO, CallForm.MONO));
+        assertEquals("stereo-refused", CallForm.said(CallForm.MONO, CallForm.STEREO));
+    }
+
     @Test
     public void stereoUntilTheAppSaysOtherwise() {
         assertEquals(CallForm.STEREO, CallForm.current);

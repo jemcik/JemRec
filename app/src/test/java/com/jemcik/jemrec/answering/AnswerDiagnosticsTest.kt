@@ -165,6 +165,117 @@ class AnswerDiagnosticsTest {
         assertTrue(both, both.endsWith("Test call on Wi-Fi Calling: WORKS (through the mixer)"))
     }
 
+    private fun line(text: String): Map<String, String> =
+        text.split(' ').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+
+    private val done = "state=done route=1 realms=4000 audioms=4000 tone=0 tonechunks=0 mute=1 voice=13 played=1"
+
+    /** What a test call says of a message's recording (1.15): a stop first,
+     *  then the caller's sound after the beep; nothing from a recorder that
+     *  does not say, nor of an outgoing test with no sound, where nobody was
+     *  asked to speak. */
+    @Test fun aTestSaysWhetherAMessageWouldBeRecorded() {
+        assertNull(AnswerDiagnostics.messages(line(done), true, "stereo"))
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"),
+            AnswerDiagnostics.messages(line("$done lost=1 aftersound=900 form=stereo"), true, "mono"),
+        )
+        // No audio at all: the form the setting asked for.
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "mono"),
+            AnswerDiagnostics.messages(line("$done lost=1 aftersound=-1 form=none"), false, "mono"),
+        )
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.RECORDED, "mono"),
+            AnswerDiagnostics.messages(line("$done lost=0 aftersound=500 form=mono"), true, "mono"),
+        )
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.NONE, "stereo"),
+            AnswerDiagnostics.messages(line("$done lost=0 aftersound=480 form=stereo"), true, "stereo"),
+        )
+        // An outgoing test: sound says recorded, none says nothing.
+        assertEquals(
+            AnswerDiagnostics.MessageCheck.RECORDED,
+            AnswerDiagnostics.messages(line("$done lost=0 aftersound=8000 form=stereo"), false, "stereo")?.check,
+        )
+        assertNull(AnswerDiagnostics.messages(line("$done lost=0 aftersound=0 form=stereo"), false, "stereo"))
+        // No beep, or the call not over when read.
+        assertNull(AnswerDiagnostics.messages(line("$done lost=0 aftersound=-1 form=stereo"), true, "stereo"))
+        assertNull(AnswerDiagnostics.messages(line("$done lost=-1 aftersound=-1 form=none"), true, "stereo"))
+    }
+
+    private fun msgs(check: AnswerDiagnostics.MessageCheck, form: String) = AnswerDiagnostics.Messages(check, form)
+
+    /** The Messages row: what the test found, and the switch the other way;
+     *  none to name through the mixer or where mono was refused; gone once
+     *  the switch no longer asks the form tested. */
+    @Test fun theMessagesRowNamesTheSwitchToTry() {
+        val stopped = AnswerDiagnostics.MessageCheck.STOPPED
+        val none = AnswerDiagnostics.MessageCheck.NONE
+        val problem = AnswerDiagnostics::MessagesProblem
+        assertEquals(
+            problem("Recording stopped in the VoLTE test. Switch on Phone calls in mono, then test again.", true),
+            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = false),
+        )
+        assertEquals(
+            problem("Silent after the beep in the 2G test. If the caller spoke, switch off Phone calls in mono.", true),
+            AnswerDiagnostics.messagesProblem(mapOf("2G" to msgs(none, "mono")), emptySet(), monoNow = true),
+        )
+        assertEquals(
+            problem("Recording stopped in the VoLTE test, and this phone would not record it in mono.", false),
+            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = true),
+        )
+        assertEquals(
+            problem("Silent after the beep in the Wi-Fi Calling test. Phone calls in mono is not used for these calls.", false),
+            AnswerDiagnostics.messagesProblem(
+                mapOf("Wi-Fi Calling" to msgs(none, "stereo")), setOf("Wi-Fi Calling"), monoNow = false,
+            ),
+        )
+        // Switched since: the next test tells.
+        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = true))
+        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = false))
+        // Recorded: nothing to say; a type that failed is said beside it.
+        assertNull(
+            AnswerDiagnostics.messagesProblem(
+                mapOf("VoLTE" to msgs(AnswerDiagnostics.MessageCheck.RECORDED, "stereo")), emptySet(), false,
+            ),
+        )
+        assertTrue(
+            AnswerDiagnostics.messagesProblem(
+                mapOf("2G" to msgs(AnswerDiagnostics.MessageCheck.RECORDED, "stereo"), "VoLTE" to msgs(none, "stereo")),
+                emptySet(), false,
+            )!!.text.contains("VoLTE"),
+        )
+        assertNull(AnswerDiagnostics.messagesProblem(emptyMap(), emptySet(), false))
+    }
+
+    /** A newer test's own result wins; a stop is dropped once a newer test
+     *  ran through, though it could not judge the caller's sound; a silence
+     *  stays then, and anything stays where the recorder said nothing. */
+    @Test fun aStopIsForgottenOnceANewerTestRanThrough() {
+        val stopped = msgs(AnswerDiagnostics.MessageCheck.STOPPED, "stereo")
+        val none = msgs(AnswerDiagnostics.MessageCheck.NONE, "stereo")
+        val recorded = msgs(AnswerDiagnostics.MessageCheck.RECORDED, "mono")
+        assertEquals(recorded, AnswerDiagnostics.messagesAfter(stopped, recorded, "0"))
+        assertNull(AnswerDiagnostics.messagesAfter(stopped, null, "0"))
+        assertEquals(none, AnswerDiagnostics.messagesAfter(none, null, "0"))
+        assertEquals(stopped, AnswerDiagnostics.messagesAfter(stopped, null, null))
+        assertEquals(stopped, AnswerDiagnostics.messagesAfter(stopped, null, "-1"))
+        assertNull(AnswerDiagnostics.messagesAfter(null, null, "0"))
+    }
+
+    @Test fun theReportSaysWhatTheTestFoundOfAMessage() {
+        val report = AnswerDiagnostics.report(
+            null, mapOf("2G" to Verdict.WORKS, "VoLTE" to Verdict.INCONCLUSIVE), "music", "1.15", emptySet(),
+            mapOf(
+                "2G" to msgs(AnswerDiagnostics.MessageCheck.RECORDED, "stereo"),
+                "VoLTE" to msgs(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"),
+            ),
+        )
+        assertTrue(report, report.contains("Test call on 2G: WORKS; caller's side after the beep recorded (stereo)\n"))
+        assertTrue(report, report.endsWith("Test call on VoLTE: INCONCLUSIVE; recording stopped (stereo)"))
+    }
+
     @Test fun theSimListParses() {
         val sims = CaptureDaemon.parseSims("SIMS default=8938003 8938003|Kyivstar 8938005|life:)")!!
         assertEquals("8938003", sims.defaultId)

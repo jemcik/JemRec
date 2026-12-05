@@ -415,7 +415,17 @@ final class Calls {
             }
         }
         if (outcome != null && outcome.test) {
-            // Recorded or not: its results are complete.
+            // Recorded or not: its results are complete - these two first,
+            // as the app reads them once it sees "done".
+            AnswerTest.testLost = outcome.recordingStopped ? 1 : 0;
+            AnswerTest.testAfterBeepMs = outcome.soundAfterBeepToSay();
+            // No chunk of it was recorded - a capture that never delivered:
+            // the form asked for now, which only a change of the setting in
+            // the seconds since could make wrong; the app, reading it later,
+            // could be minutes out (1.15's review).
+            if ("none".equals(AnswerTest.testForm)) {
+                AnswerTest.testForm = CallForm.current.wire;
+            }
             AnswerTest.testState = "done";
         }
         if (CallDecisions.endWakes(wasRecording, recordingMode)) {

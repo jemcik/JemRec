@@ -120,7 +120,17 @@ fun SettingsScreen(
     }
     // Left before then - no such screen on this phone: not revealed the
     // next time Settings opens.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.backgroundRevealed() } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.backgroundRevealed(); vm.monoRevealed() } }
+    // Phone calls in mono, the same way, for the answering machine's
+    // Messages row: the switch it names, far down the page.
+    val mono = remember { BringIntoViewRequester() }
+    androidx.compose.runtime.LaunchedEffect(state.revealMono) {
+        if (state.revealMono) {
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { mono.bringIntoView() }
+            vm.monoRevealed()
+        }
+    }
 
 
     if (state.confirmingReset) {
@@ -585,22 +595,25 @@ fun SettingsScreen(
             }
             // For a phone whose calls come out with only its owner's voice
             // (issue #145): off is how every call was recorded before 1.13.
-            // Not offered for the answering machine: a Redmi's owner wrote
-            // that it worked once this was on, then that a message was still
-            // silent (discussion #74, 2026-12-01 and 12-03; ARCHITECTURE).
+            // And for the answering machine: on a Redmi Note 10T it worked
+            // only with this on, while calls answered by hand recorded both
+            // voices in stereo (discussion #74, 2026-12-01 to 12-04;
+            // ARCHITECTURE) - its test call names this switch since 1.15.
             // See MonoCallsSetting for why it is a choice.
             row {
-                SwitchRow(
-                    title = "Phone calls in mono",
-                    summary = if (state.monoCalls) {
-                        "Both sides in one channel. Turn off if calls come out silent"
-                    } else {
-                        "Turn on if phone calls have only your voice"
-                    },
-                    icon = SettingsIcons.CallMerge,
-                    checked = state.monoCalls,
-                    onCheckedChange = vm::setMonoCalls,
-                )
+                Box(Modifier.bringIntoViewRequester(mono)) {
+                    SwitchRow(
+                        title = "Phone calls in mono",
+                        summary = if (state.monoCalls) {
+                            "Both sides in one channel. Turn off if calls come out silent"
+                        } else {
+                            "Turn on if phone calls have only your voice"
+                        },
+                        icon = SettingsIcons.CallMerge,
+                        checked = state.monoCalls,
+                        onCheckedChange = vm::setMonoCalls,
+                    )
+                }
             }
             row {
                 SettingsRow(

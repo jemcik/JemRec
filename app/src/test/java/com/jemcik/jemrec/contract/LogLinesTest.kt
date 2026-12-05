@@ -254,6 +254,8 @@ class LogLinesTest {
                 "state=done" to listOf("\"RESULT 1 state=\" + state", "AnswerTest.testState = \"done\""),
                 "wifi=0" to result("wifi"),
                 "mixer=0" to result("mixer"),
+                "lost=0" to result("lost"),
+                "form=stereo" to listOf("\" form=\" + form", "return STEREO.wire;"),
                 // The off-hook's way, the recorder's and the service's
                 // alike (succession counts the incoming one).
                 "off-hook (incoming)" to listOf(

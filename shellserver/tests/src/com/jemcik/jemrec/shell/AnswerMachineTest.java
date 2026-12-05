@@ -677,6 +677,144 @@ public class AnswerMachineTest {
         assertEquals(AnswerMachine.State.IDLE, machine.state());
     }
 
+    /** What a test call reports of the caller's side: only sound after the
+     *  beep counts - the greeting and words over it do not - and a call whose
+     *  beep never ended has nothing to tell (1.15, discussion #74). */
+    @Test
+    public void soundAfterTheBeepIsCountedAndNothingBeforeIt() {
+        answeredWithGreeting();
+        world.advance(2_000L);
+        speak(1_000L);
+        machine.greetingDone();
+        world.advance(1_000L);
+        speak(600L);
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertEquals(600L, outcome.soundAfterBeepMs);
+        assertEquals(600L, outcome.soundAfterBeepToSay());
+    }
+
+    @Test
+    public void aSilentCaptureAfterTheBeepCountsNone() {
+        answeredWithGreeting();
+        machine.greetingDone();
+        // Exact zeros, as the measured dead captures gave (the S23's
+        // VOICE_CALL over Wi-Fi Calling, 2026-10-24), and a level under the
+        // threshold.
+        for (int i = 0; i < 100; i++) {
+            machine.level(0, 20L);
+            machine.level(AnswerMachine.SOUND_RMS / 2, 20L);
+            world.advance(20L);
+        }
+        assertEquals(0L, machine.callEnded().soundAfterBeepToSay());
+    }
+
+    @Test
+    public void noBeepIsNothingToTell() {
+        answeredWithGreeting();
+        world.advance(2_000L);
+        speak(1_000L);
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertEquals(-1L, outcome.soundAfterBeepToSay());
+    }
+
+    @Test
+    public void theCountStartsAfreshWithEachCall() {
+        answeredWithGreeting();
+        machine.greetingDone();
+        speak(1_000L);
+        machine.callEnded();
+        answeredWithGreeting();
+        machine.greetingDone();
+        assertEquals(0L, machine.callEnded().soundAfterBeepToSay());
+    }
+
+    /** A recording that stopped is reported, even once back: a message
+     *  would have lost a part of it. */
+    @Test
+    public void aRecordingThatStoppedIsReportedEvenOnceBack() {
+        answeredWithGreeting();
+        machine.recordingStopped();
+        machine.recordingBack();
+        world.advance(0L);
+        assertTrue(machine.callEnded().recordingStopped);
+    }
+
+    @Test
+    public void aRecordingThatStoppedBeforeTheGreetingIsReported() {
+        world.audioInCall = false;
+        on();
+        machine.ringing();
+        machine.goAhead(20_000L, world.now);
+        world.advance(20_000L);
+        machine.recordingStopped();
+        world.advance(0L);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        AnswerMachine.Outcome out = machine.callEnded();
+        assertTrue(out.recordingStopped);
+        assertEquals(-1L, out.soundAfterBeepToSay());
+    }
+
+    /** A stop told once telephony said the call was over - a capture that
+     *  blocks as the line goes down - or after the machine's own hang-up is
+     *  no recording that failed the call (1.15's review). */
+    @Test
+    public void aStopAsTheCallEndsIsNotReported() {
+        answeredWithGreeting();
+        machine.greetingDone();
+        machine.idleSignal();
+        machine.recordingStopped();
+        world.advance(0L);
+        assertFalse(machine.callEnded().recordingStopped);
+        // The longest message reached, hung up, the line going down.
+        answeredWithGreeting();
+        machine.greetingDone();
+        world.advance(60_000L);
+        assertTrue(world.did.contains("hang up"));
+        machine.recordingStopped();
+        world.advance(0L);
+        assertFalse(machine.callEnded().recordingStopped);
+    }
+
+    /** Said over, then not the end after all: a stop told meanwhile and not
+     *  back is the call going on without its recording - reported. */
+    @Test
+    public void aStopThroughAFalseIdleIsReported() {
+        answeredWithGreeting();
+        machine.greetingDone();
+        machine.idleSignal();
+        machine.recordingStopped();
+        world.advance(AnswerMachine.FALSE_IDLE_MS);
+        machine.callGoesOn();
+        assertTrue(machine.callEnded().recordingStopped);
+    }
+
+    /** The beep's own tail, still reaching the recording as the player says
+     *  it is done, is not the caller's sound (1.15's review). */
+    @Test
+    public void theBeepsTailIsNotTheCallersSound() {
+        answeredWithGreeting();
+        // Past the mute's own settle, so only the beep's can hold this back.
+        world.advance(2_000L);
+        machine.greetingDone();
+        speak(AnswerMachine.SETTLE_MS);
+        assertEquals(0L, machine.callEnded().soundAfterBeepToSay());
+    }
+
+    @Test
+    public void aRecordingThatRanThroughIsNotReported() {
+        answeredWithGreeting();
+        machine.greetingDone();
+        assertFalse(machine.callEnded().recordingStopped);
+        // Nor the next call's, after one that stopped.
+        answeredWithGreeting();
+        machine.recordingStopped();
+        world.advance(0L);
+        machine.callEnded();
+        answeredWithGreeting();
+        assertFalse(machine.callEnded().recordingStopped);
+    }
+
     /** [ms] of the caller talking, in the recorder's 20 ms chunks. */
     private void speak(long ms) {
         for (long t = 0; t < ms; t += 20) {

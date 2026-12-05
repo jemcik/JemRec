@@ -230,6 +230,16 @@ final class AnswerMachine {
          *  by then - what was kept is saved, a message, its early stop told
          *  (review round 10: filed as "hung up during the greeting"). */
         final boolean lostRecording;
+        /** The recording stopped at some point of the call, whether or not
+         *  it came back or the machine hung up for it: what a test call
+         *  says, as a recording that stops as the machine answers is one
+         *  way a call capture's form fails an answered call (a Redmi Note
+         *  10T's greeting "did not work correctly" in stereo and did in mono,
+         *  discussion #74, 2026-12-01). */
+        final boolean recordingStopped;
+        /** The sound counted after the beep (see level): the caller's side
+         *  of a message, as the recording got it. */
+        final long soundAfterBeepMs;
 
         /** When the caller's first words began (see SPEECH_MS); 0 if none. */
         final long speechAt;
@@ -252,6 +262,14 @@ final class AnswerMachine {
             test = m.testCall;
             greetingFailed = m.greetingFailed;
             lostRecording = m.hungUpLost;
+            recordingStopped = m.recordingEverLost;
+            soundAfterBeepMs = m.soundAfterBeepMs;
+        }
+
+        /** The caller's side after the beep, as a test call says it: ms of
+         *  sound, or -1 where no beep ended - nothing to tell. */
+        long soundAfterBeepToSay() {
+            return beepEndedAt > 0 ? soundAfterBeepMs : -1;
         }
 
         /**
@@ -357,6 +375,10 @@ final class AnswerMachine {
     private volatile boolean over;
     /** The recording stopped and is not back: no message can be kept. */
     private volatile boolean recordingLost;
+    /** It stopped at some point of this call, back since or not. */
+    private volatile boolean recordingEverLost;
+    /** Sound after the beep, as level counts it. */
+    private volatile long soundAfterBeepMs;
     /** Hung up for it (stoppedRecording): the call's Outcome says so. */
     private boolean hungUpLost;
     private long overAt;
@@ -1072,6 +1094,14 @@ final class AnswerMachine {
             return;
         }
         recordingLost = true;
+        // Not a stop told once the call is ending - telephony said idle
+        // (over, up to FALSE_IDLE_MS before the end), or the machine hung
+        // up: a capture that blocks as the line goes down is no recording
+        // that failed the call, and a test would name the mono switch for it
+        // (1.15's review).
+        if (!over && !ending) {
+            recordingEverLost = true;
+        }
         actOnLostRecording();
     }
 
@@ -1246,6 +1276,11 @@ final class AnswerMachine {
     private void overEnds(String said) {
         over = false;
         effects.log(said);
+        // A stop told while it was said over, not back: the call goes on
+        // without its recording after all.
+        if (recordingLost && !ending) {
+            recordingEverLost = true;
+        }
         actOnLostRecording();
         if (ending) {
             return;
@@ -1353,13 +1388,15 @@ final class AnswerMachine {
      * A chunk of the call's audio, as it is recorded: [rms] of 16-bit samples,
      * both sides together - this phone's side is muted, so a sound is the
      * caller's. [chunkMs] of audio. Called on the encoder's thread, often; it
-     * notes the first words, for the message's start, and the last sound,
-     * for a message with no limit to end on silence.
+     * notes the first words, for the message's start, the last sound, for a
+     * message with no limit to end on silence, and the sound after the beep,
+     * which a test call reports.
      */
-    // runSoundMs += below is not atomic, and need not be: only this thread
-    // adds to it, and reset() - on the call watch's thread, at a ring or a
-    // call's end - zeroes it while this one is not counting (level returns
-    // at once until the greeting has muted the phone, and reset clears that).
+    // runSoundMs and soundAfterBeepMs += below are not atomic, and need not
+    // be: only this thread adds to them, and reset() - on the call watch's
+    // thread, at a ring or a call's end - zeroes them while this one is not
+    // counting (level returns at once until the greeting has muted the
+    // phone, and reset clears that).
     @SuppressWarnings("NonAtomicVolatileUpdate")
     void level(double rms, long chunkMs) {
         if (mutedAt == 0 || over || rms < SOUND_RMS) {
@@ -1387,6 +1424,14 @@ final class AnswerMachine {
         if (firstSoundAt == 0) {
             firstSoundAt = now;
         }
+        // Not the beep's own tail, still on its way through the output and
+        // the capture as the player says it is done: on a phone whose
+        // recording carries the greeting it would count as the caller's
+        // sound (1.15's review). The settle the mute gets, for the same
+        // reason.
+        if (beepEndedAt > 0 && now - beepEndedAt >= SETTLE_MS) {
+            soundAfterBeepMs += chunkMs;
+        }
     }
 
     /** Arm a diagnostics test: the next incoming call, or the next call this
@@ -1409,6 +1454,8 @@ final class AnswerMachine {
         runSoundMs = 0;
         speechAt = 0;
         recordingLost = false;
+        recordingEverLost = false;
+        soundAfterBeepMs = 0;
         hungUpLost = false;
         talked = false;
         talkedAt = 0;

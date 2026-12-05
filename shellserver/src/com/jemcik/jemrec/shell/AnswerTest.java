@@ -47,6 +47,21 @@ final class AnswerTest {
             new java.util.concurrent.atomic.AtomicInteger();
     /** 0 when the test's greeting could not be played at all. */
     static volatile int testPlayed = -1;
+    /** 1 when the test's recording stopped at some point (a failed read, or
+     *  nothing delivered - StallWatch), back since or not; 0 when it did
+     *  not; -1 until the call ends. A recording that stops as the machine
+     *  answers is one way the call capture's form fails an answered call:
+     *  the greeting is not played into it, and the test said only
+     *  INCONCLUSIVE (discussion #74, a Redmi Note 10T, 2026-12-01). */
+    static volatile int testLost = -1;
+    /** The caller's side after the beep: ms of sound the machine counted
+     *  (AnswerMachine.level); -1 where no beep ended, or before the call
+     *  ends. A capture that runs without the caller is the other way a form
+     *  fails an answered call: the greeting plays, the message is silent. */
+    static volatile long testAfterBeepMs = -1;
+    /** The test call's capture form (CallForm.said); "none" before a chunk
+     *  of it was recorded. */
+    static volatile String testForm = "none";
     /** Chunks of about 21 ms in a row with the check tone: 8 is ~170 ms. */
     static final int TONE_CHUNKS = 8;
     /** The check tone counts above -50 dBFS, and as most of the chunk. */

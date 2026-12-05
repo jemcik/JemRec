@@ -707,6 +707,9 @@ final class Commands {
                     AnswerTest.testMixer = -1;
                     AnswerTest.testChecked = false;
                     AnswerTest.testPlayed = -1;
+                    AnswerTest.testLost = -1;
+                    AnswerTest.testAfterBeepMs = -1;
+                    AnswerTest.testForm = "none";
                     machine.armTest(incoming, incoming ? AnswerTest.TEST_INCOMING_WINDOW_MS : AnswerTest.TEST_OUTGOING_WINDOW_MS);
                     return true;
                 });
@@ -732,7 +735,8 @@ final class Commands {
                         AnswerTest.testAudioMs, AnswerTest.testToneBest >= AnswerTest.TONE_CHUNKS ? 1 : 0,
                         AnswerTest.testToneBest, AnswerTest.testMuteHeld, AnswerTest.testVoice,
                         AnswerTest.testPlayed, AnswerTest.testArming, AnswerTest.testWifi,
-                        AnswerTest.testMixer));
+                        AnswerTest.testMixer, AnswerTest.testLost, AnswerTest.testAfterBeepMs,
+                        AnswerTest.testForm));
                 break;
             case 'F': {
                 client.setSoTimeout(60_000);

@@ -390,6 +390,13 @@ class MainViewModel @JvmOverloads constructor(
     /** Settings' background row is in view: asked once. */
     fun backgroundRevealed() = _state.update { it.copy(revealBackground = false) }
 
+    /** Settings, at Phone calls in mono: the switch the answering machine's
+     *  Messages row names. */
+    fun showMonoSwitch() = _state.update { it.copy(screen = Screen.SETTINGS, revealMono = true) }
+
+    /** Settings' Phone calls in mono is in view: asked once. */
+    fun monoRevealed() = _state.update { it.copy(revealMono = false) }
+
     /** The list's waveform fill-in stops with the screen (WaveformFill). */
     fun stopFillingIn() = fill.stop()
 

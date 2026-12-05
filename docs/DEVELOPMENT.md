@@ -107,7 +107,7 @@ cannot. Dependabot proposes their updates, keeping both.
 
 ## Tests
 
-3333 JVM tests, no device needed - 2771 for the app, 552 for the daemon and
+3355 JVM tests, no device needed - 2782 for the app, 563 for the daemon and
 10 for the ADB client:
 
     ./gradlew test

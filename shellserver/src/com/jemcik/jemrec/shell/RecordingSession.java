@@ -246,7 +246,7 @@ final class RecordingSession {
         AudioCapture capture = new LevelTap(inner, (pcm, frames, atMs) -> {
             report.chunk(pcm, frames, AudioConfig.CHANNELS);
             if (answered) {
-                Answering.onChunk(pcm, frames, atMs);
+                Answering.onChunk(pcm, frames, atMs, CallForm.said(asked, form.get()));
             }
         });
         File file = new File(Paths.REC_DIR, name);
