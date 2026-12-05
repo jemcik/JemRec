@@ -2,14 +2,13 @@
 # Error Prone, the shrunk APK built, the release APK's R8 and 16 KB checks - on
 # pushes to main and on pull requests.
 #
-# THE SDK LIST IS LONGER THAN A NORMAL ANDROID PROJECT'S, and the extra entries
-# are load-bearing. The shell-side capture daemon is not a Gradle module: it is
-# compiled by shellserver/build.sh against android-36's android.jar (pinned:
-# the jar's bytes depend on it; one jar runs on Android 12 and later), and
-# dexed with d8 by hand. Gradle runs
-# that script as part of preBuild, so a runner without android-36 and
-# build-tools 36.0.0 fails before the app is compiled at all - not at the end,
-# where it would be obvious.
+# In jobs side by side, so a run takes about as long as its longest job - the
+# tests, or on a release's runs R8 run again - where one job in a row took 38
+# minutes (#179). `build` at the end is the check main's branch protection
+# requires; it passes only when every other job passed, r8-again skipped
+# only when it was not needed. The JDK and the SDK each job needs, and why
+# that list is longer than a normal Android project's, are in
+# .github/actions/android-sdk.
 name: build
 
 on:
@@ -32,41 +31,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # Whether the version in gradle.properties has no release yet, for r8-again
+  # below: then this commit may become a release - a version bump's pull
+  # request, its merge, a fix merged after its release failed - and R8 is run
+  # again. "Released" as release.yml reads it (tools/released.sh). A run
+  # started by hand runs it too. No version found fails the run.
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      unreleased: ${{ steps.released.outputs.unreleased }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # 21, and exactly 21, because the daemon's bytecode depends on the javac
-      # major that compiled it - see shellserver/build.sh, which refuses any
-      # other. F-Droid's build server is Debian trixie with default-jdk, which
-      # is 21; a release built with a different major cannot be reproduced
-      # there, and F-Droid would have to sign it with its own key instead.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-
-      # AGP 9 numbers the newest platforms with a minor version, so compileSdk
-      # 37.1 is "platforms;android-37.1" (37 was "android-37.0", and NOT
-      # "android-37" - what the first run here failed on: "Failed to find
-      # package"). Older
-      # platforms keep their plain names, so the daemon's android-36 is asked
-      # for both ways and whichever exists wins. The check afterwards is the
-      # part that matters: build.sh reads android.jar and d8 by path, and a
-      # missing one fails deep inside a Gradle task rather than here.
-      - name: Install the SDK the app and the daemon need
+      - id: released
+        name: Is the version released?
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sdkmanager --install "platforms;android-37.1"
-          sdkmanager --install "platforms;android-36" || sdkmanager --install "platforms;android-36.0"
-          sdkmanager --install "build-tools;36.0.0"
-          test -f "$ANDROID_HOME/platforms/android-36/android.jar" \
-            || { echo "::error::android-36/android.jar is missing; shellserver/build.sh cannot compile the daemon"; ls "$ANDROID_HOME/platforms"; exit 1; }
-          test -x "$ANDROID_HOME/build-tools/36.0.0/d8" \
-            || { echo "::error::build-tools 36.0.0 d8 is missing"; ls "$ANDROID_HOME/build-tools"; exit 1; }
+          name=$(sed -n 's/^jemrecVersionName=//p' gradle.properties)
+          test -n "$name" || { echo "::error::No jemrecVersionName in gradle.properties."; exit 1; }
+          if tools/released.sh "$name"; then unreleased=false; else unreleased=true; fi
+          echo "$name has a release with its APK: $([ "$unreleased" = true ] && echo no || echo yes)"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then unreleased=true; echo "Started by hand: R8 is run again."; fi
+          echo "unreleased=$unreleased" >> "$GITHUB_OUTPUT"
 
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/android-sdk
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # Robolectric runs offline: its Android jars are Gradle dependencies,
@@ -74,13 +68,20 @@ jobs:
       - name: Tests
         run: ./gradlew test
 
-      # Error Prone over all of the daemon's Java, an analysis only: the jar in
-      # the APK is still built by shellserver/build.sh (shellserver/tests).
-      - name: Error Prone on the daemon
-        run: ./gradlew :daemon-tests:errorProne
+      - name: Upload reports when something fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ github.job }}
+          path: app/build/reports/
+          if-no-files-found: ignore
 
-      - name: Lint
-        run: ./gradlew lint
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/android-sdk
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # The site and the manual are made from tools/build_site.py, which reads
       # the app's own header words: made again here, they must come out as
@@ -97,12 +98,36 @@ jobs:
       # Their picks are held to releases on main: its history back to them.
       # And the store's texts within F-Droid's limits, which it cuts unsaid
       # (test_store_text.py), what CodeQL's upload leaves out
-      # (test_sarif_without.py), and what counts as upstream libadb having
-      # moved (test_libadb_upstream.py).
+      # (test_sarif_without.py), what counts as upstream libadb having
+      # moved (test_libadb_upstream.py), and what counts as a version
+      # released (test_released.py).
       - name: The tools' own tests
         run: |
           git fetch --quiet --shallow-since=2026-11-15 origin main
           python3 -m unittest discover -s tools/tests
+
+      # Error Prone over all of the daemon's Java, an analysis only: the jar in
+      # the APK is still built by shellserver/build.sh (shellserver/tests).
+      - name: Error Prone on the daemon
+        run: ./gradlew :daemon-tests:errorProne
+
+      - name: Lint
+        run: ./gradlew lint
+
+      - name: Upload reports when something fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ github.job }}
+          path: app/build/reports/
+          if-no-files-found: ignore
+
+  apks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/android-sdk
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
@@ -154,17 +179,45 @@ jobs:
       - name: Check R8 left every class made by name its constructor
         run: python3 tools/check_r8_constructors.py app/build/outputs/apk/release/app-release-unsigned.apk
 
-      # R8 has written two different APKs from one tree: in 1.14 its argument
-      # propagation typed a kotlinx.coroutines parameter one of two ways at
-      # random (R8 9.5.29 and 9.5.34 alike; proguard-rules.pro keeps that
-      # library from it, which does not fix R8), and F-Droid publishes a release
-      # only when its own build of the tag matches ours. One pair of builds
-      # matching proves little then. Here R8 runs four times more on the same
-      # input, the last on one thread, since F-Droid's machine has its own
-      # number of cores; an APK that changes fails the push, with the entries
-      # that differ, and both APKs and their mappings are uploaded to trace it.
-      # After the checks above, so that a flip does not keep them from running.
-      # See DEVELOPMENT.md, "R8 run again".
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jemrec-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload reports when something fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ github.job }}
+          path: app/build/reports/
+          if-no-files-found: ignore
+
+  # R8 has written two different APKs from one tree: in 1.14 its argument
+  # propagation typed a kotlinx.coroutines parameter one of two ways at
+  # random (R8 9.5.29 and 9.5.34 alike; proguard-rules.pro keeps that
+  # library from it, which does not fix R8), and F-Droid publishes a release
+  # only when its own build of the tag matches ours. One pair of builds
+  # matching proves little then. Here R8 runs four times more on the same
+  # input, the last on one thread, since F-Droid's machine has its own
+  # number of cores; an APK that changes fails the run, with the entries
+  # that differ, and both APKs and their mappings are uploaded to trace it.
+  # Only while the version has no release (the version job above), and in a
+  # run started by hand: the four reruns took 10 of #179's 38 minutes. See
+  # DEVELOPMENT.md, "R8 run again".
+  r8-again:
+    needs: version
+    if: needs.version.outputs.unreleased == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/android-sdk
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: Build the release APK unsigned
+        run: ./gradlew assembleRelease
+
       - name: Run R8 again four times and check the APK does not change
         # bash asked for by name runs with pipefail; GitHub's default shell has
         # none, and a failed shasum would give two empty digests that match.
@@ -177,6 +230,7 @@ jobs:
           cp "$APK" "$RUNNER_TEMP/first.apk"
           cp "$MAP" "$RUNNER_TEMP/first-mapping.txt"
           first=$(shasum -a 256 "$APK" | cut -c1-64)
+          echo "R8 first: $first"
           for run in 1 2 3 4; do
             threads=()
             if [ "$run" = 4 ]; then threads=(-Pandroid.r8.threadPoolSize=1); fi
@@ -203,17 +257,37 @@ jobs:
           path: ${{ runner.temp }}/r8-again/
           if-no-files-found: ignore
 
-      - name: Upload APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: jemrec-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
       - name: Upload reports when something fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports
+          name: reports-${{ github.job }}
           path: app/build/reports/
           if-no-files-found: ignore
+
+  # The check main's branch protection requires, by this name: one check over
+  # the jobs above, so adding or renaming one needs no change in the
+  # repository's settings. Run always: a job whose need failed is skipped, and
+  # a skipped required check does not block a merge (GitHub, "Troubleshooting
+  # required status checks"; re-actors/alls-green). So each result is read
+  # here: r8-again may be skipped only when the version is released.
+  build:
+    needs: [version, tests, checks, apks, r8-again]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed, and R8 ran again if the version is not released
+        env:
+          VERSION: ${{ needs.version.result }}
+          UNRELEASED: ${{ needs.version.outputs.unreleased }}
+          TESTS: ${{ needs.tests.result }}
+          CHECKS: ${{ needs.checks.result }}
+          APKS: ${{ needs.apks.result }}
+          R8_AGAIN: ${{ needs.r8-again.result }}
+        run: |
+          echo "version: $VERSION (unreleased: $UNRELEASED), tests: $TESTS, checks: $CHECKS, apks: $APKS, r8-again: $R8_AGAIN"
+          for result in "$VERSION" "$TESTS" "$CHECKS" "$APKS"; do
+            [ "$result" = success ] || { echo "::error::A job did not pass."; exit 1; }
+          done
+          if [ "$UNRELEASED" = true ]; then want=success; else want=skipped; fi
+          [ "$R8_AGAIN" = "$want" ] || { echo "::error::r8-again was $R8_AGAIN; with unreleased=$UNRELEASED it must be $want."; exit 1; }

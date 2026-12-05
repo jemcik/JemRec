@@ -52,8 +52,9 @@
 # to another; with the whole library kept so, 28 R8 runs of one tree gave one
 # APK, 114,686 bytes larger than R8 9.5.34's without the rule (measured
 # 2026-12-05). allowobfuscation does nothing while -dontobfuscate stands: it is
-# the rule as measured. CI runs R8 four times more on every push and fails if
-# the APK changes (build.yml).
+# the rule as measured. CI runs R8 four times more while a version has no
+# release yet, or when started by hand, and fails if the APK changes
+# (build.yml, r8-again).
 -keepclassmembers,allowshrinking,allowobfuscation class kotlinx.coroutines.** {
     *;
 }

@@ -32,20 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # As in build.yml: JDK 21 exactly, and the SDK the daemon's build.sh
-      # compiles against.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-
-      - name: Install the SDK the app and the daemon need
-        run: |
-          sdkmanager --install "platforms;android-37.1"
-          sdkmanager --install "platforms;android-36" || sdkmanager --install "platforms;android-36.0"
-          sdkmanager --install "build-tools;36.0.0"
+      # JDK 21 exactly, and the SDK the daemon's build.sh compiles against,
+      # set up as build.yml's jobs are.
+      - uses: $/.github/actions/android-sdk
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 

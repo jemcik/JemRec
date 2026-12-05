@@ -101,9 +101,11 @@ fetch them. Dependabot's Gradle pull requests fail their build until this is
 done on their branch: Dependabot does not write the file (dependabot-core
 issue 1996).
 
-The actions in `.github/workflows` are pinned to a commit, each with its tag
-beside it, as GitHub's hardening guide advises: a tag can be moved, a commit
-cannot. Dependabot proposes their updates, keeping both.
+The actions in `.github/workflows`, and in `.github/actions/android-sdk`, the
+JDK and SDK setup the build, CodeQL and release workflows share, are pinned to
+a commit, each with its tag beside it, as GitHub's hardening guide advises: a
+tag can be moved, a commit cannot. Dependabot proposes their updates, keeping
+both.
 
 ## Tests
 
@@ -1031,8 +1033,8 @@ A pre-push hook runs the tests and lint before anything leaves the machine:
 
 ## Checks beyond the tests
 
-CI runs each of these on each push to main and each pull request; each runs
-locally too.
+CI runs each of these on each push to main and each pull request - R8 run
+again only while the version has no release - and each runs locally too.
 They exist because reviews kept finding bugs by chance that a tool finds every
 time. CI also makes the site again (`python3 tools/build_site.py`) and fails
 if `docs/` comes out other than committed, and the tests hold the F-Droid
@@ -1101,7 +1103,10 @@ listing to its lengths (`ListingLimitsTest`).
   mergers, and passes 0.25.3 (2026-10-31). One exception is listed with its
   reason: coroutines' `AndroidDispatcherFactory`, which R8 makes with a direct
   `new`.
-- **R8 run again.** After the release build CI runs R8 four times more on the
+- **R8 run again.** While the version in `gradle.properties` has no release
+  with its APK - a version bump's pull request, its merge, a fix merged after
+  its release failed (`tools/released.sh`, release.yml's own test) - and in a
+  run started by hand, CI builds the release and runs R8 four times more on the
   same input (`:app:minifyReleaseWithR8 --rerun`), the last with
   `-Pandroid.r8.threadPoolSize=1`, since F-Droid's machine has its own number
   of cores, and fails if the APK's digest moves: it lists the entries that
@@ -1109,12 +1114,15 @@ listing to its lengths (`ListingLimitsTest`).
   from. One pair of builds matching proves little when R8 picks one of two
   outputs at random: R8 9.5.29 and 9.5.34 did with 1.14's code, and a pair
   built by hand had matched. If each run of such a fault is a coin toss, four
-  reruns let it past one push in sixteen; at the 1-in-5 split R8 9.5.34 showed
-  over five builds, one in three; and every push tries again. Shown on 9.5.29:
-  three clean builds of 1.14's tree each failed within two reruns; with the
-  kotlinx.coroutines rule, 28 R8 runs on 9.5.34 gave one APK (2026-12-05).
-  That rule keeps R8's fault away from one library and does not fix it, so the
-  check stays.
+  reruns let it past one run in sixteen; at the 1-in-5 split R8 9.5.34 showed
+  over five builds, one in three; and each push to the release's pull request,
+  and its merge, tries again. Not once the version is released: the reruns
+  took 10 of the 38 minutes #179's run took, and a fault that other code
+  brings in is met at the next release's pull request, before F-Droid builds
+  the tag. Shown on 9.5.29: three clean builds of 1.14's tree each failed
+  within two reruns; with the kotlinx.coroutines rule, 28 R8 runs on 9.5.34
+  gave one APK (2026-12-05). That rule keeps R8's fault away from one library
+  and does not fix it, so the check stays.
   Locally, after `./gradlew assembleRelease`, run
   `./gradlew :app:minifyReleaseWithR8 --rerun :app:assembleRelease` and
   compare the release APK's `shasum -a 256` with the first.
@@ -1268,4 +1276,5 @@ propagation typed a kotlinx.coroutines parameter one of two ways at random (R8
 9.5.29, and 9.5.34 too). That library's members are now kept as written - not
 inlined, no argument types propagated into them - which keeps R8's fault away
 from them without fixing it (`app/proguard-rules.pro` says why), and CI runs
-R8 four times more on every push and fails if the APK changes.
+R8 four times more while a version has no release yet, and fails if the APK
+changes.

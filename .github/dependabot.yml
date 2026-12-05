@@ -13,7 +13,10 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # / alone reads only .github/workflows and a root action.yml; the setup
+    # every build shares is .github/actions/android-sdk (Dependabot options
+    # reference, directories: globs allowed).
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: monthly
     groups:
