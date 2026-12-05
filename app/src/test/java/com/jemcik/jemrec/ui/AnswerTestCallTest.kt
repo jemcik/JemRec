@@ -336,6 +336,70 @@ class AnswerTestCallTest {
         assertFalse(said.toString(), said.any { "no test call came" in it })
     }
 
+    /**
+     * A test whose recording stopped (1.15): filed as such for the Messages
+     * row, and the caller not asked whether they heard the greeting - it was
+     * not played into a dead recording, and a No would have moved the
+     * greeting's route, which is not what failed. A Redmi Note 10T's test in
+     * stereo said only INCONCLUSIVE (discussion #74, 2026-12-03).
+     */
+    @Test fun aTestWhoseRecordingStoppedIsFiledAndAsksNothing() {
+        AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() - 10 * 60_000L)
+        recorder.replies["XR"] = "RESULT 1 state=done route=-1 realms=0 audioms=0 tone=0 tonechunks=0 mute=1" +
+            " voice=13 played=-1 wifi=0 mixer=0 lost=1 aftersound=-1 form=stereo"
+        val screen = opened(scope)
+        eventually("the result read") { AnswerDiagnostics.results(context)["VoLTE"] != null }
+        assertEquals(AnswerDiagnostics.Verdict.INCONCLUSIVE, AnswerDiagnostics.results(context)["VoLTE"])
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"),
+            AnswerDiagnostics.messagesResults(context)["VoLTE"],
+        )
+        eventually("the test over") { screen.state.value.test == null }
+        assertNull(screen.state.value.askHeard)
+        assertNull(AnswerDiagnostics.pendingTest(context))
+        assertEquals(AnsweringMachine.ROUTE_MUSIC, AnsweringMachine.route(context))
+        assertEquals(
+            AnswerDiagnostics.MessageCheck.STOPPED,
+            screen.state.value.messages["VoLTE"]?.check,
+        )
+    }
+
+    /** Nothing from the caller after the beep: filed, and the caller still
+     *  asked about the greeting - a separate fact. A recorder before 1.15
+     *  says nothing of it, and nothing is filed. */
+    @Test fun aTestWithNothingAfterTheBeepIsFiled() {
+        AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() - 10 * 60_000L)
+        recorder.replies["XR"] = "$passed lost=0 aftersound=0 form=stereo"
+        val screen = opened(scope)
+        eventually("the caller asked") { screen.state.value.askHeard == "2G" }
+        assertEquals(
+            AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.NONE, "stereo"),
+            AnswerDiagnostics.messagesResults(context)["2G"],
+        )
+    }
+
+    /** A stop filed, then a newer test of that type that ran through but
+     *  heard nothing to judge (an outgoing one): the stop is not kept, so
+     *  the Messages row does not go on saying it (1.15's review). */
+    @Test fun aNewerTestThatRanThroughDropsTheStop() {
+        AnswerDiagnostics.recordMessages(
+            context, "2G", AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"), "1",
+        )
+        AnswerDiagnostics.noteTestArmed(context, false, System.currentTimeMillis() - 10 * 60_000L)
+        recorder.replies["XR"] = "$passed lost=0 aftersound=0 form=stereo"
+        opened(scope)
+        eventually("the result read") { AnswerDiagnostics.results(context)["2G"] != null }
+        assertNull(AnswerDiagnostics.messagesResults(context)["2G"])
+    }
+
+    @Test fun aRecorderBeforeTheCheckFilesNoMessages() {
+        AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() - 10 * 60_000L)
+        recorder.replies["XR"] = passed
+        opened(scope)
+        eventually("the result read") { AnswerDiagnostics.results(context)["2G"] != null }
+        assertTrue(AnswerDiagnostics.messagesResults(context).isEmpty())
+    }
+
     /** A test call Telecom marked as on Wi-Fi is Wi-Fi Calling's result, not
      *  VoLTE's, whatever the voice network type said: a Galaxy S23's said LTE
      *  (13) for a test call on Wi-Fi from its start (that test's own result,

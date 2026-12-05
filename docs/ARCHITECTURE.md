@@ -36,6 +36,7 @@ this one is - or to check that it does what it says.
   [phone calls in mono](#phone-calls-in-mono) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
+  [whether a message would be kept](#whether-a-message-would-be-kept) ·
   [the Calls tab](#the-calls-tab) · [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
@@ -2896,26 +2897,36 @@ from one that holds the uplink alone (this OnePlus). So the choice is the
 listener's: *Settings → Troubleshooting → Phone calls in mono*. It is off
 unless turned on, and applies to calls from then on.
 
-A Redmi Note 10T (Snapdragon 480, MIUI 14, Android 13, rooted) is an open
-case, on the answering machine. Its owner wrote that the greeting did not
-work in stereo and did with this switch on: callers heard it, and a message
-was saved as long as the caller spoke
-([discussion #74](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20039966), 2026-12-01). A report of such a call
-([1.13.3, 2026-12-02](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20074321)) shows the capture in mono at 16 kHz and
--32.9 dB, the greeting played into the call, and 28 s recorded. A day later
-the owner wrote that the message was "still completely silent", without
-saying how the switch was set ([2026-12-03](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20094068)): the sound
-measured may have been the greeting's alone. The same comment had a stereo
-WAV, put in the greeting's place by hand, play distorted: the greeting is
-kept as raw 16-bit mono PCM at 48 kHz (`Greeting`), so a stereo file plays
-at half speed. Asked there: whether a message in mono holds the caller's
-voice, and whether stereo records both voices on a call answered by hand.
-The switch sets only how the call is captured: the answering machine and
-its greeting's playback never read it (`Answering`, `GreetingPlayer`), so
-how it changed the greeting there is not known either. Until they are
-answered, JemRec does not suggest the switch for the answering machine
-(1.14's review round 2, C n6: its hint had been written from the comment
-of 2026-12-01).
+A Redmi Note 10T (Snapdragon 480, MIUI 14, Android 13, rooted) needs this
+switch for its answering machine (discussion #74, 2026-12-01 to 2026-12-04):
+
+- In stereo, "the greeting playback and recording did not work correctly";
+  with the switch on, callers heard the greeting, and a message was saved
+  "with a duration matching the caller's message"
+  ([2026-12-01](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20039966)). A report of such a call
+  ([1.13.3, 2026-12-02](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20074321)) shows the capture in mono at 16 kHz
+  and -32.9 dB, the greeting played into the call, and 28 s recorded.
+- With the switch on, the messages hold the caller's voice
+  ([2026-12-04](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20123354)).
+- With it off, a call answered by hand recorded both voices: the report shows
+  48 kHz stereo, one signal in both channels, 100% of the sound
+  ([2026-12-04](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20123362)).
+
+So on that phone stereo records a call answered by hand, and fails a call the
+answering machine takes. Why is in its audio HAL, which is closed. In Android
+13, `AudioFlinger::setMicMute` only hands the mute to the HALs; in Qualcomm's
+open HAL (LineageOS `android_hardware_qcom_audio`, branch
+lineage-22.2-caf-sm8350, read 2026-12-04) the capture's channel count goes to
+the DSP as "Voc Rec Config", with nothing tied to the mute or to in-call
+music. A message the owner called "still completely silent", and that day's
+test call, which said INCONCLUSIVE, came without saying how the switch was set
+([2026-12-03](https://github.com/jemcik/JemRec/discussions/74#discussioncomment-20094068)). A stereo WAV put in the greeting's place by hand
+played distorted: the greeting is kept as raw 16-bit mono PCM at 48 kHz
+(`Greeting`), so a stereo file plays at half speed. The switch sets only how
+the call is captured: the answering machine and its greeting's playback never
+read it (`Answering`, `GreetingPlayer`). Since 1.15 the answering machine's
+test call names the switch when its recording stops or nothing of the caller
+reaches it (see "The answering machine").
 
 **How.**
 - **The capture.** Mono is the call capture asked for as ShizuCallRecorder 2.0
@@ -3431,13 +3442,15 @@ said yes on the Honor for a route that failed, so the app checks three ways:
    test and said no call came, or put the route down as not working on an
    outgoing one).
 3. After a test someone made, one question: did they hear it?
+4. Whether a message would be kept (1.15): [its own section](#whether-a-message-would-be-kept).
 
 Results are kept per call type - 2G, VoLTE and Wi-Fi Calling take different
 paths; a call Telecom marks as on Wi-Fi is Wi-Fi Calling (above), any other is
 named by the voice network type, as before - each with whether its test went
 through the mixer, where the route is the call-screening one whatever the
-phone's (since 0.31), and *Copy a report* puts the phone and the results on the
-clipboard for a report, with nothing about any call. On
+phone's (since 0.31), and what it showed of a message (since 1.15,
+[below](#whether-a-message-would-be-kept)), and *Copy a report* puts the phone
+and the results on the clipboard for a report, with nothing about any call. On
 the Honor, VoLTE could not be tried: its carrier would not register it for
 VoLTE.
 
@@ -3447,6 +3460,50 @@ timer (`getCallForwarding`, 6 to 18 seconds on the Honor), and, on your tap,
 make it wait the longest it allows, 30 seconds, keeping your carrier voicemail
 for calls JemRec does not take. That timer is the carrier's, on its network:
 it outlasts JemRec, which does not keep what it was before.
+
+## Whether a message would be kept
+
+A test call's verdict (the answering machine's stage 2, above) says the
+greeting reached the caller; this says whether the caller would reach the
+recording. The recorder notes whether the test's recording stopped (a failed
+read, or nothing delivered for 5 s - `StallWatch` - back since or not), the
+sound after the beep (from 300 ms past its end, the mute's settle, for the
+beep's own tail; chunks at or above -45 dBFS, as the machine counts a caller's
+words), and the capture form the call got (`CallForm.said`: stereo, mono, or
+stereo with mono refused). The app files per call type: the recording stopped;
+nothing of the caller after the beep, under half a second of sound (an
+incoming test only: someone was asked to speak); or the caller's side
+recorded. Each is kept until a newer test of that type tells, and a stop goes
+once one runs through, even one that could not judge the caller's sound (an
+outgoing test into silence). A stop or a silence puts a **Messages** row under
+Test call naming *Phone calls in mono* the other way - not for a call through
+the mixer, where the setting is not used, nor where the phone would not open
+mono, nor once the switch no longer asks for the form tested. Its tap shows
+the switch in Settings only where it names it. After a stop the caller is not
+asked whether they heard the greeting: it was not played into a dead
+recording, or was cut short, and a No would move the greeting's route, which
+is not what failed.
+
+Why: the Redmi Note 10T in [Phone calls in mono](#phone-calls-in-mono). From
+the code, a capture's form can fail a call the machine answers in two ways:
+the recording stops (no greeting is played into it, and the test said only
+INCONCLUSIVE), or it runs without the caller (the test passed, and the message
+is silent). Which one that phone met was not measured. Left out:
+- A notice after a real message whose capture was exact zeros, BCR's
+  rule (`RecorderThread.kt`, `wasPureSilence`): it waits for that
+  measurement, as a dead capture there need not be zeros.
+- Mono for every call the machine answers: on a Sony Xperia XZ2 Compact
+  VOICE_CALL in mono was "pure silence" where stereo held both sides
+  ([BCR #943](https://github.com/chenxiaolong/BCR/issues/943)).
+- Reopening in mono mid-call: one form per call, and never two call
+  captures at once ("Phone calls in mono").
+
+No other recorder answers calls (ShizuCallRecorder, CallVault and BCR,
+searched 2026-12-02), so none tests this. BCR and ShizuCallRecorder
+([#138](https://github.com/kitsumed/ShizuCallRecorder/issues/138)) delete
+a recording that was silent throughout (BCR, every sample zero) or for
+its first 25 s (ShizuCallRecorder); a recording that stops, or a caller
+missing from a capture that carries the greeting, is no such silence.
 
 ## The Calls tab
 

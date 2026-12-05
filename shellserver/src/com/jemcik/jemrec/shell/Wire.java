@@ -483,11 +483,11 @@ final class Wire {
     }
 
     /** DIAGNOSE 'R': the last test call's signals, and the arming they are
-     *  for (the app's id for it); [wifi] and [mixer] last, as an app before
-     *  them reads the line by its names and passes over one it does not
-     *  know. */
+     *  for (the app's id for it); [wifi] and [mixer], then [lost],
+     *  [afterBeepMs] and [form] (1.15) last, as an app before them reads the
+     *  line by its names and passes over one it does not know. */
     static String result(String state, int route, long realMs, long audioMs, int tone, int toneChunks, int mute,
-            int voice, int played, long arming, int wifi, int mixer) {
+            int voice, int played, long arming, int wifi, int mixer, int lost, long afterBeepMs, String form) {
         return "RESULT 1 state=" + state
                 + " route=" + route
                 + " realms=" + realMs
@@ -499,7 +499,10 @@ final class Wire {
                 + " played=" + played
                 + " arming=" + arming
                 + " wifi=" + wifi
-                + " mixer=" + mixer;
+                + " mixer=" + mixer
+                + " lost=" + lost
+                + " aftersound=" + afterBeepMs
+                + " form=" + form;
     }
 
     /** DIAGNOSE 'F' and 'S': the carrier's no-reply forwarding. */

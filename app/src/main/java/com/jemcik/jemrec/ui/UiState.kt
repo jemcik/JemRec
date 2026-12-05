@@ -135,6 +135,10 @@ data class UiState(
     /** Settings' row for this phone's background settings to be brought
      *  into view: the "stopped in the background" warning's tap. */
     val revealBackground: Boolean = false,
+    /** Settings' Phone calls in mono brought into view: the answering
+     *  machine's Messages row's tap. The background row's way: Settings
+     *  opens at its top, far above the switch. */
+    val revealMono: Boolean = false,
     /** What Android said is off of JemRec's notifications, as the last
      *  reading found it: what [notificationsOff] is decided from, with the
      *  mode and a dismissal, as the reading lands (NotificationHealth). */

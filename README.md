@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3333-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3355-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -267,11 +267,15 @@ another: on some phones that brought the other person back.
 
 **The answering machine** has been tried on two phones by us: the Honor, on 2G
 calls (its carrier would not register it for VoLTE), and a Galaxy S23 over VoLTE
-and Wi-Fi Calling; and by a user on a Redmi Note 10T, where callers heard the
-greeting with *Phone calls in mono* on - whether its messages hold the
-caller's voice there is not known yet. Whether a phone carries a greeting to the caller is up to its audio
-hardware too - Android's own answer was wrong on the
+and Wi-Fi Calling; and by a user on a Redmi Note 10T, where it works with
+*Phone calls in mono* on: callers heard the greeting, and the messages hold
+their voice. In stereo the same phone recorded a call answered by hand with both
+voices, but its answering machine did not work. Whether a phone carries a greeting to the caller is up to
+its audio hardware too - Android's own answer was wrong on the
 Honor - so the answering machine's settings hold its own checks and a test call.
+Ask the caller to say a few words after the beep: if the recording stops, or
+nothing of them reaches it, the test says so and names *Phone calls in mono*
+to try.
 
 ## Privacy and permissions
 
@@ -421,7 +425,9 @@ over VoLTE, through an output Android calls *in-call music*; on that S23 over
 Wi-Fi Calling through Android's call-screening route, picked for each call by
 the way it goes. Not every phone has either. Before you switch the answering machine on,
 its *Checks* tell you in a second whether yours does, and a *Test call*
-settles it for that kind of call: 2G, VoLTE and Wi-Fi Calling differ. Your
+settles it for that kind of call: 2G, VoLTE and Wi-Fi Calling differ. If its
+recording stops, or nothing of the caller reaches it after the beep, the test
+says so and names *Phone calls in mono* to try. Your
 microphone is muted while the greeting plays and the message is left, so the
 caller hears your greeting and nothing of your room.
 
@@ -726,7 +732,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3333 tests, screenshots of the screens included
+    ./gradlew test              # 3355 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

@@ -481,12 +481,17 @@ audio hardware. These tell you:
 - **Test call** — best, someone calls you: the next call within three minutes
   is answered with a short tone and your greeting, whoever is calling, and then
   you are asked whether they heard it - not in the day after an emergency call,
-  when that caller may be them. Or JemRec calls a number that answers by
-  itself, such as your carrier's information line, and measures what it can;
-  never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept apart,
-  because each takes its own path. An update that clears results says so on
-  this row until you test again: 0.31 cleared them all, as the greeting's way
-  to the caller came to follow the call, and 1.0 a VoLTE result kept from
+  when that caller may be them. Ask them to say a few words after the beep: if
+  the recording stops, or nothing of them reaches it, a **Messages** row says
+  so and names *Phone calls in mono* to try, and a tap on it shows that switch
+  in Settings - on a Redmi Note 10T the answering machine worked only with it
+  on. After a recording that stopped, you are not asked whether they heard the
+  greeting: the greeting is not what failed. Or JemRec calls a number that
+  answers by itself, such as your carrier's information line, and measures what
+  it can; never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept
+  apart, because each takes its own path. An update that clears results says so
+  on this row until you test again: 0.31 cleared them all, as the greeting's
+  way to the caller came to follow the call, and 1.0 a VoLTE result kept from
   before, once, as until 0.31 a test over Wi-Fi Calling could be filed as
   VoLTE.
 - **Carrier voicemail** — asks your carrier when its voicemail answers, and can
@@ -1019,8 +1024,10 @@ everything still works, with the time as each recording's headline.
   do, both sides in one channel: for a phone whose calls come out with only
   your voice, as some do in stereo. Off is stereo, where a phone that keeps the
   two sides apart, as the Honor does, gives each its own channel. If calls come
-  out silent in mono, turn it off. The self-test says which it asks for, and
-  Copy a report which way the last call was recorded.
+  out silent in mono, turn it off. The answering machine's test call names it
+  too: on a Redmi Note 10T a call answered by hand came out whole in stereo,
+  but the answering machine worked only with it on. The self-test says which it
+  asks for, and Copy a report which way the last call was recorded.
 - **Diagnostics** — whether the recorder is running, a self-test that proves a
   call would be recorded, a way to start the recorder by hand, and **Copy a
   report**: this phone and how its last call was recorded — which way, how loud

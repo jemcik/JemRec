@@ -13,6 +13,7 @@ import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.recorder.DaemonClient.TestArming
 import com.jemcik.jemrec.recorder.SettingsSync
+import com.jemcik.jemrec.recordings.MonoCallsSetting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +69,10 @@ data class AnswerUi(
     val results: Map<String, AnswerDiagnostics.Verdict> = emptyMap(),
     /** Why an update cleared test results here, until a test is filed. */
     val cleared: AnswerDiagnostics.Cleared? = null,
+    /** What each call type's last test showed of a message's recording,
+     *  and the types whose last test went through the mixer. */
+    val messages: Map<String, AnswerDiagnostics.Messages> = emptyMap(),
+    val mixer: Set<String> = emptySet(),
     /** A test call: "arming" (the recorder asked), "armed", "running" or
      *  null; and until when it is armed. */
     val test: String? = null,
@@ -182,14 +187,20 @@ class AnswerController(
                 stageOne = AnswerDiagnostics.stageOne(app),
                 results = AnswerDiagnostics.results(app),
                 cleared = AnswerDiagnostics.cleared(app),
+                messages = AnswerDiagnostics.messagesResults(app),
+                mixer = AnswerDiagnostics.mixerTypes(app),
             )
         }
     }
 
-    /** [ui] with the results as stored now, and why an update cleared any:
-     *  the two read together wherever the results are. */
+    /** [ui] with the results as stored now, why an update cleared any, and
+     *  what the tests showed of a message: read together wherever the
+     *  results are. */
     private fun withResults(ui: AnswerUi, results: Map<String, AnswerDiagnostics.Verdict> = AnswerDiagnostics.results(app)) =
-        ui.copy(results = results, cleared = AnswerDiagnostics.cleared(app))
+        ui.copy(
+            results = results, cleared = AnswerDiagnostics.cleared(app),
+            messages = AnswerDiagnostics.messagesResults(app), mixer = AnswerDiagnostics.mixerTypes(app),
+        )
 
     /**
      * How a take made past its screen ended, when not as a greeting, kept
@@ -864,9 +875,15 @@ class AnswerController(
     private fun finishTest(result: Map<String, String>) {
         val type = AnswerDiagnostics.callType(result["voice"]?.toIntOrNull() ?: -1, result["wifi"]?.toIntOrNull() ?: -1)
         val verdict = AnswerDiagnostics.verdict(result)
+        val messages = AnswerDiagnostics.messages(
+            result, _state.value.testIncoming, if (MonoCallsSetting.of(app)) "mono" else "stereo",
+        )
         // Only someone who called can say. An outgoing test reached a
-        // machine; its verdict is the measurements'.
-        val asking = if (_state.value.testIncoming && verdict != AnswerDiagnostics.Verdict.FAILS) type else null
+        // machine; its verdict is the measurements'. Nor after the recording
+        // stopped: the greeting was not played into it, or cut short, and a
+        // No would move the greeting's route, which is not what failed.
+        val stopped = messages?.check == AnswerDiagnostics.MessageCheck.STOPPED
+        val asking = if (_state.value.testIncoming && verdict != AnswerDiagnostics.Verdict.FAILS && !stopped) type else null
         // Taken elsewhere first: shown here, not acted on twice
         // (followOther).
         if (!AnswerDiagnostics.takeArmedTest(app, _state.value.testUntil, asking)) {
@@ -878,12 +895,16 @@ class AnswerController(
         // test played no greeting: as before, the app's route counts as the
         // one tested.
         AnswerDiagnostics.record(app, type, verdict, mixer = result["mixer"] == "1")
+        AnswerDiagnostics.recordMessages(app, type, messages, result["lost"])
+        if (stopped) told("the recording stopped during the test call, so a message could be cut short or lost")
         if (verdict == AnswerDiagnostics.Verdict.FAILS) {
             // A microphone that would not mute is this phone's, whichever way
-            // the greeting goes: no reason to try the other.
+            // the greeting goes: no reason to try the other. Said after a
+            // stop too (1.15's review). The route is not moved for a greeting
+            // a stopped recording cut short: that is not the route failing.
             if (result["mute"] == "0") {
                 told("the microphone did not stay muted, so the caller would hear the room")
-            } else {
+            } else if (!stopped) {
                 tryTheOtherRoute(type, ::told)
             }
         }
@@ -1002,7 +1023,7 @@ class AnswerController(
     fun copyReport() {
         val text = AnswerDiagnostics.report(
             AnswerDiagnostics.rawStageOne(app), AnswerDiagnostics.results(app), AnsweringMachine.route(app),
-            appVersion(app), AnswerDiagnostics.mixerTypes(app),
+            appVersion(app), AnswerDiagnostics.mixerTypes(app), AnswerDiagnostics.messagesResults(app),
         )
         reportToClipboard(app, "JemRec answering machine report", text)
     }

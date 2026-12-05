@@ -2053,7 +2053,14 @@ SETUP = [
         "**Test call** — best, someone calls you: the next call within three "
         "minutes is answered with a short tone and your greeting, whoever is "
         "calling, and then you are asked whether they heard it - not in the "
-        "day after an emergency call, when that caller may be them. Or JemRec "
+        "day after an emergency call, when that caller may be them. Ask them "
+        "to say a few words after the beep: if the recording stops, or "
+        "nothing of them reaches it, a **Messages** row says so and names "
+        "*Phone calls in mono* to try, and a tap on it shows that switch in "
+        "Settings - on a Redmi Note 10T the answering machine worked only "
+        "with it on. After a recording that stopped, you "
+        "are not asked whether they heard the greeting: the greeting is not "
+        "what failed. Or JemRec "
         "calls a number that answers by itself, such as your carrier's "
         "information line, and measures what it can; never an emergency "
         "number. 2G, VoLTE and Wi-Fi Calling are kept apart, because each "
@@ -2702,7 +2709,10 @@ SETUP = [
         "calls come out with only your voice, as some do in stereo. Off is "
         "stereo, where a phone that keeps the two sides apart, as the Honor "
         "does, gives each its own channel. If calls come out silent in mono, "
-        "turn it off. The self-test says which it asks for, and Copy a report "
+        "turn it off. The answering machine's test call names it too: on a "
+        "Redmi Note 10T a call answered by hand came out whole in stereo, "
+        "but the answering machine worked only with it on. The self-test "
+        "says which it asks for, and Copy a report "
         "which way the last call was recorded.",
         "**Diagnostics** — whether the recorder is running, a self-test that "
         "proves a call would be recorded, a way to start the recorder by "
@@ -3676,7 +3686,9 @@ FAQ = [
      "for each call by the way it goes. Not every phone has either. Before you switch the "
      "answering machine on, its <em>Checks</em> tell you in a second whether "
      "yours does, and a <em>Test call</em> settles it for that kind of call: "
-     "2G, VoLTE and Wi-Fi Calling differ. Your microphone is muted while the "
+     "2G, VoLTE and Wi-Fi Calling differ. If its recording stops, or nothing "
+     "of the caller reaches it after the beep, the test says so and names "
+     "<em>Phone calls in mono</em> to try. Your microphone is muted while the "
      "greeting plays and the message is left, so the caller hears your greeting "
      "and nothing of your room."),
     ("Ask first&rsquo;s question goes before I can tap it",
@@ -4079,11 +4091,14 @@ INDEX_BODY = f"""
     <p><strong>The answering machine</strong> has been tried on two phones by
        us: the Honor, on 2G calls (its carrier would not register it for
        VoLTE), and a Galaxy S23 over VoLTE and Wi-Fi Calling; and by a user on
-       a Redmi Note&nbsp;10T, where callers heard the greeting with <em>Phone
-       calls in mono</em> on &mdash; whether its messages hold the caller&rsquo;s
-       voice there is not known yet. Whether a phone
+       a Redmi Note&nbsp;10T, where it works with <em>Phone calls in
+       mono</em> on: callers heard the greeting, and the messages hold their
+       voice. In stereo the same phone recorded a call answered by hand with
+       both voices, but its answering machine did not work. Whether a phone
        carries a greeting to the caller is up to its audio hardware too, so the
-       answering machine has its own checks and a test call.</p>
+       answering machine has its own checks and a test call, which names
+       <em>Phone calls in mono</em> when its recording stops or nothing of the
+       caller reaches it.</p>
   </div>
 </section>
 
@@ -4475,7 +4490,9 @@ PRIVACY_DATA = [
     ("Answering machine tests", "the app&rsquo;s private storage", "the latest of each kind", "only if you run them",
      "What its checks found about the phone, and the result of each test call by "
      "call type (2G, VoLTE, Wi-Fi Calling), with whether that call went through "
-     "the phone&rsquo;s mixer; <em>Copy a report</em> puts these "
+     "the phone&rsquo;s mixer, and whether its recording stopped or held sound "
+     "after the beep, with the form it was recorded in (stereo or mono) &mdash; "
+     "a yes or no and a word, never the sound; <em>Copy a report</em> puts these "
      "on the clipboard, only when you tap it. A test call still to be read is "
      "kept too: whether it was incoming or outgoing and when its wait ends, or, "
      "once answered, its call type until you say whether the caller heard your "

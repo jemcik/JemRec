@@ -396,6 +396,28 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
                     enabled = a.stageOne?.possible == true && a.greetingSeconds != null && state.daemonRunning,
                 )
             }
+            // Only when a test found a message would not be kept: what to
+            // try is a switch in Settings, which a tap brings into view.
+            AnswerDiagnostics.messagesProblem(a.messages, a.mixer, state.monoCalls)?.let { problem ->
+                row {
+                    SettingsRow(
+                        title = "Messages",
+                        summary = problem.text,
+                        summaryColor = MaterialTheme.colorScheme.error,
+                        // Not the voicemail mark: Carrier voicemail's, the
+                        // row under it. The Calls tab's for a greeting that
+                        // failed (CallRows).
+                        icon = Icons.Filled.Warning,
+                        // Only where the switch is the thing to try: not
+                        // through the mixer, nor where mono was refused.
+                        onClick = if (problem.trySwitch) {
+                            { haptics.tap(); vm.showMonoSwitch() }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
             row {
                 SettingsRow(
                     title = "Carrier voicemail",
@@ -475,7 +497,8 @@ private fun TestDialog(pausedUntil: Long?, start: (Boolean, String) -> Unit, dis
                     if (pausedUntil == null) {
                         "Best: someone calls you. The next call in three minutes is answered with a " +
                             "short tone and your greeting, whoever is calling - then you are asked " +
-                            "whether they heard it."
+                            "whether they heard it. Ask them to say a few words after the beep: that " +
+                            "checks a message would be recorded."
                     } else {
                         // Whoever calls in its three minutes is answered: in
                         // the day after an emergency call, that may be them.

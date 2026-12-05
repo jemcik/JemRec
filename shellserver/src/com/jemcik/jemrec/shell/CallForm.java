@@ -49,6 +49,19 @@ enum CallForm {
         return null;
     }
 
+    /** How a call was captured, as a test call reports it: "mono",
+     *  "stereo", or "stereo-refused" - mono asked for, refused, and the call
+     *  recorded in stereo (CallCapture), where switching the setting either
+     *  way changes nothing. [asked]: the form the call started with; [now]:
+     *  the call's, set to STEREO on a refusal (an AtomicReference's, so
+     *  nullable to NullAway; null is no mono). */
+    static String said(CallForm asked, @Nullable CallForm now) {
+        if (asked == MONO) {
+            return now == MONO ? MONO.wire : "stereo-refused";
+        }
+        return STEREO.wire;
+    }
+
     /** [wire]'s form, or [now] where it names none: a value that is not a
      *  form keeps the one there is, as an unusable mode or quality does. */
     static CallForm from(@Nullable String wire, CallForm now) {

@@ -1518,7 +1518,11 @@ def _test_call_wifi():
     says the list was found and the call in it read on this Android, where
     "cannot tell" would leave the call's type to the voice network type
     again. Straight to the recorder: no result kept in the app, no route of
-    its changed."""
+    its changed. And what it says of a message (1.15): the recording never
+    stopped, the call's capture form, and the sound after the beep - the
+    emulator's caller is a constant test signal, heard there from Android 13;
+    on 12 it is heard only as the line goes down, or not at all (see
+    greeting_hangup), so there the count is only read."""
     answering_on()
     said = diag("answer", "--ez", "on", "false")
     assert "recorder took it: true" in said, said
@@ -1537,13 +1541,23 @@ def _test_call_wifi():
     m = wait_log(r"answer: test call on Wi-Fi: (yes|no|cannot tell)", 30, "Telecom's list of calls to be read")
     assert m.group(1) == "no", f"the emulator's call read as on Wi-Fi: {m.group(1)}"
     wait_log(r"answer: greeting played", 30, "the greeting to play")
+    # Into the message part: the caller's sound after the beep is counted.
+    time.sleep(3)
     adb("emu", "gsm", "cancel", STRANGER_IN)
     wait_log(r"answer: test call over", 30, "the test call to end")
     result = diag("testresult")
     assert "state=done" in result and f"arming={arming}" in result and "wifi=0" in result, result
     assert "mixer=0" in result, result
+    assert "lost=0" in result and "form=stereo" in result, result
+    m = re.search(r"aftersound=(-?\d+)", result)
+    assert m, result
+    after = int(m.group(1))
+    if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
+        assert after >= 500, f"the caller's side after the beep: {after} ms\n{result}"
+    else:
+        assert after >= 0, f"no beep ended: {result}"
     return ("answered, the greeting played on the call's voice path, its call read in Telecom's list as not on"
-            " Wi-Fi")
+            f" Wi-Fi; the recording ran through, in stereo, {after} ms of the caller after the beep")
 
 
 def greeting_moves():
@@ -8767,7 +8781,7 @@ VERSIONED = {
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
-    "power_cut": (37,), "search_field": (37,),
+    "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,),
 }
 VERSIONED_UNREAD = {
     # It reads JobScheduler's dump, which says it by version: a job's line

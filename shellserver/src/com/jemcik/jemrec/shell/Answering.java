@@ -42,7 +42,7 @@ final class Answering {
     // testToneRun++ below is not atomic, and need not be: only this thread
     // counts, and the TEST command zeroes it only while no test is running.
     @SuppressWarnings("NonAtomicVolatileUpdate")
-    static void onChunk(short[] pcm, int frames, long atMs) {
+    static void onChunk(short[] pcm, int frames, long atMs, String form) {
         long chunkMs = frames * 1000L / AudioConfig.SAMPLE_RATE;
         if (Calls.captureStartedAt == 0) {
             Calls.captureStartedAt = atMs - chunkMs;
@@ -56,6 +56,7 @@ final class Answering {
         ownSideSounds = Checks.channelRms(pcm, AudioConfig.CHANNELS, 0, frames) >= AnswerMachine.SOUND_RMS;
         machine.level(rms, chunkMs);
         if (machine.testing()) {
+            AnswerTest.testForm = form;
             double share = Checks.toneShare(pcm, AudioConfig.CHANNELS, 0, frames, GreetingPlayer.CHECK_TONE_HZ,
                     AudioConfig.SAMPLE_RATE);
             if (share >= AnswerTest.TONE_MIN_SHARE && rms >= AnswerTest.TONE_MIN_RMS) {
