@@ -94,7 +94,7 @@ object FakeAppCall {
     @Synchronized
     internal fun soundOff() {
         sound?.run {
-            runCatching { stop() }
+            val _ = runCatching { stop() }
             release()
         }
         sound = null

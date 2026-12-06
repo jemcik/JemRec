@@ -62,7 +62,7 @@ internal object FolderRecordings {
             // not opened is let go here: empty, under the recording's own
             // name, it would make the retry "(1)" (review, 2026-11-18).
             val pfd = runCatching { context.contentResolver.openFileDescriptor(doc, "rw") ?: error("openFileDescriptor returned null") }
-                .onFailure { runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) } }
+                .onFailure { val _ = runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) } }
                 .getOrThrow()
             val made = RecordingStore.nameOf(context, doc) ?: name
             RecordingStore.Target(made, pfd, doc, onFinish = {}, onAbandon = {

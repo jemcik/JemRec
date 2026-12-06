@@ -24,9 +24,10 @@ moved. GitHub has the report, and fixing it "isn't a current product
 priority" (github/codeql#22987, 2026-11-03). The query stays on for the
 variables the source declares: in the app's Kotlin it is the only check of
 one never read - Kotlin 2.4.21 warned on neither of two planted, its extended
-checkers on too, and lint 32.5.3 has no such check (its checks read) - while
-Error Prone's UnusedVariable fails the recorder's Java on one (both planted,
-2026-12-05).
+checkers on too (2026-12-05); 2.5.0 on neither, and it refuses the extended
+checkers' flag (2026-12-06); lint 32.5.3 has no such check (its checks
+read) - while Error Prone's UnusedVariable fails the recorder's Java on one
+(planted, 2026-12-05).
 
 How: a configuration's paths-ignore does not narrow an analysis where code is
 built - "you must specify appropriate build steps in the workflow" (GitHub

@@ -352,7 +352,7 @@ object AdbTransport {
         } else {
             Log.w(TAG, "connect: $where $NOT_SHELL ($ms ms); let go")
             if (shell?.connection === conn) forgetShell()
-            runCatching { conn.close() }
+            val _ = runCatching { conn.close() }
             NOT_SHELL
         }
     }
@@ -677,7 +677,7 @@ object AdbTransport {
      * where it could close another caller's shell mid-command.
      */
     private fun forgetShell() {
-        runCatching { shell?.close() }
+        val _ = runCatching { shell?.close() }
         shell = null
     }
 
@@ -709,7 +709,7 @@ object AdbTransport {
                 runCatching {
                     watched(timeoutMs, onTimeout = { waitingIn ->
                         Log.w(TAG, "restartAdbd: $service timed out after ${timeoutMs}ms, waiting in $waitingIn")
-                        runCatching { conn.close() }
+                        val _ = runCatching { conn.close() }
                     }) {
                         Log.i(TAG, "restartAdbd: $service")
                         conn.open(service).openInputStream().bufferedReader().readLine().orEmpty().trim()
@@ -825,7 +825,7 @@ object AdbTransport {
      */
     private class MdnsHold(private val nsd: NsdManager) : NsdManager.DiscoveryListener, AutoCloseable {
         override fun close() {
-            runCatching { nsd.stopServiceDiscovery(this) }
+            val _ = runCatching { nsd.stopServiceDiscovery(this) }
         }
 
         override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -893,7 +893,7 @@ object AdbTransport {
                 // The command's first word only: the daemon's launch
                 // line carries its token.
                 Log.w(TAG, "exec: '${command.substringBefore(' ')} ...' timed out after ${timeoutMs}ms, waiting in $waitingIn")
-                session?.let { runCatching { it.close() } } ?: runCatching { conn.close() }
+                val _ = session?.let { runCatching { it.close() } } ?: runCatching { conn.close() }
                 shell = null
             }) {
                 // A stream that cannot be opened on a connection that
@@ -903,7 +903,7 @@ object AdbTransport {
                 // fifteen seconds later and as a "timed out".
                 val open = session ?: runCatching { ShellSession(conn, conn.open(SHELL_SERVICE)) }
                     .getOrElse { t ->
-                        runCatching { conn.close() }
+                        val _ = runCatching { conn.close() }
                         shell = null
                         throw t
                     }
@@ -915,7 +915,7 @@ object AdbTransport {
                     // A desynchronised session stays desynchronised, and a
                     // half-read one would mis-attribute the next command's
                     // output. Drop it; the next call opens a fresh one.
-                    runCatching { open.close() }
+                    val _ = runCatching { open.close() }
                     shell = null
                     throw t
                 }
@@ -971,7 +971,7 @@ object AdbTransport {
             // one. Writing it raw and draining whatever comes back for a moment
             // sidesteps that entirely - nothing is being matched, so nothing
             // can fail to match.
-            runCatching {
+            val _ = runCatching {
                 out.write("stty -echo 2>/dev/null; PS1=''\n".toByteArray(Charsets.UTF_8))
                 out.flush()
                 val deadline = System.currentTimeMillis() + SETTLE_MS
@@ -1037,8 +1037,8 @@ object AdbTransport {
         }
 
         fun close() {
-            runCatching { out.close() }
-            runCatching { if (!stream.isClosed) stream.close() }
+            val _ = runCatching { out.close() }
+            val _ = runCatching { if (!stream.isClosed) stream.close() }
         }
 
         private companion object {
@@ -1048,10 +1048,10 @@ object AdbTransport {
     }
 
     suspend fun disconnect() = withContext(Dispatchers.IO) {
-        runCatching { shell?.close() }
+        val _ = runCatching { shell?.close() }
         shell = null
         shown = null
-        runCatching { manager?.disconnect() }
+        val _ = runCatching { manager?.disconnect() }
         made = null
         Unit
     }
@@ -1059,9 +1059,9 @@ object AdbTransport {
     /** Drops the connection AND the in-memory manager, but never the identity
      *  files - those are the pairing and must outlive any session. */
     suspend fun close() = withContext(Dispatchers.IO) {
-        runCatching { shell?.close() }
+        val _ = runCatching { shell?.close() }
         shell = null
-        runCatching { manager?.close() }
+        val _ = runCatching { manager?.close() }
         manager = null
         shown = null
         made = null

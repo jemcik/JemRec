@@ -49,7 +49,7 @@ internal object M4aHashOp : DiagOp {
                 extractor.advance()
             }
         } finally {
-            runCatching { extractor.release() }
+            val _ = runCatching { extractor.release() }
             out.delete()
         }
         report(appContext, "m4ahash", "$name both=$both: $frames AAC frames, $bytes bytes, crc ${"%08x".format(crc.value)}, in $took ms")

@@ -60,7 +60,7 @@ object PairingNotification {
      */
     fun build(context: Context, text: String? = null, withReply: Boolean = true): Notification {
         val manager = context.getSystemService(NotificationManager::class.java)
-        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        val _ = runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,

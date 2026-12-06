@@ -244,10 +244,10 @@ abstract class ScreenTest {
 
     /** Each row's supporting text on screen now, with its line count. */
     fun summaryLines(): List<Pair<String, Int>> =
-        compose.onAllNodesWithTag(SUMMARY_TAG, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { node ->
+        compose.onAllNodesWithTag(SUMMARY_TAG, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val laid = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-            laid.firstOrNull()?.let { it.layoutInput.text.text to it.lineCount }
+            assertTrue("a row's supporting text laid out", node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid) == true)
+            laid.first().let { it.layoutInput.text.text to it.lineCount }
         }
 
     /** The same, for a dialog - which is a window of its own, over the screen. */

@@ -243,13 +243,13 @@ object Transcoder {
             Log.w(TAG, "transcode to m4a failed", t)
             return false
         } finally {
-            runCatching { extractor.release() }
-            runCatching { decoder?.release() }
-            runCatching { encoder?.release() }
-            runCatching { muxer?.stop() }
-            runCatching { muxer?.release() }
+            val _ = runCatching { extractor.release() }
+            val _ = runCatching { decoder?.release() }
+            val _ = runCatching { encoder?.release() }
+            val _ = runCatching { muxer?.stop() }
+            val _ = runCatching { muxer?.release() }
             // Cancelled or failed: no whole .m4a exists, so leave none behind.
-            if (!completed) runCatching { output.delete() }
+            if (!completed) { val _ = runCatching { output.delete() } }
         }
     }
 

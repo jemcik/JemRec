@@ -35,7 +35,7 @@ internal object ReviveLog {
     @Synchronized
     fun note(context: Context, line: String) {
         if (!on(context)) return
-        runCatching {
+        val _ = runCatching {
             val file = File(context.filesDir, FILE)
             if (file.length() > MAX_BYTES) file.renameTo(File(context.filesDir, "$FILE.1"))
             file.appendText("${time.format(Date())} $line\n")

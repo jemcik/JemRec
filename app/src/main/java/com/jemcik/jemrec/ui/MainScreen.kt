@@ -158,8 +158,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
-        runCatching { cm?.registerNetworkCallback(request, callback) }
-        onDispose { runCatching { cm?.unregisterNetworkCallback(callback) } }
+        val _ = runCatching { cm?.registerNetworkCallback(request, callback) }
+        onDispose { val _ = runCatching { cm?.unregisterNetworkCallback(callback) } }
     }
 
     // MediaStore will occasionally not take our word for it that a recording

@@ -226,7 +226,7 @@ class CallMonitorService : Service() {
         super.onCreate()
         running = true
         createChannel()
-        runCatching { listenToMode(this, modeChanged) }
+        val _ = runCatching { listenToMode(this, modeChanged) }
     }
 
     /**
@@ -602,7 +602,7 @@ class CallMonitorService : Service() {
             try {
                 CableWatch.watch(this@CallMonitorService, what)
             } finally {
-                runCatching { if (awake?.isHeld == true) awake.release() }
+                val _ = runCatching { if (awake?.isHeld == true) awake.release() }
                 checkingRecorder = false
                 // A call that started meanwhile keeps the service, and its
                 // notification goes back to saying what it says for a call.
@@ -611,7 +611,7 @@ class CallMonitorService : Service() {
                 if (!finishIfIdle(ending = coroutineContext[Job]) &&
                     (callInProgress || saves.any { !it.isCompleted })
                 ) {
-                    runCatching { startForegroundCompat() }
+                    val _ = runCatching { startForegroundCompat() }
                 }
             }
         }
@@ -720,7 +720,7 @@ class CallMonitorService : Service() {
     }
 
     override fun onDestroy() {
-        runCatching { getSystemService(AudioManager::class.java).removeOnModeChangedListener(modeChanged) }
+        val _ = runCatching { getSystemService(AudioManager::class.java).removeOnModeChangedListener(modeChanged) }
         main.removeCallbacks(again)
         button.close()
         running = false
@@ -1014,7 +1014,7 @@ class CallMonitorService : Service() {
                 awake?.acquire(WATCH_AWAKE_MS)
                 watch.run()
             } finally {
-                runCatching { if (awake?.isHeld == true) awake.release() }
+                val _ = runCatching { if (awake?.isHeld == true) awake.release() }
             }
         }
     }
@@ -1140,7 +1140,7 @@ class CallMonitorService : Service() {
             .onFailure { Log.w(TAG, "monitor: could not kick the keep-alive after the call", it) }
         // Kept - a save still running, a start since - its notification
         // says what is left, not "Trying again" for a call that is over.
-        if (!finishIfIdle(ending = watch)) runCatching { startForegroundCompat() }
+        if (!finishIfIdle(ending = watch)) { val _ = runCatching { startForegroundCompat() } }
         return true
     }
 
@@ -1586,7 +1586,7 @@ class CallMonitorService : Service() {
                 }
             }
         }
-        if (ended) runCatching { startForegroundCompat() }
+        if (ended) { val _ = runCatching { startForegroundCompat() } }
         AfterCall.postNotRecorded(this, reason)
     }
 
@@ -1598,7 +1598,7 @@ class CallMonitorService : Service() {
         // would sit in the user's notification settings indefinitely, and then
         // appear TWICE the first time their replacement is created. This
         // service is the one component guaranteed to run.
-        LEGACY_CHANNEL_IDS.forEach { runCatching { manager.deleteNotificationChannel(it) } }
+        LEGACY_CHANNEL_IDS.forEach { val _ = runCatching { manager.deleteNotificationChannel(it) } }
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Call recording",
@@ -1772,7 +1772,7 @@ class CallMonitorService : Service() {
                 // Back, the keep-alive's run looks at what is pending - the
                 // part before it leaves while the call is up, and the call's
                 // end saves it (callFiles).
-                revive = { CaptureDaemon.revive(context).also { if (it) runCatching { RecorderKeepAlive.kickNow(context, inFront = true) } } },
+                revive = { CaptureDaemon.revive(context).also { if (it) { val _ = runCatching { RecorderKeepAlive.kickNow(context, inFront = true) } } } },
                 stopped = hooks.stopped,
                 over = hooks.over,
                 log = { Log.i(TAG, it) },
@@ -1823,7 +1823,7 @@ class CallMonitorService : Service() {
             runCatching { context.startService(stop) }
                 .onFailure { refused ->
                     Log.w(TAG, "service: the stop's start was refused; stopping it directly", refused)
-                    runCatching { context.stopService(Intent(context, CallMonitorService::class.java)) }
+                    val _ = runCatching { context.stopService(Intent(context, CallMonitorService::class.java)) }
                 }
         }
     }

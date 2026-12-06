@@ -109,7 +109,7 @@ class LoopbackProbeTest {
         server.use {
             thread(isDaemon = true) {
                 while (!server.isClosed) {
-                    runCatching {
+                    val _ = runCatching {
                         server.accept().use { s ->
                             s.getInputStream().read(ByteArray(64))
                             val stls = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)

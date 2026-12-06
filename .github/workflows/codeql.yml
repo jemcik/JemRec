@@ -82,7 +82,8 @@ jobs:
       # source declares - all 13 of its alerts so far (39 to 153), and
       # github/codeql#22987 is not to be fixed soon. Its results about
       # variables the source declares stay: in Kotlin nothing else reports
-      # them (Kotlin 2.4.21 planted, lint 32.5.3's checks read, 2026-12-05).
+      # them (Kotlin 2.4.21 planted 2026-12-05, 2.5.0 2026-12-06; lint
+      # 32.5.3's checks read).
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:java-kotlin

@@ -90,7 +90,11 @@ java {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        // As the app's: any Kotlin warning fails the build (app/build.gradle.kts).
+        allWarningsAsErrors.set(true)
+    }
 }
 
 dependencies {

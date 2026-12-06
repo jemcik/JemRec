@@ -362,7 +362,7 @@ object DaemonClient {
             socket.soTimeout = readMs
             return socket
         } catch (t: Throwable) {
-            runCatching { socket.close() }
+            val _ = runCatching { socket.close() }
             // A recorder that took the connection and lost it was said
             // nowhere: every best-effort push drops its failure. Said here,
             // for every command - a timer's once a minute (sayFailure). (The
@@ -612,7 +612,7 @@ object DaemonClient {
             val line = try {
                 runCatching { socket.getInputStream().bufferedReader().readLine()?.trim() }.getOrNull()
             } finally {
-                runCatching { socket.close() }
+                val _ = runCatching { socket.close() }
             }
             if (line == null) TestArming.UNANSWERED else parseTestArming(line)
         }
@@ -1059,7 +1059,7 @@ object DaemonClient {
         try {
             return withContext(Dispatchers.IO) { opening().also { opened.set(it) } }
         } catch (e: CancellationException) {
-            opened.get()?.let { runCatching { it.close() } }
+            val _ = opened.get()?.let { runCatching { it.close() } }
             throw e
         }
     }

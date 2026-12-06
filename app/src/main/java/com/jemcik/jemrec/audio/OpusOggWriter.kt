@@ -135,7 +135,7 @@ class OpusOggWriter(
      */
     override fun finish(): Boolean {
         if (!started) {
-            runCatching { muxer.release() }
+            val _ = runCatching { muxer.release() }
             return true
         }
         started = false
@@ -153,7 +153,7 @@ class OpusOggWriter(
             Log.e(TAG, "ogg: could not finalise", t)
             false
         } finally {
-            runCatching { muxer.release() }
+            val _ = runCatching { muxer.release() }
         }
     }
 

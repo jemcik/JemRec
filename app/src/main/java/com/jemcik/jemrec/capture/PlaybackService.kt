@@ -153,8 +153,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         stopWatchingBothEars()
         SoundPosition.source = null
-        runCatching { unregisterReceiver(events) }
-        runCatching { unregisterReceiver(unlocked) }
+        val _ = runCatching { unregisterReceiver(events) }
+        val _ = runCatching { unregisterReceiver(unlocked) }
         session?.release()
         player?.release()
         session = null

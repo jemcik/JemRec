@@ -66,7 +66,7 @@ internal class MdnsLook(context: Context, serviceType: String = SERVICE_TYPE) : 
             closed = true
             waiting.clear()
         }
-        if (started) runCatching { nsd?.stopServiceDiscovery(discovery) }
+        if (started) { val _ = runCatching { nsd?.stopServiceDiscovery(discovery) } }
     }
 
     private fun resolveNext() {

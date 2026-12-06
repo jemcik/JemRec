@@ -70,7 +70,7 @@ internal object MediaStoreRecordings {
         // A row made and not opened is let go here: no save knows of it, and
         // it would wait out Android's seven days (review, 2026-11-18).
         val pfd = runCatching { resolver.openFileDescriptor(uri, "rw") ?: error("openFileDescriptor returned null") }
-            .onFailure { runCatching { resolver.delete(uri, null, null) } }
+            .onFailure { val _ = runCatching { resolver.delete(uri, null, null) } }
             .getOrThrow()
 
         RecordingStore.Target(

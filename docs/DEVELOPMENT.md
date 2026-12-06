@@ -1053,6 +1053,23 @@ listing to its lengths (`ListingLimitsTest`).
   `@SuppressLint`). The vendored ADB client has a gate of its own, on its
   sources (`:libadb:lintDebug`): `libadb/lint.xml` says what is off for
   upstream's code, which is kept as at its tag, and why.
+- **Compiler warnings are errors** (from 1.15.1): Kotlin's in the app and
+  `pure-tests` (`allWarningsAsErrors`), and javac's in the vendored ADB
+  client (`-Werror`), as Error Prone's run on the daemon already had them.
+  Kotlin 2.5's return value checker, on by default, found 110 results
+  dropped in a build that had no warning. 105 are `runCatching` around a
+  failure meant to be ignored - a close, a release, a Settings screen that
+  may not open - now marked so with `val _ =`, the call-site way Kotlin's
+  docs give (kotlinlang.org, "Unused return value checker"). Five, in the
+  tests, were worth reading, and are now checked: four semantics actions'
+  answers, and that a write stopped mid-file fails with the planted error
+  and no other. In libadb, two of javac's checks stay out, both for
+  upstream's code, kept as at its tag: `dep-ann` is off (upstream marks
+  `A_SYNC` deprecated in its Javadoc alone), and deprecation stays javac's
+  one-line note, which `-Werror` does not count - five uses, `A_SYNC` and
+  `AdbMdns`'s calls to `NsdManager.resolveService` and
+  `NsdServiceInfo.getHost`, deprecated in API 34 (2026-12-06). Unchecked
+  warnings are on there, and fail it (none).
 - **Compose rules.** Slack's [compose-lints](https://slackhq.github.io/compose-lints/)
   run inside lint (`lintChecks` in `app/build.gradle.kts`): modifiers passed
   on and placed right, parameter order, new `CompositionLocal`s.
@@ -1162,9 +1179,9 @@ listing to its lengths (`ListingLimitsTest`).
   dismissed by hand), and GitHub does not mean to fix it soon
   (github/codeql#22987). The query stays on for the variables the code
   declares: in Kotlin nothing else reports one never read - Kotlin 2.4.21
-  warned on neither of two planted, and lint has no such check - while Error
-  Prone's `UnusedVariable` fails the daemon's check on one (both planted,
-  2026-12-05).
+  warned on neither of two planted (2026-12-05), nor did 2.5.0
+  (2026-12-06), and lint has no such check - while Error Prone's
+  `UnusedVariable` fails the daemon's check on one (planted, 2026-12-05).
 - **The app's pure code, alone.** `./gradlew :pure-tests:test`, part of
   `./gradlew test` and so of CI, compiles the app's files listed in
   `app/pure-tests/build.gradle.kts` - those that use nothing of Android -

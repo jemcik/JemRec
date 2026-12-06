@@ -54,7 +54,7 @@ class AdbdCheckTest {
     private fun server(answer: ByteArray?, heard: (ByteArray) -> Unit = {}): ServerSocket {
         val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         thread(isDaemon = true) {
-            runCatching {
+            val _ = runCatching {
                 server.accept().use { s ->
                     val got = ByteArray(AdbdCheck.connectMessage().size)
                     var n = 0

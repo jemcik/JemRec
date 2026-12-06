@@ -574,7 +574,7 @@ internal class RecorderAndSetup(
             withContext(Dispatchers.IO) {
                 // The runs queued now ask for a network, or none: with the
                 // port, a revive needs none (RecorderKeepAlive.constraints).
-                runCatching { com.jemcik.jemrec.capture.RecorderKeepAlive.startWithoutWifiChanged(app) }
+                val _ = runCatching { com.jemcik.jemrec.capture.RecorderKeepAlive.startWithoutWifiChanged(app) }
                 if (StartWithoutWifi.step(app) != StartWithoutWifi.PortStep.LEAVE) NetworkRevive.forgetWirelessRefused(app)
             }
             reviveForThePort()

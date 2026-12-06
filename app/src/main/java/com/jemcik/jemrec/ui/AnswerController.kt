@@ -573,7 +573,7 @@ class AnswerController(
             // main thread allows, as the tests' is - or a take begun
             // meanwhile, in any window: not started.
             if (!isActive || Greeting.takeListening) {
-                runCatching { track.stop(); track.release() }
+                val _ = runCatching { track.stop(); track.release() }
                 return@launch
             }
             preview = track
@@ -591,7 +591,7 @@ class AnswerController(
                     Greeting.previewEnded(stopThis)
                     _state.update { it.copy(playing = false) }
                 }
-                runCatching { track.stop(); track.release() }
+                val _ = runCatching { track.stop(); track.release() }
             }
         }
     }
@@ -625,7 +625,7 @@ class AnswerController(
         // start under it.
         previewing?.cancel()
         previewing = null
-        preview?.let { runCatching { it.stop(); it.release() } }
+        val _ = preview?.let { runCatching { it.stop(); it.release() } }
         preview = null
         Greeting.previewEnded(stopThis)
         _state.update { it.copy(playing = false) }

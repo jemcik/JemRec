@@ -319,7 +319,7 @@ internal object SeekCheckOp : DiagOp {
         }
 
         override fun close() {
-            runCatching { on { player.close() } }
+            val _ = runCatching { on { player.close() } }
             thread.quitSafely()
         }
     }

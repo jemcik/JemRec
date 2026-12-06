@@ -119,13 +119,13 @@ object RecordingStore {
         private fun ended() {
             if (done) return
             done = true
-            runCatching { whenDone(name) }
+            val _ = runCatching { whenDone(name) }
         }
 
         /** Delete it: a call that produced nothing should leave nothing. */
         fun abandon() {
-            runCatching { descriptor.close() }
-            runCatching { onAbandon() }
+            val _ = runCatching { descriptor.close() }
+            val _ = runCatching { onAbandon() }
             ended()
         }
 
@@ -213,7 +213,7 @@ object RecordingStore {
     }
 
     private fun letGo(context: Context, uri: Uri) {
-        runCatching { context.contentResolver.releasePersistableUriPermission(uri, FLAGS) }
+        val _ = runCatching { context.contentResolver.releasePersistableUriPermission(uri, FLAGS) }
     }
 
     private const val FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

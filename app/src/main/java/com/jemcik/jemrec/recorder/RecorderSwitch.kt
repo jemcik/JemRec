@@ -62,7 +62,7 @@ object RecorderSwitch {
         // The Quick Settings tile shows this switch; ask it to look again, so
         // a change made in the app is not contradicted the next time the
         // panel is pulled down.
-        runCatching { TileService.requestListeningState(context, ComponentName(context, RecorderTile::class.java)) }
+        val _ = runCatching { TileService.requestListeningState(context, ComponentName(context, RecorderTile::class.java)) }
     }
 
     /**

@@ -636,8 +636,8 @@ class BehaviourTest : ScreenTest() {
         show { AppScaffold(state, vm) }
         fun colourOf(text: String): androidx.compose.ui.graphics.Color {
             val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().fetchSemanticsNode()
-                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
+            val node = compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().fetchSemanticsNode()
+            assertTrue("'$text' laid out", node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(laid) == true)
             return laid.first().layoutInput.style.color
         }
         assertEquals(colourOf("Not run yet - tap to run"), colourOf("Waiting for the recorder..."))
@@ -1108,7 +1108,7 @@ class BehaviourTest : ScreenTest() {
         val waveform = compose.onNodeWithContentDescription("Position in the recording")
         waveform.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1:47 of 4:12"))
         waveform.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-        waveform.performSemanticsAction(SemanticsActions.SetProgress) { it(60_000f) }
+        waveform.performSemanticsAction(SemanticsActions.SetProgress) { assertTrue("the waveform took 1:00", it(60_000f)) }
         compose.waitForIdle()
         assertEquals(60_000, vm.state.value.positionMs)
     }
@@ -1527,7 +1527,7 @@ class BehaviourTest : ScreenTest() {
         )
         showApp(vm)
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(120_000f) }
+            .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue("the position took 2:00", it(120_000f)) }
         compose.waitForIdle()
         assertEquals(120_000, vm.state.value.positionMs)
     }

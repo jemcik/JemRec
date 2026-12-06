@@ -114,7 +114,7 @@ fun SettingsScreen(
     androidx.compose.runtime.LaunchedEffect(state.revealBackground, autoStart) {
         if (state.revealBackground && autoStart != null) {
             androidx.compose.runtime.withFrameNanos { }
-            runCatching { background.bringIntoView() }
+            val _ = runCatching { background.bringIntoView() }
             vm.backgroundRevealed()
         }
     }
@@ -127,7 +127,7 @@ fun SettingsScreen(
     androidx.compose.runtime.LaunchedEffect(state.revealMono) {
         if (state.revealMono) {
             androidx.compose.runtime.withFrameNanos { }
-            runCatching { mono.bringIntoView() }
+            val _ = runCatching { mono.bringIntoView() }
             vm.monoRevealed()
         }
     }

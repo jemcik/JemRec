@@ -823,7 +823,7 @@ object RecordingSaver {
         }
 
         fun discardWork() {
-            runCatching { workFd?.close() }
+            val _ = runCatching { workFd?.close() }
             work?.delete()
         }
     }
@@ -861,10 +861,10 @@ object RecordingSaver {
                     // Nothing at all, not even a codec id: a file the daemon
                     // created and never wrote to (it could not start capturing).
                     // An empty recording, not a transfer to retry for a week.
-                    runCatching { socket.close() }
+                    val _ = runCatching { socket.close() }
                     null
                 } catch (t: Throwable) {
-                    runCatching { socket.close() }
+                    val _ = runCatching { socket.close() }
                     throw t
                 }
                 if (stream == null) read = WriteOutcome.Read.COMPLETE
@@ -994,7 +994,7 @@ object RecordingSaver {
                 }
                 sinks((workFd ?: target.descriptor).fileDescriptor, config)
             } catch (t: Throwable) {
-                runCatching { workFd?.close() }
+                val _ = runCatching { workFd?.close() }
                 work?.delete()
                 target.abandon()
                 throw t

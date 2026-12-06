@@ -90,7 +90,7 @@ internal class FakeRecorder(
     @Synchronized override fun close() {
         if (!open) return
         open = false
-        runCatching { server.close() }
+        val _ = runCatching { server.close() }
         if (Thread.currentThread() != acceptor) acceptor.join(2_000)
     }
 

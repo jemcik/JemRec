@@ -81,7 +81,7 @@ object Looks {
             LightDark.LIGHT -> UiModeManager.MODE_NIGHT_NO
             LightDark.DARK -> UiModeManager.MODE_NIGHT_YES
         }
-        runCatching { context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode) }
+        val _ = runCatching { context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode) }
     }
 
     private fun read(context: Context): LookChoice {

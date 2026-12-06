@@ -150,6 +150,6 @@ internal object VoipAnswerSpike {
 
     private fun write(log: File, line: String) {
         val stamped = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date()) + " " + line
-        runCatching { log.appendText(stamped + "\n") }
+        val _ = runCatching { log.appendText(stamped + "\n") }
     }
 }

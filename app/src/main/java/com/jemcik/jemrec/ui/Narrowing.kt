@@ -108,7 +108,7 @@ internal fun ListChipRow(chips: List<ListChip>, on: Set<ListChip>, calls: Boolea
     LaunchedEffect(Unit) {
         if (firstLit != null) {
             withFrameNanos { }
-            runCatching { lit.bringIntoView() }
+            val _ = runCatching { lit.bringIntoView() }
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(HeaderRowHeight)) {
@@ -335,7 +335,7 @@ internal fun narrowingOf(state: UiState, vm: MainViewModel, calls: Boolean): Lis
 internal fun rememberSearchFocus(open: Boolean, aside: Boolean): FocusRequester {
     val focus = remember { FocusRequester() }
     LaunchedEffect(open, aside) {
-        if (open && !aside) runCatching { focus.requestFocus() }
+        if (open && !aside) { val _ = runCatching { focus.requestFocus() } }
     }
     return focus
 }
@@ -418,7 +418,7 @@ private fun NarrowingPanel(narrowing: ListNarrowing, chipsShown: Boolean) {
     // with both searches open a tab switch makes the other's - unfocused,
     // the keyboard put down, until asked again (1.14's review round 1).
     LaunchedEffect(narrowing.searchOpen, narrowing.calls) {
-        if (narrowing.searchOpen) runCatching { focus.requestFocus() }
+        if (narrowing.searchOpen) { val _ = runCatching { focus.requestFocus() } }
     }
     Column(Modifier.padding(top = 6.dp)) {
         if (chipsShown) {

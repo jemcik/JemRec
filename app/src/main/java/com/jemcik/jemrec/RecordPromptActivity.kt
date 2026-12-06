@@ -100,7 +100,7 @@ class RecordPromptActivity : ComponentActivity() {
      */
     private fun answer(action: String) {
         val incoming = intent?.getBooleanExtra(CallMonitorService.EXTRA_INCOMING, false) == true
-        runCatching {
+        val _ = runCatching {
             startForegroundService(
                 Intent(this, CallMonitorService::class.java)
                     .setAction(action)

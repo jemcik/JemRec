@@ -44,7 +44,7 @@ internal object WaveformCache {
     fun writingEnded(context: Context, name: String) {
         writing -= name
         forget { it == name }
-        runCatching { cacheFile(context, name).delete() }
+        val _ = runCatching { cacheFile(context, name).delete() }
     }
 
     /** Its place gave it another name (RecordingStore.Target.name): that is
@@ -116,14 +116,14 @@ internal object WaveformCache {
         val keep = names.mapTo(HashSet()) { "${hashOf(it)}.lvl" }
         val now = System.currentTimeMillis()
         dir.listFiles()?.forEach { file ->
-            if (file.name !in keep && now - file.lastModified() > graceMs) runCatching { file.delete() }
+            if (file.name !in keep && now - file.lastModified() > graceMs) { val _ = runCatching { file.delete() } }
         }
     }
 
     internal fun cacheFile(context: Context, name: String): File {
         for (old in OLD_DIRS) {
             val dir = File(context.cacheDir, old)
-            if (dir.exists()) runCatching { dir.deleteRecursively() }
+            if (dir.exists()) { val _ = runCatching { dir.deleteRecursively() } }
         }
         return File(File(context.cacheDir, DIR), "${hashOf(name)}.lvl")
     }

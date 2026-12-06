@@ -118,7 +118,7 @@ class OldRecordingPagesTest {
         val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         val shown = FakeFolder.shows
         FakeFolder.shows = { file ->
-            runCatching { app.contentResolver.releasePersistableUriPermission(FakeFolder.tree, flags) }
+            val _ = runCatching { app.contentResolver.releasePersistableUriPermission(FakeFolder.tree, flags) }
             shown(file)
         }
         try {

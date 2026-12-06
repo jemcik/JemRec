@@ -1,0 +1,1 @@
+1.15.1: up-to-date libraries - Kotlin 2.5 and Compose 1.13.1. Nothing changes in how JemRec looks or works.

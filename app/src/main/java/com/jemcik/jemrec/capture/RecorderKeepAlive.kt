@@ -450,7 +450,7 @@ class RecorderKeepAlive(
             // call's end's appended),
             // queued after the look on WorkManager's own serial executor.
             if (!deciding.add(name)) {
-                looks.execute { runCatching { manager.enqueueUniqueWork(name, notReplaced, work()) } }
+                looks.execute { val _ = runCatching { manager.enqueueUniqueWork(name, notReplaced, work()) } }
                 return
             }
             val under = manager.getWorkInfosForUniqueWork(name)

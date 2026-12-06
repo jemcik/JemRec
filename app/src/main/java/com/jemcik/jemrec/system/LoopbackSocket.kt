@@ -59,7 +59,7 @@ internal object LoopbackSocket {
                 connect(socket, InetSocketAddress(HOST, port), timeoutMs)
                 return socket
             } catch (failure: Exception) {
-                runCatching { socket.close() }
+                val _ = runCatching { socket.close() }
                 if (!isEagain(failure) || tries >= TRIES) throw failure
                 Log.i(TAG, "loopback: connect to port $port said EAGAIN, trying again ($tries of $TRIES)")
             }

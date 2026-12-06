@@ -83,7 +83,7 @@ object RecordPrompt {
      *  checked (NotificationHealth). */
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        val _ = runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,

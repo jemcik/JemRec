@@ -67,6 +67,19 @@ java {
     }
 }
 
+// javac's warnings fail the build, as the app's Kotlin warnings and lint's
+// do, unchecked ones too (none, 2026-12-06). Two stay out, both upstream's,
+// whose files stay as the tag has them (PATCHES.md). dep-ann is off:
+// "deprecated item is not annotated with @Deprecated", for A_SYNC,
+// deprecated in AdbProtocol.java's Javadoc alone - in every build until
+// 1.15.1. Deprecation stays javac's one-line note, which -Werror does not
+// count: five uses, measured with -Xlint:deprecation on 2026-12-06 - A_SYNC
+// once, and in AdbMdns NsdManager.resolveService and NsdServiceInfo.getHost,
+// deprecated in API 34 (the SDK's api-versions.xml).
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Werror", "-Xlint:unchecked", "-Xlint:-dep-ann"))
+}
+
 // VerbatimTest reads UPSTREAM.sha256 and the files it lists from this folder,
 // none of them an input of the test task: named here, an edit to one runs
 // the test again, where Gradle would call it up to date and skip it.
@@ -79,10 +92,10 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     // Upstream's, at the versions the app's graph already resolves and
-    // verifies: annotations (1.10.0; upstream asked 1.9.1), BouncyCastle as
+    // verifies: annotations (1.11.0; upstream asked 1.9.1), BouncyCastle as
     // the app pins it (1.87, for its advisories; upstream asked 1.81), and
     // SPAKE2 for pairing (JitPack).
-    implementation("androidx.annotation:annotation:1.10.0")
+    implementation("androidx.annotation:annotation:1.11.0")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
     implementation("com.github.MuntashirAkon.spake2-java:spake2-android:2.2.1")
 

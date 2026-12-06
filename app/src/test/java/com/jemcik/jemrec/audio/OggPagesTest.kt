@@ -454,7 +454,7 @@ class OggPagesTest {
         for (stopAfter in 0..31) {
             val bytes = file.copyOf()
             var writes = 0
-            runCatching {
+            val failed = runCatching {
                 OggPages.mend(
                     read = { offset, into, at, length ->
                         val n = minOf(length.toLong(), bytes.size - offset).toInt()
@@ -465,7 +465,8 @@ class OggPagesTest {
                         page.copyInto(bytes, offset.toInt())
                     },
                 )
-            }
+            }.exceptionOrNull()
+            if (failed != null) assertEquals("stopped after $stopAfter", "killed", failed.message)
             val positions = pages(bytes).drop(2).map { it.position }
             assertEquals("stopped after $stopAfter", positions.sorted(), positions)
         }

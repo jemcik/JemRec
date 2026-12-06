@@ -71,7 +71,7 @@ internal class BlockCodec(private val codec: MediaCodec, name: String) {
             setCallbacks()
         } catch (t: Throwable) {
             thread.quitSafely()
-            runCatching { codec.release() }
+            val _ = runCatching { codec.release() }
             throw t
         }
     }
@@ -162,9 +162,9 @@ internal class BlockCodec(private val codec: MediaCodec, name: String) {
     }
 
     fun release() {
-        runCatching { codec.stop() }
-        runCatching { codec.release() }
-        runCatching { block?.recycle() }
+        val _ = runCatching { codec.stop() }
+        val _ = runCatching { codec.release() }
+        val _ = runCatching { block?.recycle() }
         block = null
         thread.quitSafely()
     }

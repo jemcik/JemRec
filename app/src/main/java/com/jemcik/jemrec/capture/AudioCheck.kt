@@ -121,7 +121,7 @@ internal object AudioCheck {
             val line = "audiocheck: frames=${levels.frames} active=${levels.active.joinToString("/")} " +
                 "separate=${levels.separate} -> $it"
             Log.i(TAG, line)
-            onMeasured?.let { sink -> runCatching { sink(line) } }
+            val _ = onMeasured?.let { sink -> runCatching { sink(line) } }
         }
     }
 

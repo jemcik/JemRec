@@ -33,7 +33,7 @@ internal object PcmDecoder {
                 channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
             )
         } finally {
-            runCatching { extractor.release() }
+            val _ = runCatching { extractor.release() }
         }
     }
 
@@ -127,8 +127,8 @@ internal object PcmDecoder {
                 }
             }
         } finally {
-            runCatching { decoder?.release() }
-            runCatching { extractor.release() }
+            val _ = runCatching { decoder?.release() }
+            val _ = runCatching { extractor.release() }
         }
     }
 }

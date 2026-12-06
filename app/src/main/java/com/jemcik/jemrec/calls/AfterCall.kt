@@ -313,7 +313,7 @@ internal object AfterCall {
      * and 1.14 tags its own.
      */
     private fun cancelEarlyNoticeOf(context: Context, call: Call) {
-        runCatching {
+        val _ = runCatching {
             val manager = context.getSystemService(NotificationManager::class.java)
             val mine = ownTags(call)
             val another = manager.activeNotifications.any {
@@ -622,7 +622,7 @@ internal object AfterCall {
      * this recording's. A notification failing is no reason to fail a delete.
      */
     fun gone(context: Context, name: String) {
-        runCatching {
+        val _ = runCatching {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.activeNotifications
                 .filter {
@@ -703,7 +703,7 @@ internal object AfterCall {
      * cancelled all the same.
      */
     fun cancel(context: Context, call: Call) {
-        runCatching {
+        val _ = runCatching {
             val manager = context.getSystemService(NotificationManager::class.java)
             val id = idFor(call)
             val mine = ownTags(call)
@@ -894,7 +894,7 @@ internal object AfterCall {
 
     /** Takes down the [problem] notification posted as [id]; never throws. */
     internal fun cancelProblem(context: Context, id: Int) {
-        runCatching { context.getSystemService(NotificationManager::class.java).cancel(id) }
+        val _ = runCatching { context.getSystemService(NotificationManager::class.java).cancel(id) }
     }
 
     /**
@@ -924,7 +924,7 @@ internal object AfterCall {
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        val _ = runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "After a call", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "The recording of the call that just ended, with Play, Share and Delete"

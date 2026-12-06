@@ -194,8 +194,8 @@ class AudioStream(private val socket: Socket, lengthFirst: Boolean? = false) : A
     }
 
     override fun close() {
-        runCatching { input.close() }
-        runCatching { socket.close() }
+        val _ = runCatching { input.close() }
+        val _ = runCatching { socket.close() }
     }
 
     private companion object {

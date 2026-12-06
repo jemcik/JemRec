@@ -50,7 +50,7 @@ class CommandFailureSaidTest {
     private fun onThePort(then: (Socket) -> Unit): ServerSocket = ServerSocket().apply {
         reuseAddress = true
         bind(InetSocketAddress("127.0.0.1", DaemonClient.PORT))
-        thread(isDaemon = true) { runCatching { accept().use(then) } }
+        thread(isDaemon = true) { val _ = runCatching { accept().use(then) } }
     }
 
     /** The app's 'A' and its nonce, read. */
@@ -92,7 +92,7 @@ class CommandFailureSaidTest {
         thread(isDaemon = true) {
             while (true) {
                 val client = runCatching { accept() }.getOrNull() ?: break
-                runCatching { client.use { it.hello() } }
+                val _ = runCatching { client.use { it.hello() } }
             }
         }
     }

@@ -403,7 +403,7 @@ object Setup {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }.onFailure {
-            runCatching {
+            val _ = runCatching {
                 context.startActivity(
                     Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
@@ -423,7 +423,7 @@ object Setup {
      * Wireless debugging from Settings' own search.
      */
     fun openSettings(context: Context) {
-        runCatching {
+        val _ = runCatching {
             context.startActivity(
                 Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )

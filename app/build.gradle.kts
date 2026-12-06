@@ -318,7 +318,7 @@ dependencies {
     // connected through it on the Honor from a fresh setup.
     implementation("org.conscrypt:conscrypt-android:2.10.0")
 
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     // Play and Share glyphs for the recordings list. The -core set, not
     // -extended: extended is thousands of vectors for the two we use.
@@ -326,9 +326,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.core:core-ktx:1.19.1")
 
     // Playing a recording with the screen off: a media session in a service,
@@ -366,8 +366,8 @@ dependencies {
     // Uri.EMPTY/parse() are null there), android.app.Application, and
     // android.telecom.Call with its Details (no public constructor;
     // CallTrackerTest). The inline mock maker in Mockito 5 mocks abstract and
-    // final classes without extra setup. Nothing else in the tests needs a
-    // framework.
+    // final classes, with Mockito as the test JVM's agent (MockitoAgent,
+    // below). Nothing else in the tests needs a framework.
     testImplementation("org.mockito:mockito-core:5.25.0")
 
     // The screen tests: Robolectric runs the real Compose UI on the JVM, and
@@ -375,9 +375,9 @@ dependencies {
     // release APK - and F-Droid's reproducible build of it - is untouched;
     // no Gradle plugin either, so a release build resolves nothing new.
     testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
-    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // WorkManager's test driver, for the keep-alive's and the USB watch's
     // doWork and for what each trigger enqueues: an in-process WorkManager
@@ -398,7 +398,15 @@ dependencies {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        // Any Kotlin warning fails the build, as lint's do. Kotlin 2.5's
+        // return value checker, on by default, brought 110 at once (99 in
+        // the app's code, 11 in its tests; 2026-12-06) to a build that had
+        // none, and nothing would have shown them: a warning is a line in a
+        // log nobody reads.
+        allWarningsAsErrors.set(true)
+    }
 }
 
 // Robolectric's Android jars - android-all-instrumented, one for each Android
@@ -442,10 +450,51 @@ val robolectricJars = tasks.register<Sync>("robolectricJars") {
     into(robolectricJarsDir)
 }
 
+// Mockito as a Java agent of the test JVM from its start. Its inline mock
+// maker attached Byte Buddy's agent to the running JVM instead, and JDK 21
+// said so in every test run: "Dynamic loading of agents will be disallowed
+// by default in a future release" (JEP 451), with the JVM's notice that
+// class sharing stops because "bootstrap classpath has been appended".
+// Mockito's own setup for Java 21+ (Mockito's javadoc, 0.3, "Explicitly
+// setting up instrumentation for inline mocking"): mockito-core alone in a
+// configuration of its own, its jar handed over by an argument provider,
+// which keeps that input relocatable (the jar is known by its file name).
+// It names no version: it resolves consistently with the tests' class path
+// (Gradle's "Dependency Resolution Consistency"; shouldResolveConsistentlyWith
+// is @Incubating in Gradle 9.9.3, the first place to look after an upgrade),
+// so the agent is the version the tests load, with one version to move.
+// Taken from the test task's class path instead, the jar came twice - AGP
+// puts a transformed copy beside it - and the JVM refused the agent
+// (2026-12-06). Mockito's agent still adds its dispatcher to the boot class
+// path, and the JVM still stopped class sharing for the rest and said so:
+// sharing is off in the test JVM from the start (-Xshare:off), so the
+// notice goes with the warning.
+val mockitoAgent: Configuration = configurations.create("mockitoAgent")
+
+dependencies {
+    mockitoAgent("org.mockito:mockito-core") { isTransitive = false }
+}
+
+// AGP makes the tests' class path after this script has run (getByName
+// found none here, 2026-12-06): taken when it comes. configureEach, not
+// matching {}.all {}, which would make every configuration to test its name.
+configurations.configureEach {
+    if (name == "debugUnitTestRuntimeClasspath") mockitoAgent.shouldResolveConsistentlyWith(this)
+}
+
+abstract class MockitoAgent : CommandLineArgumentProvider {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val jar: ConfigurableFileCollection
+
+    override fun asArguments(): Iterable<String> = listOf("-javaagent:${jar.asPath}", "-Xshare:off")
+}
+
 // The unit tests' task: AGP makes testDebugUnitTest alone here (`./gradlew
 // test --dry-run`). Here, not in unitTests.all above, because that comes
 // before the jars are declared.
 tasks.withType<Test>().configureEach {
+    jvmArgumentProviders.add(objects.newInstance<MockitoAgent>().apply { jar.from(mockitoAgent) })
     // A changed jar runs the tests again.
     inputs.files(robolectricJars).withPropertyName("robolectricJars")
         .withPathSensitivity(PathSensitivity.NAME_ONLY)

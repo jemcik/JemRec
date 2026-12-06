@@ -284,7 +284,7 @@ object BatteryHealth {
     /** App info, whose battery page has the setting - Android has no public
      *  screen for that page alone. */
     fun openSettings(context: Context) {
-        runCatching {
+        val _ = runCatching {
             context.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

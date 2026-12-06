@@ -63,7 +63,7 @@ internal object WaveformDecoder {
         val line = "waveform: ${FileNames.forLog(name)}, ${frames.size / 50} s of audio, " +
             "worked out in ${SystemClock.elapsedRealtime() - started} ms ($used at once${if (join) ", joined" else ""})"
         Log.i(TAG, line)
-        Waveforms.onMeasured?.let { sink -> runCatching { sink(line) } }
+        val _ = Waveforms.onMeasured?.let { sink -> runCatching { sink(line) } }
         return levels
     }
 

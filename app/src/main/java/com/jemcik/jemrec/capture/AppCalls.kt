@@ -217,13 +217,13 @@ internal object AppCalls {
     fun stop(context: Context) {
         job?.cancel()
         job = null
-        modes?.let { listener ->
+        val _ = modes?.let { listener ->
             runCatching {
                 context.applicationContext.getSystemService(AudioManager::class.java).removeOnModeChangedListener(listener)
             }
         }
         modes = null
-        states.keys.forEach { runCatching { it.unregisterCallback(callback) } }
+        states.keys.forEach { val _ = runCatching { it.unregisterCallback(callback) } }
         states.clear()
     }
 }
