@@ -350,6 +350,8 @@ class AnswerTestCallTest {
         val screen = opened(scope)
         eventually("the result read") { AnswerDiagnostics.results(context)["VoLTE"] != null }
         assertEquals(AnswerDiagnostics.Verdict.INCONCLUSIVE, AnswerDiagnostics.results(context)["VoLTE"])
+        // Filed just after the result (AnswerController.finishTest), not with it.
+        eventually("the stop filed") { AnswerDiagnostics.messagesResults(context)["VoLTE"] != null }
         assertEquals(
             AnswerDiagnostics.Messages(AnswerDiagnostics.MessageCheck.STOPPED, "stereo"),
             AnswerDiagnostics.messagesResults(context)["VoLTE"],
@@ -388,15 +390,21 @@ class AnswerTestCallTest {
         AnswerDiagnostics.noteTestArmed(context, false, System.currentTimeMillis() - 10 * 60_000L)
         recorder.replies["XR"] = "$passed lost=0 aftersound=0 form=stereo"
         opened(scope)
-        eventually("the result read") { AnswerDiagnostics.results(context)["2G"] != null }
-        assertNull(AnswerDiagnostics.messagesResults(context)["2G"])
+        // The result is filed first and the stop dropped just after it
+        // (AnswerController.finishTest): read between the two, the stop was
+        // still there (CI on main, 2026-12-07).
+        eventually("the result read and the stop dropped") {
+            AnswerDiagnostics.results(context)["2G"] != null && AnswerDiagnostics.messagesResults(context)["2G"] == null
+        }
     }
 
     @Test fun aRecorderBeforeTheCheckFilesNoMessages() {
         AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() - 10 * 60_000L)
         recorder.replies["XR"] = passed
-        opened(scope)
-        eventually("the result read") { AnswerDiagnostics.results(context)["2G"] != null }
+        val screen = opened(scope)
+        // Shown once both are filed, the result and then the message check
+        // (AnswerController.finishTest): nothing filed is read after both.
+        eventually("the result shown") { screen.state.value.results["2G"] != null }
         assertTrue(AnswerDiagnostics.messagesResults(context).isEmpty())
     }
 
