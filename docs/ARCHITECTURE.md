@@ -37,6 +37,7 @@ this one is - or to check that it does what it says.
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
   [whether a message would be kept](#whether-a-message-would-be-kept) ·
+  [a call you did not take](#a-call-you-did-not-take-is-a-missed-call) ·
   [the Calls tab](#the-calls-tab) · [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
@@ -3361,8 +3362,10 @@ a phone mixes the greeting into its recording: there the greeting is not taken
 for the caller, and words over it count in its pauses. On the Honor
 (2026-10-22) this phone's side was all zeros while muted. A caller who hangs
 up during the greeting, having said nothing, leaves nothing; the Calls tab says
-so. A message is posted on its own notification channel, with a sound, and is
-never removed by the short-calls auto-delete rule.
+so, and JemRec posts a missed call. Either way, unless you hung up yourself,
+the call is missed in the phone's call log ([a call you did not take](#a-call-you-did-not-take-is-a-missed-call)).
+A message is posted on its own notification channel, with a sound and the
+light on, and is never removed by the short-calls auto-delete rule.
 
 **Your greeting** is recorded by the recorder, not the app, which holds no
 microphone permission; the app trims the silence at both ends and evens the
@@ -3505,6 +3508,159 @@ a recording that was silent throughout (BCR, every sample zero) or for
 its first 25 s (ShizuCallRecorder); a recording that stops, or a caller
 missing from a capture that carries the greeting, is no such silence.
 
+## A call you did not take is a missed call
+
+**Since 1.16** (issues #138 and #174), a call the answering machine took,
+unless you took it over or hung up, is a missed call in the phone's call
+log, message or not. When a caller hangs up during the greeting without a word, you get
+JemRec's own *Missed call* notification. Until then Telecom logged every such call as
+answered, which it was: no missed call in the phone's history, no
+notification, no light. A caller who hung up at the greeting left no trace
+outside the Calls tab.
+
+**Why the call log, and not the dialer's own notification.** Telecom picks a
+call's type once, as it ends: an incoming call is missed only if its
+disconnect cause is MISSED, and only then does it ask the dialer for its
+missed-call notification, with a broadcast that only the system may send
+(AOSP `CallLogManager`, `MissedCallNotifierImpl`, `BroadcastController`, read
+2026-12-06). No app can send it later, and neither can the shell. But the
+call log's provider asks only for `WRITE_CALL_LOG` to change a row, and the
+shell holds that permission. So the recorder, as the shell, changes the
+call's type to missed at the call's end, and the dialer lists the call as
+missed.
+
+**Which calls.** Every call the machine took that you did not: a message, a
+hang-up during the greeting, and a greeting that could not play. A call you
+took over (*Talk to them*, unmuting, answering a second call) is yours, and a
+test call is your own: both stay answered. So does a call you hung up
+yourself with *Hang up* on *Taking a message*: you saw it, as Telecom keeps
+a call you turn down apart from a missed one (`REJECTED_TYPE`), and it gets
+no *Missed call* either. Only the recorder knows whether its *Hang up* acted
+(a tap can come as the call ends), so it says so in the recording's file
+name, `_byuser`, and the app reads that for the notification: a flag of the
+app's own was lost with its process, and set for a tap that came after the
+call was over (1.16's review round 2). The save reads it too, for the Calls
+tab: there the caller's hang-up during the greeting is missed (a red arrow)
+and yours answered, so the words say who, **You hung up at the greeting**
+(the ledger's `u`, apart from the caller's `g`), as long as the caller's:
+"You hung up during the greeting" was cut short in Deck and Multitrack on
+the Honor. Both said "Hung up during the greeting" until the Honor showed
+them side by side (2026-12-06). A message ended because JemRec was
+uninstalled stays answered too: someone is at the phone. So does a call
+that lasted under a second, which
+Telecom logs as 0 s: so it logs every missed call, and marked, it could not
+be told from one (below). Others that answer for their
+user do the same. Avaya's desk phones log an auto-answered call nobody
+touched as missed, and a carrier's voicemail leaves a missed call. Pixel's
+*Take a Message* files its calls among the missed and declined ones.
+
+**Which row** (`MissedMark`, plain Java with its tests). Telecom dates a call
+from when it made it, before the call's filters run: a block list, a
+screening app, up to 5 s in all (`Timeouts.getCallScreeningTimeoutMillis`).
+It writes the row once the call is over. The recorder waits up to 15 s for
+a row that is incoming, dated from 6.5 s before the ring it heard to 1 s
+after, no longer than the call it answered (with 2 s to spare), and written
+since the call rang. The ring's wall-clock time is read as it rings, so a
+time correction during the call cannot move the window. Telecom stamps the
+row by the clock as it writes it, so where a correction set the clock back
+during the call, the row is accepted from the ring as the clock at the end
+puts it.
+The provider stamps every write in `last_modified`, and the first look can
+come before Telecom's write, when only earlier calls' rows are there. If
+more than one row fits, it takes the one nearest the ring. It changes that
+row alone, `WHERE _id=? AND type=1 AND date=?`, so it can change no other row
+and nothing twice, and then reads it back, once more if that read did not
+show the row. It runs Android's own `content`
+tool, as it runs `cmd` and `dumpsys`, and logs what the tool printed when
+the mark fails: the tool prints a provider's refusal and still exits 0. A
+recorder replaced, or debugging switched off, at the call's end waits for
+the mark first. For a call the recorder recorded, the last call's part of
+*Copy a report* says what came of it: marked, left answered as under a
+second, could not be marked (a phone whose call log refuses the change),
+could not be read back, or no entry found.
+
+**The duration is kept**, and it tells these rows from Telecom's own: Telecom
+writes every missed call with 0 s ("Rejected and missed calls have no age",
+AOSP `Call.getAgeMillis`). So JemRec reads a missed call with a length as the
+answered call it was (`CallLogRows.answeredByMachine`). Its message is named
+after its caller. The Calls tab shows one that left no message as missed,
+with what came of it under it: **Hung up during the greeting** or **Greeting
+could not play**; one that left a message shows as that recording, as any
+recording does. The check for calls that went
+unrecorded still counts it. A call of 0 s is never marked, so every marked
+row has a length.
+
+**Measured** on the Android 17 emulator (Google Phone) and the Android 12
+emulator (AOSP Dialer), 2026-12-06, with the change made by hand as the
+shell: the row became missed and kept its duration, and both dialers listed
+it as missed. No notification came at the change. After a reboot, both
+dialers posted their own *Missed call* for it: Telecom posts one at boot for
+every missed call nobody has seen.
+
+**Measured on the Honor** (Magic 8 Pro, MagicOS 11, Android 17, Google
+Phone), 2026-12-06, the debug build of 1.16, real calls from another phone.
+The 13 missed calls already in its call log were all 0 s. Two callers who
+hung up during the greeting: each row marked missed with its length kept
+(4 s, 5 s), dated 312 and 293 ms before the ring the recorder heard, and
+JemRec's *Missed call* posted. A message: marked missed (17 s, 268 ms before
+the ring), its notification, no *Missed call*. A call taken over with *Talk
+to them*, and one ended with *Hang up* during the greeting: both left
+answered, no *Missed call*. Google Phone listed the marked calls as missed.
+
+**The notification**, for a hang-up during the greeting only: a message has
+its own, and a call you hung up yourself has none. *Missed call from X*
+gives the contact's name, else the call log's, else the number. The call is
+found in the log as a recording finds its call (`CallLogLookup.callFor`):
+leaving out the entries other recordings' calls claim, saved or still on
+the recorder, as the closest entry before Telecom writes this call's is the
+call before it. It is posted on its own channel, *Missed calls*, with a
+sound and the light on, on a phone that has one. *Call back* opens the dialer
+with the number, and a tap opens the Calls tab. The button names the
+default phone app, as Telecom gives it when the notice is posted: Android's
+"Pending intents" risk page asks for the package set, and CodeQL counts an
+intent with it as explicit (PR #188). With no default phone app there is
+no *Call back*. On the lock screen it says
+only *Missed call*. With a withheld number, or without call-log access, it
+says *Missed call* and has no *Call back*. There is one per call, kept until
+dismissed. Its tap leaves *A call was not recorded* up. Since 1.16 the
+*Messages* channel has the light on too. Android sets a channel's light only
+when the channel is made, so it is a new channel that takes the old one's
+importance, sound, vibration and badge; not its lock-screen or Do Not
+Disturb setting, which only the system sets
+(`NotificationChannel.setLockscreenVisibility`). The messages up on the old
+channel stay there: posted again on the new one, each would alert a second
+time, as the old channel's delete can take the old notification down before
+the new post lands, which then is a new notification (AOSP
+`NotificationManagerService`, read 2026-12-06). Deleting a channel, even one
+that is not there, also cancels every snoozed notification of the app,
+whatever its channel. So JemRec deletes a channel only if it is there, and
+only while nothing of its own is up or snoozed but its ongoing
+notifications; the app's list of its notifications holds the snoozed ones
+too (`deleteChannelWhenSafe`). Until such a moment the old channel stays,
+called *Earlier messages*.
+
+**Not covered.** A call whose recorder was lost mid-message, and hung up by
+exact call tracking, is not marked: the recorder that would mark it at the
+call's end is gone. After a reboot the phone app posts its own *Missed
+call* for every marked call not yet seen in its call log, on top of
+JemRec's: the recorder changes the row's type alone, and leaves its new and
+read flags as Telecom wrote them. Calls from before 1.16 are never touched. Right
+after the update to 1.16, the recorder an earlier version started goes on
+until JemRec replaces it at its next start of the recorder: when JemRec is
+opened, at the keep-alive's next run (every 15 minutes or more), or sooner,
+as when Wi-Fi comes back; never once a call is answered, and, as any start
+of the recorder, with Wi-Fi or Start without Wi-Fi. Until then calls are not
+marked, and a *Hang up* during the greeting is taken for the caller's, with
+its *Missed call*: the old recorder's file names have no `_byuser`. And if
+Android ends JemRec between noting a hang-up during the greeting and
+posting its *Missed call* - up to about 7 s, as the post waits for the call
+log's row (8 tries, a second apart) - that call gets none: the recorder's
+copy is deleted by then, or the next collection drops it as already noted
+and posts nothing (`RecordingSaver.dropFromDaemon`). The call log still
+lists it missed. Both
+are known limits (the user's choice, 2026-12-07). There is no switch: a missed
+call is what the phone would show if JemRec had not answered.
+
 ## The Calls tab
 
 Beside Recordings, a Calls tab shows the phone's call log, under the same
@@ -3522,10 +3678,12 @@ recording says why, where JemRec knows:
   land, the next pass.
 - **Recording was off**, or **Ask first, not recorded** - from a record of the
   switch and the mode that JemRec keeps from 0.12 on.
-- **Hung up during the greeting**, or **Answering machine test** - a call the
-  answering machine answered that left nothing to keep: the caller said
-  nothing before hanging up, or it was a test, whose recording is not the
-  user's. A message itself is a recorded call, marked **Message**.
+- **Hung up during the greeting**, **You hung up at the greeting**, or
+  **Answering machine test** - a call the answering machine answered that
+  left nothing to keep: the caller said nothing before hanging up, the user
+  tapped *Hang up* during the greeting before the caller said anything (named
+  by the recorder, `_byuser`), or
+  it was a test, whose recording is not the user's. A message itself is a recorded call, marked **Message**.
 - **Greeting could not play**, in red - the answering machine answered and hung
   up without taking a message: the greeting would not play, the microphone
   would not mute, or the call's audio never came. The user is told then, by
@@ -3535,7 +3693,11 @@ recording says why, where JemRec knows:
   past that, a recording deleted or a call left out looks exactly the same.
 - **No recording** - from before that record began, with no guess at why.
 
-Missed, declined and blocked calls are marked as such. Calls Google Meet puts
+Missed, declined and blocked calls are marked as such. So is a call the
+answering machine took that left no message, missed in the call log since
+1.16, with what came of it under it
+([above](#a-call-you-did-not-take-is-a-missed-call)); one that left a message
+shows as its recording. Calls Google Meet puts
 in the call log are not listed: they are not phone calls (above). The tab needs
 call-log access, the same optional permission that names callers in the list.
 
@@ -4411,6 +4573,10 @@ on its home screen, where a notification cannot.
   its start, which a part not joined does not carry: two calls of a call
   waiting under a revived recorder could be told as one call in two parts
   (1.4's review round 1; read in the code, not produced on a phone).
+- **Missed call** (1.16) - a call the answering machine took whose caller
+  hung up during the greeting, said as a dialer says a missed call: on its
+  own channel, *Missed calls*, with a sound and the light on, *Call back*,
+  and a tap to the Calls tab ([a call you did not take](#a-call-you-did-not-take-is-a-missed-call)).
 - **The recording came out silent** - every recording is decoded and measured
   once it is saved. A muted capture still produces a file of the right length;
   this is what catches it. A recording with only one side is NOT reported,
@@ -4983,6 +5149,11 @@ permission a call recorder does not explain is one its user has to guess at:
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |
 | `VIBRATE` | So Ask first's question can be felt in a phone call, where Android drops every notification's own vibration - only if its notification vibrates in Android's settings. Given at install. |
 | `WAKE_LOCK` | So the keep-alive job can finish its few seconds of work, and so a phone with its screen off stays awake while it brings the recorder back after a USB cable, until it is back or left to the keep-alive, 75 minutes at most. WorkManager declares it too. And for the lock a phone app holds in a call, which darkens the screen at the ear ([playing at your ear](#playing-at-your-ear)); the proximity sensor it goes by needs no permission. |
+
+The recorder, as the shell, also writes to the phone's call log: once a
+call, for a call the answering machine took, unless you took it over or
+hung up, it marks that call missed ([a call you did not take](#a-call-you-did-not-take-is-a-missed-call)).
+The shell holds `WRITE_CALL_LOG`; JemRec does not ask for it.
 
 No request to any server either. *Newest version*, in Settings' About,
 hands GitHub's address for the newest release to the browser, which makes

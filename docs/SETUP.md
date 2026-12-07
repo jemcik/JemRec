@@ -467,9 +467,26 @@ still muted.
 **The message** is saved like any recording, from just before the caller starts
 speaking, so it does not begin with them listening to your greeting. It has a
 message icon, the **Messages** chip above the list shows only messages, and a
-notification with a sound says who left it. Auto-delete for short calls never
-removes one. A caller who hangs up during the greeting without a word leaves
-nothing; the Calls tab says **Hung up during the greeting**.
+notification with a sound, and the light on a phone that has one, says who left
+it. Auto-delete for short calls never removes one. A caller who hangs up during
+the greeting without a word leaves no recording: a notification, **Missed
+call**, says who it was where the phone knows, with **Call back**, and the
+Calls tab says **Hung up during the greeting**. If you tap **Hang up** yourself
+during the greeting, before the caller says anything, the call is not missed,
+and the Calls tab says **You hung up at the greeting**.
+
+**A missed call in your call log.** Every call the answering machine took and
+you did not take over, message or not, is a missed call in your phone's call
+log, as it would be had the phone rung out, its length kept: your phone app
+lists it with your other missed calls. A call you took over or hung up yourself
+with **Hang up**, a test call, and one that lasted under a second stay
+answered, and none of them gets **Missed call**. The recorder makes that one
+change, as the shell, when the call ends, whether or not you let JemRec read
+the call log: to find the call it reads the times, types and lengths of the
+calls around it, no names or numbers. JemRec itself does not ask to write the
+call log. On a phone that refuses the change the call stays answered there,
+and, for a call that was recorded, the last call's part of *Copy a report* in
+Diagnostics says so.
 
 **Test on this phone.** No app can play sound into a call, so the recorder does
 it, as the shell, and whether a phone carries it to the caller depends on its
@@ -601,16 +618,20 @@ a tap; one the answering machine took says **Message**. A call that was not
 says why, where JemRec knows: **In Recently deleted**, **Recording deleted**,
 **Left out by your rules**, **Too short**, **Recorded, not saved yet** (still
 on the recorder, collected when it can be), **Recording was off**, **Ask first,
-not recorded**, **Hung up during the greeting**, **Answering machine test**.
-**Not recorded**, in red, means recording was on and automatic and nothing was
-saved — run the self-test. **Greeting could not play**, in red too, means the
-answering machine answered and hung up without taking a message - the greeting
-would not play, or your microphone would not mute — run its test call. JemRec
-remembers deleted and left-out calls for a week, so it says this only for the
-last week. **No recording** is an older call, or one from before JemRec kept
-track, with no guess at why. Missed, declined and blocked calls are marked as
-such. Calls Google Meet puts in the call log are not phone calls and are not
-listed: see Messenger calls.
+not recorded**, **Hung up during the greeting**, **You hung up at the
+greeting**, **Answering machine test**. **Not recorded**, in red, means
+recording was on and automatic and nothing was saved — run the self-test.
+**Greeting could not play**, in red too, means the answering machine answered
+and hung up without taking a message - the greeting would not play, or your
+microphone would not mute — run its test call. JemRec remembers deleted and
+left-out calls for a week, so it says this only for the last week. **No
+recording** is an older call, or one from before JemRec kept track, with no
+guess at why. Missed, declined and blocked calls are marked as such. A call the
+answering machine took that left no message, unless you hung up yourself, is
+missed too, as your phone's call log has it, with what came of it: **Hung up
+during the greeting** or **Greeting could not play**. One that left a message
+shows as its message, as any recording does. Calls Google Meet puts in the call
+log are not phone calls and are not listed: see Messenger calls.
 
 Its chips work as the Recordings tab's, with **Not recorded** for the calls
 that connected and were not recorded; its search finds a name or a number. When
@@ -921,7 +942,8 @@ problem opens JemRec where the problem is shown; its button does the fix:
 | **Locking your phone stops the recorder** | Developer options' Default USB configuration is a data mode and your lock is a PIN, pattern or password, so each lock and unlock stops the recorder. Once, while it lasts and JemRec is on; gone once it is set, or the lock is no longer one of those. **Set to No data transfer** sets it, as the card on the home screen does. |
 | **Checking the recorder** | A USB cable went in or came out, and the recorder went with it: JemRec is starting it again. A few seconds; a cable that changed nothing shows nothing. Minutes on a phone that holds JemRec back with the screen off - see *Unplugging from a computer*. |
 | **Taking a message** | The answering machine has a caller. **Talk to them** takes the call; **Hang up** ends it. |
-| **Message from** the caller | A message, with a sound, Play, Share and Delete. It stays until you dismiss it, whether or not each call is shown when it ends. |
+| **Message from** the caller | A message, with a sound and the light, Play, Share and Delete. It stays until you dismiss it, whether or not each call is shown when it ends. |
+| **Missed call from** the caller | The caller hung up during the answering machine's greeting and left no message. With a sound and the light; **Call back** opens your phone app with their number. On the lock screen it says only **Missed call**, and so it does with no number to show: a withheld one, or no access to the call log. It stays until you dismiss it. None comes for a call you hung up yourself. |
 | The caller, with pause and a seek bar | A recording you played, going on with the screen off. On the lock screen it says only **Call recording**. It goes when the recording is stopped. |
 | **JemRec was stopped in the background** | This phone stopped JemRec in the background, so a call could go unrecorded. Its button opens the phone's own screen for it, and the notification says what to do there (on an Honor: **App launch**, **Manage manually**); tapped, JemRec's Settings at **Survive a restart**, which opens the same screen. Only on phones that stop apps that way — see *Stopped in the background*. |
 | **JemRec was held back in the background** | The phone froze JemRec while it was restarting the recorder after a cable, for the minutes it says. The same button and the same fix. |

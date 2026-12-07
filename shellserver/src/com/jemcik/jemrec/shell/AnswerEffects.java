@@ -44,6 +44,11 @@ final class AnswerEffects implements AnswerMachine.Effects {
     }
 
     @Override
+    public long wallNow() {
+        return System.currentTimeMillis();
+    }
+
+    @Override
     public Object schedule(Runnable task, long delayMs) {
         mainHandler.postDelayed(task, delayMs);
         return task;

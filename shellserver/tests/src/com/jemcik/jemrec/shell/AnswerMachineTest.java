@@ -18,6 +18,9 @@ import org.junit.Test;
  */
 public class AnswerMachineTest {
 
+    /** How far the fake wall clock runs ahead of the machine's own. */
+    private static final long WALL_AHEAD_MS = 86_400_000L;
+
     /** A clock, a timer queue, and a record of what the machine did. */
     private static final class World implements AnswerMachine.Effects {
         long now = 1_000_000L;
@@ -57,6 +60,13 @@ public class AnswerMachineTest {
         @Override
         public long now() {
             return now;
+        }
+
+        /** The wall clock: a day's worth of ms ahead of now(), as the two
+         *  clocks differ on a phone. */
+        @Override
+        public long wallNow() {
+            return now + WALL_AHEAD_MS;
         }
 
         @Override
@@ -579,6 +589,31 @@ public class AnswerMachineTest {
     }
 
     @Test
+    public void theOutcomeSaysWhenTheCallRangWasAnsweredAndEnded() {
+        // Where MissedMark looks for the call's row in the phone's call log.
+        on();
+        long rang = world.now;
+        machine.ringing();
+        machine.goAhead(20_000L, world.now);
+        world.advance(20_000L);
+        long answered = world.now;
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS + 4_000L);
+        long ended = world.now;
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertEquals(rang, outcome.ringAt);
+        assertEquals(answered, outcome.answeredAt);
+        assertEquals(ended, outcome.endedAt);
+        // The wall clock as it read at the ring, not as it reads at the end;
+        // and as it reads at the end, for a row written after a correction.
+        assertEquals(rang + WALL_AHEAD_MS, outcome.ringWall);
+        assertEquals(ended + WALL_AHEAD_MS, outcome.wallAtEnd);
+        // Never taken: a call the user missed, to be marked so.
+        assertTrue(outcome.isMessage());
+        assertTrue(outcome.missedByUser());
+    }
+
+    @Test
     public void theMessageSoFarIsWhatATakeoverKeeps() {
         // Ask first: the recording up to the takeover is the message (Calls).
         answeredWithGreeting();
@@ -1006,8 +1041,80 @@ public class AnswerMachineTest {
     @Test
     public void hangUpNowHangsUp() {
         answeredWithGreeting();
-        machine.hangUpNow();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
         assertTrue(world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aCallTheUserHungUpIsAMessageTheyDidNotMiss() {
+        // From "Taking a message": they saw the call, so its call-log row
+        // is left answered (1.16's review) - and what was said is still the
+        // message.
+        answeredWithGreeting();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertTrue(outcome.hungUpByUser());
+        assertTrue(outcome.isMessage());
+        assertFalse(outcome.missedByUser());
+        assertEquals("hung up by the user", outcome.leftAnsweredBecause());
+        // And the next call is the next caller's: not hung up by anyone.
+        answeredWithGreeting();
+        AnswerMachine.Outcome next = machine.callEnded();
+        assertFalse(next.hungUpByUser());
+        assertTrue(next.missedByUser());
+        assertNull(next.leftAnsweredBecause());
+    }
+
+    @Test
+    public void aHangUpAfterTheCallIsOverIsNobodys() {
+        // The caller gone and the call ended, "Taking a message" can still be
+        // up for a moment: a Hang up then does nothing, and the call is one
+        // the user missed (1.16's review round 2: the app took any reply for
+        // the user's hang-up, and posted no Missed call for a call marked
+        // missed).
+        answeredWithGreeting();
+        machine.callEnded();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        answeredWithGreeting();
+        AnswerMachine.Outcome next = machine.callEnded();
+        assertFalse(next.hungUpByUser());
+        assertTrue(next.missedByUser());
+    }
+
+    @Test
+    public void aMessageEndedAsJemRecIsRemovedSaysSo() {
+        // The custodian's hang-up: someone is at the phone, uninstalling, so
+        // the call is left answered - and not logged as the user's Hang up,
+        // nor named so for the app.
+        answeredWithGreeting();
+        machine.hangUpNow(AnswerMachine.EndedBy.REMOVAL);
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertTrue(world.did.contains("hang up"));
+        assertFalse(outcome.missedByUser());
+        assertFalse(outcome.hungUpByUser());
+        assertEquals("ended as JemRec was removed", outcome.leftAnsweredBecause());
+    }
+
+    @Test
+    public void aCallTheMachineHungUpIsOneTheUserMissed() {
+        // Its own hang-ups - the message's limit or silence - are not the
+        // user's.
+        answeredWithGreeting();
+        machine.greetingDone();
+        world.advance(10 * 60_000L);
+        assertTrue(world.did.contains("hang up"));
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertFalse(outcome.hungUpByUser());
+        assertTrue(outcome.missedByUser());
+    }
+
+    @Test
+    public void aCallTakenOverOrATestIsLeftAnsweredAndSaysWhy() {
+        answeredWithGreeting();
+        machine.talk();
+        AnswerMachine.Outcome taken = machine.callEnded();
+        assertFalse(taken.missedByUser());
+        assertEquals("taken over", taken.leftAnsweredBecause());
     }
 
     @Test
@@ -2310,7 +2417,7 @@ public class AnswerMachineTest {
         // goes through, the call's audio still up: the user's end, not a
         // greeting that could not play.
         answeredWithGreeting();
-        machine.hangUpNow();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
         assertFalse(machine.greetingFailed());
         assertFalse(machine.callEnded().greetingFailed);
     }
@@ -2418,7 +2525,7 @@ public class AnswerMachineTest {
         answeredWithGreeting();
         world.audioInCall = false;
         machine.greetingInterrupted();
-        machine.hangUpNow();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
         world.did.clear();
         world.mixerCall = true;
         world.advance(AnswerMachine.AUDIO_WAIT_MS);
@@ -2915,7 +3022,7 @@ public class AnswerMachineTest {
         machine.talk();
         assertFalse(machine.takingMessage());
         assertTrue(machine.answeredThisCall());
-        machine.hangUpNow();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
         assertFalse(world.did.contains("hang up"));
     }
 

@@ -545,14 +545,18 @@ final class Checks {
      * when no start is known: all of it is kept), or "_msgnone" when
      * [nothingLeft] - the caller hung up during the greeting without a word -
      * or "_msgfail" when the greeting could not be played at all, just before
-     * the direction tag that the app reads by "_in." and "_out.".
+     * the direction tag that the app reads by "_in." and "_out.". Ahead of
+     * it, "_byuser" where [byUser]: the user's own Hang up ended it, which
+     * the app reads to post no Missed call (1.16) - from the file and not
+     * from a flag in its memory, which a process ending or a reply late or
+     * sent for a call already over got wrong (1.16's review round 2).
      * jemrec_rec_1792661198533_in.dat -> jemrec_rec_1792661198533_msg8120_in.dat
      */
     static String messageRecfile(String name, long messageStart, long captureStart, boolean nothingLeft,
-                                 boolean greetingFailed) {
-        return withTag(name, greetingFailed ? "_msgfail"
+                                 boolean greetingFailed, boolean byUser) {
+        return withTag(name, (byUser ? "_byuser" : "") + (greetingFailed ? "_msgfail"
                 : nothingLeft ? "_msgnone"
-                : "_msg" + offset(messageStart, captureStart));
+                : "_msg" + offset(messageStart, captureStart)));
     }
 
     /**

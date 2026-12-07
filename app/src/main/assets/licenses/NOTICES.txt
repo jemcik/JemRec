@@ -315,6 +315,13 @@ JemRec's copy and its changes are in JemRec's source, in shellserver/
 (shellserver/PATCHES.md).
 
 ----------------------------------------------------------------------------
+Material Icons - the notifications' icons
+
+The icons of JemRec's notifications and of their buttons are Google's
+Material Icons, filled, their shapes copied from
+https://github.com/google/material-design-icons. Apache License 2.0.
+
+----------------------------------------------------------------------------
 Fonts, for the Deck and Multitrack looks
 
 Each under the SIL Open Font License 1.1, its text in this folder:

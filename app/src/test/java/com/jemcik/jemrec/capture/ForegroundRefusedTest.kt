@@ -11,6 +11,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.Implementation
@@ -40,10 +41,15 @@ class ForegroundRefusedTest {
     private val context = RuntimeEnvironment.getApplication()
 
     @Test fun aStopRefusedTheForegroundStopsWithoutTakingTheProcess() {
-        val controller = Robolectric.buildService(CallMonitorService::class.java).create()
-        CallMonitorService.stop(context)
-        controller.startCommand(shadowOf(context).nextStartedService, 0, 1)
-        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
-        controller.destroy()
+        val work = ServiceWork.install()
+        var controller: ServiceController<CallMonitorService>? = null
+        try {
+            val made = Robolectric.buildService(CallMonitorService::class.java).create().also { controller = it }
+            CallMonitorService.stop(context)
+            made.startCommand(shadowOf(context).nextStartedService, 0, 1)
+            assertTrue(shadowOf(made.get()).isStoppedBySelf)
+        } finally {
+            work.end { controller?.destroy() }
+        }
     }
 }

@@ -29,7 +29,8 @@ import com.jemcik.jemrec.Prefs
  *     (see CallRules). Recorded, and deleted before it was saved, so it is
  *     not a missed call - and the Calls tab can say why it has nothing.
  *   - the answering machine's: a call whose caller hung up during the
- *     greeting, one whose greeting could not be played, and its test calls.
+ *     greeting, one the user hung up during it, one whose greeting could
+ *     not be played, and its test calls.
  *   - a MESSENGER call's recording, saved: not a phone call's, so none of
  *     the above asks about it - only the saver, so that a recorder's copy
  *     that outlived its save is not saved again.
@@ -79,13 +80,18 @@ internal object CallLedger {
         /** Messenger calls' recordings, saved: not in [accounted], which is
          *  the phone's calls'. */
         val messengerRecordings: List<Recorded> = emptyList(),
+        /** Answering-machine calls the user ended with Hang up during the
+         *  greeting: apart from [greetingHangUps], as the call log keeps them
+         *  apart since 1.16 (answered, not missed), and the Calls tab says
+         *  who hung up. */
+        val hungUpByYou: List<Recorded> = emptyList(),
     ) {
         /** Every phone call this knows the fate of - recorded, left out, or
          *  the answering machine's - so none is taken for a missed call, or
          *  its call-log entry for another recording's. Not messenger
          *  recordings: no phone call is theirs. */
         val accounted: List<Recorded>
-            get() = recordings + skipped + greetingHangUps + greetingFailures + testCalls
+            get() = recordings + skipped + greetingHangUps + hungUpByYou + greetingFailures + testCalls
     }
 
     fun read(context: Context): Ledger =
@@ -99,10 +105,11 @@ internal object CallLedger {
     fun noteSkipped(context: Context, startMillis: Long, incoming: Boolean, seconds: Int, callAt: Long = -1) =
         add(context, encodeRecording(Recorded(startMillis, incoming, seconds, callAt), kind = "s"))
 
-    /** A call the answering machine took, where the caller hung up during
-     *  the greeting: answered, recorded, and nothing kept. */
-    fun noteGreetingHangUp(context: Context, startMillis: Long, incoming: Boolean) =
-        add(context, encodeRecording(Recorded(startMillis, incoming, 0), kind = "g"))
+    /** A call the answering machine took, hung up during the greeting:
+     *  answered, recorded, and nothing kept. [byYou]: by the user's own Hang
+     *  up, as the recorder named the file (DaemonFile.byUser). */
+    fun noteGreetingHangUp(context: Context, startMillis: Long, incoming: Boolean, byYou: Boolean = false) =
+        add(context, encodeRecording(Recorded(startMillis, incoming, 0), kind = if (byYou) "u" else "g"))
 
     /** A call the answering machine took and hung up on, its greeting not
      *  playable: nothing kept. */
@@ -133,7 +140,8 @@ internal object CallLedger {
     }
 
     /** "r" for a recording, "s" for a call the rules skipped, "g" for a
-     *  message call the caller left during the greeting, "f" for one whose
+     *  message call the caller left during the greeting, "u" for one the
+     *  user hung up during the greeting (1.16), "f" for one whose
      *  greeting could not be played, "t" for a test call of the answering
      *  machine, "v" for a messenger call's recording. A fifth field is a
      *  joined part's call start ([Recorded.callAt]). */
@@ -147,6 +155,7 @@ internal object CallLedger {
         val recordings = mutableListOf<Recorded>()
         val skipped = mutableListOf<Recorded>()
         val hungUp = mutableListOf<Recorded>()
+        val byYou = mutableListOf<Recorded>()
         val tests = mutableListOf<Recorded>()
         val failed = mutableListOf<Recorded>()
         val messenger = mutableListOf<Recorded>()
@@ -154,7 +163,7 @@ internal object CallLedger {
         for (entry in entries) {
             val parts = entry.split(':')
             when (val kind = parts.firstOrNull()) {
-                "r", "s", "g", "f", "t", "v" -> if (parts.size == 4 || parts.size == 5) {
+                "r", "s", "g", "u", "f", "t", "v" -> if (parts.size == 4 || parts.size == 5) {
                     val start = parts[1].toLongOrNull() ?: continue
                     val seconds = parts[3].toIntOrNull() ?: continue
                     val callAt = if (parts.size == 5) parts[4].toLongOrNull() ?: continue else -1
@@ -163,6 +172,7 @@ internal object CallLedger {
                         "r" -> recordings += recorded
                         "s" -> skipped += recorded
                         "g" -> hungUp += recorded
+                        "u" -> byYou += recorded
                         "f" -> failed += recorded
                         "v" -> messenger += recorded
                         else -> tests += recorded
@@ -171,7 +181,7 @@ internal object CallLedger {
                 "c" -> parts.getOrNull(1)?.toLongOrNull()?.let { reported += it }
             }
         }
-        return Ledger(recordings, reported, skipped, hungUp, tests, failed, messenger)
+        return Ledger(recordings, reported, skipped, hungUp, tests, failed, messenger, byYou)
     }
 
     private fun timeOf(entry: String): Long? = entry.split(':').getOrNull(1)?.toLongOrNull()

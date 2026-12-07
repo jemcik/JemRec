@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.calls
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -208,5 +209,28 @@ object NotificationHealth {
         for (intent in intents) {
             if (runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
         }
+    }
+}
+
+/**
+ * Deletes the channel [id] if it is there, and only while nothing of JemRec's
+ * is up but its ongoing notifications; otherwise it is left for a later
+ * call. A delete cancels every one of the app's snoozed notifications,
+ * whatever their channel, before it looks whether the channel exists (AOSP
+ * NotificationManagerService.deleteNotificationChannel ->
+ * cancelAllNotificationsInt -> SnoozeHelper.cancel(userId, pkg)): an old
+ * channel cleared out at every start cancelled them at every start. The app's
+ * active list holds its snoozed ones too (getAppActiveNotifications adds
+ * SnoozeHelper.getSnoozed), so one up or snoozed holds the delete. Ongoing
+ * ones do not: the recorder's own is always up, and would hold it for good.
+ * Snoozed - System UI lets the user snooze one when Android's snooze setting
+ * is on - it is posted again at the recorder's next change of state. Read
+ * 2026-12-06, 1.16's reviews. The one place JemRec deletes a channel.
+ */
+internal fun NotificationManager.deleteChannelWhenSafe(id: String) {
+    runCatching {
+        if (getNotificationChannel(id) == null) return
+        if (activeNotifications.any { it.notification.flags and Notification.FLAG_ONGOING_EVENT == 0 }) return
+        deleteNotificationChannel(id)
     }
 }

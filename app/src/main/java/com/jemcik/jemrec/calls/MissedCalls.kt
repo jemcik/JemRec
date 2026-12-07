@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.CaptureDaemon
 import java.text.SimpleDateFormat
@@ -166,7 +167,7 @@ internal object MissedCalls {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 Notification.Builder(context, AfterCall.PROBLEM_CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.stat_notify_error)
+                    .setSmallIcon(R.drawable.ic_notify_warning)
                     .setContentTitle(title)
                     .build(),
             )

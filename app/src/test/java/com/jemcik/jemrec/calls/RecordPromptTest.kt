@@ -6,6 +6,7 @@ import android.os.CombinedVibration
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.RecordPromptActivity
 import com.jemcik.jemrec.capture.CallMonitorService
 import org.junit.Assert.assertArrayEquals
@@ -55,12 +56,18 @@ class RecordPromptTest {
         assertEquals(0, n.flags and Notification.FLAG_ONGOING_EVENT)
         assertEquals(0, n.flags and Notification.FLAG_AUTO_CANCEL)
         assertEquals(listOf("Record", "Not now"), n.actions.map { it.title.toString() })
-        n.actions.zip(listOf(CallMonitorService.ACTION_RECORD_NOW, CallMonitorService.ACTION_DECLINE)).forEach { (button, action) ->
+        val wanted = listOf(
+            CallMonitorService.ACTION_RECORD_NOW to R.drawable.ic_notify_mic,
+            CallMonitorService.ACTION_DECLINE to R.drawable.ic_notify_close,
+        )
+        n.actions.zip(wanted).forEach { (button, want) ->
+            val (action, icon) = want
             val pending = shadowOf(button.actionIntent)
             // A notification's action may start a foreground service from the background.
             assertTrue(button.actionIntent.isForegroundService)
-            // The icon the deprecated int form made (AOSP), which 1.14 replaced.
-            assertEquals(android.R.drawable.ic_btn_speak_now, button.getIcon().resId)
+            // Each button's own icon, in the form the deprecated int one made
+            // (AOSP): the mic for Record, the cross for Not now.
+            assertEquals(icon, button.getIcon().resId)
             assertEquals("", button.getIcon().resPackage)
             assertEquals(action, pending.savedIntent.action)
             assertEquals(CallMonitorService::class.java.name, pending.savedIntent.component?.className)

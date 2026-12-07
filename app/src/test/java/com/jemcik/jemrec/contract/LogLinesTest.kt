@@ -128,6 +128,9 @@ class LogLinesTest {
          *  frames the app's text in its own record format. */
         val ANDROIDS = setOf(
             "NotificationRecord(",
+            // The notification dump's word for a record's channel; the id
+            // after it is ours, matched apart (greeting_hangup, 1.16).
+            "channel=",
             // The check's own contact, made by the check (add_contact).
             "TestKept",
             // Telephony's registry dump, read by set_up's wait for the radio
@@ -236,7 +239,16 @@ class LogLinesTest {
             // The recorder's test result line, built field by field
             // (Wire.result): what the answering machine's test check reads.
             val result = { key: String -> listOf("\" $key=\" + $key") }
+            // Who hung up during the greeting, from the file's name
+            // (DaemonFile.hungUpBy): the save's line, and the two words it
+            // is built from.
+            val hungUpBy = listOf(
+                "\"save: \$recfile - \${file.hungUpBy} hung up during the greeting; nothing to keep\"",
+                "if (byUser) \"the user\" else \"the caller\"",
+            )
             mapOf(
+                "the caller hung up during the greeting" to hungUpBy,
+                "the user hung up during the greeting" to hungUpBy,
                 // The debug op's answers: what the recorder said, what Android
                 // now says, and a button pressed.
                 "recorder true, allowed true" to listOf(": recorder \$answer, allowed \${"),

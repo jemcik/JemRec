@@ -127,7 +127,13 @@ internal object DemoRecordings {
                     // recording, from when it was answered.
                     at = now - call.minutesAgo * 60_000 - 8_000,
                     seconds = call.callSeconds ?: call.seconds,
-                    kind = if (call.incoming) CallHistory.Kind.INCOMING else CallHistory.Kind.OUTGOING,
+                    // A message is a missed call: the recorder marks the
+                    // machine's calls missed in the call log (1.16).
+                    kind = when {
+                        call.message -> CallHistory.Kind.MISSED
+                        call.incoming -> CallHistory.Kind.INCOMING
+                        else -> CallHistory.Kind.OUTGOING
+                    },
                     label = call.caller ?: call.number ?: "Unknown number",
                     number = call.number,
                     photo = recording.callerPhoto,
@@ -141,9 +147,13 @@ internal object DemoRecordings {
         val others = listOf(
             unrecorded(52, CallHistory.Kind.MISSED, "+44 20 7946 0321", 0, CallHistory.Status.NOT_CONNECTED),
             unrecorded(2 * 60 + 10, CallHistory.Kind.OUTGOING, "Priya Raman", 0, CallHistory.Status.NOT_CONNECTED),
-            // A caller who hung up during the greeting: answered, nothing kept.
+            // A caller who hung up during the greeting: answered by the
+            // machine, nothing kept, and a missed call in the call log.
             // Ofcom's drama range, like the other London numbers here.
-            unrecorded(4 * 60 + 35, CallHistory.Kind.INCOMING, "+44 20 7946 0123", 9, CallHistory.Status.GREETING_HANGUP),
+            unrecorded(4 * 60 + 35, CallHistory.Kind.MISSED, "+44 20 7946 0123", 9, CallHistory.Status.GREETING_HANGUP),
+            // The user's own Hang up during the greeting: answered, as the
+            // call log keeps it, and said apart from the caller's (1.16).
+            unrecorded(6 * 60 + 20, CallHistory.Kind.INCOMING, "+44 7700 900982", 7, CallHistory.Status.HUNG_UP_BY_YOU),
             unrecorded(24 * 60 + 2 * 60, CallHistory.Kind.INCOMING, "Hana Sato", 192, CallHistory.Status.RECORDING_OFF),
             unrecorded(2 * 24 * 60 + 15, CallHistory.Kind.INCOMING, "Dr. Lena Vogel", 312, CallHistory.Status.SKIPPED),
             unrecorded(3 * 24 * 60 + 40, CallHistory.Kind.INCOMING, "+1 202 555 0147", 58, CallHistory.Status.IN_TRASH),

@@ -69,7 +69,7 @@ final class Custodian {
                 Ln.i("custodian: JemRec is no longer installed; ending the message first");
                 try {
                     Answering.onMainEventually(() -> {
-                        machine.hangUpNow();
+                        machine.hangUpNow(AnswerMachine.EndedBy.REMOVAL);
                         return null;
                     });
                 } catch (Exception e) {

@@ -29,7 +29,10 @@ import org.robolectric.annotation.ConscryptMode
  *   - the self-test's and the missed-call check's (callStartsSince,
  *     answeredCallsSince) take INCOMING and OUTGOING only;
  *   - the Calls tab (CallHistory) reads every type and calls the ones it
- *     does not know OTHER.
+ *     does not know OTHER;
+ *   - all four take a call the answering machine took, which the recorder
+ *     marked MISSED keeping its seconds, as the answered call it was
+ *     (CallLogRows.answeredByMachine), and a missed call of 0 s as missed.
  * No recorder answers here: the Calls tab's pending list comes back empty.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -173,6 +176,29 @@ class CallLogQueriesTest {
         // here and never matched to its recording (to be decided with the
         // OnePlus's AOSP call log, in its own commit)
         assertEquals(Status.NOT_CONNECTED, status.getValue(vendor))
+    }
+
+    @Test fun aCallTheMachineTookMarkedMissedIsStillTheAnsweredCall() {
+        grant()
+        // As the recorder leaves it (MissedMark): MISSED, its 8 s kept.
+        val machine = t + 9 * second
+        log.add(machine, CallLog.Calls.MISSED_TYPE, seconds = 8, number = "+380449999999", name = "Mum")
+        val named = naming().associateBy { it.at }
+        assertEquals(listOf(machine, vendor, outgoing, incoming), naming().map { it.at })
+        assertTrue("named as an incoming call", named.getValue(machine).incoming)
+        assertEquals("Mum", named.getValue(machine).label)
+        assertEquals(setOf(incoming, outgoing, machine), CallLogLookup.callStartsSince(context, t).toSet())
+        assertEquals(
+            CallLogLookup.LoggedCall(machine, 8, true, "Mum"),
+            CallLogLookup.answeredCallsSince(context, t).single { it.at == machine },
+        )
+        // The Calls tab: missed, as the phone's call log says, and a call
+        // with a recording question, unlike the missed call of 0 s.
+        val tab = callsTab().associateBy { it.at }
+        assertEquals(Kind.MISSED, tab.getValue(machine).kind)
+        assertTrue(tab.getValue(machine).incoming)
+        assertTrue(tab.getValue(machine).status != Status.NOT_CONNECTED)
+        assertEquals(Status.NOT_CONNECTED, tab.getValue(missed).status)
     }
 
     @Test fun theCallsTabNeedsTheCallLogPermission() {

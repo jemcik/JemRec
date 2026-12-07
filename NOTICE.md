@@ -96,13 +96,15 @@ Martinez, 2015 Andrew Nayenko. Dual licensed CC-BY-SA 3.0 Unported **OR**
 GPL-3.0-or-later; used here under **CC-BY-SA 3.0**. It is not part of the app.
 <https://gitlab.com/fdroid/artwork>
 
-## Material icons - the website only
+## Material icons - the website and the notifications
 
-The icons beside the website's reasons and privacy points are Google's Material
-Icons, filled - the set the app's own icons come from - their shapes copied from
-`src/<group>/<name>/materialicons/24px.svg` in
-<https://github.com/google/material-design-icons> (read 2026-10-27), under the
-Apache License 2.0.
+The icons beside the website's reasons and privacy points, and the app's
+notification icons (`app/src/main/res/drawable/ic_notify_*.xml`, since 1.16),
+are Google's Material Icons, filled - the set the app's own icons come from -
+their shapes copied from `src/<group>/<name>/materialicons/24px.svg` in
+<https://github.com/google/material-design-icons> (read 2026-10-27, and
+2026-12-06 for the notifications), under the Apache License 2.0, whose text
+travels in the app (`app/src/main/assets/licenses/Apache-2.0.txt`).
 
 ## GitHub mark - the website only
 

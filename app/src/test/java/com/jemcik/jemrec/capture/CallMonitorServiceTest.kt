@@ -85,22 +85,29 @@ class CallMonitorServiceTest {
         // pings and revives on its own time (RecorderWatch).
         CallMonitorService.watchFor = { _, _ -> null }
         CallMonitorService.listenToMode = { _, listener -> modeListener = listener }
+        work = ServiceWork.install()
         controller = Robolectric.buildService(CallMonitorService::class.java).create()
     }
 
+    /** What the services this test made still run: ended before the next. */
+    private lateinit var work: ServiceWork
+
     @After fun destroy() {
-        controller.destroy()
-        com.jemcik.jemrec.recordings.RecordingSaver.reconcileOwed = false
-        CallMonitorService.telecomOutAtMs = 0L
-        CallMonitorService.messageSince = 0L
-        com.jemcik.jemrec.recorder.DaemonLauncher.launchedAtMs = 0L
-        CallMonitorService.recorderUpNow = realUpNow
-        CallMonitorService.watchFor = realWatch
-        CallMonitorService.buttonFor = realButton
-        CallMonitorService.listenToMode = realListen
-        LiveCalls.calls = realCalls
-        LiveCalls.end = realEnd
-        LiveCalls.held = realHeld
+        try {
+            work.end { controller.destroy() }
+        } finally {
+            com.jemcik.jemrec.recordings.RecordingSaver.reconcileOwed = false
+            CallMonitorService.telecomOutAtMs = 0L
+            CallMonitorService.messageSince = 0L
+            com.jemcik.jemrec.recorder.DaemonLauncher.launchedAtMs = 0L
+            CallMonitorService.recorderUpNow = realUpNow
+            CallMonitorService.watchFor = realWatch
+            CallMonitorService.buttonFor = realButton
+            CallMonitorService.listenToMode = realListen
+            LiveCalls.calls = realCalls
+            LiveCalls.end = realEnd
+            LiveCalls.held = realHeld
+        }
     }
 
     private val realUpNow = CallMonitorService.recorderUpNow
@@ -2708,6 +2715,7 @@ class CallMonitorServiceTest {
      */
     @Test fun aSaveThatEndsBeforeItsLaunchReturnsStandsTheServiceDown() {
         controller.destroy()
+        val was = CallMonitorService.dispatcher
         CallMonitorService.dispatcher = kotlinx.coroutines.Dispatchers.Unconfined
         try {
             controller = Robolectric.buildService(CallMonitorService::class.java).create()
@@ -2719,7 +2727,7 @@ class CallMonitorServiceTest {
                 assertTrue(stopped)
             }
         } finally {
-            CallMonitorService.dispatcher = kotlinx.coroutines.Dispatchers.IO
+            CallMonitorService.dispatcher = was
         }
     }
 

@@ -32,7 +32,11 @@ import com.jemcik.jemrec.recordings.Recording
  *   - before any of that was being kept, or older: "No recording", and no
  *     guess why.
  * Missed, declined, blocked and unanswered calls never went off-hook, so
- * nothing about them is a recording question.
+ * nothing about them is a recording question - but for a call the
+ * answering machine took, which the recorder marks missed (1.16): with no
+ * message, shown as missed, as the phone's own call log shows it, with "Hung
+ * up during the greeting" or "Greeting could not play"; with one, as its
+ * recording's row, as any recording.
  */
 object CallHistory {
 
@@ -49,6 +53,10 @@ object CallHistory {
         NOT_CONNECTED,
         /** The answering machine took it, and the caller left before the beep. */
         GREETING_HANGUP,
+        /** The answering machine took it, and the user ended it with Hang up
+         *  during the greeting: answered in the call log, where the caller's
+         *  is missed (1.16), so the words say who. */
+        HUNG_UP_BY_YOU,
         /** The answering machine took it and hung up: the greeting would not
          *  play. Said in the error colour, like NOT_RECORDED. */
         GREETING_FAILED,
@@ -71,8 +79,23 @@ object CallHistory {
         val incoming: Boolean get() = kind != Kind.OUTGOING
     }
 
-    /** One row of the call log, before it is matched. */
-    internal data class Logged(val at: Long, val seconds: Int, val kind: Kind, val label: String, val number: String?)
+    /** One row of the call log, before it is matched. [machine]: a call the
+     *  answering machine took, which the recorder marked missed
+     *  (CallLogRows.answeredByMachine). */
+    internal data class Logged(
+        val at: Long,
+        val seconds: Int,
+        val kind: Kind,
+        val label: String,
+        val number: String?,
+        val machine: Boolean = false,
+    ) {
+        /** Went off-hook here, so it can have a recording: answered,
+         *  outgoing, or the machine's - missed in the phone's own call log,
+         *  and matched here as the answered call it was. */
+        val offHook: Boolean get() = kind == Kind.INCOMING || kind == Kind.OUTGOING || machine
+        val incoming: Boolean get() = kind != Kind.OUTGOING
+    }
 
     /**
      * Debug builds only: invented calls for screenshots, the way
@@ -122,7 +145,8 @@ object CallHistory {
      * a minute before an answered one claim the answered call's recording.
      * Then, as the missed-call check allows, a call that began DURING a
      * recording (call waiting) shares it. Missed, declined and blocked calls
-     * never went off-hook and are never matched.
+     * never went off-hook and are never matched, but for the machine's
+     * (Logged.machine).
      */
     internal fun classify(
         logged: List<Logged>,
@@ -134,7 +158,7 @@ object CallHistory {
         pending: List<CallLedger.Recorded> = emptyList(),
     ): List<Call> {
         val calls = logged.sortedByDescending { it.at }
-        val connectable = calls.filter { it.kind == Kind.INCOMING || it.kind == Kind.OUTGOING }
+        val connectable = calls.filter { it.offHook }
         // Messenger calls are not in the call log; their recordings belong to
         // none of these calls, however close in time.
         @Suppress("NAME_SHADOWING") val recordings = recordings.filter { it.parsedName?.app == null }
@@ -146,24 +170,25 @@ object CallHistory {
         // (round 13).
         fun isJoined(r: Recording) = r.callAt != null
         fun assign(of: List<Recording>) =
-            CallMatch.assign(of.filterNot(::isJoined), connectable, { it.at }, { it.kind == Kind.INCOMING })
+            CallMatch.assign(of.filterNot(::isJoined), connectable, { it.at }, { it.incoming })
         fun assignJoined(of: List<Recording>) =
-            CallMatch.assign(of.filter(::isJoined), connectable, { it.at }, { it.kind == Kind.INCOMING }) { it.callAt }
+            CallMatch.assign(of.filter(::isJoined), connectable, { it.at }, { it.incoming }) { it.callAt }
         val recorded = assign(recordings)
         val binned = assign(trashed)
         val joinedIn = assignJoined(recordings)
         val binnedJoined = assignJoined(trashed)
         // Each entry its own call, and any begun while it ran (CallMatch.accounted).
         fun accounted(entries: List<CallLedger.Recorded>) =
-            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.kind == Kind.INCOMING })
+            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.incoming })
         val pendingFor = accounted(pending)
         val hungUpFor = accounted(ledger.greetingHangUps)
+        val youHungUpFor = accounted(ledger.hungUpByYou)
         val failedFor = accounted(ledger.greetingFailures)
         val testFor = accounted(ledger.testCalls)
         val skippedFor = accounted(ledger.skipped)
         val deletedFor = accounted(ledger.recordings)
         return calls.map { call ->
-            val canHaveOne = call.kind == Kind.INCOMING || call.kind == Kind.OUTGOING
+            val canHaveOne = call.offHook
             val recording = if (canHaveOne) {
                 recorded[call] ?: CallMatch.during(recordings, call.at) ?: joinedIn[call] ?:
                     // Call waiting's other call, up at the revive: in the part.
@@ -179,6 +204,7 @@ object CallHistory {
                     CallMatch.joinedDuring(trashed, call.at, call.seconds) != null -> Status.IN_TRASH
                 call in pendingFor -> Status.PENDING
                 call in hungUpFor -> Status.GREETING_HANGUP
+                call in youHungUpFor -> Status.HUNG_UP_BY_YOU
                 call in failedFor -> Status.GREETING_FAILED
                 call in testFor -> Status.TEST_CALL
                 call in skippedFor -> Status.SKIPPED
@@ -212,7 +238,9 @@ object CallHistory {
             // calls, and are left out with every other app's (CallLogRows).
             null, null,
             "${CallLog.Calls.DATE} DESC",
-        ).map { Logged(it.at, it.seconds, kindOf(it.type), it.label, it.number) }
+        ).map {
+            Logged(it.at, it.seconds, kindOf(it.type), it.label, it.number, CallLogRows.answeredByMachine(it.type, it.seconds))
+        }
 
     internal fun kindOf(type: Int): Kind = when (type) {
         CallLog.Calls.INCOMING_TYPE -> Kind.INCOMING

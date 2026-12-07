@@ -56,6 +56,8 @@ through the real app and daemon, checking what each one leaves behind:
               microphone given back at the end
   greeting-hangup  a caller who hangs up during the greeting: only what they
               said over it is kept (on a phone, silence leaves nothing)
+  call-back   Call back on JemRec's own Missed call, tapped in the shade,
+              opens the phone app with the number, nothing dialled
   message-recorder-lost  the recorder killed while the machine takes a
               message: the call's own service hangs up that call, its file
               is saved as a message, the recorder started again gives back
@@ -1469,6 +1471,60 @@ def mic_unmuted():
     return "FromApi=false" in sh("dumpsys audio | grep -m1 'mic mute'")
 
 
+def logged_row(number, since):
+    """The newest call-log row of [number] dated from [since] (device_ms)
+    on, as (type, duration); None while there is none."""
+    out = sh(f"content query --uri content://call_log/calls --projection type:duration "
+             f"--where \"number='{number}' AND date>={since}\" --sort 'date DESC'")
+    m = re.search(r"Row: 0 type=(\d+), duration=(\d+)", out)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def marked_missed(number, since, short_ok=False):
+    """The answering machine's call marked missed in the call log by the
+    recorder (MissedMark, 1.16): its line, then the row itself, MISSED.
+    Returns the ms from the ring the recorder heard to the row's date - the
+    window the recorder looks in (6.5 s before to 1 s after), measured - and
+    the row's seconds. [short_ok]: a call that may have lasted under a
+    second, which Telecom logs as 0 s and the recorder leaves answered
+    (None, 0 then)."""
+    m = wait_log(r"(?:marked missed; the ring was heard at \d+ \((-?\d+) ms\)"
+                 r"|lasted under a second; left answered)", 25,
+                 "the call to be marked missed in the call log")
+    row = logged_row(number, since)
+    if m.group(1) is None:
+        assert short_ok, "a call the answering machine had for seconds was left answered as under a second"
+        assert row == (1, 0), f"the call log has {row} for a call left answered as under a second"
+        return None, 0
+    assert row is not None and row[0] == 3, f"the call log has {row} for the call, not MISSED"
+    return int(m.group(1)), row[1]
+
+
+def still_answered(number, since):
+    """A call the user took or hung up, or a test call: left answered in the
+    call log.
+    The recorder says so as the call ends, and why, which is returned; then
+    the row, INCOMING, and no mark tried in the recorder's log."""
+    m = wait_log(r"missed: left answered in the call log: (taken over|a test call|hung up by the user)", 15,
+                 "the recorder to leave the call answered in the call log")
+    wait_for(lambda: logged_row(number, since), 15, "the call's row in the call log")
+    row = logged_row(number, since)
+    assert row is not None and row[0] == 1, f"the call log has {row} for a call the user took, not INCOMING"
+    text = log()
+    assert "marked missed; the ring was heard at" not in text and "missed: no call log row" not in text, \
+        "a mark was tried for a call the user took"
+    return m.group(1)
+
+
+def missed_notice_id(recfile):
+    """The id of JemRec's "Missed call" for [recfile]: MissedCallNotice.idFor,
+    70000 and the low 16 bits of Java's String.hashCode."""
+    h = 0
+    for ch in recfile:
+        h = (31 * h + ord(ch)) & 0xFFFFFFFF
+    return 70_000 + (h & 0xFFFF)
+
+
 def answering():
     try:
         return _answering()
@@ -1480,6 +1536,7 @@ def _answering():
     answering_on()
     past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
     sh("logcat -c")
+    since = device_ms()
     adb("emu", "gsm", "call", STRANGER_IN)
     wait_log(r"answer: answering", 20, "the answering machine to answer")
     wait_log(r"answer: greeting played", 20, "the greeting to play")
@@ -1498,7 +1555,12 @@ def _answering():
         return bool(m) and f"<string>{name}</string>" in m.group(1)
 
     wait_for(marked, 5, f"{name} to be marked as a message")
-    return "message saved, marked, microphone back"
+    # A message is a call the user did not take: missed in the call log,
+    # its length kept, so the app still reads it as the call it was.
+    offset, seconds = marked_missed(STRANGER_IN, since)
+    assert seconds > 0, f"a message's call marked missed with {seconds} s: it would read as a plain missed call"
+    assert not re.search(r"missed: posted for \S+", log()), "a message also got the missed-call notice"
+    return f"message saved, marked, microphone back; missed in the call log, {seconds} s kept, dated {offset} ms from the ring"
 
 
 def test_call_wifi():
@@ -1531,6 +1593,7 @@ def _test_call_wifi():
     said = diag("armtest", "--el", "arming", str(arming))
     assert "ARMED" in said, said
     sh("logcat -c")
+    since = device_ms()
     adb("emu", "gsm", "call", STRANGER_IN)
     wait_log(r"answer: answering", 20, "the test call to be answered")
     # The emulator's call takes its voice path: the app's route, not the
@@ -1545,6 +1608,8 @@ def _test_call_wifi():
     time.sleep(3)
     adb("emu", "gsm", "cancel", STRANGER_IN)
     wait_log(r"answer: test call over", 30, "the test call to end")
+    why = still_answered(STRANGER_IN, since)
+    assert why == "a test call", f"the test call was left answered as {why}"
     result = diag("testresult")
     assert "state=done" in result and f"arming={arming}" in result and "wifi=0" in result, result
     assert "mixer=0" in result, result
@@ -1557,7 +1622,8 @@ def _test_call_wifi():
     else:
         assert after >= 0, f"no beep ended: {result}"
     return ("answered, the greeting played on the call's voice path, its call read in Telecom's list as not on"
-            f" Wi-Fi; the recording ran through, in stereo, {after} ms of the caller after the beep")
+            f" Wi-Fi; the recording ran through, in stereo, {after} ms of the caller after the beep;"
+            " answered still in the call log")
 
 
 def greeting_moves():
@@ -1708,6 +1774,7 @@ def _greeting_hangup():
     answering_on()
     past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
     sh("logcat -c")
+    since = device_ms()
     adb("emu", "gsm", "call", STRANGER_IN)
     wait_log(r"answer: answering", 20, "the answering machine to answer")
     time.sleep(1)
@@ -1741,13 +1808,187 @@ def _greeting_hangup():
     # kept, the microphone given back.
     late = "; its off-hook handled after the call ended, still the phone call's" \
         if "and none now: the phone call's, ended since" in log() else ""
-    if m.group(3) == "the caller hung up during the greeting":
-        return "no word before the hang-up: nothing kept" + late
+    # Missed in the call log either way: the user never took the call. A
+    # second's call is logged 0 s, and the recorder leaves that answered: a
+    # missed call of 0 s is Telecom's own (MissedMark).
+    offset, logged = marked_missed(STRANGER_IN, since, short_ok=True)
+    marked = f"; missed in the call log, {logged} s, dated {offset} ms from the ring" if offset is not None \
+        else "; answered in the call log, as under a second"
     if m.group(1) is None:
-        return "nothing after the caller's first sound: hung up during the greeting" + late
+        # Nothing kept: JemRec's own "Missed call", as the dialer's would be
+        # - this call's, by its id: an earlier try's on the same boot is not.
+        posted = wait_log(r"missed: posted for (\S+)", 20, "the missed-call notice")
+        nid = missed_notice_id(posted.group(1))
+        assert re.search(rf"NotificationRecord\(.*pkg={PKG} .*\bid={nid}\b.*(?:channel=)jemrec\.missedcalls\.v1",
+                         sh("dumpsys notification --noredact")), f"no notification {nid} on the Missed calls channel"
+        marked += ", the missed-call notice posted"
+    else:
+        assert not re.search(r"missed: posted for \S+", log()), "a message also got the missed-call notice"
+    if m.group(3) == "the caller hung up during the greeting":
+        return "no word before the hang-up: nothing kept" + marked + late
+    if m.group(1) is None:
+        return "nothing after the caller's first sound: hung up during the greeting" + marked + late
     seconds = float(m.group(1))
     assert seconds < 2.5, f"{seconds} s kept: the greeting was not cut"
-    return f"{seconds} s kept from the caller's first sound" + late
+    return f"{seconds} s kept from the caller's first sound" + marked + late
+
+
+def greeting_hangup_by_user():
+    try:
+        return _greeting_hangup_by_user()
+    finally:
+        quietly(no_call_left)
+
+
+def _greeting_hangup_by_user():
+    """You tap Hang up on "Taking a message" during the greeting (1.16): you
+    saw the call, so it stays answered in the call log, and no "Missed call"
+    comes. Only the recorder knows whether its Hang up acted, so it names the
+    file "_byuser", which the app reads (1.16's review round 2). The
+    emulator's caller is never silent (greeting_hangup): on 13 and later the
+    words over the greeting make it a message, which gets no Missed call
+    anyway; on 12, where the caller is heard only as the line goes down,
+    nothing is kept, and that is where the notice reads the name - asserted
+    there, as it is the one emulator that runs it."""
+    answering_on()
+    past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
+    sh("logcat -c")
+    since = device_ms()
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"answer: answering", 20, "the answering machine to answer")
+    time.sleep(1)
+    # Diag clears the log: what follows begins at the tap.
+    said = diag("hangup")
+    assert "-> true" in said, said
+    named = wait_log(r"answer: message recorded -> (\S+)", 30, "the message to be named")
+    recfile = named.group(1)
+    assert "_byuser_" in recfile, f"{recfile}: not named as hung up by the user"
+    wait_for(phone_idle, 15, "the call to end")
+    why = still_answered(STRANGER_IN, since)
+    assert why == "hung up by the user", f"the call the user hung up was left answered as {why}"
+    m = wait_log(r"save: wrote \d+ packets, [\d.]+s from ([^\s,]+)"
+                 r"|missed: none for (\S+), as the user hung up", 40, "the message saved, or no Missed call")
+    wait_for(mic_unmuted, 10, "the microphone to be given back")
+    nid = missed_notice_id(recfile)
+    assert not re.search(r"missed: posted for \S+", log()), "the call the user hung up got the missed-call notice"
+    assert not re.search(rf"NotificationRecord\(.*pkg={PKG} .*\bid={nid}\b", sh("dumpsys notification --noredact")), \
+        f"notification {nid} is up for the call the user hung up"
+    if m.group(2) is not None:
+        assert m.group(2) == recfile, f"no Missed call for {m.group(2)}, not {recfile}"
+        # The save says who hung up, as the Calls tab does: "You hung up at
+        # the greeting", the call answered, beside the caller's missed one
+        # (CallLedger's "u"; the Honor, 2026-12-06).
+        said = [line for line in log().splitlines() if recfile in line and "hung up during the greeting" in line]
+        assert said and all("the user hung up during the greeting" in line for line in said), \
+            f"the save did not say the user hung up: {said}"
+        return "hung up during the greeting: nothing kept, answered in the call log, no Missed call, " \
+            "the user's hang-up said"
+    # Android 12's caller is heard only as the line goes down (greeting_hangup):
+    # nothing kept there, so the notice's own check of the name runs.
+    assert int(sh("getprop ro.build.version.sdk").strip()) >= 33, \
+        f"{m.group(1)} saved on Android 12, where nothing should be kept: the notice's check did not run"
+    assert m.group(1) == recfile, f"{m.group(1)} saved, not {recfile}"
+    return "hung up during the greeting: the words over it kept, answered in the call log, no Missed call"
+
+
+def call_back():
+    """Call back on JemRec's own Missed call (1.16), tapped in the shade,
+    opens the phone app with the number and calls no one. The button names
+    the default phone app (CodeQL's implicit-PendingIntent alert, PR #188).
+    The notice is posted by the debug build: an emulator call posts one only
+    on 12 (greeting_hangup). Android starts the phone app from JemRec's
+    PendingIntent, under rules that changed at 14 and 15
+    (VERSIONED_UNREAD)."""
+    recfile = f"jemrec_rec_{device_ms()}_msgnone_in.dat"
+    # One word: adb's shell splits an argument at its spaces.
+    said = diag("missednotice", "--es", "recfile", recfile, "--es", "number", STRANGER_IN, "--es", "name", "Dana")
+    assert f"posted: {recfile}" in said, said
+    try:
+        # Telecom's own word: `cmd role get-role-holders` is not on 12 (its
+        # AVD, 2026-12-07).
+        dialer = sh("telecom get-default-dialer").strip()
+        assert re.fullmatch(r"[\w.]+", dialer), f"no default phone app: {dialer!r}"
+        # Not up already, as a call before may leave it: the tap must be
+        # what brings it.
+        sh("input keyevent KEYCODE_HOME")
+        wait_for(lambda: not in_front(dialer), 10, "the phone app off the screen before the tap")
+        sh("cmd statusbar expand-notifications")
+
+        def press():
+            """This notice's Call back tapped once the shade shows it, or the
+            notice opened: its own Expand, else the Expand of the group it is
+            folded in. Each is looked for in its own row of the shade, as
+            the tree has them (a row's buttons, not another's): the 17 AVD
+            showed the notice folded below the phone app's own missed calls,
+            whose Call back places the call, and the 16 AVD folded it in a
+            group of JemRec's three, the group's Expand above its title
+            (2026-12-07). Done once the phone app is the activity resumed;
+            after a tap of Call back that is waited for, as the shade pulled
+            down again would cover the phone app."""
+            if in_front(dialer):
+                return True
+            root = ElementTree.fromstring(ui())
+            parent = {child: node for node in root.iter() for child in node}
+
+            def row_of(node):
+                while node is not None and not node.get("resource-id", "").endswith("expandableNotificationRow"):
+                    node = parent.get(node)
+                return node
+
+            def in_row(row, label):
+                """A node of [row]'s own saying [label], not one of a row
+                inside it."""
+                return next((n for n in row.iter() if label in (n.get("text"), n.get("content-desc"))
+                             and row_of(n) is row), None)
+            title = next((n for n in root.iter() if n.get("text") == "Missed call from Dana"), None)
+            row = row_of(title) if title is not None else None
+            if row is None:
+                sh("cmd statusbar expand-notifications")
+                return False
+            group = row_of(parent.get(row))
+            back = in_row(row, "Call back")
+            node = back if back is not None else in_row(row, "Expand")
+            if node is None and group is not None:
+                node = in_row(group, "Expand")
+            if node is not None:
+                x1, y1, x2, y2 = (int(v) for v in re.findall(r"\d+", node.get("bounds")))
+                sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+            if back is not None:
+                try:
+                    return wait_for(lambda: in_front(dialer), 5, "")
+                except TimeoutError:
+                    return False
+            return False
+        try:
+            wait_for(press, 30, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"the phone app ({dialer}) not opened by Call back; on screen then: {_screen_words()}")
+        # The number in the phone app's field for it, as it writes it
+        # ("555-4321"): not the shade's missed calls, nor its own list of
+        # calls, where earlier checks' calls from the same number are.
+        def dialled():
+            return any(re.sub(r"\D", "", label) == STRANGER_IN
+                       for node in re.findall(r"<node [^>]*>", ui())
+                       if f'package="{dialer}"' in node and 'class="android.widget.EditText"' in node
+                       for label in re.findall(r'text="([^"]*)"', node))
+        try:
+            wait_for(dialled, 10, "")
+        except TimeoutError:
+            # A call placed - the phone app's own Call back tapped - shows
+            # the number in its call screen, and no field: say which.
+            call = "" if phone_idle() else "; a call is up: the tap was not this notice's Call back"
+            raise TimeoutError(f"no {STRANGER_IN} in the phone app's field{call}; on screen then: {_screen_words()}")
+        # Opened, not called: the phone app's own missed calls' Call back,
+        # beside this one in the shade, places the call. Read for 2 s, as a
+        # call placed may still be on its way to the radio.
+        for _ in range(4):
+            assert phone_idle(), "a call placed: the tap was not this notice's Call back"
+            time.sleep(0.5)
+    finally:
+        quietly(diag, "missednotice", "--es", "recfile", recfile, "--ez", "cancel", "true")
+        quietly(sh, "cmd statusbar collapse")
+        quietly(sh, "input keyevent KEYCODE_HOME")
+    return f"Call back opened {dialer} with the number, nothing dialled"
 
 
 def answer_rules():
@@ -2328,7 +2569,8 @@ def messenger_recorder_lost():
 
 
 def device_ms():
-    """The emulator's own clock, in milliseconds, as the app reads it."""
+    """The emulator's own clock, in milliseconds, as the app reads it - and
+    the wall clock the call log dates calls by."""
     return int(sh("date +%s").strip()) * 1000
 
 
@@ -2371,6 +2613,7 @@ def _answer_takeover_ask_first():
     answering_on()
     past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
     sh("logcat -c")
+    since = device_ms()
     adb("emu", "gsm", "call", STRANGER_IN)
     wait_log(r"answer: answering", 20, "the answering machine to answer")
     time.sleep(4)  # the emulator's caller: a few seconds of sound, on 13 and 17 (2026-10-22)
@@ -2384,10 +2627,13 @@ def _answer_takeover_ask_first():
     # Nothing recorded after the takeover without a Record tap. The log here
     # begins at the takeover: diag clears it.
     assert count(r"recording: started") == 0, "the call went on being recorded after it was taken"
+    # Taken: the user's call, answered in the call log.
+    why = still_answered(STRANGER_IN, since)
+    assert why == "taken over", f"the call taken over was left answered as {why}"
     if m.group(1) is None:
-        return "no word before the takeover: nothing kept, the rest asked about"
+        return "no word before the takeover: nothing kept, the rest asked about; answered in the call log"
     wait_log(r"save: wrote \d+ packets, [\d.]+s from \S+_msg\d+_in", 40, "the message to be saved")
-    return "the message kept, the rest asked about"
+    return "the message kept, the rest asked about; answered in the call log"
 
 
 DUMP_SPLIT = "jemrec_dump_ends_here"  # between what uiautomator said and the file
@@ -8651,7 +8897,8 @@ def self_test():
 
 
 CHECKS = [ringing, ringing_gap, unanswered, incoming, rules, succession, caller_id, number_names, self_test,
-          answering, greeting_hangup, message_recorder_lost, answer_rules, answer_during_voip,
+          answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
+          answer_during_voip,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
           app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
@@ -8729,7 +8976,9 @@ TAGS = {
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut"),
-    "answer": ("answering", "greeting_hangup", "message_recorder_lost", "answer_rules", "answer_during_voip",
+    "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
+               "answer_rules",
+               "answer_during_voip",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture"),
     "messenger": ("answer_during_voip", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
@@ -8781,9 +9030,22 @@ VERSIONED = {
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
-    "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,),
+    "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
+    "greeting_hangup": (33,), "call_back": (34, 35),
 }
 VERSIONED_UNREAD = {
+    # The emulator's caller is heard on 12 only as the line goes down, so a
+    # hang-up during the greeting keeps nothing there; 13 and later keep the
+    # words said over it (_greeting_hangup's docstring; 1.16's review).
+    "greeting_hangup": "12 keeps nothing of the caller, 13 and later the words over the greeting",
+    # Android starts the phone app from JemRec's PendingIntent, and its rules
+    # for an activity started from a PendingIntent changed: from 14 its
+    # sender no longer lends its right by default, from 15 its creator
+    # neither (developer.android.com, "Restrictions on starting activities
+    # from the background", read 2026-12-07). The same page exempts one sent
+    # by the system, as from a notification's tap, so neither change should
+    # reach this one: run on 14 and 15 to see that it does not.
+    "call_back": "Android's rules on an activity started from a PendingIntent changed at 14 and 15",
     # It reads JobScheduler's dump, which says it by version: a job's line
     # adds its namespace from 14 and names its worker from 16 (the AVDs,
     # 2026-11-30), and 17 writes the hold otherwise than 12 (keepalive_jobs).
@@ -8880,7 +9142,9 @@ FILE_TAGS = [
     (_S + "Platform.java", ("call", "answer", "debugging")),
     (_S + "Shell.java", ("call", "answer")),
     *[(_S + f + ".java", ("answer",)) for f in ("AnswerEffects", "AnswerMachine", "AnswerSettings", "AnswerTest",
-                                                 "Answering", "Greeting", "GreetingPlayer", "Forwarding")],
+                                                 "Answering", "Greeting", "GreetingPlayer", "Forwarding",
+                                                 "MissedMark")],
+    (_S + "Calls.java", ("call", "answer")),  # markMissed: the machine's calls in the call log
     (_S + "SideCapture.java", ("call", "answer")),
     # The app call tracker's picture, read where the capture and the
     # answering machine ask whether an app's call is in front (1.13.5).
@@ -8894,7 +9158,7 @@ FILE_TAGS = [
     (_S + "Overlay.java", ("ask",)),
     (_S + "Paths.java", ("call", "save", "answer")),  # syncNames: the message's and greeting's names
     *[(_S + f + ".java", ("call",)) for f in ("AudioScene", "CallCapture", "CallDecisions", "CallForm", "CallPath",
-                                               "CallReport", "CallStates", "CallWatch", "Arrivals", "Calls", "Checks",
+                                               "CallReport", "CallStates", "CallWatch", "Arrivals", "Checks",
                                                "LevelTap",
                                                "MonoCallCapture", "Pcm", "PhoneCapture", "Quality", "RecordingLoss",
                                                "RecordingSession", "StallWatch", "Syncer", "Tracking", "Upsampler")],
@@ -8909,7 +9173,9 @@ FILE_TAGS = [
     (_A + "calls/Voip*", ("messenger",)),
     (_A + "calls/RecordPrompt.kt", ("ask",)),
     (_A + "calls/CallButton*", ("ask",)),
-    (_A + "calls/NotificationHealth.kt", ("ask", "screens")),
+    (_A + "calls/NotificationHealth.kt", ("ask", "screens", "call", "answer")),
+    (_A + "calls/MissedCallNotice.kt", ("call", "answer")),
+    (_A + "calls/AfterCall.kt", ("call", "answer")),
     (_A + "calls/*", ("call",)),
     (_A + "capture/MessageHangUp.kt", ("answer",)),
     (_A + "capture/PlaybackService.kt", ("play",)),
@@ -8937,6 +9203,7 @@ FILE_TAGS = [
     (_A + "recordings/StoppedEarly.kt", ("call", "save")),
     (_A + "recordings/Waveform*", ("save", "play")),
     (_A + "recordings/Honor*", ("save", "call")),
+    (_A + "recordings/AfterSave*", ("save", "answer")),  # the machine's rows: its message, the missed-call notice
     (_A + "recordings/*", ("save",)),
     (_A + "setup/*", ("debugging", "screens")),
     (_A + "system/UsbDefault.kt", ("debugging", "ask")),
@@ -8959,6 +9226,9 @@ FILE_TAGS = [
     (_A + "DeepLink.kt", ("screens",)),
     # Prefs, held by PreferencesInventoryTest; Formats; Cancellation.
     *[(_A + f + ".kt", ("core",)) for f in ("Prefs", "Formats", "Cancellation")],
+    # The notifications' icons (1.16): drawn by the call, message, question,
+    # playback and pairing notifications, not only on the screens.
+    ("app/src/main/res/drawable/ic_notify_*", ("call", "answer", "ask", "play", "debugging", "screens")),
     ("app/src/main/res/*", ("screens",)),
     # The debug build's diag receiver and its ops: what the checks drive.
     *[(_D + f, ("messenger",)) for f in ("FakeAppCall.kt", "VoipAnswerSpike.kt", "ops/AppCallOp.kt",
@@ -8970,7 +9240,8 @@ FILE_TAGS = [
                                                   "ops/GrantListenerOp.kt", "ops/UsbDefaultOp.kt",
                                                   "ops/HideSettingsOp.kt")],
     *[(_D + f, ("answer",)) for f in ("ops/TakeOp.kt", "ops/FinishOp.kt", "ops/AnsweredOp.kt", "ops/AnswerOp.kt",
-                                      "ops/ArmTestOp.kt", "ops/TalkOp.kt")],
+                                      "ops/ArmTestOp.kt", "ops/TalkOp.kt", "ops/HangUpOp.kt",
+                                      "ops/MissedNoticeOp.kt")],
     *[(_D + f, ("call",)) for f in ("ops/ClearNotesOp.kt", "ops/CallReportOp.kt", "ops/MonitorOp.kt",
                                     "ops/MonitorStopOp.kt", "ops/AudioCheckOp.kt", "ops/ProbeOp.kt")],
     *[(_D + f, ("save",)) for f in ("ops/M4aHashOp.kt", "ops/PcmHashOp.kt", "ops/RepageOp.kt", "ops/OldPagesOp.kt",

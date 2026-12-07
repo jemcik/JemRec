@@ -257,9 +257,10 @@ object BatteryHealth {
             context, 0, com.jemcik.jemrec.DeepLink.home(context), android.app.PendingIntent.FLAG_IMMUTABLE,
         )
         // Through JemRec's own activity, which opens App info (openSettings):
-        // an implicit intent in a notification's PendingIntent can be
-        // answered by another app's activity that claims the same action
-        // (CodeQL java/android/implicit-pendingintents, PR #105). Its own
+        // CodeQL's java/android/implicit-pendingintents flags an implicit
+        // intent sent through a PendingIntent (PR #105), and Android's
+        // "Pending intents" risk page asks for an intent's action, component
+        // and package set. Its own
         // request code: PendingIntents differ by intent without extras, and
         // every deep link is the same intent but for them.
         val appInfo = android.app.PendingIntent.getActivity(

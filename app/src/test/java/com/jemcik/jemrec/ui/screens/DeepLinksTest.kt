@@ -2,6 +2,7 @@ package com.jemcik.jemrec.ui.screens
 
 import android.app.Notification
 import android.app.NotificationManager
+import com.jemcik.jemrec.R
 import kotlinx.coroutines.flow.first
 import android.content.Intent
 import android.net.Uri
@@ -261,7 +262,7 @@ class DeepLinksTest : ScreenTest() {
      *  own screen opens - here, with no vendor screen, JemRec's app page. */
     @Test fun backgroundSettingsTakesTheWarningAwayAndOpensTheScreen() {
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.notify(35, Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        manager.notify(35, Notification.Builder(app, "x").setSmallIcon(R.drawable.ic_notify_warning).build())
         val vm = viewModel()
         vm.open(DeepLink.Link(DeepLink.Kind.BACKGROUND_SETTINGS, null))
         settle(vm)
@@ -287,7 +288,7 @@ class DeepLinksTest : ScreenTest() {
      *  not, and the notification seen; its button runs the self-test. */
     @Test fun theMissedCallsTapOpensTheCallsTab() {
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.notify(32, Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        manager.notify(32, Notification.Builder(app, "x").setSmallIcon(R.drawable.ic_notify_warning).build())
         val kept = com.jemcik.jemrec.ui.RecordingsNarrowing(kept = true)
         val vm = viewModel(
             UiState(
@@ -306,11 +307,25 @@ class DeepLinksTest : ScreenTest() {
         settle(vm)
     }
 
+    /** "Missed call"'s tap: the Calls tab, not narrowed, and the calls not
+     *  recorded still up, unread - its call is the answering machine's
+     *  (1.16's review). */
+    @Test fun theMissedCallsTapLeavesTheCallsNotRecordedUp() {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.notify(32, Notification.Builder(app, "x").setSmallIcon(R.drawable.ic_notify_warning).build())
+        val vm = viewModel(UiState(step = SetupStep.READY))
+        vm.open(DeepLink.Link(DeepLink.Kind.CALLS, com.jemcik.jemrec.calls.MissedCallNotice.LINK))
+        awaitMain("the Calls tab") { vm.state.value.homeTab == HomeTab.CALLS }
+        assertEquals(com.jemcik.jemrec.ui.CallsNarrowing(), vm.state.value.callsNarrowing)
+        assertTrue(manager.activeNotifications.any { it.id == 32 })
+        settle(vm)
+    }
+
     /** Another notification's Self-test - a silent recording's - leaves
      *  the calls not recorded up, unread; only theirs takes them down. */
     @Test fun onlyTheMissedCallsSelfTestTakesThemDown() {
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.notify(32, Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        manager.notify(32, Notification.Builder(app, "x").setSmallIcon(R.drawable.ic_notify_warning).build())
         val vm = viewModel(UiState(step = SetupStep.READY))
         vm.open(DeepLink.Link(DeepLink.Kind.SELF_TEST, null))
         awaitMain("Diagnostics") { vm.state.value.screen == Screen.DIAGNOSTICS }

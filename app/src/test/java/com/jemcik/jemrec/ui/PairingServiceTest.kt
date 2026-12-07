@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.startCommand
 import com.jemcik.jemrec.system.GlobalSettings
@@ -164,7 +165,7 @@ class PairingServiceTest {
     @Test fun theCodeFieldKeepsItsIcon() {
         PairingNotification.show(app)
         val field = card()!!.actions.single { it.remoteInputs.orEmpty().isNotEmpty() }
-        assertEquals(android.R.drawable.ic_menu_send, field.getIcon().resId)
+        assertEquals(R.drawable.ic_notify_send, field.getIcon().resId)
         assertEquals("", field.getIcon().resPackage)
     }
 

@@ -121,6 +121,13 @@ final class AnswerMachine {
          *  here, and the recording's start it is measured against, is on it. */
         long now();
 
+        /** The wall clock, in ms, for the phone's call log, which dates a
+         *  call by it (MissedMark): read at the ring, so a time correction
+         *  mid-call cannot move where the call's row is looked for, and again
+         *  at the end, for a row written after a correction (1.16's
+         *  reviews). */
+        long wallNow();
+
         Object schedule(Runnable task, long delayMs);
 
         void cancel(Object handle);
@@ -245,6 +252,20 @@ final class AnswerMachine {
         final long speechAt;
         /** When the user took the call over; 0 if they did not. */
         final long talkedAt;
+        /** When the call began to ring, the machine answered it, and it
+         *  ended - for messageSoFar, was taken over: where the phone's call
+         *  log is looked for its row, to mark a call the user never took
+         *  missed (MissedMark). */
+        final long ringAt;
+        final long answeredAt;
+        final long endedAt;
+        /** The wall clock at the ring (Effects.wallNow); 0 if unknown. */
+        final long ringWall;
+        /** The wall clock at the call's end (Effects.wallNow). */
+        final long wallAtEnd;
+        /** Who ended a message (hangUpNow), or null: the caller, or the
+         *  machine at its limit. */
+        final @Nullable EndedBy endedBy;
 
         /** The call as the machine leaves it, at its end. */
         Outcome(AnswerMachine m) {
@@ -258,6 +279,12 @@ final class AnswerMachine {
             firstSoundAt = m.firstSoundAt;
             speechAt = m.speechAt;
             talkedAt = m.talkedAt;
+            ringAt = m.ringAt;
+            answeredAt = m.answeredAt;
+            endedAt = m.effects.now();
+            ringWall = m.ringWall;
+            wallAtEnd = m.effects.wallNow();
+            endedBy = m.endedBy;
             this.talked = talked;
             test = m.testCall;
             greetingFailed = m.greetingFailed;
@@ -286,6 +313,35 @@ final class AnswerMachine {
          *  is saved as an ordinary recording, and not a test. */
         boolean isMessage() {
             return !talked && !test;
+        }
+
+        /** A call the user never took and never saw through: marked missed in
+         *  the phone's call log (MissedMark). Not a call they took over or
+         *  hung up themselves, nor a test - those they knew of - nor one ended
+         *  as JemRec was removed: someone is at the phone. */
+        boolean missedByUser() {
+            return isMessage() && endedBy == null;
+        }
+
+        /** The user's own Hang up ended it: the file says so (Checks.
+         *  messageRecfile), for the app, which posts no Missed call for it. */
+        boolean hungUpByUser() {
+            return endedBy == EndedBy.USER;
+        }
+
+        /** Why a call this machine answered is left answered in the call
+         *  log, in a few words; null for one that is marked (missedByUser). */
+        @Nullable String leftAnsweredBecause() {
+            if (test) {
+                return "a test call";
+            }
+            if (talked) {
+                return "taken over";
+            }
+            if (endedBy == null) {
+                return null;
+            }
+            return endedBy == EndedBy.USER ? "hung up by the user" : "ended as JemRec was removed";
         }
 
         /**
@@ -327,6 +383,10 @@ final class AnswerMachine {
     private long maxMessageMs = 60_000L;
 
     private long ringAt;
+    /** The wall clock at that ring (Effects.wallNow). */
+    private long ringWall;
+    /** Who hung up from "Taking a message" (hangUpNow), or null. */
+    private @Nullable EndedBy endedBy;
     /** When a ring last ended without this machine answering it: the user
      *  answered, or the caller gave up. A go-ahead for a ring older than that
      *  is that ring's, come late, and never the next caller's. */
@@ -467,6 +527,7 @@ final class AnswerMachine {
         reset();
         state = State.RINGING;
         ringAt = effects.now();
+        ringWall = effects.wallNow();
         if (otherAppCall || (!enabled && !testRing)) {
             if (otherAppCall) {
                 effects.log("answer: a call rings during a messenger or meeting call; not answering it");
@@ -1184,11 +1245,20 @@ final class AnswerMachine {
         return new Outcome(this, false);
     }
 
+    /** Who ends a message early (hangUpNow). */
+    enum EndedBy {
+        /** The notification's Hang up. */
+        USER,
+        /** The custodian, as JemRec was uninstalled. */
+        REMOVAL,
+    }
+
     /** Hang up now, keeping what was said - while a message is taken. A
-     *  call the user took over is theirs to end. */
-    void hangUpNow() {
+     *  call the user took over is theirs to end. [by]: who asked. */
+    void hangUpNow(EndedBy by) {
         if (takingMessage()) {
             ending = true;
+            endedBy = by;
             effects.hangUp();
         }
     }
@@ -1445,6 +1515,8 @@ final class AnswerMachine {
 
     private void reset() {
         ringAt = 0;
+        ringWall = 0;
+        endedBy = null;
         answeredAt = 0;
         mutedAt = 0;
         beepEndedAt = 0;

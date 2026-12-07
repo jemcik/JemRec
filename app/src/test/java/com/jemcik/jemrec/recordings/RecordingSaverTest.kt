@@ -301,6 +301,7 @@ class RecordingSaverTest {
         listOf<(Long) -> Unit>(
             { CallLedger.noteSkipped(context, it, true, 30) },
             { CallLedger.noteGreetingHangUp(context, it, true) },
+            { CallLedger.noteGreetingHangUp(context, it, true, byYou = true) },
             { CallLedger.noteGreetingFailed(context, it, true) },
             { CallLedger.noteTestCall(context, it, true, 30) },
         ).forEachIndexed { i, note ->
@@ -320,6 +321,20 @@ class RecordingSaverTest {
         assertEquals(listOf(Recorded(t, true, 0)), ledger().greetingHangUps)
         assertEquals(listOf(file), announced)
         assertTrue(logged("save: $file - the caller hung up during the greeting; nothing to keep"))
+    }
+
+    /** The user's own Hang up during the greeting, as the recorder named it
+     *  ("_byuser"): noted as theirs, so the Calls tab says who hung up - the
+     *  call answered, where the caller's is missed (the Honor, 2026-12-06). */
+    @Test fun theUsersOwnHangUpDuringTheGreetingIsNotedAsTheirs() {
+        val file = recfile(tag = "_byuser_msgnone")
+        fakes.files[file] = stream(10)
+        assertEquals(Outcome.GreetingHangUp, save(file))
+        assertTrue(fakes.fetched.isEmpty())
+        assertEquals(listOf(file), fakes.deleted)
+        assertEquals(listOf(Recorded(t, true, 0)), ledger().hungUpByYou)
+        assertTrue(ledger().greetingHangUps.isEmpty())
+        assertTrue(logged("save: $file - the user hung up during the greeting; nothing to keep"))
     }
 
     @Test fun aGreetingThatCouldNotPlayLeavesNothingAndSaysSo() {
@@ -705,6 +720,35 @@ class RecordingSaverTest {
         assertTrue(ledger().recordings.isEmpty())
         assertEquals(listOf(file), announced)
         assertTrue(logged("save: $file - nothing after the message's start; the caller hung up during the greeting"))
+    }
+
+    /** Noted before the recorder's copy goes, both ways a hang-up during the
+     *  greeting is found: a process killed between the two leaves the copy
+     *  for a duplicate drop, never a call accounted for nowhere ("Not
+     *  recorded" in red, a missed-call report: 1.16's last review). */
+    @Test fun aGreetingHangUpIsNotedBeforeTheRecordersCopyIsDeleted() {
+        val seen = mutableListOf<Set<Recorded>>()
+        fakes.onDelete = { seen += ledger().greetingHangUps.toSet() }
+        val none = recfile(tag = "_msgnone")
+        fakes.files[none] = stream(10)
+        assertEquals(Outcome.GreetingHangUp, save(none))
+        val empty = recfile(t + 60_000, tag = "_msg20000")
+        fakes.files[empty] = stream(100)
+        assertEquals(Outcome.GreetingHangUp, save(empty))
+        assertEquals(
+            listOf(setOf(Recorded(t, true, 0)), setOf(Recorded(t, true, 0), Recorded(t + 60_000, true, 0))),
+            seen,
+        )
+    }
+
+    @Test fun aMessageTheUserEndedWithNothingAfterItsStartIsTheirHangUp() {
+        val file = recfile(tag = "_byuser_msg20000")
+        fakes.files[file] = stream(100)
+        assertEquals(Outcome.GreetingHangUp, save(file))
+        assertEquals(listOf(Recorded(t, true, 0)), ledger().hungUpByYou)
+        assertTrue(ledger().greetingHangUps.isEmpty())
+        assertTrue(ledger().recordings.isEmpty())
+        assertTrue(logged("save: $file - nothing after the message's start; the user hung up during the greeting"))
     }
 
     private val inBrackets: (String) -> String = { "${it.removeSuffix(".ogg")} (1).ogg" }
@@ -1518,7 +1562,7 @@ class RecordingSaverTest {
         reconcile()
         assertTrue(logged("reconcile: $gone was collected meanwhile"))
         assertTrue(logged("reconcile: dropped empty $empty"))
-        assertTrue(logged("reconcile: $hungUp - hung up during the greeting"))
+        assertTrue(logged("reconcile: $hungUp - the caller hung up during the greeting"))
     }
 
     @Test fun aFileThatKeepsFailingIsGivenUpOnAfterAWeekOfFailing() {
