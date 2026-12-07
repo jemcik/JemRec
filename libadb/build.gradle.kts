@@ -82,7 +82,7 @@ dependencies {
     // verifies: annotations (1.10.0; upstream asked 1.9.1), BouncyCastle as
     // the app pins it (1.87, for its advisories; upstream asked 1.81), and
     // SPAKE2 for pairing (JitPack).
-    implementation("androidx.annotation:annotation:1.10.0")
+    implementation("androidx.annotation:annotation:1.11.0")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
     implementation("com.github.MuntashirAkon.spake2-java:spake2-android:2.2.1")
 
