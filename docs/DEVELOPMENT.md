@@ -97,9 +97,12 @@ downloads - taken from dl.google.com and checked against the `.sha256` files
 published beside them - so CI and F-Droid's builder, on Linux, find theirs. A
 new AGP brings a new aapt2: its three jars are added the same way. Javadoc
 and source jars are trusted as they are, as Gradle advises, for the IDEs that
-fetch them. Dependabot's Gradle pull requests fail their build until this is
-done on their branch: Dependabot does not write the file (dependabot-core
-issue 1996).
+fetch them. Dependabot does not write the file (dependabot-core issue 1996),
+so its Gradle pull requests cannot pass, and CI runs nothing on them
+(`build.yml`, `codeql.yml`): their versions come to main in a release of our
+own, with the file written as above, and Dependabot closes them once main
+has them. Skipped, their checks count as passed: one is never merged as it
+is.
 
 The actions in `.github/workflows`, and in `.github/actions/android-sdk`, the
 JDK and SDK setup the build, CodeQL and release workflows share, are pinned to

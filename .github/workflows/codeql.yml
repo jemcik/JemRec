@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   analyze:
+    # Not on Dependabot's Gradle pull requests, which cannot build: build.yml
+    # says why.
+    if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

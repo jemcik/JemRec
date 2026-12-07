@@ -9,6 +9,15 @@
 # only when it was not needed. The JDK and the SDK each job needs, and why
 # that list is longer than a normal Android project's, are in
 # .github/actions/android-sdk.
+#
+# No job runs on Dependabot's Gradle pull requests: they cannot pass, as
+# Dependabot does not write the new checksums gradle/verification-metadata.xml
+# needs (dependabot-core issue 1996), and a push to main they conflicted with
+# rebased them into failed runs again (2026-12-07). Their versions come to main in a release of our own,
+# with the checksums, and Dependabot closes them then. Skipped by `if`, the
+# jobs count as passed, `build` too (GitHub, "Troubleshooting required status
+# checks"): such a pull request is never merged as it is. Dependabot's
+# actions pull requests need no checksums and run everything.
 name: build
 
 on:
@@ -37,6 +46,7 @@ jobs:
   # again. "Released" as release.yml reads it (tools/released.sh). A run
   # started by hand runs it too. No version found fails the run.
   version:
+    if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     outputs:
       unreleased: ${{ steps.released.outputs.unreleased }}
@@ -57,6 +67,7 @@ jobs:
           echo "unreleased=$unreleased" >> "$GITHUB_OUTPUT"
 
   tests:
+    if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +88,7 @@ jobs:
           if-no-files-found: ignore
 
   checks:
+    if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,6 +135,7 @@ jobs:
           if-no-files-found: ignore
 
   apks:
+    if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -273,7 +286,7 @@ jobs:
   # here: r8-again may be skipped only when the version is released.
   build:
     needs: [version, tests, checks, apks, r8-again]
-    if: always()
+    if: ${{ always() && !startsWith(github.head_ref, 'dependabot/gradle/') }}
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, and R8 ran again if the version is not released
