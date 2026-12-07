@@ -3,9 +3,11 @@
 # reads and keeps), and the Gradle dependencies - the advisories in them
 # reach the maintainer this way rather than not at all (lint's own version
 # checks are off: they would fail a build that did not change, app/lint.xml).
-# A Gradle one fails its build until gradle/verification-metadata.xml has the
-# new version's checksums: Dependabot does not write them (dependabot-core
-# issue 1996). docs/DEVELOPMENT.md, Dependency verification, says how.
+# A Gradle one cannot pass its build: Dependabot does not write the new
+# version's checksums into gradle/verification-metadata.xml (dependabot-core
+# issue 1996). So CI skips them (build.yml, codeql.yml); their versions come
+# to main in a release of our own, with the checksums (docs/DEVELOPMENT.md,
+# Dependency verification), and Dependabot closes them then.
 #
 # Monthly and grouped: its first weekly run (the 1.2 merge, 2026-11-19)
 # opened nine pull requests at once, each needing its own checksums and test
