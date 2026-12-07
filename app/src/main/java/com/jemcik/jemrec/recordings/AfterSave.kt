@@ -73,6 +73,10 @@ internal object AfterSave {
         /** An empty recording, told of now: noted in the ledger as a call
          *  of no length, so the missed-call check does not tell it again. */
         val noteEmpty: Boolean = false,
+        /** "Missed call" (MissedCallNotice): the answering machine took the
+         *  call and the caller hung up during the greeting, so the user has
+         *  nothing else to tell them a call came. */
+        val missedCall: Boolean = false,
         val failing: Failing = Failing.LEAVE,
     )
 
@@ -116,8 +120,12 @@ internal object AfterSave {
             Kind.SKIPPED -> Row({ "monitor: $it was left out (the rules, or recording switched off)" })
             // Only ringing: nobody answered.
             Kind.NOT_ANSWERED -> Row({ "monitor: $it was never answered" })
-            // The answering machine answered; the caller left before the beep.
-            Kind.GREETING_HANG_UP -> Row({ "monitor: $it - the caller hung up during the greeting" })
+            // The answering machine answered; it was hung up before the
+            // beep: a missed call, said as the dialer would (#138) - unless
+            // the user's own Hang up did it (MissedCallNotice reads that).
+            Kind.GREETING_HANG_UP -> Row(
+                { "monitor: $it - ${DaemonFile.parse(it).hungUpBy} hung up during the greeting" }, missedCall = true,
+            )
             // Every answered call would end this way until it is put right.
             Kind.GREETING_FAILED -> Row(tell = Tell.GREETING_FAILED)
             Kind.FAILED -> Row(tell = Tell.REASON)
@@ -129,7 +137,9 @@ internal object AfterSave {
             Kind.BUSY -> Row({ "part: $it is being saved by another collector" })
             Kind.SKIPPED -> Row({ "part: $it was left out (the rules, or recording switched off)" }, failing = Failing.CLEAR)
             Kind.NOT_ANSWERED -> Row({ "part: $it was never answered" }, failing = Failing.CLEAR)
-            Kind.GREETING_HANG_UP -> Row({ "part: $it - the caller hung up during the greeting" }, failing = Failing.CLEAR)
+            Kind.GREETING_HANG_UP -> Row(
+                { "part: $it - ${DaemonFile.parse(it).hungUpBy} hung up during the greeting" }, failing = Failing.CLEAR,
+            )
             // Every answered call would end this way until it is put right.
             Kind.GREETING_FAILED -> Row(tell = Tell.GREETING_FAILED, failing = Failing.CLEAR)
             Kind.FAILED -> Row(tell = Tell.REASON, failing = Failing.COUNT)
@@ -153,7 +163,12 @@ internal object AfterSave {
                 { "reconcile: $it was left out (the rules, or recording switched off)" }, failing = Failing.CLEAR,
             )
             Kind.NOT_ANSWERED -> Row({ "reconcile: $it was never answered" }, failing = Failing.CLEAR)
-            Kind.GREETING_HANG_UP -> Row({ "reconcile: $it - hung up during the greeting" }, failing = Failing.CLEAR)
+            // The hang-up's wake did not land: a missed call nobody has said
+            // yet, said however late, at the call's own time.
+            Kind.GREETING_HANG_UP -> Row(
+                { "reconcile: $it - ${DaemonFile.parse(it).hungUpBy} hung up during the greeting" },
+                missedCall = true, failing = Failing.CLEAR,
+            )
             // The hang-up's wake did not land: nobody has said so yet, and
             // every answered call ends this way until it is put right.
             Kind.GREETING_FAILED -> Row(

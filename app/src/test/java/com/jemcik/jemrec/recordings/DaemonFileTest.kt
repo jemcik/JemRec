@@ -53,6 +53,19 @@ class DaemonFileTest {
         assertEquals(file(incoming = true), DaemonFile.parse("jemrec_rec_${at}_msg99999999999999999999_in.dat"))
     }
 
+    @Test fun aMessageTheUserHungUpsName() {
+        // As the recorder names it (ChecksTest.aMessageTheUserHungUpIsNamedSo).
+        assertEquals(
+            DaemonFile(at, true, Message.None, null, null, null, null, byUser = true),
+            DaemonFile.parse("jemrec_rec_${at}_byuser_msgnone_in.dat"),
+        )
+        val early = DaemonFile.parse("jemrec_rec_${at}_early9000_byuser_msg7400_in.dat")
+        assertTrue(early.byUser)
+        assertEquals(Message.Starts(7400), early.message)
+        assertEquals(9000L, early.missedMs)
+        assertFalse(DaemonFile.parse("jemrec_rec_${at}_msgnone_in.dat").byUser)
+    }
+
     @Test fun aCallTakenOversName() {
         assertEquals(file(incoming = true, taken = 8120), DaemonFile.parse("jemrec_rec_${at}_from8120_in.dat"))
         assertEquals(file(taken = 0), DaemonFile.parse("jemrec_rec_${at}_from0_out.dat"))

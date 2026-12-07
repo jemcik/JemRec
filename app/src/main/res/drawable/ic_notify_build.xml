@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  An action's icon: the button of a problem notification, the fix it offers
+  (AfterCall.problem), and Self-test on "Call recorded, but silent"
+  (AfterCall), as the wrench of the app's Diagnostics and Checks rows.
+  Material Icons' "build", filled, from google/material-design-icons,
+  src/action/build/materialicons/24px.svg (Apache-2.0, NOTICE.md). Android 7
+  and later show actions without their icons, but Wear OS draws them, so every
+  action carries one ("your app must still provide an icon":
+  developer.android.com, the notifications design guide, read 2026-12-06).
+  White and one shape, as the other ic_notify_ icons.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z" />
+</vector>

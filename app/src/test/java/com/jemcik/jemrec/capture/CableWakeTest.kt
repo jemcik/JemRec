@@ -60,14 +60,24 @@ class CableWakeTest {
         TestPhone.clearReviveLog(context)
         DaemonLauncher.launchedAtBootMs = 0
         work = HeldWork(context)
+        serviceWork = ServiceWork.install()
         controller = Robolectric.buildService(CallMonitorService::class.java).create()
     }
 
+    /** What the services this test made still run: ended before the next. */
+    private lateinit var serviceWork: ServiceWork
+
     @After fun closeAll() {
-        controller.destroy()
-        recorder?.close()
-        work.close()
-        DaemonLauncher.launchedAtBootMs = 0
+        try {
+            serviceWork.end { controller.destroy() }
+        } finally {
+            try {
+                recorder?.close()
+                work.close()
+            } finally {
+                DaemonLauncher.launchedAtBootMs = 0
+            }
+        }
     }
 
     /** As the recorder wakes the service (Wakes.wake), the token with it. */

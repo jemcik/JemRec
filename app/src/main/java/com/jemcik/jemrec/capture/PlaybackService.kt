@@ -128,7 +128,7 @@ class PlaybackService : MediaSessionService() {
                 .setChannelId(CHANNEL_ID)
                 .setChannelName(R.string.playback_channel)
                 .build()
-                .apply { setSmallIcon(android.R.drawable.ic_media_play) },
+                .apply { setSmallIcon(R.drawable.ic_notify_play) },
         )
         // Stopped or failed, the notification goes: nothing is left to control.
         setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER)

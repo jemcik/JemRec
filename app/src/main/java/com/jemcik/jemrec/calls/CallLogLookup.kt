@@ -222,9 +222,11 @@ object CallLogLookup {
             // be one. Every type but INCOMING used to count as outgoing, so a
             // missed call just before a call-back could name the call-back.
             // The types are listed out rather than kept in, so a vendor's own
-            // type for an answered call is not lost.
+            // type for an answered call is not lost - and a call the
+            // answering machine took, marked missed, is kept: its message is
+            // named after its caller (CallLogRows.answeredByMachine).
             "${CallLog.Calls.DATE} >= ? AND ${CallLog.Calls.DATE} <= ? AND " +
-                "${CallLog.Calls.TYPE} NOT IN (?, ?, ?, ?, ?)",
+                "(${CallLog.Calls.TYPE} NOT IN (?, ?, ?, ?, ?) OR ${CallLogRows.MACHINE_ANSWERED})",
             arrayOf(
                 from.toString(), to.toString(),
                 CallLog.Calls.MISSED_TYPE.toString(),
@@ -240,22 +242,19 @@ object CallLogLookup {
      * When each call since a moment began, for the self-test's check that the
      * daemon heard them (see SelfTest.unheardCall).
      *
-     * Only answered incoming calls and outgoing ones: the two kinds that
-     * certainly went off-hook on this phone, so the daemon's call watch cannot
-     * have missed them and still be working. A missed or rejected call usually
-     * rings, but call screening can turn one away before it ever does, and a
-     * check that cries wolf teaches people to ignore it.
+     * Only calls that certainly went off-hook on this phone (answered
+     * incoming ones, the answering machine's among them, and outgoing ones),
+     * so the daemon's call watch cannot have missed them and still be
+     * working. A missed or rejected call usually rings, but call screening
+     * can turn one away before it ever does, and a check that cries wolf
+     * teaches people to ignore it.
      */
     internal fun callStartsSince(context: Context, since: Long): List<Long> =
         CallLogRows.read(
             context,
             arrayOf(CallLog.Calls.DATE, CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME),
-            "${CallLog.Calls.DATE} >= ? AND ${CallLog.Calls.TYPE} IN (?, ?)",
-            arrayOf(
-                since.toString(),
-                CallLog.Calls.INCOMING_TYPE.toString(),
-                CallLog.Calls.OUTGOING_TYPE.toString(),
-            ),
+            "${CallLog.Calls.DATE} >= ? AND ${CallLogRows.OFF_HOOK}",
+            arrayOf(since.toString()),
             null,
         ).map { it.at }
 
@@ -385,8 +384,9 @@ object CallLogLookup {
     /**
      * Every answered incoming and every outgoing call since [since], with how
      * long it lasted - the calls that went off-hook here and so had to be
-     * recorded, if recording was on. The same two kinds callStartsSince asks
-     * for, for the same reason.
+     * recorded, if recording was on. The same calls callStartsSince asks
+     * for, for the same reason; the answering machine's, marked missed,
+     * among them, accounted for by the ledger as before the mark.
      */
     internal fun answeredCallsSince(context: Context, since: Long): List<LoggedCall> =
         CallLogRows.read(
@@ -399,12 +399,8 @@ object CallLogLookup {
                 CallLog.Calls.CACHED_NAME,
                 CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME,
             ),
-            "${CallLog.Calls.DATE} >= ? AND ${CallLog.Calls.TYPE} IN (?, ?)",
-            arrayOf(
-                since.toString(),
-                CallLog.Calls.INCOMING_TYPE.toString(),
-                CallLog.Calls.OUTGOING_TYPE.toString(),
-            ),
+            "${CallLog.Calls.DATE} >= ? AND ${CallLogRows.OFF_HOOK}",
+            arrayOf(since.toString()),
             "${CallLog.Calls.DATE} ASC",
         ).map { LoggedCall(it.at, it.seconds, it.incoming, it.label) }
 }

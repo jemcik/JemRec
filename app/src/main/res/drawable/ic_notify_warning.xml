@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A notification icon: a recording problem, and calls that went unrecorded.
+  Material Icons' "warning", filled, the style of the app's own screens
+  (Icons.Filled), from google/material-design-icons,
+  src/alert/warning/materialicons/24px.svg (Apache-2.0, NOTICE.md). White and
+  one shape, so the status bar and the shade can tint it. Until 1.16 the
+  notifications used Android's own drawables: bitmaps made for older screens,
+  stretched on today's (60 px for the missed call's, in colour, on the Honor's
+  560 dpi, 2026-12-06).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+</vector>

@@ -42,6 +42,43 @@ final class Shell {
         }
     }
 
+    /**
+     * Run a command for at most [capMs], and return what it printed, lines
+     * kept; null if it could not run or overran - ended then. For a tool
+     * that prints little (MissedMark's `content`): what it prints is read
+     * once it is over, and a print past the pipe's buffer would hold it
+     * there until the cap.
+     */
+    static @Nullable String runCapped(long capMs, String... command) {
+        Process process = null;
+        try {
+            process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            if (!process.waitFor(capMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                Ln.w(command[0] + " " + command[1] + " did not finish within " + capMs + " ms");
+                return null;
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8 * 1024];
+            int n;
+            try (java.io.InputStream in = process.getInputStream()) {
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Throwable t) {
+            Ln.w("could not run " + String.join(" ", command) + ": " + t);
+            return null;
+        } finally {
+            if (process != null) {
+                process.destroy();
+            }
+        }
+    }
+
     /** Everything a finished child printed, one line, trimmed. */
     static String slurp(Process process) throws IOException {
         StringBuilder out = new StringBuilder();

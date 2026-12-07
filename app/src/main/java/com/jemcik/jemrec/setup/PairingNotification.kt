@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.util.Log
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.calls.deleteChannelWhenSafe
 import com.jemcik.jemrec.ui.PairingService
 
 /**
@@ -60,7 +62,7 @@ object PairingNotification {
      */
     fun build(context: Context, text: String? = null, withReply: Boolean = true): Notification {
         val manager = context.getSystemService(NotificationManager::class.java)
-        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        manager.deleteChannelWhenSafe(LEGACY_CHANNEL_ID)
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
@@ -86,7 +88,7 @@ object PairingNotification {
                         "the six digits here — you never have to leave the dialog."
                 )
             )
-            .setSmallIcon(android.R.drawable.ic_menu_send)
+            .setSmallIcon(R.drawable.ic_notify_send)
             // The words change as the service watches the switches. Each change
             // must not re-alert, or the shade would buzz on every update.
             .setOnlyAlertOnce(true)
@@ -111,9 +113,8 @@ object PairingNotification {
             )
 
             builder.addAction(
-                // The icon as the deprecated int form made it (AOSP Notification.java).
                 Notification.Action.Builder(
-                    android.graphics.drawable.Icon.createWithResource("", android.R.drawable.ic_menu_send), "Enter code", pending,
+                    com.jemcik.jemrec.calls.AfterCall.actionIcon(R.drawable.ic_notify_send), "Enter code", pending,
                 ).addRemoteInput(remoteInput).build()
             )
         }

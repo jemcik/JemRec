@@ -18,12 +18,14 @@ import android.util.Log
 import android.media.AudioManager
 import androidx.annotation.VisibleForTesting
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.AskButton
 import com.jemcik.jemrec.calls.CallButton
 import com.jemcik.jemrec.calls.CallButtonWindow
 import com.jemcik.jemrec.calls.CallLedger
 import com.jemcik.jemrec.calls.RecordPrompt
+import com.jemcik.jemrec.calls.deleteChannelWhenSafe
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.CableWatch
 import com.jemcik.jemrec.recorder.DaemonLauncher
@@ -1465,15 +1467,15 @@ class CallMonitorService : Service() {
         val builder = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(notice.title)
             .setContentText(notice.text)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_notify_mic)
             .setContentIntent(tap)
             .setOngoing(true)
             // "An indication of running background service"
             // (Notification.CATEGORY_SERVICE): what this is, for the shade.
             .setCategory(Notification.CATEGORY_SERVICE)
         notice.buttonTicket?.let { ticket ->
-            builder.addAction(messageAction("Talk to them", ACTION_TALK, ticket))
-                .addAction(messageAction("Hang up", ACTION_HANG_UP, ticket))
+            builder.addAction(messageAction("Talk to them", R.drawable.ic_notify_call, ACTION_TALK, ticket))
+                .addAction(messageAction("Hang up", R.drawable.ic_notify_call_end, ACTION_HANG_UP, ticket))
         }
         notice.recordTicket?.let { builder.addAction(RecordPrompt.keptRecord(this, it)) }
         val notification: Notification = builder
@@ -1553,9 +1555,9 @@ class CallMonitorService : Service() {
             .onFailure { Log.i(TAG, "monitor: not posted again: ${it.javaClass.simpleName}") }
     }
 
-    private fun messageAction(label: String, action: String, ticket: String): Notification.Action =
+    private fun messageAction(label: String, icon: Int, action: String, ticket: String): Notification.Action =
         Notification.Action.Builder(
-            null as android.graphics.drawable.Icon?,
+            AfterCall.actionIcon(icon),
             label,
             PendingIntent.getService(
                 this,
@@ -1597,8 +1599,12 @@ class CallMonitorService : Service() {
         // prompt only when automatic recording is off - so left alone they
         // would sit in the user's notification settings indefinitely, and then
         // appear TWICE the first time their replacement is created. This
-        // service is the one component guaranteed to run.
-        LEGACY_CHANNEL_IDS.forEach { runCatching { manager.deleteNotificationChannel(it) } }
+        // service is the one component guaranteed to run. Only those still
+        // there, at a quiet moment: a delete cancels the app's snoozed
+        // notifications (deleteChannelWhenSafe). Held, an old one shows beside
+        // its replacement until then - only for an update straight from
+        // before v2, as every build since deleted them at each start.
+        LEGACY_CHANNEL_IDS.forEach { manager.deleteChannelWhenSafe(it) }
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Call recording",

@@ -40,6 +40,41 @@ def git(*args):
 NAMES = [c.__name__ for c in ec.CHECKS]
 
 
+class MissedNotice(unittest.TestCase):
+    def test_the_notices_id_is_the_apps(self):
+        # MissedCallNotice.idFor: 70000 and String.hashCode's low 16 bits.
+        # "abc".hashCode() is 96354 in Java; a recorder's name wraps past
+        # 32 bits, as Java's int does.
+        self.assertEqual(ec.missed_notice_id("abc"), 70_000 + (96354 & 0xFFFF))
+        name = "jemrec_rec_1796562227900_msgnone_in.dat"
+        h = 0
+        for ch in name:
+            h = (h * 31 + ord(ch)) % (1 << 32)
+        self.assertEqual(ec.missed_notice_id(name), 70_000 + (h & 0xFFFF))
+        self.assertTrue(70_000 <= ec.missed_notice_id(name) < 70_000 + 65_536)
+
+    def test_new_files_take_the_answering_checks(self):
+        for path in ("shellserver/src/com/jemcik/jemrec/shell/MissedMark.java",
+                     "shellserver/src/com/jemcik/jemrec/shell/Calls.java",
+                     "app/src/main/java/com/jemcik/jemrec/calls/MissedCallNotice.kt",
+                     "app/src/main/java/com/jemcik/jemrec/recordings/AfterSave.kt",
+                     "app/src/main/java/com/jemcik/jemrec/recordings/AfterSaveReaction.kt",
+                     "app/src/main/java/com/jemcik/jemrec/calls/AfterCall.kt",
+                     "app/src/debug/java/com/jemcik/jemrec/diag/ops/HangUpOp.kt"):
+            self.assertIn("answer", ec.tags_of(path), path)
+        # AfterCall makes the Missed calls channel greeting_hangup reads.
+        self.assertIn("greeting_hangup_by_user", ec.TAGS["answer"])
+
+    def test_the_notification_icons_take_every_check_that_posts_one(self):
+        # Drawn by the call, message, question, playback and pairing
+        # notifications: a change to one runs those, not the screens alone.
+        for name in ("ic_notify_mic.xml", "ic_notify_missed_call.xml", "ic_notify_send.xml"):
+            tags = ec.tags_of("app/src/main/res/drawable/" + name)
+            for tag in ("call", "answer", "ask", "play", "debugging", "screens"):
+                self.assertIn(tag, tags, name)
+        self.assertEqual(ec.tags_of("app/src/main/res/values/strings.xml"), ("screens",))
+
+
 class Tags(unittest.TestCase):
     def test_every_check_has_a_tag_and_every_tag_names_checks(self):
         tagged = set(ec.CORE).union(*ec.TAGS.values())

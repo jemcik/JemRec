@@ -5,6 +5,8 @@ import com.jemcik.jemrec.calls.CallLedger
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.MissedCalls
+import com.jemcik.jemrec.ui.NOT_RECORDED
+import com.jemcik.jemrec.ui.outcomeWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -56,6 +58,48 @@ class MessageRecordingTest {
         assertEquals(listOf(CallLedger.Recorded(2_000L, true, 30)), ledger.recordings)
     }
 
+    @Test fun theLedgerKeepsTheUsersOwnHangUpsApart() {
+        val ledger = CallLedger.parse(
+            setOf(
+                CallLedger.encodeRecording(CallLedger.Recorded(1_000L, true, 0), kind = "u"),
+                CallLedger.encodeRecording(CallLedger.Recorded(2_000L, true, 0), kind = "g"),
+            ),
+        )
+        assertEquals(listOf(CallLedger.Recorded(1_000L, true, 0)), ledger.hungUpByYou)
+        assertEquals(listOf(CallLedger.Recorded(2_000L, true, 0)), ledger.greetingHangUps)
+        // Accounted for: never taken for a call that went unrecorded.
+        assertTrue(CallLedger.Recorded(1_000L, true, 0) in ledger.accounted)
+    }
+
+    /** The Honor, 2026-12-06: the caller's hang-up during the greeting is
+     *  missed in the call log, the user's own Hang up answered, and both
+     *  said "Hung up during the greeting" - the same words under a red arrow
+     *  and a grey one. The words say who. */
+    @Test fun theCallsTabSaysWhoHungUpDuringTheGreeting() {
+        val t = 1_792_661_198_000L
+        val theirs = CallHistory.Logged(t, 5, CallHistory.Kind.MISSED, "Mum", "+380", machine = true)
+        val yours = CallHistory.Logged(t + 60_000, 7, CallHistory.Kind.INCOMING, "Mum", "+380")
+        val calls = CallHistory.classify(
+            logged = listOf(theirs, yours),
+            recordings = emptyList(),
+            trashed = emptyList(),
+            ledger = CallLedger.parse(
+                setOf(
+                    CallLedger.encodeRecording(CallLedger.Recorded(t + 500, true, 0), kind = "g"),
+                    CallLedger.encodeRecording(CallLedger.Recorded(t + 60_500, true, 0), kind = "u"),
+                ),
+            ),
+            history = emptyList(),
+            now = t + 3_600_000,
+        ).associateBy { it.at }
+        assertEquals(CallHistory.Status.GREETING_HANGUP, calls.getValue(t).status)
+        assertEquals("0:05 · Hung up during the greeting", outcomeWords(calls.getValue(t)))
+        assertEquals(CallHistory.Status.HUNG_UP_BY_YOU, calls.getValue(t + 60_000).status)
+        assertEquals("0:07 · You hung up at the greeting", outcomeWords(calls.getValue(t + 60_000)))
+        // Connected and not recorded, as the caller's: the same chip.
+        assertTrue(CallHistory.Status.HUNG_UP_BY_YOU in NOT_RECORDED)
+    }
+
     @Test fun theCallsTabSaysTheCallerHungUpDuringTheGreeting() {
         val t = 1_792_661_198_000L
         val call = CallHistory.Logged(t, 9, CallHistory.Kind.INCOMING, "Mum", "+380")
@@ -68,6 +112,35 @@ class MessageRecordingTest {
             now = t + 60_000,
         )
         assertEquals(CallHistory.Status.GREETING_HANGUP, calls.single().status)
+    }
+
+    @Test fun markedMissedTheCallsTabStillSaysWhatTheMachineDid() {
+        // The recorder marks the machine's calls missed (MissedMark): shown
+        // as missed, and still "Hung up during the greeting", or the message.
+        val t = 1_792_661_198_000L
+        val hungUp = CallHistory.Logged(t, 9, CallHistory.Kind.MISSED, "Mum", "+380", machine = true)
+        val left = CallHistory.Logged(t + 600_000, 40, CallHistory.Kind.MISSED, "Anna", "+381", machine = true)
+        // A real missed call, a minute before the message: never matched.
+        val missed = CallHistory.Logged(t + 540_000, 0, CallHistory.Kind.MISSED, "Bob", "+382")
+        val message = Recording(
+            name = RecordingStore.nameFor(java.util.Date(t + 600_500), true),
+            uri = org.mockito.Mockito.mock(android.net.Uri::class.java), whenLabel = "", incoming = true,
+            durationLabel = "", sizeLabel = "", durationMillis = 30_000, message = true,
+        )
+        val calls = CallHistory.classify(
+            logged = listOf(hungUp, left, missed),
+            recordings = listOf(message),
+            trashed = emptyList(),
+            ledger = CallLedger.Ledger(emptyList(), emptySet(), greetingHangUps = listOf(CallLedger.Recorded(t + 500, true, 0))),
+            history = emptyList(),
+            now = t + 3_600_000,
+        ).associateBy { it.at }
+        assertEquals(CallHistory.Status.GREETING_HANGUP, calls.getValue(t).status)
+        assertEquals(CallHistory.Kind.MISSED, calls.getValue(t).kind)
+        assertEquals(CallHistory.Status.RECORDED, calls.getValue(t + 600_000).status)
+        assertEquals(message, calls.getValue(t + 600_000).recording)
+        assertEquals(CallHistory.Status.NOT_CONNECTED, calls.getValue(t + 540_000).status)
+        assertNull(calls.getValue(t + 540_000).recording)
     }
 
     @Test fun theMissedCallCheckDoesNotReportIt() {

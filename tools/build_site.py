@@ -2039,10 +2039,29 @@ SETUP = [
     ("p", "**The message** is saved like any recording, from just before the "
           "caller starts speaking, so it does not begin with them listening to "
           "your greeting. It has a message icon, the **Messages** chip above "
-          "the list shows only messages, and a notification with a sound says "
-          "who left it. Auto-delete for short calls never removes one. A caller "
-          "who hangs up during the greeting without a word leaves nothing; the "
-          "Calls tab says **Hung up during the greeting**."),
+          "the list shows only messages, and a notification with a sound, and "
+          "the light on a phone that has one, says who left it. Auto-delete for "
+          "short calls never removes one. A caller who hangs up during the "
+          "greeting without a word leaves no recording: a notification, "
+          "**Missed call**, says who it was where the phone knows, with **Call "
+          "back**, and the Calls tab says **Hung up during the greeting**. If "
+          "you tap **Hang up** yourself during the greeting, before the caller "
+          "says anything, the call is not missed, and the Calls tab says **You "
+          "hung up at the greeting**."),
+    ("p", "**A missed call in your call log.** Every call the answering "
+          "machine took and you did not take over, message or not, is a missed "
+          "call in your phone's call log, as it would be had the phone rung "
+          "out, its length kept: your phone app lists it with your other "
+          "missed calls. A call you took over or hung up yourself with **Hang "
+          "up**, a test call, and one that lasted under a second stay "
+          "answered, and none of them gets **Missed call**. The recorder makes "
+          "that one change, as the shell, when the call ends, whether or not "
+          "you let JemRec read the call log: to find the call it reads the "
+          "times, types and lengths of the calls around it, no names or "
+          "numbers. JemRec itself does not ask to write the call log. On a "
+          "phone that refuses the change the call stays answered there, and, "
+          "for a call that was recorded, the last call's part of *Copy a "
+          "report* in Diagnostics says so."),
     ("p", "**Test on this phone.** No app can play sound into a call, so the "
           "recorder does it, as the shell, and whether a phone carries it to "
           "the caller depends on its audio hardware. These tell you:"),
@@ -2175,7 +2194,8 @@ SETUP = [
           "**Recorded, not saved yet** (still on the recorder, collected when it "
           "can be), "
           "**Recording was off**, **Ask first, not recorded**, **Hung up during "
-          "the greeting**, **Answering machine test**. **Not recorded**, "
+          "the greeting**, **You hung up at the greeting**, **Answering "
+          "machine test**. **Not recorded**, "
           "in red, means recording was on and automatic and nothing was saved — "
           "run the self-test. **Greeting could not play**, in red too, means the "
           "answering machine answered and hung up without taking a message - "
@@ -2183,7 +2203,12 @@ SETUP = [
           "its test call. JemRec remembers deleted and left-out calls for a "
           "week, so it says this only for the last week. **No recording** is an "
           "older call, or one from before JemRec kept track, with no guess at "
-          "why. Missed, declined and blocked calls are marked as such. Calls "
+          "why. Missed, declined and blocked calls are marked as such. A call "
+          "the answering machine took that left no message, unless you hung up "
+          "yourself, is missed too, as your phone's call log has it, with what "
+          "came of it: **Hung up during the greeting** or **Greeting could not "
+          "play**. One that left a message shows as its message, as any "
+          "recording does. Calls "
           "Google Meet puts in the call log are not phone calls and are not "
           "listed: see Messenger calls."),
     ("p", "Its chips work as the Recordings tab's, with **Not recorded** for "
@@ -2586,9 +2611,16 @@ SETUP = [
          "from a computer*."],
         ["**Taking a message**", "The answering machine has a caller. **Talk to "
          "them** takes the call; **Hang up** ends it."],
-        ["**Message from** the caller", "A message, with a sound, Play, Share and "
-         "Delete. It stays until you dismiss it, whether or not each call is "
-         "shown when it ends."],
+        ["**Message from** the caller", "A message, with a sound and the light, "
+         "Play, Share and Delete. It stays until you dismiss it, whether or not "
+         "each call is shown when it ends."],
+        ["**Missed call from** the caller", "The caller hung up during the "
+         "answering machine's greeting and left no message. With a sound and "
+         "the light; **Call back** opens your phone app with their number. On "
+         "the lock screen it says only **Missed call**, and so it does with no "
+         "number to show: a withheld one, or no access to the call log. It "
+         "stays until you dismiss it. None comes for a call you hung up "
+         "yourself."],
         ["The caller, with pause and a seek bar", "A recording you played, going "
          "on with the screen off. On the lock screen it says only **Call "
          "recording**. It goes when the recording is stopped."],
@@ -3198,6 +3230,8 @@ ICONS = {
         "M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"),
     "person": (  # person, as on Settings' Whose calls to keep
         "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"),
+    "missed": (  # call_missed
+        "M19.59 7L12 14.59 6.41 9H11V7H3v8h2v-4.59l7 7 9-9z"),
     "screenlock": (  # screen_lock_portrait
         "M10 16h4c.55 0 1-.45 1-1v-3c0-.55-.45-1-1-1v-1c0-1.11-.9-2-2-2-1.11 0-2 .9-2 2v1c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1zm.8-6c0-.66.54-1.2 1.2-1.2.66 0 1.2.54 1.2 1.2v1h-2.4v-1zM17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14z"),
     "adb": (  # adb: the Android Debug Bridge, which is what stays on
@@ -3578,9 +3612,11 @@ FEATURES = [
      "30 seconds &mdash; after two rings when Do Not Disturb would silence the "
      "caller &mdash; plays the greeting you recorded and keeps the message, by "
      "the same rules as recording. Take the call or hang up from its "
-     "notification while they speak. It stands down for a day after you call "
-     "an emergency number. A test call tells you whether it works on your "
-     "phone.",
+     "notification while they speak. Unless you do, a call it took is a "
+     "missed call in your phone&rsquo;s call log, and when a caller hangs up "
+     "during the greeting without a word, you get a missed-call notification. "
+     "It stands down for a day after you call an emergency number. A test call "
+     "tells you whether it works on your phone.",
      "the-answering-machine"),
     ("Three looks",
      "Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; "
@@ -3611,6 +3647,13 @@ PRIVACY_POINTS = [
     ("person", "Calls and contacts only if you allow them",
      "To name callers, keep calls by who they were with, and notice a call that "
      "went unrecorded. Everything works without them."),
+    ("missed", "Your call log is changed in one way only",
+     "A call the answering machine took, unless you took it over or hung up, is "
+     "marked missed, as it would be had the phone rung out. The recorder does "
+     "it, as the shell, whether or not you let JemRec read the call log: to "
+     "find that call it reads the times, types and lengths of the calls around "
+     "it, no names or numbers. JemRec does not ask for permission to write the "
+     "call log."),
     ("screenlock", "No caller on the lock screen",
      "While a recording plays, the phone&rsquo;s media controls name the caller "
      "only once it is unlocked; locked, they say <em>Call recording</em>."),
@@ -3691,6 +3734,18 @@ FAQ = [
      "<em>Phone calls in mono</em> to try. Your microphone is muted while the "
      "greeting plays and the message is left, so the caller hears your greeting "
      "and nothing of your room."),
+    ("Will I know someone called if they hang up during the greeting?",
+     "Yes. Since 1.16 JemRec posts <em>Missed call</em>, with <em>Call "
+     "back</em> when the number is known, on its own <em>Missed calls</em> "
+     "channel, with a sound and the light on, if your phone has one. And every "
+     "call the answering machine took that you did not take over, message or "
+     "not, is a missed call in your phone&rsquo;s call log, as it would be had "
+     "the phone rung out: your dialer lists it with your other missed calls. A "
+     "call you took over or hung up yourself, a test call, and one that lasted "
+     "under a second stay answered. JemRec&rsquo;s Calls tab still says what "
+     "came of each one: its message, <em>Hung up during the greeting</em>, "
+     "<em>You hung up at the greeting</em> or <em>Greeting could not "
+     "play</em>."),
     ("Ask first&rsquo;s question goes before I can tap it",
      "How long a pop-up stays is the phone&rsquo;s: Android itself keeps this one "
      "until you answer it, but some phones show pop-ups in a way of their own "
@@ -4267,7 +4322,11 @@ HOW_BODY = f"""
      that goes through the phone&rsquo;s mixer, as Wi-Fi Calling does on a
      Galaxy S23, Android&rsquo;s call-screening route. Android&rsquo;s own
      answer on whether a phone can do that was wrong on the Honor, so a test
-     call, not a guess, says whether it works on yours.</p>
+     call, not a guess, says whether it works on yours. A call it took is a
+     missed call in your phone&rsquo;s call log unless you took it over or hung
+     up, and when a caller
+     hangs up during the greeting without a word, you get JemRec&rsquo;s own
+     missed-call notification.</p>
 
   <h3>It tells you when something is wrong</h3>
   <p>A recorder that fails quietly is found out on the day a call was needed. So
@@ -4344,7 +4403,12 @@ HOW_BODY = f"""
      for the microphone anyway is asking for something it does not use. Reading
      your call log and contacts is optional, offered once, and is used for two
      things only: labelling a recording with who the call was with, and noticing
-     a call that went unrecorded. Knowing when a call is answered takes one more
+     a call that went unrecorded. It never asks to write the call log: the
+     recorder, as the shell, makes one change there, marking a call the
+     answering machine took as missed, unless you took it over or hung up
+     &mdash; and to find
+     that call it reads the times, types and lengths of the calls around it,
+     no names or numbers, whatever JemRec&rsquo;s own permission. Knowing when a call is answered takes one more
      permission, one Android does not let apps ask for: JemRec&rsquo;s recorder
      allows it, and turning off Exact call tracking in Settings takes it
      back. And <em>Record button over calls</em>, off until you switch it on,
@@ -4444,6 +4508,17 @@ PRIVACY_DATA = [
      "&mdash; stays after the recording is deleted, as Recently deleted brings "
      "a file back by its name: the newest 2000 of each, every keep mark, until "
      "JemRec is uninstalled."),
+    ("Your call log", "the phone&rsquo;s call log", "as the phone keeps it", "only with the answering machine on",
+     "JemRec changes one thing in the phone&rsquo;s own call log: a call its "
+     "answering machine took, unless you took it over or hung up, is marked "
+     "missed, as it would be had the phone rung out; its time, number and length stay as "
+     "they were. The recorder does it, as the shell, when the call ends, "
+     "whether or not you let JemRec read the call log. To find that "
+     "call&rsquo;s entry it reads the entries from a few seconds before the "
+     "call rang on: when each was made and changed, its type and its length "
+     "&mdash; no names and no numbers. A call you took over or hung up "
+     "yourself, a test call, and one that lasted under a second are left as "
+     "they are."),
     ("Caller colours", "the app&rsquo;s private storage", "until you uninstall", "once you use Multitrack",
      "Only once you use the Multitrack look: which of its six colours each "
      "caller has, so a caller keeps theirs, also after you change the look. Kept "
@@ -4617,7 +4692,7 @@ PRIVACY_BODY = f"""
   <h1>Privacy policy</h1>
   <p class="lead">JemRec has no servers, no accounts, and no analytics. Nothing it
      records or reads ever leaves your phone.</p>
-  <p class="muted">Last updated: November 2026.</p>
+  <p class="muted">Last updated: December 2026.</p>
 
   <h2>What it collects</h2>
   <p><strong>Nothing is sent anywhere.</strong> There is no backend to send it to.

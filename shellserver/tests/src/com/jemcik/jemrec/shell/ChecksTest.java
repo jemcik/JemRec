@@ -599,26 +599,37 @@ public class ChecksTest {
     @Test
     public void aMessageIsNamedWithItsStart() {
         assertEquals("jemrec_rec_1792661198533_msg8120_in.dat",
-                Checks.messageRecfile("jemrec_rec_1792661198533_in.dat", 1_000_008_120L, 1_000_000_000L, false, false));
+                Checks.messageRecfile("jemrec_rec_1792661198533_in.dat", 1_000_008_120L, 1_000_000_000L, false, false, false));
         assertEquals("jemrec_rec_1792661198533_msgnone_in.dat",
-                Checks.messageRecfile("jemrec_rec_1792661198533_in.dat", 0, 1_000_000_000L, true, false));
+                Checks.messageRecfile("jemrec_rec_1792661198533_in.dat", 0, 1_000_000_000L, true, false, false));
         // A start before the capture's first sample is the first sample.
-        assertEquals("jemrec_rec_5_msg0_out.dat", Checks.messageRecfile("jemrec_rec_5_out.dat", 900, 1_000, false, false));
+        assertEquals("jemrec_rec_5_msg0_out.dat", Checks.messageRecfile("jemrec_rec_5_out.dat", 900, 1_000, false, false, false));
         // The direction tag the app reads is still where it was.
-        assertTrue(Checks.messageRecfile("jemrec_rec_5_in.dat", 2_000, 1_000, false, false).contains("_in."));
+        assertTrue(Checks.messageRecfile("jemrec_rec_5_in.dat", 2_000, 1_000, false, false, false).contains("_in."));
+    }
+
+    @Test
+    public void aMessageTheUserHungUpIsNamedSo() {
+        // Read by the app, which posts no Missed call for it (1.16): ahead of
+        // the message's own tag, so every reader of "_msg<start>_in" still
+        // reads it.
+        assertEquals("jemrec_rec_5_byuser_msgnone_in.dat",
+                Checks.messageRecfile("jemrec_rec_5_in.dat", 0, 1_000, true, false, true));
+        assertEquals("jemrec_rec_5_early9000_byuser_msg7400_in.dat", Checks.messageRecfile(
+                Checks.earlyRecfile("jemrec_rec_5_in.dat", 9_000), 8_400, 1_000, false, false, true));
     }
 
     @Test
     public void aGreetingThatCouldNotPlayIsSaidSo() {
         // Not "nothing left": the app tells the user the greeting failed.
-        assertEquals("jemrec_rec_5_msgfail_in.dat", Checks.messageRecfile("jemrec_rec_5_in.dat", 0, 1_000, false, true));
+        assertEquals("jemrec_rec_5_msgfail_in.dat", Checks.messageRecfile("jemrec_rec_5_in.dat", 0, 1_000, false, true, false));
     }
 
     @Test
     public void aCallWithNoKnownStartIsKeptWhole() {
         // Taken over before anyone spoke, or the greeting never played: not
         // "nothing left" - the whole recording is the call.
-        assertEquals("jemrec_rec_5_msg0_in.dat", Checks.messageRecfile("jemrec_rec_5_in.dat", 0, 1_000, false, false));
+        assertEquals("jemrec_rec_5_msg0_in.dat", Checks.messageRecfile("jemrec_rec_5_in.dat", 0, 1_000, false, false, false));
     }
 
     @Test
@@ -703,7 +714,7 @@ public class ChecksTest {
         assertEquals("jemrec_rec_5_early9000_voip-com.whatsapp.dat",
                 Checks.earlyRecfile("jemrec_rec_5_voip-com.whatsapp.dat", 9_000));
         assertEquals("jemrec_rec_5_early9000_msg7400_in.dat", Checks.messageRecfile(
-                Checks.earlyRecfile("jemrec_rec_5_in.dat", 9_000), 8_400, 1_000, false, false));
+                Checks.earlyRecfile("jemrec_rec_5_in.dat", 9_000), 8_400, 1_000, false, false, false));
     }
 
     @Test

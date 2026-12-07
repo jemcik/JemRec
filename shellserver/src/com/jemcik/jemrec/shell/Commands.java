@@ -491,7 +491,7 @@ final class Commands {
                     // answered: the machine tells the app (AnswerEffects.callTaken).
                     machine.talk();
                 } else if (what == 'H') {
-                    machine.hangUpNow();
+                    machine.hangUpNow(AnswerMachine.EndedBy.USER);
                 }
                 return machine.state().name();
             });

@@ -331,7 +331,8 @@ internal object SavePlan {
          *  once, not at every pass while a delete does not get through. */
         DUPLICATE,
 
-        /** A message whose caller left before the beep: nothing said. */
+        /** A message hung up before the beep, by the caller or by the
+         *  user's own Hang up: nothing said. */
         GREETING_HANG_UP,
 
         /** A message whose greeting could not be played: the recorder hung up. */

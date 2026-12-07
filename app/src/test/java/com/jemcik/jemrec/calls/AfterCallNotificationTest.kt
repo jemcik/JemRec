@@ -9,6 +9,7 @@ import android.net.Uri
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.MainActivity
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.AudioCheck
 import com.jemcik.jemrec.recordings.AfterSave
@@ -81,7 +82,7 @@ class AfterCallNotificationTest {
         assertEquals(listOf("Play", "Share", "Delete"), n.buttons())
         assertEquals(twelveHours, n.timeoutAfter)
         assertEquals(start, n.`when`)
-        assertEquals(android.R.drawable.ic_btn_speak_now, n.smallIcon.resId)
+        assertEquals(R.drawable.ic_notify_mic, n.smallIcon.resId)
         assertTrue(n.flags and Notification.FLAG_AUTO_CANCEL != 0)
         assertTrue(n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         // The caller's name is not for the lock screen.
@@ -172,7 +173,7 @@ class AfterCallNotificationTest {
         val selfTest = shadowOf(n.button("Self-test"))
         assertEquals(3303, selfTest.requestCode)
         assertSameLink(DeepLink.intent(context, DeepLink.Kind.SELF_TEST, null), selfTest.savedIntent)
-        assertEquals(android.R.drawable.stat_notify_error, n.smallIcon.resId)
+        assertEquals(R.drawable.ic_notify_warning, n.smallIcon.resId)
         assertEquals(twelveHours, n.timeoutAfter)
         assertEquals("A call recording needs a look", n.publicVersion.title())
     }
@@ -183,7 +184,7 @@ class AfterCallNotificationTest {
         assertTrue(AfterCall.show(context, c))
         assertNull("not as the everyday notice", posted(33))
         val n = posted(messageId(c.name))!!
-        assertEquals("jemrec.messages.v1", n.channelId)
+        assertEquals("jemrec.messages.v2", n.channelId)
         assertEquals("Message from Anna", n.title())
         assertEquals("42 s message", n.text())
         assertEquals(listOf("Play", "Share", "Delete"), n.buttons())
@@ -197,7 +198,7 @@ class AfterCallNotificationTest {
         val c = call(message = true, caller = null, verdict = AudioCheck.Verdict.SILENT)
         AfterCall.show(context, c)
         val n = posted(messageId(c.name))!!
-        assertEquals("jemrec.messages.v1", n.channelId)
+        assertEquals("jemrec.messages.v2", n.channelId)
         assertEquals("New message", n.title())
         assertEquals("1:05 message", n.text())
         assertEquals(listOf("Play", "Share", "Delete"), n.buttons())
@@ -254,7 +255,7 @@ class AfterCallNotificationTest {
     @Test fun aCallThatStoppedEarlyIsOneNoticeInTheEarlyOnesPlace() {
         // As the save posted it (StoppedEarly).
         manager.notify(37, Notification.Builder(context, AfterCall.PROBLEM_CHANNEL_ID).also { AfterCall.ensureChannels(context) }
-            .setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle("Recording stopped early").build())
+            .setSmallIcon(R.drawable.ic_notify_warning).setContentTitle("Recording stopped early").build())
         assertTrue(AfterCall.show(context, call(seconds = 4.9).copy(missedMs = 186_000)))
         val n = posted(37)!!
         assertEquals(AfterCall.PROBLEM_CHANNEL_ID, n.channelId)
@@ -298,7 +299,7 @@ class AfterCallNotificationTest {
     private fun earlyNoticeUp(name: String? = null) {
         AfterCall.ensureChannels(context)
         manager.notify(37, Notification.Builder(context, AfterCall.PROBLEM_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle("Recording stopped early")
+            .setSmallIcon(R.drawable.ic_notify_warning).setContentTitle("Recording stopped early")
             .apply { if (name != null) addExtras(AfterCall.recordingTag(name)) }.build())
     }
 
@@ -741,7 +742,7 @@ class AfterCallNotificationTest {
         AfterCall.show(context, c)
         AfterCallReceiver().onReceive(context, c.into(Intent(AfterCall.ACTION_DELETE_ASK)))
         val asking = posted(messageId(c.name))!!
-        assertEquals("jemrec.messages.v1", asking.channelId)
+        assertEquals("jemrec.messages.v2", asking.channelId)
         assertEquals(0L, asking.timeoutAfter)
         assertEquals(listOf("Delete", "Keep"), asking.buttons())
     }
@@ -754,7 +755,7 @@ class AfterCallNotificationTest {
         assertNull(everyday.sound)
         assertFalse(everyday.shouldVibrate())
         assertFalse(everyday.canShowBadge())
-        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("jemrec.messages.v1")!!.importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("jemrec.messages.v2")!!.importance)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel(AfterCall.PROBLEM_CHANNEL_ID)!!.importance)
         assertNull("v1 was LOW, and is gone", manager.getNotificationChannel("jemrec.aftercall.v1"))
     }

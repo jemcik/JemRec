@@ -100,6 +100,11 @@ object Fixtures {
             call("20261020_141600", 158, Kind.OUTGOING, "Priya Raman", Status.RECORDED),
             call("20261019_160000", 312, Kind.INCOMING, "Dr. Lena Vogel", Status.SKIPPED),
             call("20261018_153500", 58, Kind.INCOMING, "+1 202 555 0147", Status.NOT_RECORDED),
+            // The answering machine's two hang-ups during the greeting, side
+            // by side: the caller's, missed in the call log since 1.16, and
+            // the user's own Hang up, answered - the words say who.
+            call("20261017_120900", 9, Kind.MISSED, "+44 20 7946 0123", Status.GREETING_HANGUP),
+            call("20261017_093000", 7, Kind.INCOMING, "+44 7700 900982", Status.HUNG_UP_BY_YOU),
         )
     }
 

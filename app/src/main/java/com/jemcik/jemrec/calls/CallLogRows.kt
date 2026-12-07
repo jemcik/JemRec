@@ -16,6 +16,30 @@ internal object CallLogRows {
      *  withheld number is still worth saying so. */
     const val UNKNOWN = "Unknown number"
 
+    /**
+     * A call the answering machine took and the user never did, as the
+     * recorder leaves it (MissedMark, 1.16): MISSED, with the seconds it
+     * lasted. Telecom writes every missed call it logs with 0 s - a missed
+     * call "has no age" (AOSP Call.getAgeMillis; CallLogManager logs that age
+     * as the duration) - so the duration is what tells the two apart. The
+     * call went off-hook all the same, and every reader takes it as the
+     * answered incoming call it was before the mark: named, matched to its
+     * recording, counted. A caller gone within the first second leaves 0 s,
+     * and reads as a plain missed call. Needs DURATION among the columns.
+     */
+    fun answeredByMachine(type: Int, seconds: Int): Boolean =
+        type == CallLog.Calls.MISSED_TYPE && seconds > 0
+
+    /** The machine's rows (answeredByMachine), as a condition for a
+     *  selection. */
+    const val MACHINE_ANSWERED: String =
+        "(${CallLog.Calls.TYPE} = ${CallLog.Calls.MISSED_TYPE} AND ${CallLog.Calls.DURATION} > 0)"
+
+    /** The rows of calls that went off-hook here - an answered incoming
+     *  call, an outgoing one, and the machine's - as a condition. */
+    const val OFF_HOOK: String = "(${CallLog.Calls.TYPE} IN (${CallLog.Calls.INCOMING_TYPE}, " +
+        "${CallLog.Calls.OUTGOING_TYPE}) OR $MACHINE_ANSWERED)"
+
     /** One row. A column the query did not ask for reads as 0 or none. */
     data class Row(
         val at: Long,
@@ -25,7 +49,9 @@ internal object CallLogRows {
         val name: String?,
         val country: String?,
     ) {
-        val incoming: Boolean get() = type == CallLog.Calls.INCOMING_TYPE
+        /** An incoming call answered: INCOMING, or the machine's
+         *  (answeredByMachine). */
+        val incoming: Boolean get() = type == CallLog.Calls.INCOMING_TYPE || answeredByMachine(type, seconds)
 
         /** A name is what a person recognises; the number is the fallback. */
         val label: String get() = name ?: number ?: UNKNOWN

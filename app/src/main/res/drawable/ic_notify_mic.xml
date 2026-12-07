@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A notification icon: a recorded call, a message, the recorder at work, and
+  the Record this call? question, with its Record button, and the Record
+  button the call's own notification keeps (RecordPrompt.keptRecord).
+  Material Icons' "mic", filled, the style of
+  the app's own screens (Icons.Filled), from google/material-design-icons,
+  src/av/mic/materialicons/24px.svg (Apache-2.0, NOTICE.md). White and one
+  shape, so the status bar and the shade can tint it. Until 1.16 the
+  notifications used Android's own drawables: bitmaps made for older screens,
+  stretched on today's (60 px for the missed call's, in colour, on the Honor's
+  560 dpi, 2026-12-06).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+</vector>

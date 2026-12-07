@@ -156,8 +156,9 @@ object RecordingSaver {
          *  by Telecom's own account (CallTracking). Deleted, not saved. */
         data object NotAnswered : Outcome
 
-        /** The answering machine took the call and the caller hung up during
-         *  the greeting: nothing was said, nothing is kept. */
+        /** The answering machine took the call and it was hung up during the
+         *  greeting - by the caller, or by the user's own Hang up (the
+         *  file's "_byuser"): nothing was said, nothing is kept. */
         data object GreetingHangUp : Outcome
 
         /** The answering machine took the call, could not play the greeting,
@@ -305,9 +306,9 @@ object RecordingSaver {
                 return Outcome.GreetingFailed
             }
             SavePlan.Drop.GREETING_HANG_UP -> {
-                Log.i(TAG, "save: $recfile - the caller hung up during the greeting; nothing to keep")
+                Log.i(TAG, "save: $recfile - ${file.hungUpBy} hung up during the greeting; nothing to keep")
                 dropFromDaemon(context, recfile, announce = true) {
-                    CallLedger.noteGreetingHangUp(context, startedAt.time, incoming)
+                    CallLedger.noteGreetingHangUp(context, startedAt.time, incoming, byYou = file.byUser)
                 }
                 return Outcome.GreetingHangUp
             }
@@ -371,15 +372,7 @@ object RecordingSaver {
             lost?.let { LostMessages.used(context, it) }
             return Outcome.Skipped
         }
-        // The daemon's other files are calls too: one whose save failed is
-        // not in the ledger yet, and its call-log entry must not be taken for
-        // this one's.
-        val pending = if (ruled || format != FileNames.Format.DATE) {
-            // Not one joined mid-call: its way a guess, it claims no entry.
-            CallMatch.pendingRecorded(daemon.pending(context).orEmpty().filter { it != recfile }).filterNot { it.joined }
-        } else {
-            emptyList()
-        }
+        val pending = if (ruled || format != FileNames.Format.DATE) othersWaiting(context, recfile) else emptyList()
         val decision = SavePlan.decide(
             lookups = PhoneLookups(context, pending),
             settings = SavePlan.Settings(format, ruled) { contactIds -> CallRules.keeps(context, contactIds) },
@@ -457,9 +450,18 @@ object RecordingSaver {
                 // end says so is marked as it is published (review round 14:
                 // a lost recorder's file collected alone was trashed as short).
                 val isPart = SavePlan.isPart(part, file, CallParts.contains(context, recfile))
+                // A message with nothing after its start is a hang-up during
+                // the greeting: noted before the empty read drops the
+                // recorder's copy, so a process killed in between leaves the
+                // copy for a duplicate drop, never a call unaccounted for.
+                val emptyNote: () -> Unit = if (message) {
+                    { CallLedger.noteGreetingHangUp(context, startedAt.time, incoming, byYou = file.byUser) }
+                } else {
+                    {}
+                }
                 val written = write(
                     context, recfile, cut.parts, phoneCall = true, message = message, clock = clock,
-                    orWhole = cut.orWhole, offBy = offBy, part = isPart, skips = skips,
+                    orWhole = cut.orWhole, offBy = offBy, part = isPart, skips = skips, emptyNote = emptyNote,
                     lastPacket = when {
                         endedAt != null -> { lastSlot -> StoppedEarly.check(startedAt.time, lastSlot, endedAt, others) }
                         missed != null -> { lastSlot -> StoppedEarly.marked(startedAt.time, lastSlot, missed) }
@@ -477,11 +479,12 @@ object RecordingSaver {
                 if (message && written == Outcome.Empty) {
                     // Nothing from the message's start on: the sound the
                     // recorder took for the caller came as the line went down
-                    // (measured on the Android 12 emulator, 2026-10-22). The
-                    // caller left before the beep, not a silent recording.
-                    // The recorder's copy went with the empty read.
-                    Log.i(TAG, "save: $recfile - nothing after the message's start; the caller hung up during the greeting")
-                    CallLedger.noteGreetingHangUp(context, startedAt.time, incoming)
+                    // (measured on the Android 12 emulator, 2026-10-22). It
+                    // was hung up before the beep - by the caller, or by the
+                    // user's own Hang up - not a silent recording. Noted in
+                    // the ledger as the empty read dropped the recorder's
+                    // copy, before it (emptyNote).
+                    Log.i(TAG, "save: $recfile - nothing after the message's start; ${file.hungUpBy} hung up during the greeting")
                     RecordingLibrary.announce(recfile)
                     Outcome.GreetingHangUp
                 } else {
@@ -670,13 +673,23 @@ object RecordingSaver {
         }
 
     /**
-     * A recording dropped unsaved: deleted from the recorder, [note]d in the
-     * ledger, and [announce]d - the Calls tab on screen then says what
-     * became of the call.
+     * A recording dropped unsaved: [note]d in the ledger, deleted from the
+     * recorder, and [announce]d - the Calls tab on screen then says what
+     * became of the call. Noted first, as pickUp notes before it deletes: a
+     * process killed between the two leaves the recorder's copy, which the
+     * next collection drops as a duplicate of the note (a drop that notes
+     * nothing is dropped again by its own rule); the other way round left the
+     * call accounted for nowhere, "Not recorded" in red and a missed-call
+     * report (1.16's review of the icons and the who-hung-up fix). What a
+     * duplicate drop does not do is tell: a Missed call, or the "Call not
+     * recorded" that says the greeting could not play, that the killed
+     * process had not posted yet is not posted - as before, when the delete
+     * came first. The call log still lists the call missed where the
+     * recorder marked it (MissedMark), at the call's end, apart from the app.
      */
     private suspend fun dropFromDaemon(context: Context, recfile: String, announce: Boolean, note: () -> Unit = {}) {
-        daemon.delete(context, recfile)
         note()
+        daemon.delete(context, recfile)
         if (announce) RecordingLibrary.announce(recfile)
     }
 
@@ -1027,6 +1040,8 @@ object RecordingSaver {
         /** Calls the rules leave out, noted only as the file is done with:
          *  with the parts once all are published, or as an empty one goes. */
         skips: List<SaveJournal.Skip> = emptyList(),
+        /** Noted with [skips] as an empty file goes. */
+        emptyNote: () -> Unit = {},
         facts: (Part) -> RecordingTags.Facts,
     ): Outcome {
         val fetched = try {
@@ -1118,17 +1133,21 @@ object RecordingSaver {
                 open.values.forEach { it.target.abandon() }
                 write(
                     context, recfile, listOf(checkNotNull(whole)), phoneCall, message, offBy = offBy, part = part,
-                    skips = skips, facts = facts,
+                    skips = skips, emptyNote = emptyNote, facts = facts,
                 )
             }
             WriteOutcome.Ending.EMPTY -> {
                 // Read the whole thing; there was simply no call audio in it.
-                // Noted in the ledger only where the user is told
-                // (CallMonitorService): collected later, it is the missed-call
-                // check that says so.
+                // A message's is the greeting hung up, noted here by whichever
+                // collector reads it (emptyNote). Any other is noted in the
+                // ledger only where the user is told (CallMonitorService):
+                // collected later, it is the missed-call check that says so.
                 Log.w(TAG, "save: no audio in $recfile, discarding")
                 open.values.forEach { it.target.abandon() }
-                dropFromDaemon(context, recfile, announce = false) { noteSkips(context, skips) }
+                dropFromDaemon(context, recfile, announce = false) {
+                    noteSkips(context, skips)
+                    emptyNote()
+                }
                 Outcome.Empty
             }
             WriteOutcome.Ending.BROKE_OFF -> {
@@ -1259,8 +1278,9 @@ object RecordingSaver {
     }
 
     /** The call log is written as a call ends, and the save can get there
-     *  first: asked this many times, a second apart. */
-    private const val IDENTIFY_TRIES = 8
+     *  first: asked this many times, a second apart - by the missed-call
+     *  notice too (MissedCallNotice). */
+    internal const val IDENTIFY_TRIES = 8
 
     /** A file that still cannot be saved after this long is given up on. A
      *  week is far past any transient cause; what is left is a file that
@@ -1466,6 +1486,16 @@ object RecordingSaver {
         prefs.edit { putStringSet(KEY_FAILING, all + "$recfile|$now") }
         return now
     }
+
+    /**
+     * The recorder's files besides [recfile], as the calls they are: one
+     * whose save failed is not in the ledger yet, and its call-log entry must
+     * not be taken for [recfile]'s. Not one joined mid-call: its way a guess,
+     * it claims no entry. For a save's lookup and the missed-call notice's
+     * alike (1.16's review round 2: the notice's left them out).
+     */
+    internal suspend fun othersWaiting(context: Context, recfile: String): List<com.jemcik.jemrec.calls.CallLedger.Recorded> =
+        CallMatch.pendingRecorded(daemon.pending(context).orEmpty().filter { it != recfile }).filterNot { it.joined }
 
     /** The starts of the recordings known besides [recfile]: those saved
      *  (CallLedger) and those still waiting on the recorder. */
