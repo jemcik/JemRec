@@ -495,10 +495,18 @@ private fun TestDialog(pausedUntil: Long?, start: (Boolean, String) -> Unit, dis
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (pausedUntil == null) {
+                        // A test's caller hears two sounds: the check tone
+                        // before the greeting and the beep after it. "After the
+                        // beep" alone was taken for the tone: the caller spoke
+                        // over the greeting (the user's account) and the call
+                        // was over before the beep had finished - the recorder
+                        // logged no "greeting played" (the Honor, 2026-12-08).
+                        // So the text names which one.
                         "Best: someone calls you. The next call in three minutes is answered with a " +
-                            "short tone and your greeting, whoever is calling - then you are asked " +
-                            "whether they heard it. Ask them to say a few words after the beep: that " +
-                            "checks a message would be recorded."
+                            "short tone, your greeting and a beep, whoever is calling - then you are " +
+                            "asked whether they heard the greeting. Ask them to say a few words after " +
+                            "the beep at the end, not the tone before your greeting: that checks a " +
+                            "message would be recorded."
                     } else {
                         // Whoever calls in its three minutes is answered: in
                         // the day after an emergency call, that may be them.

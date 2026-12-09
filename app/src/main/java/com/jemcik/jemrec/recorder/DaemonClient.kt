@@ -775,6 +775,10 @@ object DaemonClient {
 
         /** Written, and it did not read back off: the shell refused. */
         REFUSED,
+
+        /** Written, and its read-back could not be read (1.16.1): whether it
+         *  went off is not known, as with no answer. */
+        UNREAD,
     }
 
     /**
@@ -797,6 +801,7 @@ object DaemonClient {
         "WIRELESS already-off" -> WirelessOff.ALREADY_OFF
         "WIRELESS usb-off" -> WirelessOff.USB_OFF
         "WIRELESS refused" -> WirelessOff.REFUSED
+        "WIRELESS unread" -> WirelessOff.UNREAD
         else -> null
     }
 
@@ -985,8 +990,9 @@ object DaemonClient {
     suspend fun quit(context: Context): Boolean =
         withContext(Dispatchers.IO) { quitReply(context) == QuitReply.BYE }
 
-    /** What a daemon answers a quit with. BUSY means it is recording a call -
-     *  or believes it is; see DaemonLauncher.retire. */
+    /** What a daemon answers a quit with. BUSY means it is recording a call,
+     *  fetching a file or settling a message handed over to it - or believes
+     *  it is; see DaemonLauncher.retire. */
     internal enum class QuitReply { BYE, BUSY, NONE }
 
     /** "BYE" or "BUSY", as Commands.run() writes them; anything else, or
@@ -1007,7 +1013,7 @@ object DaemonClient {
                         TAG,
                         "daemon: quit " + when (reply) {
                             QuitReply.BYE -> "acknowledged"
-                            QuitReply.BUSY -> "refused - it is recording a call"
+                            QuitReply.BUSY -> "refused - it is busy with a call, a file or a message"
                             QuitReply.NONE -> "not acknowledged"
                         },
                     )
@@ -1064,20 +1070,19 @@ object DaemonClient {
         }
     }
 
-    /**
-     * Every recording still sitting on the daemon, one name per line. The app
-     * asks for this on startup to collect anything a crash or a reboot left
-     * behind between hang-up and the fetch. Null when the daemon could not be
-     * asked, which the missed-call check must not mistake for nothing pending.
-     */
-    suspend fun listPendingOrNull(context: Context): List<String>? = listingOrNull(context)?.names
 
     /** The recorder's files, and whether the list is known to be whole: one
      *  ending with its count, from a recorder that says it ends them
      *  (Wire.LIST_END). An older recorder's, read to its end as before, may
      *  be cut short unseen: a file missing from it is no proof the file is
-     *  gone (the reconcile's stale pass). */
-    internal data class Listing(val names: List<String>, val whole: Boolean)
+     *  gone (the reconcile's stale pass). [names] are finished, to fetch;
+     *  [open] the one being written now (since 1.16.1: an older recorder
+     *  left it out, and its call read "Not recorded" until it closed), never
+     *  fetched - finished, it is listed by name. */
+    internal data class Listing(val names: List<String>, val whole: Boolean, val open: List<String> = emptyList()) {
+        /** Every file it holds, finished or being written. */
+        val held: List<String> get() = names + open
+    }
 
     /** The recorder's last answer to a ping: what it does besides, without
      *  a ping of its own before every list. Its build changes in a process
@@ -1085,6 +1090,11 @@ object DaemonClient {
     @Volatile
     private var lastAnswer: Answer? = null
 
+    /** [Listing], asked now: the calls recorded and not saved yet, as the
+     *  Calls tab, the missed-call check and a save's lookup count them (its
+     *  [Listing.held]), and what to fetch ([Listing.names]). Null when the
+     *  recorder could not be asked, which the missed-call check must not
+     *  mistake for nothing pending. */
     internal suspend fun listingOrNull(context: Context): Listing? = withContext(Dispatchers.IO) {
         runCatching {
             val ends = (lastAnswer ?: probe(context))?.listEnd == true
@@ -1106,13 +1116,15 @@ object DaemonClient {
      * ping timed out as a recorder came up - it is read to its end as
      * before, not known whole, and only names in the recorder's form are
      * names: a 1.2 reply read so had "end 1" saved as a recording (review
-     * rounds 12 and 13). Pure.
+     * rounds 12 and 13). A whole reply's "open <name>" is the file being
+     * written ([Listing.open], 1.16.1); an older recorder sends none. Pure.
      */
     internal fun listingFrom(lines: List<String>, ends: Boolean = true): Listing? {
         val read = lines.map { it.trim() }.filter { it.isNotEmpty() }
         val end = read.lastOrNull()?.takeIf { it.startsWith(LIST_END) }
         if (end != null && end.removePrefix(LIST_END).toIntOrNull() == read.size - 1) {
-            return Listing(read.dropLast(1), whole = true)
+            val (open, names) = read.dropLast(1).partition { it.startsWith(LIST_OPEN) }
+            return Listing(names, whole = true, open = open.map { it.removePrefix(LIST_OPEN) })
         }
         if (ends) return null
         // Only names in the recorder's form, as every recorder's LIST has
@@ -1123,6 +1135,9 @@ object DaemonClient {
 
     /** What the recorder's last line of a whole LIST reply starts with. */
     private const val LIST_END = "end "
+
+    /** What a LIST line for the file being written starts with (1.16.1). */
+    private const val LIST_OPEN = "open "
 
     /** Delete a recording from the daemon's scratch area once it is saved. */
     suspend fun deleteRecording(context: Context, name: String): Boolean = withContext(Dispatchers.IO) {

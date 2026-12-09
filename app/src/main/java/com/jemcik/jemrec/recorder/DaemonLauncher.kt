@@ -64,11 +64,17 @@ object DaemonLauncher {
     /**
      * How long a BUSY is given to come true. A daemon really recording a call
      * lets go within a couple of seconds of the call's audio being released -
-     * see retire() - so three BUSYs across twelve seconds with no call in
+     * see retire(). One settling a message that a recorder before it was
+     * taking as Android's framework ended says BUSY with the audio mode
+     * normal - its caller may be on the line, Telecom not told of the call
+     * yet - for up to its CUT_WAIT_MS and its hang-up's tries, 25 s
+     * (CallDecisions.busy); stopped sooner, it would leave that call up and
+     * the microphone muted (the review of the emulator checks' fix,
+     * 2026-12-08). So six BUSYs across thirty seconds with no call in
      * progress at any point is not a call.
      */
-    private const val WEDGE_RECHECKS = 2
-    private const val WEDGE_RECHECK_MS = 6_000L
+    internal const val WEDGE_RECHECKS = 5
+    internal const val WEDGE_RECHECK_MS = 6_000L
 
     /**
      * Fires when a daemon has just been started, for whoever is showing the
@@ -299,8 +305,9 @@ object DaemonLauncher {
      * replace the daemon that has it.
      *
      * A real BUSY cannot outlast its call by much: the daemon ends a recording
-     * within about two seconds of telecom releasing the call's audio mode. So a
-     * BUSY with no call in progress is asked again, twice, six seconds apart,
+     * within about two seconds of telecom releasing the call's audio mode, and
+     * a message handed over settles within 25 s (WEDGE_RECHECKS). So a BUSY
+     * with no call in progress is asked again every six seconds for thirty,
      * and only a daemon still saying BUSY with the audio mode normal at every
      * look is called wedged. Any sign of a call at any point and it is left
      * alone, as before.
@@ -554,6 +561,12 @@ object DaemonLauncher {
     suspend fun readLog(): String = exec("cat $LOG_PATH")
 
     suspend fun stop(): String = exec("$PKILL; echo stopped")
+
+    /** Whether [stop]'s answer says it ran: its last word, "stopped". It
+     *  goes over ADB, and with no session open it does nothing and says
+     *  "<failed: ...>" - a text, never a throw (exec), so the reset's
+     *  warning that waited for a throw was never said (review r7c). */
+    internal fun stopped(said: String): Boolean = said.lines().any { it.trim() == "stopped" }
 
     /**
      * Copy the bundled jar somewhere the shell UID can read it.

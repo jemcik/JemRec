@@ -49,6 +49,8 @@ class RecorderFileNamesTest {
             "jemrec_rec_${at}_msg0_in.dat" to Read(at, true, 0, null, null, null, null),
             "jemrec_rec_${at}_msgnone_in.dat" to Read(at, true, RecordingStore.MESSAGE_NONE, null, null, null, null),
             "jemrec_rec_${at}_msgfail_in.dat" to Read(at, true, RecordingStore.MESSAGE_FAILED, null, null, null, null),
+            // The answering machine's test call (1.16.1): read as a phone call.
+            "jemrec_rec_${at}_test41250_in.dat" to Read(at, true, null, null, null, null, null),
             // A call taken over from the answering machine: where it starts.
             "jemrec_rec_${at}_from8120_in.dat" to Read(at, true, null, 8120, null, null, null),
             "jemrec_rec_${at}_from0_out.dat" to Read(at, false, null, 0, null, null, null),

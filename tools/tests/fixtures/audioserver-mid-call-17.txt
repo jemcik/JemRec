@@ -1,0 +1,9 @@
+12-07 15:39:13.908   644  1015 I Telecom : CallsManager: setCallState ACTIVE(ACTIVE) -> DISCONNECTED, call: [Call id=TC@..]
+12-07 15:39:14.959 11186 11205 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 11205 (AudioOut_D), pid 11186 (audioserver)
+12-07 15:39:15.002 11916 11916 F DEBUG   :       #00 pc 0000000000202ed0  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+312) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+12-07 15:39:15.063 11923 11923 I audioserver_main: main: starting
+12-07 15:39:22.840 11923 11942 F libc    : Fatal signal 5 (SIGTRAP), code 1 (TRAP_BRKPT), fault addr 0x7aef6810850c in tid 11942 (AudioOut_15), pid 11923 (audioserver)
+12-07 15:39:22.889 12261 12261 F DEBUG   :       #05 pc 0000000000202f04  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+364) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+12-07 15:39:27.901  4583 12209 E AudioRecord: createRecord_l(25): AudioFlinger could not create record track, status: -32
+12-07 15:39:27.901 12233 12233 E AudioTrack: createTrack_l(27): AudioFlinger could not create track, status: -32 output 0
+12-07 15:39:27.932 12375 12375 I audioserver_main: main: starting

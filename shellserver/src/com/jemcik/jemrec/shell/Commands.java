@@ -62,7 +62,7 @@ final class Commands {
             }
             if (busy) {
                 Wire.reply(client.getOutputStream(), Wire.BUSY);
-                Ln.w("session: quit requested during a call or a fetch, refused");
+                Ln.w("session: quit requested during a call, a fetch or a message settling, refused");
                 return;
             }
             Wire.reply(client.getOutputStream(), Wire.BYE);
@@ -156,40 +156,41 @@ final class Commands {
         }
         if (command == Wire.COMMAND_LIST) {
             // Every recording still on disk, newest-relevant or not, one name per
-            // line. The app fetches these on startup to collect anything a crash
-            // or a reboot left behind before it could be saved.
+            // line, and the one being written marked open (Checks.listReply).
+            // The app fetches the finished ones to collect anything a crash or
+            // a reboot left behind before it could be saved.
             File dir = new File(Paths.REC_DIR);
-            java.util.List<String> names = new java.util.ArrayList<>();
-            boolean listed;
+            java.util.List<String> lines = null;
             // Under the lock a recording starts under: its file is created
             // before it is the active one, and in between it looked finished.
             synchronized (Calls.LOCK) {
                 File[] files = dir.listFiles((d, n) -> n.startsWith(Paths.REC_PREFIX) && n.endsWith(Paths.REC_SUFFIX));
-                listed = files != null;
                 if (files != null) {
-                    // Skip the one being written right now: it is not finished.
-                    String activeName = Calls.activeName();
+                    java.util.List<String> names = new java.util.ArrayList<>();
                     for (File f : files) {
-                        if (!f.getName().equals(activeName)) {
-                            names.add(f.getName());
-                        }
+                        names.add(f.getName());
+                    }
+                    lines = Checks.listReply(names, Calls.activeName());
+                }
+            }
+            // A folder that could not be listed sends nothing, not even its
+            // end: no "nothing pending" (review round 10), as a reply cut
+            // off - this process ended mid-way - is none.
+            OutputStream os = client.getOutputStream();
+            int finished = 0;
+            boolean open = false;
+            if (lines != null) {
+                for (String line : lines) {
+                    os.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+                    if (line.startsWith(Checks.LIST_OPEN)) {
+                        open = true;
+                    } else if (line.startsWith(Paths.REC_PREFIX)) {
+                        finished++;
                     }
                 }
             }
-            OutputStream os = client.getOutputStream();
-            int count = 0;
-            for (String name : names) {
-                os.write((name + "\n").getBytes(StandardCharsets.UTF_8));
-                count++;
-            }
-            // The end, and how many were sent: a reply cut off - this
-            // process ended mid-way - or a folder that could not be listed,
-            // which sends none, is then no "nothing pending" (review round 10).
-            if (listed) {
-                os.write((Checks.listEnd(count) + "\n").getBytes(StandardCharsets.UTF_8));
-            }
             os.flush();
-            Ln.i("session: listed " + count + " pending recording(s)");
+            Ln.i("session: listed " + finished + " pending recording(s)" + (open ? " and one open" : ""));
             return;
         }
         if (command == Wire.COMMAND_SET_ENABLED) {
@@ -230,22 +231,13 @@ final class Commands {
         }
         if (command == Wire.COMMAND_KEEP_PAIRED) {
             int value = client.getInputStream().read();
-            boolean ok = value == 1 ? PairingTimeout.keep() : value == 0 && PairingTimeout.giveBack();
+            boolean ok = value == 1 ? PairingTimeout.keep(Shield.GLOBALS, Paths.PAIRING_TIMEOUT, Shell.LOG)
+                    : value == 0 && PairingTimeout.giveBack(Shield.GLOBALS, Paths.PAIRING_TIMEOUT, Shell.LOG);
             Wire.reply(client.getOutputStream(), Wire.pairing(ok));
             return;
         }
         if (command == Wire.COMMAND_WIRELESS_OFF) {
-            String answer = WirelessOff.off(new WirelessOff.Globals() {
-                @Override
-                public @Nullable String read(String name) {
-                    return Shield.readGlobal(name);
-                }
-
-                @Override
-                public boolean put(String name, String value) {
-                    return Shield.putGlobal(name, value);
-                }
-            });
+            String answer = WirelessOff.off(Shield.GLOBALS);
             Ln.i("session: Wireless debugging off after a start - " + answer);
             Wire.reply(client.getOutputStream(), answer);
             return;
@@ -324,7 +316,7 @@ final class Commands {
             boolean ok = Overlay.set(value, new Overlay.Op() {
                 @Override
                 public @Nullable String set(String mode) {
-                    String said = Shell.runQuietly("cmd", "appops", "set", Main.APP_PACKAGE, Overlay.NAME, mode);
+                    String said = Shell.runQuietly(Shell.CMD, "appops", "set", Main.APP_PACKAGE, Overlay.NAME, mode);
                     // Silent when it works, as Tracking's is.
                     if (said != null && !said.isEmpty()) {
                         Ln.w("overlay: Android said " + said.substring(0, Math.min(said.length(), 300)));
@@ -334,7 +326,7 @@ final class Commands {
 
                 @Override
                 public @Nullable String get() {
-                    return Shell.runQuietly("cmd", "appops", "get", Main.APP_PACKAGE, Overlay.NAME);
+                    return Shell.read(Shell.CMD, "appops", "get", Main.APP_PACKAGE, Overlay.NAME);
                 }
             });
             Wire.reply(client.getOutputStream(), Wire.overlay(ok));
@@ -717,13 +709,14 @@ final class Commands {
                     reply(client, Wire.test("busy"));
                     break;
                 }
-                // Answered before an outgoing test's call is placed: `am`
-                // has no time limit here, and the app waited on it for the
-                // answer - and, given up on, could not tell an arming that
-                // took from one that did not.
+                // Answered before an outgoing test's call is placed: placing
+                // it may take up to Shell.RUN_CAP_MS, and the app waited on it
+                // for the answer - and, given up on, could not tell an arming
+                // that took from one that did not.
                 reply(client, Wire.test("armed"));
                 if (!incoming) {
-                    Shell.runQuietly("am", "start", "-a", "android.intent.action.CALL",
+                    // `cmd activity`, what the `am` script runs (Child).
+                    Shell.runQuietly(Shell.CMD, "activity", "start", "-a", "android.intent.action.CALL",
                             "-d", "tel:" + number.replace("#", "%23"));
                 }
                 break;

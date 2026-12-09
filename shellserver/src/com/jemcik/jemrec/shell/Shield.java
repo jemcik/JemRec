@@ -74,7 +74,9 @@ final class Shield {
      *
      * A read that fails is treated as unknown and skipped, not as "off": writing
      * on a transient hiccup would be harmless but noisy, and a wrong "off" costs
-     * nothing more than one idempotent write ten seconds later.
+     * nothing more than one idempotent write ten seconds later. Until 1.16.1 a
+     * read that failed came back as Android's error, which is not "1", and
+     * was written over at every look while Android restarted (Reads).
      */
     static void keepShieldUp() {
         Ln.i("shield: minding adb_enabled every " + (SHIELD_CHECK_INTERVAL_MS / 1000)
@@ -98,87 +100,119 @@ final class Shield {
         try {
             String usb = readGlobal("adb_enabled");
             if (why != null) {
-                Ln.i("shield: " + why + " adb_enabled=" + usb + " adb_wifi_enabled="
-                        + readGlobal("adb_wifi_enabled") + " pings=" + LoopbackServer.pings.getAndSet(0)
+                // "unread", not "null": that is a setting never set.
+                String wireless = readGlobal("adb_wifi_enabled");
+                Ln.i("shield: " + why + " adb_enabled=" + (usb == null ? "unread" : usb) + " adb_wifi_enabled="
+                        + (wireless == null ? "unread" : wireless) + " pings=" + LoopbackServer.pings.getAndSet(0)
                         + " sessions=" + LoopbackServer.sessions.get() + " at " + new java.util.Date());
             }
-            // Not while debugging is going off by the user's choice
-            // (Wire.COMMAND_DEBUGGING_OFF): putting it back would undo that.
-            if (usb != null && !"1".equals(usb) && !DebuggingOff.switchingOff) {
-                boolean on = putGlobal("adb_enabled", "1");
+            if (Checks.usbDebuggingToPutBack(usb, DebuggingOff.switchingOff)) {
+                Globals.Written on = putGlobal("adb_enabled", "1");
                 // Stamped: WHEN the setting flips is the one thing nobody has
                 // been able to see. Each of these is a data point about what
                 // Honor does and when. Refused, the app's own write - it holds
                 // the permission - is what puts it back (UsbDebuggingWatch).
+                // Not read back, it is looked at again in ten seconds; how
+                // the write itself went - its exit - is putGlobal's line.
                 Ln.w("shield: adb_enabled was " + usb + " at " + new java.util.Date()
-                        + (on ? " - turned USB debugging back on" : " - could not turn USB debugging back on"));
+                        + (on == Globals.Written.DONE ? " - turned USB debugging back on"
+                        : on == Globals.Written.REFUSED ? " - could not turn USB debugging back on"
+                        : " - USB debugging back on not known: it could not be read back"));
             }
         } catch (Throwable t) {
             Ln.w("shield: could not check or restore adb_enabled: " + t.getMessage());
         }
     }
 
-    /** By its full path, not looked up on PATH (CodeQL, code-scanning alert
-     *  69), as the app's getprop is (SystemProperty): Android's own. */
-    private static final String SETTINGS = "/system/bin/settings";
-
     /**
-     * `settings put global name value`, read back: true if it now says so. An
-     * OPPO, OnePlus or realme phone with its Developer options switch off
-     * refuses the shell this write (the app's ShellGrant; CallVault measured
-     * `settings put` refused on a OnePlus 9, 2026-09-16), and the write's
-     * exit says nothing - so what the phone said is logged, its first lines.
-     * Writing USB debugging off ends this process with adbd: no read-back.
+     * `settings put global name value`, read back. An OPPO, OnePlus or
+     * realme phone with its Developer options switch off refuses the shell
+     * this write (the app's ShellGrant; CallVault measured `settings put`
+     * refused on a OnePlus 9, 2026-09-16), and the write's exit says
+     * nothing - so the read-back decides, and what the phone said is
+     * logged. Writing USB debugging off ends this process with adbd: no
+     * read-back.
      */
-    static boolean putGlobal(String name, String value) {
-        try {
-            Process put = new ProcessBuilder(SETTINGS, "put", "global", name, value)
-                    .redirectErrorStream(true)
-                    .start();
-            String said = Shell.slurp(put);
-            put.waitFor();
-            if (value.equals(readGlobal(name))) {
-                return true;
-            }
-            Ln.w("settings: could not set " + name + " to " + value
-                    + (said.isEmpty() ? "" : " - Android said " + said.substring(0, Math.min(said.length(), 300))));
-        } catch (Throwable t) {
-            Ln.w("settings: could not set " + name + " to " + value + ": " + t.getMessage());
+    static Globals.Written putGlobal(String name, String value) {
+        Child.Ran ran = Child.run(Shell.RUN_CAP_MS, Shell.CMD, "settings", "put", "global", name, value);
+        Globals.Written written = readBack(name, value);
+        if (written != Globals.Written.DONE) {
+            Ln.w("settings: " + name + " to " + value + ": " + words(written, ran) + said(ran));
         }
-        return false;
+        return written;
     }
 
-    /** `settings delete global name`, read back: true if it now reads as
+    /** `settings delete global name`, read back: done if it now reads as
      *  never set ("null"), as on a phone where nobody ever set it. */
-    static boolean deleteGlobal(String name) {
-        try {
-            Process delete = new ProcessBuilder(SETTINGS, "delete", "global", name)
-                    .redirectErrorStream(true)
-                    .start();
-            String said = Shell.slurp(delete);
-            delete.waitFor();
-            if ("null".equals(readGlobal(name))) {
-                return true;
-            }
-            Ln.w("settings: could not delete " + name
-                    + (said.isEmpty() ? "" : " - Android said " + said.substring(0, Math.min(said.length(), 300))));
-        } catch (Throwable t) {
-            Ln.w("settings: could not delete " + name + ": " + t.getMessage());
+    static Globals.Written deleteGlobal(String name) {
+        Child.Ran ran = Child.run(Shell.RUN_CAP_MS, Shell.CMD, "settings", "delete", "global", name);
+        Globals.Written written = readBack(name, "null");
+        if (written != Globals.Written.DONE) {
+            Ln.w("settings: deleting " + name + ": " + words(written, ran) + said(ran));
         }
-        return false;
+        return written;
     }
 
-    /** `settings get global name`, trimmed; null if it could not be read. */
-    static @Nullable String readGlobal(String name) {
-        try {
-            Process process = new ProcessBuilder(SETTINGS, "get", "global", name)
-                    .redirectErrorStream(true)
-                    .start();
-            String value = Shell.slurp(process);
-            process.waitFor();
-            return value;
-        } catch (Throwable t) {
-            return null;
+    /** What [name] reads after a write of [value]: read once more where the
+     *  first read-back could not be read (Reads), as a framework that
+     *  restarts fails one read and answers the next. */
+    private static Globals.Written readBack(String name, String value) {
+        String back = readGlobal(name);
+        if (back == null) {
+            Shell.sleep(READ_BACK_AGAIN_MS);
+            back = readGlobal(name);
         }
+        return back == null ? Globals.Written.UNREAD
+                : value.equals(back) ? Globals.Written.DONE : Globals.Written.REFUSED;
     }
+
+    /** The wait before a read-back that could not be read is read again. */
+    private static final long READ_BACK_AGAIN_MS = 500L;
+
+    /** How a write that was not done went: by its read-back, and, where
+     *  that could not be read, by the write's own exit - a write that
+     *  exited 20 with the framework gone was logged "written" (review round
+     *  2). */
+    private static String words(Globals.Written written, Child.Ran ran) {
+        if (written != Globals.Written.UNREAD) {
+            return "not set, it reads otherwise";
+        }
+        String write = ran.exit == null ? "not known to be written" : ran.exit == 0 ? "written" : "the write failed";
+        return write + ", and it could not be read back";
+    }
+
+    /** What the write said, for its log line. */
+    private static String said(Child.Ran ran) {
+        if (ran.exit == null) {
+            return " - the write " + ran.failure;
+        }
+        String said = Reads.said(ran.both());
+        return said.isEmpty() ? "" : " - Android said " + said;
+    }
+
+    /** `cmd settings get global name`, trimmed: "null" for a setting never
+     *  set; null - unknown - where it could not be read (Shell.read): until
+     *  1.16.1 Android's error was read as the value. */
+    static @Nullable String readGlobal(String name) {
+        return Shell.read(Shell.CMD, "settings", "get", "global", name);
+    }
+
+    /** The global settings, through the three above: for the plain classes
+     *  that decide on them (WirelessOff, PairingTimeout). */
+    static final Globals GLOBALS = new Globals() {
+        @Override
+        public @Nullable String read(String name) {
+            return readGlobal(name);
+        }
+
+        @Override
+        public Written put(String name, String value) {
+            return putGlobal(name, value);
+        }
+
+        @Override
+        public Written delete(String name) {
+            return deleteGlobal(name);
+        }
+    };
 }

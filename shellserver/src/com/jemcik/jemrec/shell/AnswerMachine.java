@@ -233,9 +233,11 @@ final class AnswerMachine {
          *  never came (failAndHangUp). */
         final boolean greetingFailed;
         /** The machine hung up because the recording stopped
-         *  (stoppedRecording): not the caller's hang-up, whatever was said
-         *  by then - what was kept is saved, a message, its early stop told
-         *  (review round 10: filed as "hung up during the greeting"). */
+         *  (stoppedRecording), or its recording was closed under it as
+         *  Android's framework ended (soFar): not the caller's hang-up,
+         *  whatever was said by then - what was kept is saved, a message,
+         *  its early stop told (review round 10: filed as "hung up during
+         *  the greeting"). */
         final boolean lostRecording;
         /** The recording stopped at some point of the call, whether or not
          *  it came back or the machine hung up for it: what a test call
@@ -269,11 +271,12 @@ final class AnswerMachine {
 
         /** The call as the machine leaves it, at its end. */
         Outcome(AnswerMachine m) {
-            this(m, m.talked);
+            this(m, m.talked, false);
         }
 
-        /** As the machine leaves it, [talked] or not. */
-        private Outcome(AnswerMachine m, boolean talked) {
+        /** As the machine leaves it, [talked] or not; [cut]: its recording
+         *  closed under it, as a recording that stopped (soFar). */
+        private Outcome(AnswerMachine m, boolean talked, boolean cut) {
             mutedAt = m.mutedAt;
             beepEndedAt = m.beepEndedAt;
             firstSoundAt = m.firstSoundAt;
@@ -288,7 +291,7 @@ final class AnswerMachine {
             this.talked = talked;
             test = m.testCall;
             greetingFailed = m.greetingFailed;
-            lostRecording = m.hungUpLost;
+            lostRecording = m.hungUpLost || cut;
             recordingStopped = m.recordingEverLost;
             soundAfterBeepMs = m.soundAfterBeepMs;
         }
@@ -1239,10 +1242,23 @@ final class AnswerMachine {
         effects.callTaken();
     }
 
+    /** The call as it stands, nothing undone - for a recording closed
+     *  before its call ends, as Android's framework ended under this
+     *  process (Calls.endForRestart) - or null if this machine had no part
+     *  in it. A recording that stopped, as the machine's own rule has one
+     *  (stoppedRecording): what was kept is the message, never a hang-up
+     *  during the greeting - the caller hung up on nothing, and the fresh
+     *  recorder hangs the call up (the review of round 3's fixes). Unless
+     *  telephony had said the call over first: then the caller hung up, as
+     *  at any end (the review of round 4). */
+    @Nullable Outcome soFar() {
+        return answered ? new Outcome(this, talked, !over) : null;
+    }
+
     /** The message as it stands, as if the call ended here untaken: what a
      *  call taken over in Ask first keeps of it (Calls). */
     Outcome messageSoFar() {
-        return new Outcome(this, false);
+        return new Outcome(this, false, false);
     }
 
     /** Who ends a message early (hangUpNow). */

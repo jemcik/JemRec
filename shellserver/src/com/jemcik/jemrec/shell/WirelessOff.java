@@ -26,15 +26,6 @@ final class WirelessOff {
     private WirelessOff() {
     }
 
-    /** The two settings, as Shield reads and writes them. */
-    interface Globals {
-        /** `settings get global`, trimmed; null if it could not be read. */
-        @Nullable String read(String name);
-
-        /** `settings put global`, read back: true if it now says so. */
-        boolean put(String name, String value);
-    }
-
     static final String USB = "adb_enabled";
     static final String WIRELESS = "adb_wifi_enabled";
 
@@ -43,9 +34,13 @@ final class WirelessOff {
      * Wire's four answers. Already off - "0", or never set ("null") - is
      * said as that, and nothing written. USB debugging that does not read
      * "1", or could not be read, writes nothing: off then could stop adbd.
-     * A write that does not read back as off is refused - an OPPO, OnePlus
-     * or realme phone with its Developer options switch off refuses the
-     * shell (Shield.putGlobal) - and Wireless debugging is left as it was.
+     * A write that reads back as something else is refused - an OPPO,
+     * OnePlus or realme phone with its Developer options switch off refuses
+     * the shell (Shield.putGlobal) - and Wireless debugging is left as it
+     * was; one whose read-back could not be read is said so (UNREAD), not
+     * refused: it may have gone off. Wireless debugging that could not be
+     * read is written off all the same: with USB debugging on the write is
+     * safe, and its read-back says how it went.
      * One at a time: each command has a thread of its own (LoopbackServer).
      */
     static synchronized String off(Globals globals) {
@@ -56,6 +51,13 @@ final class WirelessOff {
         if ("0".equals(wireless) || "null".equals(wireless)) {
             return Wire.WIRELESS_ALREADY_OFF;
         }
-        return globals.put(WIRELESS, "0") ? Wire.WIRELESS_SWITCHED_OFF : Wire.WIRELESS_REFUSED;
+        switch (globals.put(WIRELESS, "0")) {
+            case DONE:
+                return Wire.WIRELESS_SWITCHED_OFF;
+            case REFUSED:
+                return Wire.WIRELESS_REFUSED;
+            default:
+                return Wire.WIRELESS_UNREAD;
+        }
     }
 }

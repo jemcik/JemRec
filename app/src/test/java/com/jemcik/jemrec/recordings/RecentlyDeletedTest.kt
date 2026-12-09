@@ -100,7 +100,7 @@ class RecentlyDeletedTest {
         assertEquals("+447700900123", trashed.number)
     }
 
-    @Test fun mediaStoresTrashIsAskedForOnlyTrashedRowsAndReadBack() {
+    @Test fun mediaStoresTrashIsReadFromTheOneQueryAndReadBack() {
         FakeMediaStore.install()
         val name = "20261020_101010_in.ogg"
         // Android renames the file while it is trashed, and DISPLAY_NAME follows.
@@ -115,8 +115,10 @@ class RecentlyDeletedTest {
         assertEquals(1_795_000_000_000L, trashed.expiresAtMillis)
         assertEquals(FakeMediaStore.uriOf(5), trashed.uri)
         assertEquals(4_000L, trashed.durationMillis)
+        // One query for the recordings and the trash, each row's IS_TRASHED
+        // saying which: two, a restore between them was in neither (1.16.1).
         val query = FakeMediaStore.queries.single()
-        assertEquals(MediaStore.MATCH_ONLY, query.matchTrashed)
+        assertEquals(MediaStore.MATCH_INCLUDE, query.matchTrashed)
         assertEquals("${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", query.selection)
         assertEquals(listOf("%Recordings/JemRec%"), query.args)
     }

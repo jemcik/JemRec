@@ -22,8 +22,8 @@ final class Tracking {
     static void applyTracking() {
         synchronized (TRACKING_LOCK) {
             String mode = trackingOn ? "allow" : "default";
-            String said = Shell.runQuietly("cmd", "appops", "set", "--uid", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS", mode);
-            Shell.runQuietly("cmd", "appops", "set", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS", mode);
+            String said = Shell.runQuietly(Shell.CMD, "appops", "set", "--uid", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS", mode);
+            Shell.runQuietly(Shell.CMD, "appops", "set", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS", mode);
             // Silent when it works. An OPPO, OnePlus or realme phone with its
             // Developer options switch off refuses the shell this (CallVault,
             // measured on a OnePlus 9, 2026-09-16; the app's ShellGrant): its
@@ -35,20 +35,16 @@ final class Tracking {
         }
     }
 
-    /** At each heartbeat: still allowed, if it should be? */
+    /** At each heartbeat: still allowed, if it should be? A read that
+     *  failed is no answer (Checks.trackingToAllowAgain). */
     static void ensureTracking() {
         if (!trackingOn) {
             return;
         }
-        String now = Shell.runQuietly("cmd", "appops", "get", "--uid", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS");
-        if (!uidAllowed(now)) {
+        String now = Shell.read(Shell.CMD, "appops", "get", "--uid", Main.APP_PACKAGE, "MANAGE_ONGOING_CALLS");
+        if (Checks.trackingToAllowAgain(trackingOn, now)) {
             Ln.w("tracking: the permission had been withdrawn (" + now + "); allowing it again");
             applyTracking();
         }
-    }
-
-    /** See Checks.uidAllowed. */
-    static boolean uidAllowed(@Nullable String said) {
-        return Checks.uidAllowed(said);
     }
 }

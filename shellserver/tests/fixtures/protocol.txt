@@ -34,6 +34,7 @@ I	"WIRELESS off"	"WIRELESS off"	WIRELESS off
 I	"WIRELESS already-off"	"WIRELESS already-off"	WIRELESS already-off
 I	"WIRELESS usb-off"	"WIRELESS usb-off"	WIRELESS usb-off
 I	"WIRELESS refused"	"WIRELESS refused"	WIRELESS refused
+I	"WIRELESS unread"	"WIRELESS unread"	WIRELESS unread
 Z	startsWith("QUALITY ")	"QUALITY "	QUALITY 32000
 f	startsWith("FORM ")	"FORM "	FORM mono
 U	startsWith("USB default ")	"USB default "	USB default 4
@@ -72,7 +73,8 @@ XF	startsWith("FWD ")	Wire.fwd(telephony == null	FWD error no-telephony
 XS	startsWith("FWD ")	Wire.fwd("error bad-seconds")	FWD error bad-seconds
 XP	startsWith("SIMS")	static final String SIMS = "SIMS"	SIMS default=1 1|SIM_1 2|SIM_2
 E	-	Wire.mode(Calls.recordingMode)	1
-L	-	os.write((name + "\n")	jemrec_rec_1761990000000_in.dat
+L	-	lines.add(name);	jemrec_rec_1761990000000_in.dat
+L	startsWith(LIST_OPEN)	lines.add(LIST_OPEN + active);	open jemrec_rec_1761990000000_in.dat
 L	startsWith(LIST_END)	return "end " + count;	end 1
 S	-	((name != null ? name : "") + "\n")	jemrec_rec_1761990000000_out.dat
 C	-	Wire.reply(client.getOutputStream(), Reports.reportText())	Recorded by build 1a2b3c4d

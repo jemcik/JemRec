@@ -2,7 +2,7 @@ package com.jemcik.jemrec.shell;
 
 /**
  * How a phone call's capture (VOICE_CALL) is asked for: the app's Call
- * capture setting, in the environment at spawn (Main.CALL_FORM_ENV) and over
+ * capture setting, in the environment at spawn (Launch.CALL_FORM_ENV) and over
  * Wire.COMMAND_SET_CALL_FORM whenever the user changes it, the way Quality
  * comes. Plain Java, tested in ../tests.
  *

@@ -157,12 +157,13 @@ public class MissedMarkTest {
     @Test
     public void theUpdateNamesTheRowAndOnlyWhileItIsIncoming() {
         MissedMark.Row own = row(4691, 1_796_562_227_747L, 1, 8);
-        assertArrayEquals(new String[]{"content", "update", "--uri", "content://call_log/calls",
+        assertArrayEquals(new String[]{"/system/bin/content", "update", "--uri", "content://call_log/calls",
                 "--bind", "type:i:3", "--where", "_id=4691 AND type=1 AND date=1796562227747"},
                 MissedMark.update(own));
-        assertArrayEquals(new String[]{"content", "query", "--uri", "content://call_log/calls",
-                "--projection", "_id:date:type:duration:last_modified", "--where", "date>=" + (RANG - MissedMark.BEFORE_RING_MS),
-                "--sort", "date"}, MissedMark.query(MissedMark.from(RANG)));
+        assertArrayEquals(new String[]{"/system/bin/content", "query", "--uri", "content://call_log/calls",
+                "--projection", "_id:date:type:duration:last_modified",
+                "--where", "date>=" + (RANG - MissedMark.BEFORE_RING_MS) + " AND date<=" + (RANG + MissedMark.AFTER_RING_MS),
+                "--sort", "date"}, MissedMark.query(RANG));
     }
 
     /** The phone's call log as `content` sees it, and the time. */
@@ -184,6 +185,16 @@ public class MissedMarkTest {
         /** Queries after the update that print a refusal, before one does
          *  not. */
         int readBackRefused;
+
+        /** A query, as Reads gives it: stdout alone, or null where `content`
+         *  could not be read. A refusal goes to stderr with exit 0 (AOSP
+         *  cmds/content), so stdout then has nothing. The same log as
+         *  [run]'s, which gives both. */
+        @Override
+        public String read(String[] command) {
+            String printed = run(command);
+            return printed != null && printed.startsWith("Error while accessing provider") ? "" : printed;
+        }
 
         @Override
         public String run(String[] command) {
@@ -304,15 +315,42 @@ public class MissedMarkTest {
     }
 
     @Test
-    public void aToolThatCannotRunIsWaitedOutNotTakenForNoRows() {
+    public void aLogThatCannotBeReadIsWaitedOutAndSaidSoNotNoRow() {
+        // Android restarting at the call's end, or a tool that will not run:
+        // every query unread - by Reads (null), or by `content` itself, which
+        // fails with exit 0 and nothing on stdout (""). Until 1.16.1 the
+        // report said there was no entry for the call.
+        for (String unread : new String[] {null, ""}) {
+            Log log = new Log() {
+                @Override
+                public String read(String[] command) {
+                    return unread;
+                }
+            };
+            log.rows.add(row(4691, RANG - 153, 1, 8));
+            assertEquals(MissedMark.Result.NOT_READ, MissedMark.mark(log, RANG, ANSWERED, ENDED, RANG));
+            assertTrue(log.updates.isEmpty());
+            assertTrue(log.now >= MissedMark.WAIT_MS);
+            assertTrue(log.said.get(0), log.said.get(0).startsWith("W missed: the call log could not be read"));
+            assertEquals(Arrays.asList(
+                    "the phone's call log: could not be read when the 15 s were up, so it was not marked missed"),
+                    log.reported);
+        }
+    }
+
+    @Test
+    public void aLogUnreadAtFirstIsReadOnceItAnswers() {
         Log log = new Log() {
+            int unread = 3;
+
             @Override
-            public String run(String[] command) {
-                return null;
+            public String read(String[] command) {
+                return unread-- > 0 ? null : run(command);
             }
         };
-        assertEquals(MissedMark.Result.NO_ROW, MissedMark.mark(log, RANG, ANSWERED, ENDED, RANG));
-        assertTrue(log.said.get(0), log.said.get(0).endsWith("(did not run)"));
+        log.rows.add(row(4691, RANG - 153, 1, 8));
+        assertEquals(MissedMark.Result.MARKED, MissedMark.mark(log, RANG, ANSWERED, ENDED, RANG));
+        assertEquals(Arrays.asList(MissedMark.REPORT_MARKED), log.reported);
     }
 
     @Test
@@ -360,8 +398,7 @@ public class MissedMarkTest {
         twice.readBackRefused = 2;
         assertEquals(MissedMark.Result.UNREAD, MissedMark.mark(twice, RANG, ANSWERED, ENDED, RANG));
         assertEquals(Arrays.asList(MissedMark.REPORT_UNREAD), twice.reported);
-        assertTrue(twice.said.get(0), twice.said.get(0).endsWith(
-                "reading it back did not show it: Error while accessing provider:call_log"));
+        assertTrue(twice.said.get(0), twice.said.get(0).endsWith("reading it back did not show it: (unread)"));
     }
 
     @Test
@@ -378,20 +415,46 @@ public class MissedMarkTest {
     }
 
     @Test
-    public void noRowSaysWhatTheToolPrintedWhenNoneOfItWasARow() {
+    public void aRefusedQueryIsUnreadNotNoRow() {
+        // A provider refusing the shell: `content` says so on stderr and
+        // exits 0, stdout empty (AOSP cmds/content). Until 1.16.1's review
+        // that read as a log with no row.
         Log log = new Log() {
             @Override
             public String run(String[] command) {
-                return "Error while accessing provider:call_log\n";
+                return "Error while accessing provider:call_log\njava.lang.SecurityException: no\n";
+            }
+        };
+        assertEquals(MissedMark.Result.NOT_READ, MissedMark.mark(log, RANG, ANSWERED, ENDED, RANG));
+        assertEquals(Arrays.asList(MissedMark.REPORT_NOT_READ), log.reported);
+    }
+
+    @Test
+    public void noRowSaysWhatTheToolPrintedWhenNoneOfItWasARow() {
+        // Read, and none of it the shape of a row: a provider that prints
+        // its rows otherwise.
+        Log log = new Log() {
+            @Override
+            public String run(String[] command) {
+                return "Row: 0 id=4691 when=1796562227747\n";
             }
         };
         assertEquals(MissedMark.Result.NO_ROW, MissedMark.mark(log, RANG, ANSWERED, ENDED, RANG));
-        assertTrue(log.said.get(0), log.said.get(0).endsWith(": Error while accessing provider:call_log"));
+        assertTrue(log.said.get(0), log.said.get(0).endsWith(": Row: 0 id=4691 when=1796562227747"));
+    }
+
+    @Test
+    public void onlyRowsOrNoResultAreAnAnswer() {
+        assertEquals("No result found.\n", MissedMark.answer("No result found.\n"));
+        assertEquals("Row: 0 _id=1\n", MissedMark.answer("Row: 0 _id=1\n"));
+        assertNull(MissedMark.answer(""));
+        assertNull(MissedMark.answer(null));
+        assertNull(MissedMark.answer("Error while accessing provider:call_log"));
     }
 
     @Test
     public void whatTheToolPrintedIsShownOnOneShortLine() {
-        assertEquals("(did not run)", MissedMark.shown(null));
+        assertEquals("(unread)", MissedMark.shown(null));
         assertEquals("a b c", MissedMark.shown(" a\n b\tc \n"));
         String longer = "x".repeat(MissedMark.PRINTED_MAX + 1);
         assertEquals("x".repeat(MissedMark.PRINTED_MAX) + "...", MissedMark.shown(longer));

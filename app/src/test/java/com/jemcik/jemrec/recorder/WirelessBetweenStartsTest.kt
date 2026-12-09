@@ -274,7 +274,7 @@ class WirelessBetweenStartsTest {
      *  like), or no answer (a recorder before 1.5), no: asked again at the
      *  next look, which finds the recorder up. */
     @Test fun onlyAnOffOrOffAlreadyForgetsTheNote() = runTest {
-        for (answer in listOf(WirelessOff.ALREADY_OFF, WirelessOff.USB_OFF, WirelessOff.REFUSED, null)) {
+        for (answer in listOf(WirelessOff.ALREADY_OFF, WirelessOff.USB_OFF, WirelessOff.REFUSED, WirelessOff.UNREAD, null)) {
             val phone = FakePhone().apply {
                 recorder = up
                 jemRecs = true
@@ -666,6 +666,24 @@ class WirelessBetweenStartsTest {
             jemRecs = true
             offLosses = 1
             wirelessOffAnswer = { null }
+        }
+
+        assertTrue(revive(phone))
+
+        assertEquals(listOf("probe", "wireless off", "still up?"), phone.did)
+        assertEquals(1, phone.offLosses)
+        assertTrue("still JemRec's, asked again", phone.jemRecs)
+    }
+
+    /** An off written whose read-back the recorder could not read (1.16.1):
+     *  guarded as an off - it may have gone off - and, the recorder still
+     *  up, clearing no count and kept as JemRec's, as with no answer. */
+    @Test fun anOffWhoseReadBackWasUnreadIsGuardedAndAskedAgain() = runTest {
+        val phone = FakePhone().apply {
+            recorder = up
+            jemRecs = true
+            offLosses = 1
+            wirelessOffAnswer = { WirelessOff.UNREAD }
         }
 
         assertTrue(revive(phone))

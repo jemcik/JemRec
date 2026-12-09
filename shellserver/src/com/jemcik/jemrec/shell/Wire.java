@@ -114,7 +114,7 @@ final class Wire {
 
     /**
      * The messenger apps whose calls to record - see Voip. In the environment
-     * at spawn (Main.VOIP_ENV) and sent again whenever the user changes them, the
+     * at spawn (Launch.VOIP_ENV) and sent again whenever the user changes them, the
      * same way the recording mode is. Empty, the default, records none and
      * watches nothing.
      */
@@ -350,6 +350,9 @@ final class Wire {
     static final String WIRELESS_ALREADY_OFF = "WIRELESS already-off";
     static final String WIRELESS_USB_OFF = "WIRELESS usb-off";
     static final String WIRELESS_REFUSED = "WIRELESS refused";
+    /** Written, and its read-back could not be read (Reads): whether it went
+     *  off is not known. Since 1.16.1; an older app reads it as no answer. */
+    static final String WIRELESS_UNREAD = "WIRELESS unread";
 
     /** COMMAND_USB_DEFAULT's answers (UsbDefault.decide). */
     static String usbDefault(long functions) {

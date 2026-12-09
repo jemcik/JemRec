@@ -446,11 +446,16 @@ object Revive {
         }
         val answer = w.wirelessOff()
         w.note("revive: Wireless debugging off - the recorder says ${answer ?: "nothing"}")
-        if (answer == DaemonClient.WirelessOff.SWITCHED_OFF || answer == null) {
+        // UNREAD: written, its read-back unread - it may have gone off, so
+        // guarded as an off, and kept as JemRec's, as with no answer.
+        if (answer == DaemonClient.WirelessOff.SWITCHED_OFF || answer == DaemonClient.WirelessOff.UNREAD ||
+            answer == null
+        ) {
             delay(OFF_GUARD_MS)
             if (w.recorderStillUp()) {
-                // Survived an off it answered; no answer, and the recorder up,
-                // is no off seen - it is asked again at the next look.
+                // Survived an off it answered; no answer, or one unread, and
+                // the recorder up, is no off seen - it is asked again at the
+                // next look.
                 if (answer == DaemonClient.WirelessOff.SWITCHED_OFF) w.forgetOffLosses()
             } else {
                 w.offLost = true

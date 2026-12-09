@@ -10,6 +10,7 @@ import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito
 import java.util.Date
@@ -26,8 +27,8 @@ class CallHistoryTest {
         durationLabel = "", sizeLabel = "", durationMillis = seconds * 1000,
     )
 
-    private fun call(at: Long, kind: Kind = Kind.INCOMING, seconds: Int = 120) =
-        Logged(at, seconds, kind, "Someone", "+100")
+    private fun call(at: Long, kind: Kind = Kind.INCOMING, seconds: Int = 120, logged: Long = 0L) =
+        Logged(at, seconds, kind, "Someone", "+100", logged = logged)
 
     private fun classify(
         calls: List<Logged>,
@@ -90,6 +91,20 @@ class CallHistoryTest {
         assertEquals(Status.DELETED, classify(listOf(call(t)), ledger = ledger).single().status)
     }
 
+    @Test fun aCallWithNoCallAudioIsNotRecordedNotDeleted() {
+        // Its notice said no call audio came through: "Not recorded", in
+        // red, and run the self-test - never "Recording deleted" (1.16.1).
+        val ledger = CallLedger.Ledger(emptyList(), emptySet(), noAudio = listOf(CallLedger.Recorded(t + 5_000, true, 0)))
+        fun status(mode: State, seconds: Int = 120) = CallHistory.classify(
+            listOf(call(t, seconds = seconds)), emptyList(), emptyList(), ledger, listOf(0L to mode), t + minute,
+        ).single().status
+        assertEquals(Status.NOT_RECORDED, status(State.AUTOMATIC))
+        // In Ask first too: the user said Record, and no call audio came
+        // (review round 2: it read "Ask first, not recorded").
+        assertEquals(Status.NOT_RECORDED, status(State.ASK_FIRST))
+        assertEquals(Status.NOT_RECORDED, status(State.ASK_FIRST, seconds = MissedCalls.MIN_SECONDS - 1))
+    }
+
     @Test fun aCallTheRulesLeftOutSaysSo() {
         val skipped = listOf(CallLedger.Recorded(t + 5_000, true, 115))
         assertEquals(Status.SKIPPED, classify(listOf(call(t)), skipped = skipped).single().status)
@@ -112,10 +127,70 @@ class CallHistoryTest {
 
     @Test fun theSwitchAtTheTimeExplainsTheRest() {
         val history = listOf(t - 3 * minute to State.AUTOMATIC, t - 2 * minute to State.OFF, t - minute to State.ASK_FIRST)
-        fun at(time: Long) = classify(listOf(call(time)), history = history).single().status
-        assertEquals(Status.NOT_RECORDED, at(t - 150_000))
+        // Calls of 10 s: one still up as the switch went off says so
+        // (aCallDuringWhichRecordingWasSwitchedOffSaysSo).
+        fun at(time: Long) = classify(listOf(call(time, seconds = 10)), history = history).single().status
+        assertEquals(Status.NOT_RECORDED, at(t - 170_000))
         assertEquals(Status.RECORDING_OFF, at(t - 90_000))
         assertEquals(Status.ASK_FIRST, at(t))
+    }
+
+    /** Switched off during an automatic call and still off at its end, with
+     *  no drop noted - made before drops were noted (1.16), or no recording
+     *  began: it read "Not recorded", in red, by the switch at its start
+     *  (review round 2). Off and on again before the call ended, the
+     *  recording is kept, and reads as one - or, lost for another reason,
+     *  "Not recorded", in red: the switch did not drop it (the review of
+     *  round 2's fixes). A drop noted reads by itself
+     *  (aRecordingDroppedAsSwitchedOffReadsOffWhateverItsStamp). */
+    @Test fun aCallDuringWhichRecordingWasSwitchedOffSaysSo() {
+        val history = listOf(0L to State.AUTOMATIC, t + 60_000 to State.OFF)
+        assertEquals(Status.RECORDING_OFF, classify(listOf(call(t, seconds = 120)), history = history).single().status)
+        // Its log's end, the ring or the dialling left out: AFTER_MS on.
+        assertEquals(
+            Status.RECORDING_OFF,
+            classify(listOf(call(t, seconds = 40)), history = history).single().status,
+        )
+        // Switched off after the call: not its business.
+        val after = listOf(0L to State.AUTOMATIC, t + 120_000 + CallMatch.AFTER_MS + 1 to State.OFF)
+        assertEquals(Status.NOT_RECORDED, classify(listOf(call(t, seconds = 120)), history = after).single().status)
+        val toggled = listOf(0L to State.AUTOMATIC, t + 30_000 to State.OFF, t + 40_000 to State.AUTOMATIC)
+        assertEquals(
+            Status.RECORDED,
+            classify(listOf(call(t)), recordings = listOf(rec(t + 5_000)), history = toggled).single().status,
+        )
+        assertEquals(Status.NOT_RECORDED, classify(listOf(call(t)), history = toggled).single().status)
+        // A ring of 50 s: its row's stamp is its end, past the log's by the
+        // ring - off during the ring, after the log's end and its slack, is
+        // off at the end (the review of round 3's fixes).
+        val inTheRing = listOf(0L to State.AUTOMATIC, t + 40_000 + 40_000 to State.OFF)
+        assertEquals(
+            Status.RECORDING_OFF,
+            classify(listOf(call(t, seconds = 40, logged = t + 90_000)), history = inTheRing).single().status,
+        )
+        // Unstamped, the log's end and its slack: that off is after them.
+        assertEquals(Status.NOT_RECORDED, classify(listOf(call(t, seconds = 40)), history = inTheRing).single().status)
+        // Stamped, no slack after it: off and on again just after a call
+        // with nothing recorded is not why (the review of round 5).
+        val justAfter = listOf(
+            0L to State.AUTOMATIC, t + 90_000 + 5_000 to State.OFF, t + 90_000 + 15_000 to State.AUTOMATIC,
+        )
+        assertEquals(
+            Status.NOT_RECORDED,
+            classify(listOf(call(t, seconds = 40, logged = t + 90_000)), history = justAfter).single().status,
+        )
+        // A stamp at the log's end itself is a stamp: no slack either (the
+        // review of round 5's fixes).
+        val atTheLogsEnd = listOf(
+            0L to State.AUTOMATIC, t + 40_000 + 5_000 to State.OFF, t + 40_000 + 15_000 to State.AUTOMATIC,
+        )
+        assertEquals(
+            Status.NOT_RECORDED,
+            classify(listOf(call(t, seconds = 40, logged = t + 40_000)), history = atTheLogsEnd).single().status,
+        )
+        // Unstamped, the same off within the slack after the log's end: off.
+        val justAfterTheLog = listOf(0L to State.AUTOMATIC, t + 40_000 + 5_000 to State.OFF)
+        assertEquals(Status.RECORDING_OFF, classify(listOf(call(t, seconds = 40)), history = justAfterTheLog).single().status)
     }
 
     @Test fun beforeTheHistoryBeganNothingIsGuessed() {
@@ -232,6 +307,279 @@ class CallHistoryTest {
         assertEquals(Kind.DECLINED, CallHistory.kindOf(CallLog.Calls.REJECTED_TYPE))
         assertEquals(Kind.BLOCKED, CallHistory.kindOf(CallLog.Calls.BLOCKED_TYPE))
         assertEquals(Kind.OTHER, CallHistory.kindOf(CallLog.Calls.ANSWERED_EXTERNALLY_TYPE))
+    }
+
+    /**
+     * A reading of the Calls tab while the call's recording is saved: the
+     * save publishes the recording, writes the ledger, then has the recorder
+     * delete its file; the tab takes the recorder's list and the ledger, then
+     * the recordings (CallHistory.before, then RecordingLibrary.read). At
+     * every point the save's three steps can fall among the reading's three,
+     * the call is PENDING or RECORDED. Read the recordings first, as until
+     * 1.16.1, and a save between them gave DELETED - "Recording deleted",
+     * with the bin icon, for a second - (the Android 12 and 17 emulators,
+     * 2026-12-07).
+     */
+    @Test fun aReadingDuringTheSaveSaysPendingOrRecorded() {
+        val reads = listOf("pending", "ledger", "library")
+        val steps = listOf("publish", "ledger write", "delete")
+        val seen = mutableSetOf<Status>()
+        for (order in merges(reads, steps)) {
+            fun before(a: String, b: String) = order.indexOf(a) < order.indexOf(b)
+            val held = before("pending", "delete")
+            val inLedger = before("ledger write", "ledger")
+            val published = before("publish", "library")
+            val result = CallHistory.classify(
+                listOf(call(t)),
+                recordings = if (published) listOf(rec(t + 5_000)) else emptyList(),
+                trashed = emptyList(),
+                ledger = CallLedger.Ledger(
+                    if (inLedger) listOf(CallLedger.Recorded(t + 5_000, true, 115)) else emptyList(), emptySet(), emptyList(),
+                ),
+                history = listOf(0L to State.AUTOMATIC),
+                now = t + minute,
+                pending = if (held) CallMatch.pendingRecorded(listOf(recorderFile(t + 5_000))) else emptyList(),
+            ).single().status
+            seen += result
+            assertTrue("${order.joinToString(", ")}: $result", result == Status.PENDING || result == Status.RECORDED)
+        }
+        assertEquals(setOf(Status.PENDING, Status.RECORDED), seen)
+    }
+
+    /** Call waiting: both calls in one file of the recorder's, not saved
+     *  yet. Each reads "Recorded, not saved yet" - the second read "Not
+     *  recorded", in red, until the save (1.16.1's review). */
+    @Test fun callWaitingsOtherCallIsPendingWithItsFile() {
+        val first = call(t)
+        val second = call(t + 60_000, Kind.OUTGOING, seconds = 30)
+        fun statuses(open: Boolean, calls: List<Logged>): List<Status> {
+            val file = recorderFile(t + 5_000)
+            return CallHistory.classify(
+                calls, emptyList(), emptyList(), CallLedger.Ledger(emptyList(), emptySet()),
+                listOf(0L to State.AUTOMATIC), t + 10 * minute,
+                pending = CallMatch.pendingRecorded(listOf(file), if (open) listOf(file) else emptyList()),
+            ).sortedBy { it.at }.map { it.status }
+        }
+        // The second over, the first still up and its file open: not in the log yet.
+        assertEquals(listOf(Status.PENDING), statuses(open = true, listOf(second)))
+        // Both over, the file closed and waiting.
+        assertEquals(listOf(Status.PENDING, Status.PENDING), statuses(open = false, listOf(first, second)))
+    }
+
+    /** A caller hung up during the greeting and called back a minute
+     *  later, that call recorded and still up: the first reads what became
+     *  of it, not "Recorded, not saved yet" - the open file took it, the
+     *  closest call of its way with its own not in the log yet (review
+     *  round 2). The same for every status the ledger keeps. */
+    @Test fun aFileStillOpenLeavesTheCallBeforeItsOwnStatus() {
+        val before = call(t - 2 * minute, seconds = 30)
+        val file = recorderFile(t)
+        fun status(ledger: CallLedger.Ledger) = CallHistory.classify(
+            listOf(before), emptyList(), emptyList(), ledger, listOf(0L to State.AUTOMATIC), t + minute,
+            pending = CallMatch.pendingRecorded(listOf(file), listOf(file)),
+        ).single().status
+        val entry = listOf(CallLedger.Recorded(t - 2 * minute + 5_000, true, 25))
+        val none = CallLedger.Ledger(emptyList(), emptySet())
+        assertEquals(Status.GREETING_HANGUP, status(none.copy(greetingHangUps = entry)))
+        assertEquals(Status.SKIPPED, status(none.copy(skipped = entry)))
+        assertEquals(Status.DELETED, status(none.copy(recordings = entry)))
+        assertEquals(Status.NOT_RECORDED, status(none))
+    }
+
+    /** The callback seconds after a hang-up during the greeting (the review
+     *  of round 2's fixes): the call before ended 5 s before the callback's
+     *  answer, and read "Recorded, not saved yet" through the callback. By
+     *  the stamp of its row, written before the open file began, it is not
+     *  the file's; with no stamp, the ledger's fate wins over the guess. */
+    @Test fun aCallbackSecondsAfterLeavesTheCallBeforeItsOwnStatus() {
+        val file = recorderFile(t)
+        fun status(call: Logged, ledger: CallLedger.Ledger = CallLedger.Ledger(emptyList(), emptySet())) =
+            CallHistory.classify(
+                listOf(call), emptyList(), emptyList(), ledger, listOf(0L to State.AUTOMATIC), t + minute,
+                pending = CallMatch.pendingRecorded(listOf(file), listOf(file)),
+            ).single().status
+        val before = call(t - 30_000, seconds = 5, logged = t - 4_000)
+        val hungUp = CallLedger.Ledger(emptyList(), emptySet(), greetingHangUps = listOf(CallLedger.Recorded(t - 10_000, true, 3)))
+        assertEquals(Status.GREETING_HANGUP, status(before, hungUp))
+        assertEquals(Status.NOT_RECORDED, status(before))
+        // No stamp: the span takes it for the open file's, and the fate wins.
+        assertEquals(Status.GREETING_HANGUP, status(before.copy(logged = 0L), hungUp))
+        assertEquals(Status.PENDING, status(before.copy(logged = 0L)))
+        // The open file's own call, in the log a moment before the file
+        // closes: "Recorded, not saved yet", a ring of 50 s too.
+        assertEquals(Status.PENDING, status(call(t - 20_000, seconds = 30, logged = t + 31_000)))
+        assertEquals(Status.PENDING, status(call(t - 50_000, seconds = 10, logged = t + 11_000)))
+    }
+
+    /** The call before written again after the open file began - the
+     *  answering machine's MissedMark marks its row within about 15 s of
+     *  the call, a dialer caches the caller's name (the review of round 3's
+     *  fixes): stamped after the file's start, and the ledger's fate wins.
+     *  With no fate it reads as the open file's until the file closes - the
+     *  limit CallMatch.openOwn states. */
+    @Test fun aCallBeforeWrittenAgainAfterTheFileBeganKeepsItsFate() {
+        val file = recorderFile(t)
+        fun status(call: Logged, ledger: CallLedger.Ledger = CallLedger.Ledger(emptyList(), emptySet())) =
+            CallHistory.classify(
+                listOf(call), emptyList(), emptyList(), ledger, listOf(0L to State.AUTOMATIC), t + minute,
+                pending = CallMatch.pendingRecorded(listOf(file), listOf(file)),
+            ).single().status
+        val before = call(t - 30_000, seconds = 5, logged = t + 3_000)
+        val hungUp = CallLedger.Ledger(emptyList(), emptySet(), greetingHangUps = listOf(CallLedger.Recorded(t - 10_000, true, 3)))
+        assertEquals(Status.GREETING_HANGUP, status(before, hungUp))
+        assertEquals(Status.PENDING, status(before))
+    }
+
+    /** The wall clock stepped back since the file began (network time): the
+     *  own call's row stamped before the file's start, and before its own
+     *  logged end, which no write at a call's end is. Read by the span, not
+     *  the stamp - "Not recorded", in red, for the moment before the file
+     *  closes (the review of round 3's fixes). */
+    @Test fun aStampBeforeTheRowsOwnEndIsReadByTheSpan() {
+        val file = recorderFile(t)
+        fun status(call: Logged) = CallHistory.classify(
+            listOf(call), emptyList(), emptyList(), CallLedger.Ledger(emptyList(), emptySet()),
+            listOf(0L to State.AUTOMATIC), t + minute,
+            pending = CallMatch.pendingRecorded(listOf(file), listOf(file)),
+        ).single().status
+        // Rang 3 s, talked 10 s - ended at t + 10 s - the clock 15 s back
+        // by its end.
+        assertEquals(Status.PENDING, status(call(t - 3_000, seconds = 10, logged = t + 10_000 - 15_000)))
+    }
+
+    /** The same step back under a part joined mid-call, open or closed:
+     *  read by the span and its slack, as with no stamp (CallMatch.joinedOwn),
+     *  not taken as a row written before the part began. */
+    @Test fun aJoinedPartsStampBeforeTheRowsOwnEndIsReadByTheSpan() {
+        val file = "jemrec_rec_${t}_joined_in.dat"
+        for (open in listOf(listOf(file), emptyList())) {
+            val status = CallHistory.classify(
+                // Rang 5 s from t - 60 s, talked 70 s - ended at t + 15 s,
+                // its log's end t + 10 s - the clock 30 s back by its end:
+                // stamped at t - 15 s, before the part began and before the
+                // row's own end.
+                listOf(call(t - 60_000, seconds = 70, logged = t + 15_000 - 30_000)), emptyList(), emptyList(),
+                CallLedger.Ledger(emptyList(), emptySet()), listOf(0L to State.AUTOMATIC), t + minute,
+                pending = CallMatch.pendingRecorded(listOf(file), open),
+            ).single().status
+            assertEquals("open: $open", Status.PENDING, status)
+        }
+    }
+
+    /** A part joined mid-call, its call's row stamped after it began: the
+     *  file's own up to BEFORE_MS past the log's end - a call's length in
+     *  the log leaves its ring out, and a ring over AFTER_MS longer than the
+     *  talk read red for the moment before the file closed (the review of
+     *  round 3's fixes) - and so too once it has closed, until its save
+     *  (the review of round 4). */
+    @Test fun aJoinedPartsCallWithALongRingIsItsOwn() {
+        val file = "jemrec_rec_${t}_joined_in.dat"
+        for (open in listOf(listOf(file), emptyList())) {
+            fun status(call: Logged) = CallHistory.classify(
+                listOf(call), emptyList(), emptyList(), CallLedger.Ledger(emptyList(), emptySet()),
+                listOf(0L to State.AUTOMATIC), t + minute,
+                pending = CallMatch.pendingRecorded(listOf(file), open),
+            ).single().status
+            // Rang 70 s from t - 100 s, talked 45 s: its log ends 55 s
+            // before the revive, and it ended 15 s after.
+            assertEquals("open: $open", Status.PENDING,
+                status(call(t - 100_000, seconds = 45, logged = t + 15_000)))
+            // Written before the part began: over by then, not its own -
+            // with no stamp, by the span and AFTER_MS, as before.
+            assertEquals("open: $open", Status.NOT_RECORDED,
+                status(call(t - 100_000, seconds = 45, logged = t - 1_000)))
+            assertEquals("open: $open", Status.PENDING,
+                status(call(t - 60_000, seconds = 45, logged = 0L)))
+        }
+    }
+
+    /** A call before, its recording deleted, written again after a part
+     *  joined mid-call began (a dialer caching its name): the part's guess
+     *  takes it for its own, and the fate wins - open or closed, until the
+     *  part's save (the review of round 5). */
+    @Test fun aFateWinsOverAJoinedPartsGuessOpenOrClosed() {
+        val file = "jemrec_rec_${t}_joined_in.dat"
+        // Rang at t - 180 s, its recording saved and deleted; ended at
+        // t - 120 s, its row written again at t + 30 s.
+        val before = call(t - 180_000, seconds = 60, logged = t + 30_000)
+        val ledger = CallLedger.Ledger(listOf(CallLedger.Recorded(t - 175_000, true, 55)), emptySet())
+        for (open in listOf(listOf(file), emptyList())) {
+            val status = CallHistory.classify(
+                listOf(before), emptyList(), emptyList(), ledger, listOf(0L to State.AUTOMATIC), t + minute,
+                pending = CallMatch.pendingRecorded(listOf(file), open),
+            ).single().status
+            assertEquals("open: $open", Status.DELETED, status)
+        }
+    }
+
+    /** A recording dropped as recording was switched off, noted: "Recording
+     *  was off" by the drop, whatever its row's stamp says - written again
+     *  after the call, the stamp lies past the switch turned on again, and
+     *  the call read "Not recorded", in red (the review of round 4). */
+    @Test fun aRecordingDroppedAsSwitchedOffReadsOffWhateverItsStamp() {
+        val history = listOf(0L to State.AUTOMATIC, t + 60_000 to State.OFF, t + 150_000 to State.AUTOMATIC)
+        // Rang 10 s from t, talked 120 s - ended at t + 130 s - its row
+        // written again at t + 200 s.
+        val logged = call(t, seconds = 120, logged = t + 200_000)
+        fun status(ledger: CallLedger.Ledger) = CallHistory.classify(
+            listOf(logged), emptyList(), emptyList(), ledger, history, t + 10 * minute,
+        ).single().status
+        val dropped = CallLedger.Ledger(emptyList(), emptySet(),
+            switchedOff = listOf(CallLedger.Recorded(t + 10_000, true, 120)))
+        assertEquals(Status.RECORDING_OFF, status(dropped))
+        // Call waiting's other call, begun while the dropped file ran: in
+        // it, so off too, by the note's length.
+        val waiting = call(t + 60_000, seconds = 30, logged = t + 100_000)
+        assertEquals(
+            Status.RECORDING_OFF,
+            CallHistory.classify(listOf(logged, waiting), emptyList(), emptyList(), dropped, history, t + 10 * minute)
+                .single { it.at == waiting.at }.status,
+        )
+        // Nothing noted - no recording began: by the stamp, a guess.
+        assertEquals(Status.NOT_RECORDED, status(CallLedger.Ledger(emptyList(), emptySet())))
+    }
+
+    /** The tab and the debug build's check read in that order. */
+    @Test fun theTabReadsTheRecorderAndTheLedgerBeforeTheRecordings() {
+        for (path in listOf(
+            "app/src/main/java/com/jemcik/jemrec/ui/Reading.kt",
+            "app/src/debug/java/com/jemcik/jemrec/diag/ops/CallStatusOp.kt",
+        )) {
+            val code = com.jemcik.jemrec.contract.Repo.text(path)
+            val before = code.indexOf("CallHistory.before(")
+            val recordings = code.indexOf("RecordingLibrary.read(")
+            assertTrue("$path reads the recordings first", before in 0 until recordings)
+        }
+    }
+
+    /** The call log's permission asked once per reading, by before(): asked
+     *  again by load, or by the reading, a grant landing between the two
+     *  classified the real log with no recorder list and no ledger, and took
+     *  the tab out of unread (review round 2, A8). */
+    @Test fun aReadingAsksForTheCallLogOnce() {
+        fun body(path: String, start: String): String {
+            val code = com.jemcik.jemrec.contract.Repo.text(path)
+            val at = code.indexOf(start)
+            assertTrue("$start in $path", at >= 0)
+            return code.substring(at, code.indexOf("\n    }\n", at))
+        }
+        val history = "app/src/main/java/com/jemcik/jemrec/calls/CallHistory.kt"
+        assertTrue(body(history, "suspend fun before(").contains("CallLogLookup.granted("))
+        assertTrue("load asks again", "granted(" !in body(history, "suspend fun load("))
+        val reading = body("app/src/main/java/com/jemcik/jemrec/ui/Reading.kt", "suspend fun now()")
+        assertTrue("the reading asks again", "CallLogLookup.granted(" !in reading)
+        assertTrue(reading.contains("before?.withLog == true"))
+    }
+
+    /** The recorder's name for a call's file begun at [at] (Calls.java). */
+    private fun recorderFile(at: Long) = "jemrec_rec_${at}_in.dat"
+
+    /** Every way two sequences' steps can fall among each other, each
+     *  sequence's own order kept. */
+    private fun merges(a: List<String>, b: List<String>): List<List<String>> = when {
+        a.isEmpty() -> listOf(b)
+        b.isEmpty() -> listOf(a)
+        else -> merges(a.drop(1), b).map { listOf(a[0]) + it } + merges(a, b.drop(1)).map { listOf(b[0]) + it }
     }
 }
 

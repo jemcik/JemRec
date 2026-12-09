@@ -160,6 +160,18 @@ object RecorderLifecycle {
         lifecycle.withLock { withContext(NonCancellable) { DaemonLauncher.ensureRunningLocked(context) } }
     }
 
+    /** What the reset says of a recorder it could not quit: only a busy one
+     *  whose stop over ADB did not run is known to carry on. One that did
+     *  not answer is most often none at all - a reset after a lost pairing -
+     *  and a line for it would be a false warning in every log read (review
+     *  r7d). */
+    internal fun resetStopNote(reply: DaemonClient.QuitReply, said: String): String? =
+        if (reply == DaemonClient.QuitReply.BUSY && !DaemonLauncher.stopped(said)) {
+            "reset: the recorder is busy and could not be stopped, so it carries on - $said"
+        } else {
+            null
+        }
+
     /**
      * Start fresh's end of the recorder (Setup.reset), under the lock from
      * the recorder's quit to the pairing key forgotten: a revive under way
@@ -197,9 +209,17 @@ object RecorderLifecycle {
             // this point - there does not need to be one for the app to work - so
             // the old `pkill` route silently did nothing and left the daemon
             // running as an orphan through every reset.
-            if (!DaemonClient.quit(context)) {
-                runCatching { DaemonLauncher.stop() }
-                    .onFailure { Log.w(TAG, "reset: could not stop the recorder", it) }
+            // Refused - busy with a call, a file or a message handed over -
+            // or not answered, it is stopped over ADB, which takes a session:
+            // there is one with Start without Wi-Fi's own port (opened above)
+            // or just after a start. With none, a busy recorder carries on:
+            // its call or message ends as usual, and it stays up, recording,
+            // until adbd or the phone restarts or the next setup's start finds
+            // it - a known limit (review r7d) - and the log says so.
+            val reply = DaemonClient.quitReply(context)
+            if (reply != DaemonClient.QuitReply.BYE) {
+                val said = runCatching { DaemonLauncher.stop() }.getOrElse { "<failed: $it>" }
+                resetStopNote(reply, said)?.let { Log.w(TAG, it) }
             }
             CallMonitorService.stop(context)
             // While the key that opens it is still held.

@@ -132,11 +132,22 @@ class StartWithoutWifiStateTest {
     }
 
     @Test fun aWifiThatIsNotTheDefaultNetworkIsStillWifi() {
-        // Robolectric's default network is its mobile one, with its Wi-Fi
-        // joined beside it: a Wi-Fi without internet, which Wireless
+        // Robolectric's default network is its mobile one; its Wi-Fi beside
+        // it, connected, is a Wi-Fi without internet, which Wireless
         // debugging works on (the Android 12 AVD, 2026-10-28, said "not on
-        // Wi-Fi" there when the default network was asked).
+        // Wi-Fi" there when the default network was asked). Robolectric
+        // has that Wi-Fi disconnected, which is no Wi-Fi (WifiConnectedTest).
         val cm = context.getSystemService(ConnectivityManager::class.java)
+        assertFalse(NetworkRevive.onWifi(context))
+        val wifi = cm.allNetworks.single { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
+        @Suppress("DEPRECATION") // NetworkInfo: what Android's own connected state is read from
+        shadowOf(cm).addNetwork(
+            wifi,
+            ShadowNetworkInfo.newInstance(
+                NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true,
+                NetworkInfo.State.CONNECTED,
+            ),
+        )
         assertFalse(cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true)
         assertTrue(NetworkRevive.onWifi(context))
         // No Wi-Fi joined at all: not on Wi-Fi.

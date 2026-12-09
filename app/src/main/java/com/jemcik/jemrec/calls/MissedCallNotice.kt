@@ -83,7 +83,10 @@ internal object MissedCallNotice {
      */
     private suspend fun whoCalled(context: Context, recfile: String, start: Long, tries: Int): Who {
         if (!CallLogLookup.granted(context)) return Who(null, null, start)
-        val others = CallLedger.read(context).accounted + RecordingSaver.othersWaiting(context, recfile)
+        // The recorder's list before the ledger: a file saved between the
+        // two reads would otherwise be in neither (RecordingSaver.otherStarts).
+        val waiting = RecordingSaver.othersWaiting(context, recfile)
+        val others = CallLedger.read(context).accounted + waiting
         repeat(tries) { attempt ->
             CallLogLookup.callFor(context, start, true, others)?.let { entry ->
                 val contact = CallLogLookup.contactFor(context, entry.number, mutableMapOf())

@@ -15,10 +15,12 @@ import org.junit.Test
  * the same question on every build, in a second.
  *
  * Every literal run of six characters or more in what the checks match - a
- * `wait_log` or `re.search` pattern on our text, or a `"..." in` it - must be
- * in the sources as it is, or be listed in [BUILT] with the pieces the code
- * builds it from, each of which must be in the sources. A check that matches
- * a new line that is neither fails here until the line is listed.
+ * `wait_log`, `count`, `wait_more` or `re.search` (`findall`, `match`,
+ * `finditer`) pattern on our text, a `"..." in` it, or a `find()` or its
+ * kin on it - must be in the sources as it is, or be listed in [BUILT] with
+ * the pieces the code builds it from, each of which must be in the sources.
+ * A check that matches a new line that is neither fails here until the line
+ * is listed.
  */
 class LogLinesTest {
 
@@ -111,18 +113,39 @@ class LogLinesTest {
                 Regex("""wait_log\(\s*($LITERALS)""").findAll(checks) +
                     // count() and wait_more() read log() (review round 25).
                     Regex("""(?<![\w.])(?:count|wait_more)\(\s*($LITERALS)""").findAll(checks) +
-                    Regex("""re\.(?:search|findall|match|finditer)\(\s*($LITERALS)\s*,\s*$ours""").findAll(checks)
+                    Regex("""re\.(?:search|findall|match|finditer)\(\s*($LITERALS)$GAP*,$GAP*$ours""").findAll(checks)
                 ).flatMap { literalRuns(joined(it.groupValues[1])) }
-            val substrings = Regex("""$STR\s+(?:not\s+)?in\s+$ours""").findAll(checks)
-                .map { it.text().substringBefore('{') }
-            return (regexes + substrings).map { it.trim() }.filter { it.length >= 6 }.distinct().toList()
+            // Every piece of a line split over adjacent literals, joined: the
+            // piece next to `in` alone let "...does not " "hold; joined..." through,
+            // and a last piece under six characters went unchecked (1.16.1).
+            val substrings = Regex("""($LITERALS)$GAP+(?:not$GAP+)?in$GAP+$ours""").findAll(checks)
+                .map { joined(it.groupValues[1]).substringBefore('{') }
+            // A line looked for with find() and its kin on our own text, read
+            // as `in` is: wifi_return_pass's rfind and find went unread, and a
+            // reworded line would have failed it only on the emulator, as the
+            // rule failing (review r11c, L2).
+            // The receiver may be a call with its arguments, on one line and
+            // one level of brackets deep - `revive_since(x).count(...)` was
+            // how review r11d's L1 got through (r11e, L1) - but only after a
+            // call ours opens, never a bare name: `f(a, l, "x").find(...)`
+            // is not `l`'s (r11f, N3).
+            val args = """(?:(?<=\()(?:[^()\n]|\([^()\n]*\))*\)|(?<=jemrec-capture)[^()\n]*\))?"""
+            val found = Regex("""(?<![\w.])$ours$args\.(?:r?find|r?index|count|startswith)\($GAP*($LITERALS)""")
+                .findAll(checks)
+                .map { joined(it.groupValues[1]).substringBefore('{') }
+            return (regexes + substrings + found).map { it.trim() }.filter { it.length >= 6 }.distinct().toList()
         }
 
         fun MatchResult.text() = groupValues[1].ifEmpty { groupValues[2] }
 
+        /** What Python reads as space between two tokens: spaces, new lines
+         *  inside brackets, or a backslash's line continuation - which left
+         *  `"..." \` then `in text` unread (review r10b, L3). */
+        const val GAP = """(?:\s|\\\n)"""
+
         /** Python's adjacent literals, one string: a pattern split over two
          *  lines was checked by its first piece only (review round 24). */
-        const val LITERALS = """$STR(?:\s*$STR)*"""
+        const val LITERALS = """$STR(?:$GAP*$STR)*"""
 
         /** Android's own words in what [OURS] reads: the notification dump
          *  frames the app's text in its own record format. */
@@ -136,6 +159,11 @@ class LogLinesTest {
             // Telephony's registry dump, read by set_up's wait for the radio
             // (voice_in_service, 1.13.5): Android's, not ours.
             "mServiceState={mVoiceRegState=",
+            // A crash report's and a tombstone's own headers, read with
+            // startswith() by the crash watch (app_crashes): Android's, not
+            // ours (review r11c, L2).
+            "Process:",
+            "Timestamp:",
         )
 
         /** The text of [LITERALS]' pieces, joined as Python joins them. */
@@ -263,6 +291,16 @@ class LogLinesTest {
                 "'jemrec:ear'" to listOf("LOCK_TAG = \"jemrec:ear\""),
                 // The service says each audio mode it hears (modeChanged).
                 "monitor: audio mode 0" to listOf("\"monitor: audio mode \$mode\""),
+                // The answer to a start's switch-off, after its fixed words
+                // (Commands; Wire.WIRELESS_SWITCHED_OFF).
+                "session: Wireless debugging off after a start - WIRELESS off" to listOf(
+                    "\"session: Wireless debugging off after a start - \" + answer",
+                    "WIRELESS_SWITCHED_OFF = \"WIRELESS off\"",
+                ),
+                // What the SIMs read, in words (CallStates.simWords):
+                // framework_restart_message asks for a read with the call up.
+                "callwatch: the SIMs' own call state: a call up" to
+                    listOf("\"callwatch: the SIMs' own call state: \" + simWords(", "sim == SIM_OFF_HOOK ? \"a call up\""),
                 "state=done" to listOf("\"RESULT 1 state=\" + state", "AnswerTest.testState = \"done\""),
                 "wifi=0" to result("wifi"),
                 "mixer=0" to result("mixer"),
@@ -313,7 +351,7 @@ class LogLinesTest {
                     "ACTION_CALL_ENDED = \"com.jemcik.jemrec.CALL_ENDED\"",
                     "REC_PREFIX = \"jemrec_rec_\"",
                 ),
-                "no service started" to listOf("\" on attempt \" + attempt + \": \" + said"),
+                "no service started" to listOf("\" on attempt \" + attempt + \": \" + Reads.joined(ran.both())"),
                 // The quality (1.2): the app's line with the recorder's reply
                 // in it, and the recorder's own at its start.
                 "quality: daemon says QUALITY" to
@@ -325,6 +363,12 @@ class LogLinesTest {
                     ": \"off\"));",
                 ),
                 "recording: quality 128 kbps" to listOf(
+                    "Ln.i(\"recording: quality \" + Quality.words(Quality.bitRate))",
+                    "(bps / 1000) + \" kbps\"",
+                ),
+                // The fresh recorder's start after a framework restart, at the
+                // 64 kbps the app had sent (framework_restart_reads).
+                "recording: quality 64 kbps" to listOf(
                     "Ln.i(\"recording: quality \" + Quality.words(Quality.bitRate))",
                     "(bps / 1000) + \" kbps\"",
                 ),
@@ -394,6 +438,15 @@ class LogLinesTest {
                 // Copy a report's lines, each logged behind the debug op's
                 // name, which mono_capture strips to read the report whole.
                 "diag[callreport]" to listOf("\"diag[\$op] \$it\"", "\"callreport\" -> CallReportOp"),
+                // The Calls tab's readings, after_call_status (1.16.1).
+                "diag[callstatus]" to listOf("\"diag[\$op] \$it\"", "\"callstatus\" -> CallStatusOp"),
+                "diag[callstatus] <<<" to listOf("\"diag[\$op] <<<\"", "\"callstatus\" -> CallStatusOp"),
+                // A settings read that failed, logged once (Reads, 1.16.1).
+                "cmd settings get global adb_enabled - exit" to listOf(
+                    "log.warn(\"read: \" + what + \" - \" + failure)",
+                    "Shell.read(Shell.CMD, \"settings\", \"get\", \"global\", name)",
+                    "CMD = \"/system/bin/cmd\"", "readGlobal(\"adb_enabled\")", "failure = \"exit \" + ran.exit",
+                ),
                 "answering machine - not answering: whose calls to keep" to
                     listOf(machineSays, "Decision.No(\"whose calls to keep leaves this caller out\")"),
                 "not answering: paused after an emergency call" to

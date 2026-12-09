@@ -18,7 +18,7 @@ final class Checks {
      * "Uid mode: MANAGE_ONGOING_CALLS: allow". The package's line follows it
      * and says "allow" too when only the package is allowed - which is not
      * enough - so "allow" anywhere in the output proves nothing. Lines may
-     * come joined with " | " (Shell.slurp) or with newlines.
+     * come joined with " | " (Reads.joined) or with newlines.
      */
     static boolean uidAllowed(@Nullable String said) {
         if (said == null) {
@@ -617,6 +617,17 @@ final class Checks {
         return name.replaceFirst("^(jemrec_rec_\\d+)_", "$1_early" + Math.max(0, missedMs) + "_");
     }
 
+    /**
+     * The answering machine's test call, ended [lengthMs] after its start:
+     * "_test" and the length, just after its start, where the app's
+     * DaemonFile reads it. Its save notes the call in the app's ledger and
+     * deletes the file, keeping nothing (1.16.1).
+     * jemrec_rec_1792661198533_in.dat -> jemrec_rec_1792661198533_test41250_in.dat
+     */
+    static String testRecfile(String name, long lengthMs) {
+        return name.replaceFirst("^(jemrec_rec_\\d+)_", "$1_test" + Math.max(0, lengthMs) + "_");
+    }
+
     /** Where [at] falls in a capture that began at [captureStart], in ms: 0
      *  when either is unknown, or [at] came first. */
     private static long offset(long at, long captureStart) {
@@ -629,6 +640,40 @@ final class Checks {
      *  not get, and one with it as whole (DaemonClient.listingFrom). */
     static String listEnd(int count) {
         return "end " + count;
+    }
+
+    /** What a LIST line for the file being written starts with: the app
+     *  never fetches it, and counts its call as recorded, not saved yet. */
+    static final String LIST_OPEN = "open ";
+
+    /**
+     * A whole LIST reply's lines, from the recorder's [files] - their names,
+     * any order - and the one being written now, [active] (null for none):
+     * each finished file by its name, the one being written as "open
+     * <name>", and last "end N", N the lines before it. Until 1.16.1 the
+     * open file was left out: a call being recorded, or ended and not yet
+     * closed - about 2 s after the call on the Android 12 and 17 emulators,
+     * 2026-12-07 - read as no recording in the app's Calls tab, "Not
+     * recorded" in red, and in its missed-call check. An app before 1.16.1
+     * meets this recorder only after a downgrade, until its next revive
+     * replaces it (a build that differs): the line is a name to it, its
+     * fetch refused (Paths), its call read as pending all the same. Pure.
+     */
+    static java.util.List<String> listReply(java.util.Collection<String> files, @Nullable String active) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        boolean open = false;
+        for (String name : files) {
+            if (name.equals(active)) {
+                open = true;
+            } else {
+                lines.add(name);
+            }
+        }
+        if (open) {
+            lines.add(LIST_OPEN + active);
+        }
+        lines.add(listEnd(lines.size()));
+        return lines;
     }
 
     /** [tag] in a recording's name, just before its direction. */
@@ -1021,7 +1066,7 @@ final class Checks {
      * timestamp string is the daemon's handle for "have I already reported
      * this one": it changes only when a newer stop lands.
      *
-     * Tolerant of Shell.slurp joining lines with " | ": the work is regex within
+     * Tolerant of Reads.joined joining lines with " | ": the work is regex within
      * each record's text, and the record markers and key=value pairs survive
      * the join.
      */
@@ -1095,7 +1140,7 @@ final class Checks {
             java.util.regex.Pattern.compile("(?<![A-Za-z])importance=(\\d+)");
     private static final java.util.regex.Pattern EXIT_STAMP =
             java.util.regex.Pattern.compile("timestamp=(\\d{4}-\\d{2}-\\d{2} [\\d:.]+)");
-    /** Within the line: Shell.slurp joins lines with " | ". */
+    /** Within the line: Reads.joined joins lines with " | ". */
     private static final java.util.regex.Pattern USER0_STOPPED =
             java.util.regex.Pattern.compile("User 0:[^|\\n]*?(?<![A-Za-z])stopped=(true|false)");
 
@@ -1137,6 +1182,28 @@ final class Checks {
             return null;
         }
         return recorded;
+    }
+
+    /**
+     * Whether the shield writes USB debugging back on (Shield.checkShield):
+     * where adb_enabled read as anything but "1" - and not where it could
+     * not be read (null): unknown is skipped, the next look 10 s on. Nor
+     * while debugging is going off by the user's choice
+     * (Wire.COMMAND_DEBUGGING_OFF): putting it back would undo that.
+     */
+    static boolean usbDebuggingToPutBack(@Nullable String usb, boolean switchingOff) {
+        return usb != null && !"1".equals(usb) && !switchingOff;
+    }
+
+    /**
+     * Whether exact call tracking's permission is allowed again at a
+     * heartbeat (Tracking.ensureTracking): with tracking on, where `cmd
+     * appops get` was read and does not say the uid is allowed - not where
+     * it could not be read (null): two writes then would fail as the read
+     * did, and the next heartbeat looks again.
+     */
+    static boolean trackingToAllowAgain(boolean trackingOn, @Nullable String said) {
+        return trackingOn && said != null && !uidAllowed(said);
     }
 
     /** Root mean square of the first [frames] frames of interleaved [pcm],

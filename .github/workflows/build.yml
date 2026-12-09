@@ -43,7 +43,8 @@ jobs:
   # Whether the version in gradle.properties has no release yet, for r8-again
   # below: then this commit may become a release - a version bump's pull
   # request, its merge, a fix merged after its release failed - and R8 is run
-  # again. "Released" as release.yml reads it (tools/released.sh). A run
+  # again. "Released" as release.yml reads it (tools/released.sh); GitHub
+  # not reached (its 3) counts as unreleased here, the safe side. A run
   # started by hand runs it too. No version found fails the run.
   version:
     if: ${{ !startsWith(github.head_ref, 'dependabot/gradle/') }}
@@ -61,8 +62,12 @@ jobs:
         run: |
           name=$(sed -n 's/^jemrecVersionName=//p' gradle.properties)
           test -n "$name" || { echo "::error::No jemrecVersionName in gradle.properties."; exit 1; }
-          if tools/released.sh "$name"; then unreleased=false; else unreleased=true; fi
-          echo "$name has a release with its APK: $([ "$unreleased" = true ] && echo no || echo yes)"
+          said=0
+          tools/released.sh "$name" || said=$?
+          if [ "$said" = 0 ]; then unreleased=false; else unreleased=true; fi
+          case $said in 0) has=yes ;; 1) has=no ;; *) has="could not tell" ;; esac
+          echo "$name has a release with its APK: $has"
+          if [ "$said" -gt 1 ]; then echo "::warning::Could not tell whether $name is released (released.sh's line above): R8 is run again, the safe side."; fi
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then unreleased=true; echo "Started by hand: R8 is run again."; fi
           echo "unreleased=$unreleased" >> "$GITHUB_OUTPUT"
 

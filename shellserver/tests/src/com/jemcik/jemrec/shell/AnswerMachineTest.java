@@ -1008,6 +1008,34 @@ public class AnswerMachineTest {
     }
 
     @Test
+    public void aRecordingClosedByARestartDuringTheGreetingIsNoHangUp() {
+        // Android's framework ending under the recorder mid-greeting: the
+        // caller hung up on nothing - named as a recording that stopped,
+        // never "hung up during the greeting" (Calls.endForRestart).
+        answeredWithGreeting();
+        world.advance(3_000L);
+        AnswerMachine.Outcome soFar = machine.soFar();
+        assertNotNull(soFar);
+        assertEquals(0, soFar.messageStart());
+        assertFalse(soFar.nothingLeft());
+        assertTrue(soFar.isMessage());
+        // Read, not ended: the greeting plays on for the steps after.
+        assertFalse(world.did.contains("stop greeting"));
+    }
+
+    @Test
+    public void aRestartAfterTelephonySaidTheCallOverIsTheCallersHangUp() {
+        // The caller hung up mid-greeting, and the framework ended before
+        // the call's end reached the machine: a hang-up, as at any end.
+        answeredWithGreeting();
+        world.advance(3_000L);
+        machine.idleSignal();
+        AnswerMachine.Outcome soFar = machine.soFar();
+        assertNotNull(soFar);
+        assertTrue(soFar.nothingLeft());
+    }
+
+    @Test
     public void hangingUpDuringTheGreetingLeavesNoMessage() {
         answeredWithGreeting();
         world.advance(3_000L);

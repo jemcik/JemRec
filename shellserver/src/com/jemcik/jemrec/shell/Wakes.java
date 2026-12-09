@@ -3,7 +3,8 @@ package com.jemcik.jemrec.shell;
 import com.genymobile.scrcpy.util.Ln;
 
 /**
- * Waking the app's service with `am start-foreground-service`: a call's start
+ * Waking the app's service with `cmd activity start-foreground-service` (what
+ * `am start-foreground-service` runs; the measurements below used `am`): a call's start
  * and end, a message, the cable, a background kill. One queue for the calls'
  * wakes, so they reach the app in the order they were asked for.
  */
@@ -63,11 +64,15 @@ final class Wakes {
                 return thread;
             });
 
-    /** Off the main thread: `am` takes a moment, and the looper must not wait for it. */
+    /** Off the main thread: the start takes a moment, and the looper must not wait for it.
+     *  `cmd activity`, which is what `am` runs: `am` is a script that runs it
+     *  without exec (frameworks/base cmds/am/am on android12-release, am.sh
+     *  on main), so Child's capped kill of `am` would leave `cmd` running
+     *  (Child). */
     static void wake(String action, boolean incoming, @Nullable String recfile, @Nullable String app,
             String... extras) {
         java.util.List<String> command = new java.util.ArrayList<>(java.util.Arrays.asList(
-                "am", "start-foreground-service",
+                Shell.CMD, "activity", "start-foreground-service",
                 "-n", APP_SERVICE,
                 "-a", action,
                 "--es", "token", Main.appToken,
@@ -106,24 +111,18 @@ final class Wakes {
                     return;
                 }
                 try {
-                    Process process = new ProcessBuilder(command)
-                            .redirectErrorStream(true)
-                            .start();
-                    // Its few lines of output wait in the pipe meanwhile.
-                    if (!process.waitFor(WAKE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                        process.destroyForcibly();
-                        Ln.w("wake: " + action + " (" + recfile + ") -> no answer in "
-                                + WAKE_TIMEOUT_MS / 1000 + " s on attempt " + attempt);
+                    // Through Child: its own wait polled every 100 ms on
+                    // Android, a call's start waking the app that much late.
+                    Child.Ran ran = Child.run(WAKE_TIMEOUT_MS, command.toArray(new String[0]));
+                    if (ran.exit == null) {
+                        Ln.w("wake: " + action + " (" + recfile + ") -> " + ran.failure + " on attempt " + attempt);
+                    } else if (ran.exit == 0) {
+                        Ln.i("wake: " + action + " (" + recfile + ") -> exit 0"
+                                + (attempt > 1 ? " on attempt " + attempt : ""));
+                        return;
                     } else {
-                        String said = Shell.slurp(process);
-                        int exit = process.exitValue();
-                        if (exit == 0) {
-                            Ln.i("wake: " + action + " (" + recfile + ") -> exit 0"
-                                    + (attempt > 1 ? " on attempt " + attempt : ""));
-                            return;
-                        }
-                        Ln.w("wake: " + action + " (" + recfile + ") -> exit " + exit
-                                + " on attempt " + attempt + ": " + said);
+                        Ln.w("wake: " + action + " (" + recfile + ") -> exit " + ran.exit
+                                + " on attempt " + attempt + ": " + Reads.joined(ran.both()));
                     }
                 } catch (Throwable t) {
                     Ln.e("wake: could not wake the app", t);

@@ -55,6 +55,7 @@ final class CallWatch extends TelephonyCallback
     static void startCallWatcher(String token) {
         if (token == null || token.isEmpty()) {
             Ln.w("callwatch: no token in the environment, not watching calls");
+            Answering.callWatchDown();
             return;
         }
         try {
@@ -81,16 +82,28 @@ final class CallWatch extends TelephonyCallback
                     ? "on, " + (settings.maxMessageSeconds == AnswerSettings.NO_LIMIT ? "no limit" : "up to " + settings.maxMessageSeconds + " s")
                         + ", route " + settings.route
                     : "off"));
-            Answering.giveBackStaleMute();
+            // A message cut by Android's framework restarting is muted again
+            // and settled by the call states told (Answering.cutMessageStart);
+            // otherwise a mute a predecessor left is given back, or kept for
+            // its call's end.
+            if (!Answering.cutMessageStart(handler)) {
+                Answering.giveBackStaleMute();
+            }
             // Into a field, never inline: the framework only holds it weakly.
             // See callWatch.
             CallWatch watch = new CallWatch(audio, handler);
             callWatch = watch;
             telephony.registerTelephonyCallback(watch.arrivals, watch);
+            // At once: this runs on the main thread before its looper does,
+            // and every state told is posted to it (Arrivals), so the looks
+            // are set before the first state is handled - whose off-hook ends
+            // them (review r10, N2).
+            watch.states.startWatch();
             watching = true;
             Ln.i("callwatch: watching call state as uid " + android.os.Process.myUid());
         } catch (Throwable t) {
             Ln.e("callwatch: could not register for call state", t);
+            Answering.callWatchDown();
         }
     }
 
@@ -153,7 +166,7 @@ final class CallWatch extends TelephonyCallback
         }
         voipHandler = new Handler(Looper.getMainLooper());
         voipAudio = (AudioManager) FakeContext.get().getSystemService(Context.AUDIO_SERVICE);
-        configureVoip(Voip.parse(System.getenv(Main.VOIP_ENV)));
+        configureVoip(Voip.parse(System.getenv(Launch.VOIP_ENV)));
     }
 
     static void configureVoip(Set<String> apps) {
@@ -183,6 +196,7 @@ final class CallWatch extends TelephonyCallback
         return states.appCallIncoming();
     }
     private final Runnable endCheck;
+    private final Runnable simLook;
 
     CallWatch(AudioManager audio, Handler handler) {
         this.audio = audio;
@@ -249,11 +263,46 @@ final class CallWatch extends TelephonyCallback
             }
 
             @Override
+            public int simCallState() {
+                return Platform.simCallState();
+            }
+
+            @Override
+            public void scheduleSimLook(long delayMs) {
+                handler.removeCallbacks(simLook);
+                handler.postDelayed(simLook, delayMs);
+            }
+
+            @Override
+            public void cancelSimLook() {
+                handler.removeCallbacks(simLook);
+            }
+
+            @Override
+            public void simIdle() {
+                idleTold();
+                Answering.callStateTold(CallDecisions.Told.IDLE);
+            }
+
+            @Override
+            public void simOffHook() {
+                // As a told off-hook (onCallStateChanged): the machine
+                // first, a message handed over after the state is taken in.
+                AnswerMachine machine = Answering.answerMachine;
+                if (machine != null) {
+                    machine.offHook(states.rang());
+                }
+                states.joinFoundOnSims();
+                Answering.callStateTold(CallDecisions.Told.OFF_HOOK);
+            }
+
+            @Override
             public void log(String message) {
                 Ln.i(message);
             }
         });
         this.endCheck = states::endCheck;
+        this.simLook = states::simLook;
         // A phone call that ends into another app's call never gets its
         // idle; the audio mode changing says (CallStates.audioModeChanged).
         // AudioManager holds its listeners itself, unlike telephony.
@@ -266,6 +315,9 @@ final class CallWatch extends TelephonyCallback
                 if (machine != null) {
                     machine.pathApplied(Checks.phoneCallPath(mode, Build.VERSION.SDK_INT));
                 }
+                // A mute kept for a call's end, given back once the mode
+                // has left it.
+                Answering.modeChanged(mode);
             });
             // The listener tells changes only (AOSP's registerModeDispatcher
             // sends none on registering), and a call ringing silently makes
@@ -276,10 +328,14 @@ final class CallWatch extends TelephonyCallback
             // with no call moving it, is the one applied too; a change since
             // comes after this on the same looper.
             handler.post(() -> {
+                int mode = audio.getMode();
                 AnswerMachine machine = Answering.answerMachine;
                 if (machine != null) {
-                    machine.pathApplied(Checks.phoneCallPath(audio.getMode(), Build.VERSION.SDK_INT));
+                    machine.pathApplied(Checks.phoneCallPath(mode, Build.VERSION.SDK_INT));
                 }
+                // A mute the start kept for a call that ended before the
+                // listener was there: no change since, so none is told.
+                Answering.modeChanged(mode);
             });
         } catch (Throwable t) {
             Ln.w("callwatch: no audio mode callback, so a phone call that ends into an app's call "
@@ -322,14 +378,25 @@ final class CallWatch extends TelephonyCallback
                 states.offHook();
                 break;
             case TelephonyManager.CALL_STATE_IDLE:
-                if (machine != null) {
-                    machine.idleSignal();
-                }
-                states.idle();
+                idleTold();
                 break;
             default:
                 break;
         }
+        // After the state is taken in, so the hang-up sees the call up.
+        Answering.callStateTold(state == TelephonyManager.CALL_STATE_OFFHOOK ? CallDecisions.Told.OFF_HOOK
+                : state == TelephonyManager.CALL_STATE_RINGING ? CallDecisions.Told.RINGING
+                : CallDecisions.Told.IDLE);
+    }
+
+    /** An idle: told by telephony, or said by the SIMs for a call Telecom
+     *  never took (CallStates.simLook) - one way for both. */
+    private void idleTold() {
+        AnswerMachine machine = Answering.answerMachine;
+        if (machine != null) {
+            machine.idleSignal();
+        }
+        states.idle();
     }
 
     /**
@@ -346,8 +413,7 @@ final class CallWatch extends TelephonyCallback
             Ln.w("callwatch: could not read the audio mode; treating the call as over");
             return false;
         }
-        boolean up = mode == AudioManager.MODE_IN_CALL
-                || mode == AudioManager.MODE_IN_COMMUNICATION;
+        boolean up = CallDecisions.callMode(mode);
         // Asked at an idle, at a first ring and at a change of mode: the
         // line says only what the mode is (review round 12).
         Ln.i("callwatch: audio mode=" + mode + (up ? " (in a call)" : " (no call)"));

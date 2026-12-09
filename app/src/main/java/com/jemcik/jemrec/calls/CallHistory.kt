@@ -89,6 +89,8 @@ object CallHistory {
         val label: String,
         val number: String?,
         val machine: Boolean = false,
+        /** When its row was last written (CallLogRows.Row.logged); 0 unknown. */
+        val logged: Long = 0L,
     ) {
         /** Went off-hook here, so it can have a recording: answered,
          *  outgoing, or the machine's - missed in the phone's own call log,
@@ -104,14 +106,56 @@ object CallHistory {
     @Volatile
     var override: ((Context) -> List<Call>)? = null
 
-    /** Every call the log holds, newest first, matched. Blocking: call off the main thread. */
-    suspend fun load(context: Context, recordings: List<Recording>, trashed: List<Recording>): List<Call> {
-        override?.let { return it(context) }
-        if (!CallLogLookup.granted(context)) return emptyList()
-        CoverageHistory.start(context)
+    /**
+     * What a reading takes BEFORE the recordings (RecordingLibrary.read): the
+     * recorder's files not collected yet - the one being written among them
+     * - and the ledger, in that order. A save publishes the file, then notes
+     * it in the ledger, then deletes the recorder's copy (RecordingSaver), so
+     * a ledger entry read here has its file there for the read after it, and
+     * a file gone from the recorder's list was published before it went: no
+     * save can fall between them and leave a call with neither. The other
+     * way round, a save inside a reading - the file not in the library yet, its
+     * entry in the ledger already - read "Recording deleted" for that
+     * reading, on the Android 12 and 17 emulators (2026-12-07, the check
+     * after_call_status).
+     */
+    class Before internal constructor(
+        internal val pending: List<CallLedger.Recorded>,
+        internal val ledger: CallLedger.Ledger,
+        /** Whether the call log may be read: asked once, here, for the whole
+         *  reading. Asked again by [load], a grant landing between the two
+         *  classified the real log with no recorder list and no ledger - a
+         *  call not saved yet read "Not recorded" - and took the tab out of
+         *  unread with it (review round 2). */
+        val withLog: Boolean,
+    )
+
+    /** [Before], read now - nothing, where [load] reads no call log (the
+     *  debug build's invented calls, or no permission): the recorder is
+     *  not asked for a list nothing reads. Blocking: call off the main
+     *  thread. */
+    suspend fun before(context: Context): Before {
+        val withLog = CallLogLookup.granted(context)
+        if (override != null || !withLog) return Before(emptyList(), CallLedger.Ledger(emptyList(), emptySet()), withLog)
         // The daemon's files not collected yet: their calls were recorded.
-        // Without them, each read as "Not recorded", in red.
-        val pending = CallMatch.pendingRecorded(CaptureDaemon.listPendingOrNull(context).orEmpty())
+        // Without them, each read as "Not recorded", in red. The one being
+        // written marked so: call waiting's other call is in it too
+        // (CallMatch.waitingHolds).
+        val listing = CaptureDaemon.listingOrNull(context)
+        return Before(
+            CallMatch.pendingRecorded(listing?.held.orEmpty(), listing?.open.orEmpty()),
+            CallLedger.read(context),
+            withLog,
+        )
+    }
+
+    /** Every call the log holds, newest first, matched, with [before] read
+     *  before [recordings] and [trashed] were (see [Before]). Blocking: call
+     *  off the main thread. */
+    suspend fun load(context: Context, before: Before, recordings: List<Recording>, trashed: List<Recording>): List<Call> {
+        override?.let { return it(context) }
+        if (!before.withLog) return emptyList()
+        CoverageHistory.start(context)
         val logged = runCatching { query(context) }
             .onFailure { Log.w(TAG, "calls: could not read the call log", it) }
             .getOrDefault(emptyList())
@@ -119,10 +163,10 @@ object CallHistory {
             logged = logged,
             recordings = recordings,
             trashed = trashed,
-            ledger = CallLedger.read(context),
+            ledger = before.ledger,
             history = CoverageHistory.read(context),
             now = System.currentTimeMillis(),
-            pending = pending,
+            pending = before.pending,
         )
         // Names and photos from the contacts provider, one lookup per number.
         val contacts = mutableMapOf<String, CallLogLookup.Contact>()
@@ -179,14 +223,32 @@ object CallHistory {
         val binnedJoined = assignJoined(trashed)
         // Each entry its own call, and any begun while it ran (CallMatch.accounted).
         fun accounted(entries: List<CallLedger.Recorded>) =
-            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.incoming })
+            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.incoming }, { it.logged })
         val pendingFor = accounted(pending)
+        // Which call a file still open is - or a part joined mid-call, open
+        // or closed, not saved yet: a guess, by the row's write stamp or the
+        // log's span (CallMatch.openOwn) - a call before written again after
+        // the file began reads as its own - so a fate the ledger noted wins
+        // over it, stamped or not: "Hung up during the greeting" for the
+        // call before a callback, not "Recorded, not saved yet" (the reviews
+        // of round 2's, round 3's and round 4's fixes). Not every call begun
+        // since an open file's start: those are in it, whatever was noted.
+        val openOwnFor = CallMatch.openOwnCalls(pending, connectable, { it.at }, { it.seconds }, { it.logged }) -
+            accounted(pending.filterNot { it.open || it.joined })
         val hungUpFor = accounted(ledger.greetingHangUps)
         val youHungUpFor = accounted(ledger.hungUpByYou)
         val failedFor = accounted(ledger.greetingFailures)
         val testFor = accounted(ledger.testCalls)
         val skippedFor = accounted(ledger.skipped)
         val deletedFor = accounted(ledger.recordings)
+        // Its notice said no call audio came through: "Not recorded" in
+        // every mode - in Ask first, read by the mode alone, a call the user
+        // chose to record read "Ask first, not recorded" (review round 2).
+        val noAudioFor = accounted(ledger.noAudio)
+        // Its recording dropped as recording was switched off, by what the
+        // drop read: the switch at the hang-up, or its record at the save
+        // (CallLedger.switchedOff).
+        val switchedOffFor = accounted(ledger.switchedOff)
         return calls.map { call ->
             val canHaveOne = call.offHook
             val recording = if (canHaveOne) {
@@ -202,14 +264,27 @@ object CallHistory {
                 call.kind == Kind.OUTGOING && call.seconds == 0 -> Status.NOT_CONNECTED
                 binned[call] != null || binnedJoined[call] != null || CallMatch.during(trashed, call.at) != null ||
                     CallMatch.joinedDuring(trashed, call.at, call.seconds) != null -> Status.IN_TRASH
-                call in pendingFor -> Status.PENDING
+                call in pendingFor && call !in openOwnFor -> Status.PENDING
                 call in hungUpFor -> Status.GREETING_HANGUP
                 call in youHungUpFor -> Status.HUNG_UP_BY_YOU
                 call in failedFor -> Status.GREETING_FAILED
                 call in testFor -> Status.TEST_CALL
                 call in skippedFor -> Status.SKIPPED
                 call in deletedFor -> Status.DELETED
+                call in switchedOffFor -> Status.RECORDING_OFF
+                call in noAudioFor -> Status.NOT_RECORDED
+                call in openOwnFor -> Status.PENDING
                 call.seconds < MissedCalls.MIN_SECONDS -> Status.TOO_SHORT
+                // No drop noted, and off as the call ended: switched off
+                // before its recording began - during the ring, the
+                // dialling, or in Ask first before the tap - or a drop not
+                // noted (a joined part's at the hang-up with no account from
+                // Telecom, one before 1.16.1).
+                // By the switch at its start it read "Not recorded", in red,
+                // for a week (review round 2). Off and on again during it, a
+                // recording is kept: one lost after reads red (the review of
+                // round 2's fixes). See offAtEnd for its end.
+                offAtEnd(history, call) -> Status.RECORDING_OFF
                 else -> when (CoverageHistory.stateAt(history, call.at)) {
                     CoverageHistory.State.OFF -> Status.RECORDING_OFF
                     CoverageHistory.State.ASK_FIRST -> Status.ASK_FIRST
@@ -223,6 +298,27 @@ object CallHistory {
         }
     }
 
+    /** Whether recording was off as [call] ended (CoverageHistory.offAtEnd).
+     *  Its end by its row's stamp where there is one: the log's end leaves
+     *  the ring or the dialling out, and a ring over the slack read an off
+     *  during it as red (the review of round 3's fixes). A guess where the
+     *  row was written again after the call (CallMatch.endOf); a drop never
+     *  is - noted, it reads by what was done (the review of round 4). The
+     *  slack after it only where the log's end is all there is: with a
+     *  stamp it served the hang-up's own read of the switch alone, which a
+     *  noted drop no longer needs - one not noted, a joined part's with no
+     *  account from Telecom, was dropped though the switch was on as its
+     *  call ended, and red is right for that loss (the hang-up's read; see
+     *  ARCHITECTURE) - and it read a call with nothing recorded
+     *  as switched off when the switch was turned off and on just after it
+     *  - the alarm a user should see (the review of round 5). A drop made
+     *  before 1.16.1 whose hang-up read the switch after the stamp reads
+     *  red for the rest of its week. */
+    private fun offAtEnd(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean {
+        val slack = if (CallMatch.stamped(call.at, call.seconds, call.logged)) 0L else CallMatch.AFTER_MS
+        return CoverageHistory.offAtEnd(history, CallMatch.endOf(call.at, call.seconds, call.logged), slack)
+    }
+
     private fun query(context: Context): List<Logged> =
         CallLogRows.read(
             context,
@@ -233,13 +329,17 @@ object CallHistory {
                 CallLog.Calls.NUMBER,
                 CallLog.Calls.CACHED_NAME,
                 CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME,
+                CallLog.Calls.LAST_MODIFIED,
             ),
             // Every row: Meet's, in the call log too, are under Messenger
             // calls, and are left out with every other app's (CallLogRows).
             null, null,
             "${CallLog.Calls.DATE} DESC",
         ).map {
-            Logged(it.at, it.seconds, kindOf(it.type), it.label, it.number, CallLogRows.answeredByMachine(it.type, it.seconds))
+            Logged(
+                it.at, it.seconds, kindOf(it.type), it.label, it.number,
+                CallLogRows.answeredByMachine(it.type, it.seconds), it.logged,
+            )
         }
 
     internal fun kindOf(type: Int): Kind = when (type) {

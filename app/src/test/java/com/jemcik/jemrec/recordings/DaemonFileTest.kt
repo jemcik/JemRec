@@ -3,6 +3,7 @@ package com.jemcik.jemrec.recordings
 import com.jemcik.jemrec.recordings.DaemonFile.Message
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +38,15 @@ class DaemonFileTest {
         assertTrue(early.joined)
         assertEquals(4100L, early.missedMs)
         assertFalse(DaemonFile.parse("jemrec_rec_${at}_out.dat").joined)
+    }
+
+    /** The answering machine's test call (Checks.testRecfile, 1.16.1): its
+     *  length, and nothing else read into it. */
+    @Test fun aTestCallsName() {
+        assertEquals(file(incoming = true).copy(testMs = 41_250), DaemonFile.parse("jemrec_rec_${at}_test41250_in.dat"))
+        assertNull(DaemonFile.parse("jemrec_rec_${at}_in.dat").testMs)
+        // Only where the recorder puts it, just after the start.
+        assertNull(DaemonFile.parse("jemrec_rec_${at}_msg100_test5_in.dat").testMs)
     }
 
     @Test fun aPhoneCallsName() {

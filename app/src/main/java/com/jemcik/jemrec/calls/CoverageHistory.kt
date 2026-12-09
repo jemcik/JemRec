@@ -70,6 +70,17 @@ internal object CoverageHistory {
     internal fun stateAt(history: List<Pair<Long, State>>, at: Long): State? =
         history.filter { it.first <= at }.maxByOrNull { it.first }?.second
 
+    /** Whether recording was off as a call ended, for a call with no
+     *  recording and no drop noted (CallLedger.switchedOff): off at [end] -
+     *  where it ended, by its row's stamp or the call log's end of it
+     *  (CallMatch.endOf) - or switched off within [slackMs] after, where
+     *  the real end may lie when only the log's end is known: the log's
+     *  length leaves the ring or the dialling out (CallHistory.offAtEnd
+     *  gives none with a stamp). Off and on again before the end: not
+     *  this. Pure. */
+    internal fun offAtEnd(history: List<Pair<Long, State>>, end: Long, slackMs: Long): Boolean =
+        stateAt(history, end) == State.OFF || history.any { it.first in end..(end + slackMs) && it.second == State.OFF }
+
     internal fun parse(entries: Set<String>): List<Pair<Long, State>> =
         entries.mapNotNull { entry ->
             val time = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null

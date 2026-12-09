@@ -318,7 +318,8 @@ class CallTracker : InCallService() {
         scope.launch {
             // Twice: the daemon ends its file only once the audio mode has
             // left the call, which can be seconds after Telecom says so - and
-            // a file still being written is not listed. Collecting twice is
+            // a file still being written is not fetched (the recorder lists
+            // it as open since 1.16.1, Listing.open). Collecting twice is
             // harmless (RecordingSaver claims and checks).
             for (wait in COLLECT_AFTER_MS) {
                 delay(wait)

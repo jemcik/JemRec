@@ -324,7 +324,8 @@ object UsbDefault {
         /** No data transfer already: nothing written. */
         NONE_ALREADY,
 
-        /** A call ringing or up, or the app fetching a recording: nothing written. */
+        /** A call ringing or up, the app fetching a recording, or a message
+         *  handed over to the recorder still settling: nothing written. */
         BUSY,
 
         /** The recorder could not ask Android's USB service. */
@@ -355,8 +356,10 @@ object UsbDefault {
     internal fun said(outcome: Outcome, cause: com.jemcik.jemrec.recorder.RecorderHealth.Problem?): String = when (outcome) {
         Outcome.SETTING -> "Setting Default USB configuration to No data transfer"
         Outcome.NONE_ALREADY -> "Default USB configuration is No data transfer already"
-        // Busy is a call ringing or up, recorded or not, or a fetch - the
-        // app collecting a recording, as right after every call.
+        // Busy is a call ringing or up, recorded or not, a fetch - the app
+        // collecting a recording, as right after every call - or a message
+        // handed over still settling, which comes only with a call up or
+        // just ended.
         Outcome.BUSY -> "Not during a call, or while a recording is saved: try again in a moment"
         Outcome.UNREADABLE -> "JemRec could not change it: set it in Developer options, Default USB configuration"
         Outcome.NO_ANSWER -> "JemRec's recorder did not answer: try again in a moment"

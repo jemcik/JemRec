@@ -131,19 +131,10 @@ final class Voip {
         return w == null ? null : w.active;
     }
 
-    /** "com.whatsapp,com.viber.voip" - the environment's form and the command's. */
-    static Set<String> parse(String list) {
-        Set<String> out = new LinkedHashSet<>();
-        if (list != null) {
-            for (String part : list.split(",")) {
-                String app = part.trim();
-                // Package names only: letters, digits, dots and underscores.
-                if (app.matches("[A-Za-z0-9_.]{1,200}")) {
-                    out.add(app);
-                }
-            }
-        }
-        return out;
+    /** "com.whatsapp,com.viber.voip" - the environment's form and the
+     *  command's (Launch.apps, which writes it back for a fresh recorder). */
+    static Set<String> parse(@Nullable String list) {
+        return Launch.apps(list);
     }
 
     /**

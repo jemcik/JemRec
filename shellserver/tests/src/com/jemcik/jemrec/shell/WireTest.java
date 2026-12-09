@@ -76,6 +76,7 @@ public class WireTest {
         b.put("I WIRELESS already-off", () -> Wire.WIRELESS_ALREADY_OFF);
         b.put("I WIRELESS usb-off", () -> Wire.WIRELESS_USB_OFF);
         b.put("I WIRELESS refused", () -> Wire.WIRELESS_REFUSED);
+        b.put("I WIRELESS unread", () -> Wire.WIRELESS_UNREAD);
         b.put("Z QUALITY 32000", () -> Wire.quality(32_000));
         b.put("f FORM mono", () -> Wire.callForm(CallForm.MONO));
         b.put("U USB default 4", () -> Wire.usbDefault(4));
@@ -124,6 +125,8 @@ public class WireTest {
                 () -> Wire.SIMS + Wire.simsDefault(Wire.word("1")) + Wire.sim("1", "SIM 1") + Wire.sim("2", "SIM 2"));
         b.put("E 1", () -> Wire.mode(1));
         b.put("L end 1", () -> Checks.listEnd(1));
+        b.put("L open jemrec_rec_1761990000000_in.dat",
+                () -> Checks.listReply(java.util.List.of("jemrec_rec_1761990000000_in.dat"), "jemrec_rec_1761990000000_in.dat").get(0));
         return b;
     }
 

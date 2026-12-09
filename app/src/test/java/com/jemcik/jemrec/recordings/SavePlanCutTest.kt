@@ -22,7 +22,65 @@ class SavePlanCutTest {
         assertEquals(Drop.GREETING_FAILED, SavePlan.drop(file("_msgfail"), t, emptyList()))
         assertEquals(Drop.GREETING_HANG_UP, SavePlan.drop(file("_msgnone"), t, emptyList()))
         assertNull(SavePlan.drop(file("_msg100"), t, emptyList()))
+        // The answering machine's test call: nothing to keep - unless noted
+        // already, a delete that did not get through (1.16.1).
+        assertEquals(Drop.TEST_CALL, SavePlan.drop(file("_test41250"), t, emptyList()))
+        assertEquals(Drop.DUPLICATE, SavePlan.drop(file("_test41250"), t, accounted))
         assertNull(SavePlan.drop(file(), t, listOf(Recorded(t + 1, true, 30))))
+    }
+
+    /** The fate a file's name carries, apart from the ledger: what the
+     *  hang-up asks before it drops a file as switched off. */
+    @Test fun aFileNamesItsFateWhateverTheLedgerSays() {
+        assertEquals(Drop.GREETING_FAILED, SavePlan.fateInName(file("_msgfail")))
+        assertEquals(Drop.GREETING_HANG_UP, SavePlan.fateInName(file("_msgnone")))
+        assertEquals(Drop.TEST_CALL, SavePlan.fateInName(file("_test41250")))
+        assertNull(SavePlan.fateInName(file("_msg100")))
+        assertNull(SavePlan.fateInName(file()))
+    }
+
+    /** A recording dropped as switched off, noted as a save notes its
+     *  parts: the own call from the file's start, another from its answer,
+     *  each to Telecom's end (the review of round 5's fixes). */
+    @Test fun aSwitchedOffDropIsNotedCallByCallToTelecomsEnd() {
+        // Rang 5 s, answered, call waiting's second call answered at 25 s.
+        val own = Tracked(t - 2_000, true, null, listOf(t + 5_000), t + 60_000)
+        val second = Tracked(t + 20_000, false, null, listOf(t + 25_000), t + 50_000)
+        assertEquals(
+            listOf(Recorded(t, true, 60), Recorded(t + 25_000, false, 25)),
+            SavePlan.switchedOffNotes(listOf(own, second), t, joined = false),
+        )
+        // Never answered: 0 s, as the saver notes it (NotAnswered) - its
+        // dialling held a redial seconds after it.
+        assertEquals(
+            listOf(Recorded(t, false, 0)),
+            SavePlan.switchedOffNotes(listOf(Tracked(t - 1_000, false, null, emptyList(), t + 30_000)), t, joined = false),
+        )
+        // Telecom has not said the end yet (the hang-up): to [until].
+        assertEquals(
+            listOf(Recorded(t, true, 70)),
+            SavePlan.switchedOffNotes(listOf(own.copy(endedAt = 0)), t, joined = false, until = t + 70_000),
+        )
+    }
+
+    /** Joined mid-call: from the revive, not the answer - noted from the
+     *  answer, its span ran twenty minutes past the call's end and held
+     *  calls after it - each by its call's start (the review of round 5's
+     *  fixes; as for a call left out, review round 14). */
+    @Test fun aJoinedDropIsNotedFromTheReviveByItsCallsStart() {
+        val revive = t
+        // Answered, put on hold for a second call, taken off hold before the
+        // revive - the last made active, so the file's own; the second
+        // taken off hold again a minute into the file, so in it too. As
+        // callsIn gives them, so the input cannot drift from it.
+        val own = Tracked(t - 20 * 60_000, true, null, listOf(t - 20 * 60_000 + 5_000, t - 3 * 60_000), t + 10 * 60_000)
+        val held = Tracked(t - 5 * 60_000, false, null, listOf(t - 4 * 60_000, t + 60_000), t + 2 * 60_000)
+        val tracked = com.jemcik.jemrec.calls.CallTracking.callsIn(listOf(own, held), revive, false, joined = true)
+        assertEquals(listOf(own, held), tracked)
+        assertEquals(
+            listOf(Recorded(revive, true, 600, callAt = own.id), Recorded(revive + 1_000, false, 119, callAt = held.id)),
+            SavePlan.switchedOffNotes(tracked, revive, joined = true),
+        )
     }
 
     @Test fun switchedOffIsWhatTheSwitchWasWhenTelecomSaysTheCallEnded() {

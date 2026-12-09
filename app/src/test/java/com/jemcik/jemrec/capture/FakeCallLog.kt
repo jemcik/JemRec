@@ -38,12 +38,18 @@ class FakeCallLog : ContentProvider() {
                 "${CallLog.Calls.NUMBER} TEXT, " +
                 "${CallLog.Calls.CACHED_NAME} TEXT, " +
                 "${CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME} TEXT, " +
-                "${CallLog.Calls.COUNTRY_ISO} TEXT)",
+                "${CallLog.Calls.COUNTRY_ISO} TEXT, " +
+                "${CallLog.Calls.LAST_MODIFIED} INTEGER DEFAULT 0)",
         )
         return true
     }
 
-    /** One row of the log, a phone call's unless [account] says otherwise. */
+    /** One row of the log, a phone call's unless [account] says otherwise.
+     *  [logged]: its write stamp, as Android's provider sets it at the
+     *  insert, and Telecom inserts as the call ends (CallLogRows.Row.logged)
+     *  - after the log's own end by the ring, which its length leaves out:
+     *  [RING_MS] by default, as the platform has one (the review of round
+     *  3's fixes). */
     fun add(
         at: Long,
         type: Int,
@@ -52,6 +58,7 @@ class FakeCallLog : ContentProvider() {
         name: String? = null,
         account: String? = TELEPHONY,
         country: String? = null,
+        logged: Long = at + RING_MS + seconds * 1000L,
     ) {
         db.insert(
             "calls", null,
@@ -63,6 +70,7 @@ class FakeCallLog : ContentProvider() {
                 put(CallLog.Calls.CACHED_NAME, name)
                 put(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME, account)
                 put(CallLog.Calls.COUNTRY_ISO, country)
+                put(CallLog.Calls.LAST_MODIFIED, logged)
             },
         )
     }
@@ -103,6 +111,9 @@ class FakeCallLog : ContentProvider() {
     companion object {
         /** Telephony's own account, as the Honor's call log has it (2026-10-26). */
         const val TELEPHONY = "com.android.phone/com.android.services.telephony.TelephonyConnectionService"
+
+        /** The ring before a call's answer, which the log's length leaves out. */
+        const val RING_MS = 5_000L
 
         /** Google Meet's, which logs its calls with the other person's number. */
         const val MEET =

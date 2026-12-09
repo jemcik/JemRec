@@ -63,20 +63,22 @@ object RecordingSaver {
         /** Whether the recorder deleted it. */
         suspend fun delete(context: Context, name: String): Boolean
 
-        /** The files it holds; null when it could not be asked. */
-        suspend fun pending(context: Context): List<String>?
+        /** The files it holds, the one being written apart, and whether the
+         *  list is known whole - an older recorder's may be cut short unseen
+         *  (com.jemcik.jemrec.recorder.DaemonClient.Listing); null when it
+         *  could not be asked. No default: one made from a flat list of
+         *  names gave the open file as finished, to fetch. */
+        suspend fun listing(context: Context): com.jemcik.jemrec.recorder.DaemonClient.Listing?
 
-        /** The same, and whether the list is known whole - an older
-         *  recorder's may be cut short unseen (com.jemcik.jemrec.recorder.DaemonClient.Listing). */
-        suspend fun listing(context: Context): com.jemcik.jemrec.recorder.DaemonClient.Listing? =
-            pending(context)?.let { com.jemcik.jemrec.recorder.DaemonClient.Listing(it, whole = true) }
+        /** Every file it holds, the one being written among them; null when
+         *  it could not be asked. */
+        suspend fun pending(context: Context): List<String>? = listing(context)?.held
     }
 
     /** The recorder itself. */
     private object Recorder : DaemonFiles {
         override suspend fun fetch(context: Context, name: String): AudioStream.Fetched = CaptureDaemon.fetch(context, name)
         override suspend fun delete(context: Context, name: String): Boolean = CaptureDaemon.deleteRecording(context, name)
-        override suspend fun pending(context: Context): List<String>? = CaptureDaemon.listPendingOrNull(context)
         override suspend fun listing(context: Context): com.jemcik.jemrec.recorder.DaemonClient.Listing? = CaptureDaemon.listingOrNull(context)
     }
 
@@ -136,8 +138,16 @@ object RecordingSaver {
             val call: Long = -1,
         ) : Outcome
 
-        /** The file was read in full but held no audio; deleted rather than kept. */
-        data object Empty : Outcome
+        /** The file was read in full but held no audio; deleted rather than
+         *  kept. [calls]: the phone calls it held, as a save notes its parts
+         *  (start, way, callAt) - for the hang-up to note "no call audio" by
+         *  its calls, not by the file's start and the recorder's way, which
+         *  for a part joined mid-call are a guess (the review of round 5);
+         *  none for a messenger's or a message's. Not a data class: its
+         *  calls are the app's own (CallLedger is internal). */
+        class Empty internal constructor(internal val calls: List<CallLedger.Recorded> = emptyList()) : Outcome {
+            override fun toString() = "Empty(calls=$calls)"
+        }
 
         /** The daemon no longer has it: the other collector got there first.
          *  Not news - the recording is saved, just not by this call. */
@@ -312,6 +322,17 @@ object RecordingSaver {
                 }
                 return Outcome.GreetingHangUp
             }
+            SavePlan.Drop.TEST_CALL -> {
+                Log.i(TAG, "save: $recfile - the answering machine's test call; nothing to keep")
+                // Noted, then deleted, as every drop: the recorder's list
+                // holds it until the ledger does (CallHistory.Before). Its
+                // length from the recorder's name, not the clock: a reconcile
+                // hours on would make its span hold later calls.
+                dropFromDaemon(context, recfile, announce = true) {
+                    CallLedger.noteTestCall(context, startedAt.time, incoming, ((file.testMs ?: 0L) / 1000).toInt())
+                }
+                return Outcome.Skipped
+            }
             null -> Unit
         }
         if (messenger != null) {
@@ -368,7 +389,17 @@ object RecordingSaver {
         val history = CoverageHistory.read(context)
         if (SavePlan.switchedOff(tracked, history)) {
             Log.i(TAG, "save: recording was switched off during $recfile; discarding it")
-            dropFromDaemon(context, recfile, announce = true)
+            dropFromDaemon(context, recfile, announce = true) {
+                // Each call Telecom says it holds, as a save notes its parts
+                // (SavePlan.switchedOffNotes): the own call at the file's
+                // start, so a copy that outlives this is dropped as a
+                // duplicate (SavePlan.drop); joined, each by its call's start,
+                // so the tab finds it whatever the part's start (the reviews
+                // of round 5 and of its fixes).
+                SavePlan.switchedOffNotes(tracked, startedAt.time, file.joined).forEach {
+                    CallLedger.noteSwitchedOff(context, it.startMillis, it.incoming, it.seconds, it.callAt)
+                }
+            }
             lost?.let { LostMessages.used(context, it) }
             return Outcome.Skipped
         }
@@ -436,7 +467,8 @@ object RecordingSaver {
                 // The other recordings known, read before this one is noted:
                 // one may carry the call on (StoppedEarly).
                 // Its call's other parts too: a group carries its own files
-                // on, the later one still being written and in no list
+                // on, the later one still being written - in no list before
+                // 1.16.1, listed as open since and still no finished name
                 // (review round 15).
                 val others = if (endedAt == null) {
                     emptyList()
@@ -476,7 +508,7 @@ object RecordingSaver {
                 // Used up at every end of its file but one left to try again
                 // (review round 16).
                 if (lost != null && written !is Outcome.Failed && written != Outcome.Busy) LostMessages.used(context, lost)
-                if (message && written == Outcome.Empty) {
+                if (message && written is Outcome.Empty) {
                     // Nothing from the message's start on: the sound the
                     // recorder took for the caller came as the line went down
                     // (measured on the Android 12 emulator, 2026-10-22). It
@@ -1148,7 +1180,10 @@ object RecordingSaver {
                     noteSkips(context, skips)
                     emptyNote()
                 }
-                Outcome.Empty
+                Outcome.Empty(
+                    if (phoneCall && !message) parts.map { CallLedger.Recorded(it.startMillis, it.incoming, 0, it.callAt) }
+                    else emptyList(),
+                )
             }
             WriteOutcome.Ending.BROKE_OFF -> {
                 open.values.forEach { it.target.abandon() }
@@ -1157,7 +1192,25 @@ object RecordingSaver {
             WriteOutcome.Ending.SWITCHED_OFF -> {
                 Log.i(TAG, "save: recording was switched off during $recfile; discarding it")
                 open.values.forEach { it.target.abandon() }
-                dropFromDaemon(context, recfile, announce = true)
+                dropFromDaemon(context, recfile, announce = true) {
+                    // A phone call's parts, as publish would have noted them:
+                    // each call it held, its length and its call's start
+                    // (the review of round 5). None written: its own start.
+                    if (phoneCall) {
+                        val written = open.values.filter { it.writer.packets > 0 }
+                        written.forEach {
+                            CallLedger.noteSwitchedOff(
+                                context, it.part.startMillis, it.part.incoming, it.writer.durationSeconds.toInt(),
+                                it.part.callAt,
+                            )
+                        }
+                        if (written.isEmpty()) {
+                            parts.firstOrNull()?.let {
+                                CallLedger.noteSwitchedOff(context, it.startMillis, it.incoming, callAt = it.callAt)
+                            }
+                        }
+                    }
+                }
                 Outcome.Skipped
             }
         }
@@ -1331,7 +1384,12 @@ object RecordingSaver {
         // Paid once the recorder has said what it holds - not when it would
         // not answer, nothing then collected (review round 25).
         if (listing != null) reconcileOwed = false
-        val listed = listing?.names
+        // What it holds, the file it is writing too: not gone, for the
+        // stale pass and the parts' prune. Left out of the list before
+        // 1.16.1, a file being written held no group of parts (CallParts) -
+        // only a reconcile in the seconds between a call's end and the
+        // file's close could meet that (a call up waits it out, above).
+        val listed = listing?.held
         // A save cut short whose recorder copy is gone - killed after the
         // delete, before the journal was told - is put right here, as no
         // save of that file will come (SaveJournal). Only when the recorder
@@ -1360,7 +1418,8 @@ object RecordingSaver {
                 }
             }
         }
-        val pending = listed.orEmpty()
+        // Fetched: the finished files alone, never the one being written.
+        val pending = listing?.names.orEmpty()
         if (listed != null && listing.whole) CallParts.prune(context, listed)
         if (pending.isEmpty()) return
         Log.i(TAG, "reconcile: ${pending.size} pending")
@@ -1376,7 +1435,7 @@ object RecordingSaver {
             // One call's parts, saved together and told once, as the call's
             // end would have (CallParts; review round 14).
             // A part whose call's other part is still being written - not
-            // listed, not saved - while the call's service is up: its end
+            // fetched, not saved - while the call's service is up: its end
             // saves them together (review round 15: saved alone, told twice).
             val whole = groups.firstOrNull { g -> g.any { startOf(it) == startOf(recfile) } }
             // Read before what the service holds, which its end writes first
@@ -1500,11 +1559,14 @@ object RecordingSaver {
     /** The starts of the recordings known besides [recfile]: those saved
      *  (CallLedger) and those still waiting on the recorder. */
     private suspend fun otherStarts(context: Context, recfile: String): List<Long> {
+        // The recorder's list first, then the ledger: a file saved between
+        // the two reads leaves the list as it enters the ledger, and read
+        // the other way round it would be in neither (1.16.1's review).
+        val waiting = (daemon.pending(context).orEmpty() - recfile).mapNotNull { startMillis(it) }
         val ledger = com.jemcik.jemrec.calls.CallLedger.read(context)
         // Every recording the ledger knows: one left out, a message's, a
         // messenger's too - a skipped file shielded nothing (review round 16).
-        return (daemon.pending(context).orEmpty() - recfile).mapNotNull { startMillis(it) } +
-            (ledger.accounted + ledger.messengerRecordings).map { it.startMillis }
+        return waiting + (ledger.accounted + ledger.messengerRecordings).map { it.startMillis }
     }
 
     /** The call's start time, from the recorder's name for its file. */

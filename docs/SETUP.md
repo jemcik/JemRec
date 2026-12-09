@@ -496,13 +496,14 @@ audio hardware. These tell you:
   and the phone has a way to play into a call. The switch can be turned on once
   they pass.
 - **Test call** — best, someone calls you: the next call within three minutes
-  is answered with a short tone and your greeting, whoever is calling, and then
-  you are asked whether they heard it - not in the day after an emergency call,
-  when that caller may be them. Ask them to say a few words after the beep: if
-  the recording stops, or nothing of them reaches it, a **Messages** row says
-  so and names *Phone calls in mono* to try, and a tap on it shows that switch
-  in Settings - on a Redmi Note 10T the answering machine worked only with it
-  on. After a recording that stopped, you are not asked whether they heard the
+  is answered with a short tone, your greeting and a beep, whoever is calling,
+  and then you are asked whether they heard the greeting - not in the day after
+  an emergency call, when that caller may be them. Ask them to say a few words
+  after the beep at the end, not the tone before your greeting: if the
+  recording stops, or nothing of them reaches it, a **Messages** row says so
+  and names *Phone calls in mono* to try, and a tap on it shows that switch in
+  Settings - on a Redmi Note 10T the answering machine worked only with it on.
+  After a recording that stopped, you are not asked whether they heard the
   greeting: the greeting is not what failed. Or JemRec calls a number that
   answers by itself, such as your carrier's information line, and measures what
   it can; never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept
@@ -617,21 +618,24 @@ day headings. A call that was recorded has the ▶ beside its length and plays o
 a tap; one the answering machine took says **Message**. A call that was not
 says why, where JemRec knows: **In Recently deleted**, **Recording deleted**,
 **Left out by your rules**, **Too short**, **Recorded, not saved yet** (still
-on the recorder, collected when it can be), **Recording was off**, **Ask first,
-not recorded**, **Hung up during the greeting**, **You hung up at the
-greeting**, **Answering machine test**. **Not recorded**, in red, means
-recording was on and automatic and nothing was saved — run the self-test.
-**Greeting could not play**, in red too, means the answering machine answered
-and hung up without taking a message - the greeting would not play, or your
-microphone would not mute — run its test call. JemRec remembers deleted and
-left-out calls for a week, so it says this only for the last week. **No
-recording** is an older call, or one from before JemRec kept track, with no
-guess at why. Missed, declined and blocked calls are marked as such. A call the
-answering machine took that left no message, unless you hung up yourself, is
-missed too, as your phone's call log has it, with what came of it: **Hung up
-during the greeting** or **Greeting could not play**. One that left a message
-shows as its message, as any recording does. Calls Google Meet puts in the call
-log are not phone calls and are not listed: see Messenger calls.
+on the recorder, collected when it can be - and right after a call, for the
+seconds until it is saved), **Recording was off**, **Ask first, not recorded**,
+**Hung up during the greeting**, **You hung up at the greeting**, **Answering
+machine test**. **Not recorded**, in red, means recording was on and automatic
+and nothing was saved, or that no call audio came through in a call you
+recorded — run the self-test. **Recording was off** is also said for a call
+that ended with recording switched off. **Greeting could not play**, in red
+too, means the answering machine answered and hung up without taking a
+message - the greeting would not play, or your microphone would not mute — run
+its test call. JemRec remembers deleted and left-out calls for a week, so it
+says this only for the last week. **No recording** is an older call, or one
+from before JemRec kept track, with no guess at why. Missed, declined and
+blocked calls are marked as such. A call the answering machine took that left
+no message, unless you hung up yourself, is missed too, as your phone's call
+log has it, with what came of it: **Hung up during the greeting** or **Greeting
+could not play**. One that left a message shows as its message, as any
+recording does. Calls Google Meet puts in the call log are not phone calls and
+are not listed: see Messenger calls.
 
 Its chips work as the Recordings tab's, with **Not recorded** for the calls
 that connected and were not recorded; its search finds a name or a number. When
@@ -1094,11 +1098,13 @@ this Wi-Fi.
 
 **Android asks to allow wireless debugging on this network.** That is JemRec
 starting the recorder - after a reboot, say - on a Wi-Fi network you have not
-used it on before, or one you allowed only once. Tick **Always allow on this
-network** and tap **Allow**: Android lets Wireless debugging work only on
-networks you allowed, and JemRec needs it for a few seconds at each start;
-allowed without Always allow, Android asks again at the next one. If you tapped
-Cancel, the notification and the app's header offer to ask again.
+used it on before, or one you allowed only once. On Android 12 it asks once
+after every restart of the phone, even on a network you always allowed: Android
+12 forgets them each time it starts. Tick **Always allow on this network** and
+tap **Allow**: Android lets Wireless debugging work only on networks you
+allowed, and JemRec needs it for a few seconds at each start; allowed without
+Always allow, Android asks again at the next one. If you tapped Cancel, the
+notification and the app's header offer to ask again.
 
 **Recordings have only your voice.** Some phones' audio hardware does not hand
 the other side to apps at all, and the self-test says so plainly. If it passes,

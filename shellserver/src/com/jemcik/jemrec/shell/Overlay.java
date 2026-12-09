@@ -32,10 +32,12 @@ final class Overlay {
 
     /** `cmd appops` for the app's SYSTEM_ALERT_WINDOW, as Shell runs it. */
     interface Op {
-        /** Set the op's mode; what it printed, or null if it could not run. */
+        /** Set the op's mode; what it printed, or null if it could not run
+         *  or overran (Shell.runQuietly). */
         @Nullable String set(String mode);
 
-        /** Read it: what it printed, or null if it could not run. */
+        /** Read it: what it printed; null - unknown - unless it exited 0
+         *  within the cap (Shell.read). */
         @Nullable String get();
     }
 

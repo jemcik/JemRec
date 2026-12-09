@@ -206,6 +206,7 @@ internal class FakeMediaStore : ContentProvider() {
                         MediaStore.MediaColumns.DATE_MODIFIED -> row.modifiedSeconds
                         MediaStore.MediaColumns.DURATION -> row.durationMillis
                         MediaStore.MediaColumns.DATE_EXPIRES -> row.expiresSeconds
+                        MediaStore.MediaColumns.IS_TRASHED -> if (row.trashed) 1 else 0
                         else -> null
                     }
                 }.toTypedArray<Any?>(),

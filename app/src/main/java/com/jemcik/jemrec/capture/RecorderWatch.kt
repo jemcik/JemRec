@@ -16,8 +16,9 @@ import kotlinx.coroutines.delay
  * again 8.8 s later, 4.2 s and 10.8 s were saved, the 8.8 s between lost. So
  * every [LOOK_MS] the recorder is asked whether it is there; gone, the
  * call's notification says so ([stopped]) and it is revived, again every
- * [RETRY_MS] while it will not start. The revived recorder's own start of
- * the call puts the notification back to recording.
+ * [RETRY_MS] while it will not start - or at once on a Wi-Fi the failed try
+ * did not begin on ([wifi]). The revived recorder's own start of the call
+ * puts the notification back to recording.
  *
  * And the call's end, when the recorder never said it: its end of a call is
  * what took the service down, so after a recorder ended mid-call and not
@@ -69,6 +70,22 @@ internal class RecorderWatch(
      *  up to 10 s; CallMonitorService.callMaybeOver) - as far as the watch
      *  knows: lost again before its next look, it is not said. */
     private val back: () -> Unit = {},
+    /** The Wi-Fi the phone has joined, as Android's handle for that network,
+     *  or null for none - counted once connected (NetworkRevive.connected).
+     *  Read before each try: a try that failed waits
+     *  [retryMs], unless a look finds Wi-Fi the try did not begin on - where
+     *  there was none, or a new network, as each connection is - and tries
+     *  then. A try needs Wireless debugging, which needs Wi-Fi; one that
+     *  failed for want of it waited the 30 s out though Wi-Fi was back: on
+     *  the Honor, 2026-12-09, Wi-Fi dropped as the try connected (802.11
+     *  reason 34), the try gave up at 12:18:17.47, Wi-Fi was back as a new
+     *  network 0.5 s later and Android had Wireless debugging on again 18 ms
+     *  after that; the next try came at 12:18:54.6, a second before the call
+     *  ended: the 37 s from Wi-Fi's return went unrecorded with the rest.
+     *  A try that failed on the Wi-Fi it
+     *  began on - a network Android refuses, a pairing lost - still waits
+     *  [retryMs]. */
+    private val wifi: () -> Long? = { null },
 ) {
 
     /** Until the call is over ([over]), or the coroutine is cancelled -
@@ -98,6 +115,8 @@ internal class RecorderWatch(
         // cable watch, the app opened - brings it back before the end's look
         // (review round 30: the end's look alone judged the cut file whole).
         var downSinceOut = false
+        // The Wi-Fi the last try began on ([wifi]).
+        var wifiAtTry: Long? = null
         while (true) {
             delay(lookMs)
             val up = recorderUp()
@@ -149,13 +168,22 @@ internal class RecorderWatch(
                 }
                 continue
             }
-            if (now() < reviveAt) continue
+            if (now() < reviveAt) {
+                val wifiNow = wifi()
+                if (wifiNow == null || wifiNow == wifiAtTry) continue
+                log("monitor: Wi-Fi is back; trying again now")
+            }
             log("monitor: the recorder is gone mid-call; starting it again")
             stopped()
             lossSaid = true
+            wifiAtTry = wifi()
             val startsBefore = starts()
             if (revive()) {
                 revivedAt = startsBefore
+                // A try on Wi-Fi's return can succeed inside a wait: lost
+                // again before the next look, the recorder is tried at once,
+                // not after what is left of it (review r11, L1).
+                reviveAt = Long.MIN_VALUE
                 back()
                 log("monitor: the recorder is back; it records the rest of the call")
             } else {

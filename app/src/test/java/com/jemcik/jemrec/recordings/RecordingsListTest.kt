@@ -201,7 +201,8 @@ class RecordingsListTest {
         val query = FakeMediaStore.queries.single()
         assertEquals("${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", query.selection)
         assertEquals(listOf("%Recordings/JemRec%"), query.args)
-        assertEquals(MediaStore.MATCH_EXCLUDE, query.matchTrashed)
+        // The trash too, in the same query, and left out by its IS_TRASHED.
+        assertEquals(MediaStore.MATCH_INCLUDE, query.matchTrashed)
         assertEquals(3_000L, byName.getValue("20261020_101010_in.ogg").durationMillis)
         assertEquals("0:03", byName.getValue("20261020_101010_in.ogg").durationLabel)
         assertEquals("2 KB", byName.getValue("20261020_101010_in.ogg").sizeLabel)

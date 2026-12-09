@@ -15,6 +15,7 @@ import com.jemcik.jemrec.diag.ops.AudioCheckOp
 import com.jemcik.jemrec.diag.ops.BootstrapOp
 import com.jemcik.jemrec.diag.ops.CallButtonOp
 import com.jemcik.jemrec.diag.ops.CallReportOp
+import com.jemcik.jemrec.diag.ops.CallStatusOp
 import com.jemcik.jemrec.diag.ops.CheckOp
 import com.jemcik.jemrec.diag.ops.CodecRoomOp
 import com.jemcik.jemrec.diag.ops.ConnectOp
@@ -187,6 +188,7 @@ class SpikeReceiver : BroadcastReceiver() {
                     "codecroom" -> CodecRoomOp.run(appContext, intent)
                     "m4ahash" -> M4aHashOp.run(appContext, intent)
                     "missednotice" -> MissedNoticeOp.run(appContext, intent)
+                    "callstatus" -> CallStatusOp.run(appContext, intent)
                     else -> report(appContext, "?", "unknown op '$op'")
                 }
             } catch (t: Throwable) {

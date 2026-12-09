@@ -10,12 +10,18 @@ import android.provider.CallLog
 import com.jemcik.jemrec.MainActivity
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallLedger
+import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.RecordPrompt
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.SaverFakes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,6 +81,10 @@ class CallMonitorServiceTest {
     private val realHeld = LiveCalls.held
     private val realEnd = LiveCalls.end
 
+    /** What the recordings' list was told changed (RecordingLibrary). */
+    private val announced = java.util.Collections.synchronizedList(mutableListOf<String>())
+    private val listening = CoroutineScope(Job() + Dispatchers.Unconfined)
+
     /** The audio-mode listener the service registered, as Android would
      *  hold it. */
     private var modeListener: android.media.AudioManager.OnModeChangedListener? = null
@@ -87,6 +97,7 @@ class CallMonitorServiceTest {
         CallMonitorService.listenToMode = { _, listener -> modeListener = listener }
         work = ServiceWork.install()
         controller = Robolectric.buildService(CallMonitorService::class.java).create()
+        listening.launch { RecordingLibrary.changed.collect { announced += it } }
     }
 
     /** What the services this test made still run: ended before the next. */
@@ -96,6 +107,7 @@ class CallMonitorServiceTest {
         try {
             work.end { controller.destroy() }
         } finally {
+            listening.cancel()
             com.jemcik.jemrec.recordings.RecordingSaver.reconcileOwed = false
             CallMonitorService.telecomOutAtMs = 0L
             CallMonitorService.messageSince = 0L
@@ -2344,6 +2356,26 @@ class CallMonitorServiceTest {
         assertTrue(stopped)
     }
 
+    /** A recorder of 1.16.1 or later keeps the test's file, named a test's,
+     *  for the save to note and delete: noted once, by the save, with the
+     *  length the name carries - not by the wake's own note as well. */
+    @Test fun aTestCallsFileIsNotedByItsSaveThenDeleted() {
+        val file = "jemrec_rec_${start}_test41250_in.dat"
+        withRecorder(file, SaverFakes.stream(50)) { fakes ->
+            wake("CALL_ENDED", file, incoming = true) {
+                putExtra("test", true)
+                putExtra("started", start)
+            }
+            awaitLog("monitor: recording handled")
+            assertEquals(listOf(CallLedger.Recorded(start, true, 41)), CallLedger.read(context).testCalls)
+            assertEquals(listOf(file), fakes.deleted)
+            assertTrue("nothing kept", fakes.published.isEmpty())
+            assertNull("nothing to report", notRecorded())
+            assertFalse(logs().any { it.startsWith("monitor: a test call of the answering machine, ") })
+            eventually("the service stands down") { stopped }
+        }
+    }
+
     @Test fun anEndWithoutTestOrStartNotesNoTestCall() {
         wake("CALL_ENDED", "", incoming = true) { putExtra("test", true) }
         wake("CALL_ENDED", "", incoming = true) { putExtra("started", start) }
@@ -2363,6 +2395,30 @@ class CallMonitorServiceTest {
         eventually("the service stands down") { stopped }
         assertFalse("not saved", logged("monitor: recording handled"))
         assertNull(notRecorded())
+        // Told to a Calls tab on screen, as the saver's drops are (the
+        // review of round 5).
+        eventually("announced") { file in announced }
+        // Noted as switched off, for the Calls tab to read by (the review of
+        // round 4), and nothing else: its length to the hang-up, so a waiting
+        // call begun while it ran is accounted too (round 5).
+        eventually("noted") { CallLedger.read(context).switchedOff.isNotEmpty() }
+        val noted = CallLedger.read(context).switchedOff.single()
+        assertEquals(start to true, noted.startMillis to noted.incoming)
+        assertTrue("about a minute: ${noted.seconds}", noted.seconds in 59..70)
+        assertEquals(CallLedger.read(context).switchedOff, CallLedger.read(context).accounted)
+    }
+
+    /** A part joined mid-call, dropped as switched off at the hang-up with
+     *  no account from Telecom: not noted - its way a guess, its start no
+     *  call's (CallMatch.accounted) - and the Calls tab reads it by the
+     *  switch (the review of round 5). */
+    @Test fun aJoinedPartDroppedAsSwitchedOffIsNotNoted() {
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, false, tag = "_joined")
+        wake("CALL_STARTED", file, incoming = false)
+        wake("CALL_ENDED", file, incoming = false)
+        assertTrue(logged("monitor: recorder is off, discarding $file"))
+        eventually("the service stands down") { stopped }
         assertTrue(CallLedger.read(context).accounted.isEmpty())
     }
 
@@ -2667,8 +2723,140 @@ class CallMonitorServiceTest {
             assertEquals("No call audio came through. Some phones do not allow calls to be recorded.", notRecorded()!!.text())
             assertEquals("Not recording this call", ongoing().title())
             assertEquals(listOf(file), fakes.deleted)
-            // Told now, so the missed-call check does not tell it again.
-            assertEquals(listOf(CallLedger.Recorded(start, false, 0)), CallLedger.read(context).recordings)
+            // Told now, so the missed-call check does not tell it again - as
+            // no call audio, not a recording the Calls tab would call deleted.
+            assertEquals(listOf(CallLedger.Recorded(start, false, 0)), CallLedger.read(context).noAudio)
+            assertEquals(emptyList<CallLedger.Recorded>(), CallLedger.read(context).recordings)
+            eventually("the service stands down") { stopped }
+        }
+    }
+
+    /** With Telecom's account, the hang-up's drop is noted as the saver's
+     *  is (SavePlan.switchedOffNotes): a joined part by its call's start
+     *  and way, from the revive to Telecom's end (the review of round 5's
+     *  fixes). */
+    @Test fun aJoinedPartDroppedAsSwitchedOffIsNotedByTelecomsCall() {
+        CallTracking.update(context, start - 120_000) {
+            CallTracking.Tracked(start - 120_000, true, null, listOf(start - 110_000), start + 30_000)
+        }
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, false, tag = "_joined")
+        wake("CALL_STARTED", file, incoming = false)
+        wake("CALL_ENDED", file, incoming = false)
+        eventually("noted") { CallLedger.read(context).switchedOff.isNotEmpty() }
+        assertEquals(listOf(CallLedger.Recorded(start, true, 30, callAt = start - 120_000)), CallLedger.read(context).switchedOff)
+    }
+
+    /** ...and a file of its own to Telecom's end, not to the wake, which may
+     *  come late (the review of round 5's fixes). */
+    @Test fun aDropWithTelecomsAccountIsNotedToTelecomsEnd() {
+        CallTracking.update(context, start - 2_000) {
+            CallTracking.Tracked(start - 2_000, true, null, listOf(start + 3_000), start + 20_000)
+        }
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, true)
+        wake("CALL_STARTED", file, incoming = true)
+        wake("CALL_ENDED", file, incoming = true)
+        eventually("noted") { CallLedger.read(context).switchedOff.isNotEmpty() }
+        assertEquals(listOf(CallLedger.Recorded(start, true, 20)), CallLedger.read(context).switchedOff)
+    }
+
+    /** Telecom's end not in yet as the wake is handled: to the wake. */
+    @Test fun aDropBeforeTelecomsEndIsNotedToTheWake() {
+        CallTracking.update(context, start - 2_000) {
+            CallTracking.Tracked(start - 2_000, true, null, listOf(start + 3_000), 0)
+        }
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, true)
+        wake("CALL_STARTED", file, incoming = true)
+        wake("CALL_ENDED", file, incoming = true)
+        eventually("noted") { CallLedger.read(context).switchedOff.isNotEmpty() }
+        val noted = CallLedger.read(context).switchedOff.single()
+        assertEquals(start to true, noted.startMillis to noted.incoming)
+        assertTrue("about a minute: ${noted.seconds}", noted.seconds in 59..70)
+    }
+
+    /** A message hung up during the greeting with recording switched off:
+     *  dropped for that, as on any collection - "Hung up during the
+     *  greeting" - not as switched off (the review of round 5's fixes). */
+    @Test fun aFileThatNamesItsFateIsNotDroppedAsSwitchedOff() {
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, true, tag = "_msgnone")
+        wake("CALL_ENDED", file, incoming = true)
+        awaitLog("monitor: recording handled")
+        assertFalse(logged("monitor: recorder is off, discarding $file"))
+        assertTrue(logged("monitor: $file - the caller hung up during the greeting"))
+        assertEquals(listOf(CallLedger.Recorded(start, true, 0)), CallLedger.read(context).greetingHangUps)
+        assertTrue(CallLedger.read(context).switchedOff.isEmpty())
+        eventually("the service stands down") { stopped }
+    }
+
+    /** ...a greeting that failed, with recording switched off: told as the
+     *  failure it was, not dropped as switched off. */
+    @Test fun aFailedGreetingIsNotDroppedAsSwitchedOff() {
+        RecorderSwitch.set(context, false)
+        val file = recfile(start, true, tag = "_msgfail")
+        wake("CALL_ENDED", file, incoming = true)
+        awaitLog("monitor: recording handled")
+        assertFalse(logged("monitor: recorder is off, discarding $file"))
+        assertEquals("Call not recorded", notRecorded()!!.title())
+        assertEquals(listOf(CallLedger.Recorded(start, true, 0)), CallLedger.read(context).greetingFailures)
+        assertTrue(CallLedger.read(context).switchedOff.isEmpty())
+        eventually("the service stands down") { stopped }
+    }
+
+    /** ...and the answering machine's test call: noted as one, nothing told. */
+    @Test fun aTestCallIsNotDroppedAsSwitchedOff() {
+        RecorderSwitch.set(context, false)
+        val file = "jemrec_rec_${start}_test41250_in.dat"
+        withRecorder(file, SaverFakes.stream(50)) { fakes ->
+            wake("CALL_ENDED", file, incoming = true) {
+                putExtra("test", true)
+                putExtra("started", start)
+            }
+            awaitLog("monitor: recording handled")
+            assertFalse(logged("monitor: recorder is off, discarding $file"))
+            assertEquals(listOf(CallLedger.Recorded(start, true, 41)), CallLedger.read(context).testCalls)
+            assertTrue(CallLedger.read(context).switchedOff.isEmpty())
+            assertEquals(listOf(file), fakes.deleted)
+            assertNull("nothing to report", notRecorded())
+            eventually("the service stands down") { stopped }
+        }
+    }
+
+    /** A part joined mid-call with no call audio: noted by its call as
+     *  Telecom told it - its start, its way - not by the part's own start
+     *  and the recorder's guess at the way, which took another call of that
+     *  way, or none (the review of round 5). */
+    @Test fun anEmptyJoinedPartIsNotedByItsCall() {
+        val file = recfile(start, false, tag = "_joined")
+        CallTracking.update(context, start - 120_000) {
+            CallTracking.Tracked(start - 120_000, true, null, listOf(start - 110_000), start + 30_000)
+        }
+        withRecorder(file, SaverFakes.stream(0)) { fakes ->
+            wake("CALL_STARTED", file, incoming = false)
+            wake("CALL_ENDED", file, incoming = false)
+            awaitLog("monitor: recording handled")
+            assertEquals("Call not recorded", notRecorded()!!.title())
+            assertEquals(listOf(file), fakes.deleted)
+            assertEquals(
+                listOf(CallLedger.Recorded(start, true, 0, callAt = start - 120_000)),
+                CallLedger.read(context).noAudio,
+            )
+            eventually("the service stands down") { stopped }
+        }
+    }
+
+    /** A messenger's call with no call audio: no phone call's, so nothing
+     *  noted for the Calls tab or the missed-call check to take one by. */
+    @Test fun anEmptyMessengerRecordingIsNotNoted() {
+        val file = "jemrec_rec_${start}_out_voip-org.telegram.messenger.dat"
+        withRecorder(file, SaverFakes.stream(0)) { fakes ->
+            wake("CALL_STARTED", file, incoming = false) { putExtra("app", "org.telegram.messenger") }
+            wake("CALL_ENDED", file, incoming = false) { putExtra("app", "org.telegram.messenger") }
+            awaitLog("monitor: recording handled")
+            assertEquals(listOf(file), fakes.deleted)
+            assertTrue(CallLedger.read(context).accounted.isEmpty())
             eventually("the service stands down") { stopped }
         }
     }

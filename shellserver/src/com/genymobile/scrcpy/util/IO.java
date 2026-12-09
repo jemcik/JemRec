@@ -94,8 +94,4 @@ public final class IO {
         int errno = ((ErrnoException) cause).errno;
         return errno == OsConstants.EPIPE || errno == OsConstants.ECONNRESET;
     }
-
-    public static boolean isBrokenPipe(Exception e) {
-        return e instanceof IOException && isBrokenPipe((IOException) e);
-    }
 }
