@@ -44,20 +44,36 @@ final class DebuggingOff {
      * expected to run unless adbd lived on.
      */
     private static void waitThenGoOff() {
+        int muteLooks = 0;
+        boolean free = false;
         while (true) {
+            // The audio mode read only once a look has found nothing in
+            // progress - each read is a line in system_server's log, which
+            // on MagicOS crowded the recorder's own out of its buffer
+            // (Voip.Watch) - and outside the lock, being a call to Android's
+            // audio service. A first free look comes straight back to read it.
+            boolean read = free;
+            boolean muteKept = read && Answering.muteKeptForCall();
             synchronized (Calls.LOCK) {
                 if (!goingOff) {
                     offWaiter = null;
                     Ln.i("debugging off: called off before it happened");
                     return;
                 }
-                if (!Calls.busyLocked()) {
-                    break;
+                free = !Calls.busyLocked();
+                if (free && read) {
+                    if (!CallDecisions.offWaitsForMute(muteKept, muteLooks)) {
+                        break;
+                    }
+                    muteLooks++;
                 }
             }
-            Shell.sleep(1_000L);
+            if (!free || read) {
+                Shell.sleep(1_000L);
+            }
         }
-        // A mute a message left behind is given back before anything goes.
+        // A mute a message left behind is given back before anything goes -
+        // once its call has left the audio mode (CallDecisions.offWaitsForMute).
         Answering.giveBackStaleMute();
         // And asked once more, last thing: an On whose cancel came after the
         // wait above ended would otherwise find debugging switched off under

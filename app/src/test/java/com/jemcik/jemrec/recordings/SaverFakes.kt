@@ -52,6 +52,9 @@ internal class SaverFakes(private val context: Context) {
     /** Whether the listing is known whole - false, an older recorder's,
      *  with no end to it (DaemonClient.Listing). */
     @Volatile var listingWhole = true
+    /** The file LIST says is being written ("open <name>", 1.16.1):
+     *  held, as the recorder's own pending list counts it, never fetched. */
+    @Volatile var listingOpen: List<String> = emptyList()
     @Volatile var listed = 0
 
     /** Called as each fetch begins, on the saving thread. */
@@ -118,13 +121,11 @@ internal class SaverFakes(private val context: Context) {
             return true
         }
 
-        override suspend fun pending(context: Context): List<String>? {
-            listed++
-            return listing
-        }
 
-        override suspend fun listing(context: Context): com.jemcik.jemrec.recorder.DaemonClient.Listing? =
-            pending(context)?.let { com.jemcik.jemrec.recorder.DaemonClient.Listing(it, listingWhole) }
+        override suspend fun listing(context: Context): com.jemcik.jemrec.recorder.DaemonClient.Listing? {
+            listed++
+            return listing?.let { com.jemcik.jemrec.recorder.DaemonClient.Listing(it, listingWhole, listingOpen) }
+        }
     }
 
     /** An unconnected socket whose input is [bytes]: all AudioStream asks of one. */

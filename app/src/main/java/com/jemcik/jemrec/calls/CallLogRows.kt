@@ -40,7 +40,12 @@ internal object CallLogRows {
     const val OFF_HOOK: String = "(${CallLog.Calls.TYPE} IN (${CallLog.Calls.INCOMING_TYPE}, " +
         "${CallLog.Calls.OUTGOING_TYPE}) OR $MACHINE_ANSWERED)"
 
-    /** One row. A column the query did not ask for reads as 0 or none. */
+    /** One row. A column the query did not ask for reads as 0 or none.
+     *  [logged]: when the row was last written (LAST_MODIFIED) - Android's
+     *  provider stamps it at every insert and update (AOSP ContactsProvider,
+     *  DbModifierWithNotification, android12-release and main), and
+     *  Telecom inserts a call's row as the call ends (CallLogManager); 0
+     *  where the provider leaves it so. */
     data class Row(
         val at: Long,
         val seconds: Int,
@@ -48,6 +53,7 @@ internal object CallLogRows {
         val number: String?,
         val name: String?,
         val country: String?,
+        val logged: Long = 0L,
     ) {
         /** An incoming call answered: INCOMING, or the machine's
          *  (answeredByMachine). */
@@ -77,6 +83,7 @@ internal object CallLogRows {
             val name = column(CallLog.Calls.CACHED_NAME)
             val account = column(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
             val country = column(CallLog.Calls.COUNTRY_ISO)
+            val logged = column(CallLog.Calls.LAST_MODIFIED)
             while (cursor.moveToNext()) {
                 if (!CallLogLookup.isPhoneCall(cursor.text(account))) continue
                 out += Row(
@@ -86,6 +93,7 @@ internal object CallLogRows {
                     number = cursor.text(number)?.takeIf { it.isNotBlank() },
                     name = cursor.text(name)?.takeIf { it.isNotBlank() },
                     country = cursor.text(country)?.takeIf { it.isNotBlank() },
+                    logged = if (logged < 0) 0L else cursor.getLong(logged),
                 )
             }
         }

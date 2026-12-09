@@ -2,7 +2,7 @@ package com.jemcik.jemrec.shell;
 
 /**
  * How many bits a second a call's recording is given: the app's Quality
- * setting, in the environment at spawn (Main.QUALITY_ENV) and over
+ * setting, in the environment at spawn (Launch.QUALITY_ENV) and over
  * Wire.COMMAND_SET_QUALITY whenever the user changes it, the way the mode
  * comes. Plain Java, tested in ../tests.
  *

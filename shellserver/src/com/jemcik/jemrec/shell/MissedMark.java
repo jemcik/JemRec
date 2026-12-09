@@ -110,8 +110,8 @@ final class MissedMark {
     private static final Pattern ROW = Pattern.compile(
             "Row: \\d+ _id=(\\d+), date=(\\d+), type=(\\d+), duration=(\\d+), last_modified=(\\d+|NULL)");
 
-    /** The rows [printed] holds; none for "No result found.", for null (the
-     *  tool did not run), or for anything else. */
+    /** The rows [printed] holds; none for "No result found.", for null
+     *  (unread), or for anything else. */
     static List<Row> parse(@Nullable String printed) {
         List<Row> rows = new ArrayList<>();
         if (printed == null) {
@@ -130,16 +130,40 @@ final class MissedMark {
         return rows;
     }
 
-    /** The query for the rows dated from [from] on, oldest first. */
-    static String[] query(long from) {
-        return new String[]{"content", "query", "--uri", "content://call_log/calls",
-                "--projection", "_id:date:type:duration:last_modified", "--where", "date>=" + from, "--sort", "date"};
+    /** Android's `content`, by its full path, not looked up on PATH, as
+     *  every tool the recorder runs (Shell.CMD, CodeQL alert 69). A script
+     *  that execs app_process (AOSP frameworks/base cmds/content), so a
+     *  capped kill reaches the tool itself (Child). */
+    static final String CONTENT = "/system/bin/content";
+
+    /** The query for the rows a call that rang at [ringWall] can have, by
+     *  their date (pick's window), oldest first. Bounded both ways: a ring
+     *  stamped by a clock far behind would otherwise ask for every row
+     *  since, and some 650 rows fill a pipe's 64 KiB (1.16.1's review). */
+    static String[] query(long ringWall) {
+        return new String[]{CONTENT, "query", "--uri", "content://call_log/calls",
+                "--projection", "_id:date:type:duration:last_modified",
+                "--where", "date>=" + from(ringWall) + " AND date<=" + (ringWall + AFTER_RING_MS), "--sort", "date"};
+    }
+
+    /**
+     * [printed], a query's stdout, where it is an answer: rows, or "No
+     * result found."; null - unread - for anything else. `content` exits 0
+     * when it fails: Content.java's Command.execute() catches every
+     * exception, prints "Error while accessing provider" and the trace on
+     * stderr, and main() returns (AOSP frameworks/base cmds/content, main,
+     * read 2026-12-07). So with the framework down, or a vendor refusing the
+     * shell, stdout is empty and the exit 0 - which until 1.16.1's review
+     * read as a call log with no row.
+     */
+    static @Nullable String answer(@Nullable String printed) {
+        return printed != null && (printed.contains("Row: ") || printed.contains("No result found.")) ? printed : null;
     }
 
     /** The update of [row] to MISSED: that row, only while it still says
      *  INCOMING. */
     static String[] update(Row row) {
-        return new String[]{"content", "update", "--uri", "content://call_log/calls",
+        return new String[]{CONTENT, "update", "--uri", "content://call_log/calls",
                 "--bind", "type:i:" + MISSED_TYPE,
                 "--where", "_id=" + row.id + " AND type=" + INCOMING_TYPE + " AND date=" + row.date};
     }
@@ -220,8 +244,15 @@ final class MissedMark {
 
     /** What marking does to the phone, and the time. */
     interface Effects {
-        /** What [command] printed; null if it could not run, or overran
-         *  RUN_CAP_MS. */
+        /** A query of the call log: what [command] printed on stdout; null
+         *  - unknown - unless it exited 0 within RUN_CAP_MS (Shell.readLines,
+         *  Reads). A refusal `content` prints with exit 0 goes to stderr
+         *  (AOSP cmds/content): stdout then has no row. */
+        @Nullable String read(String[] command);
+
+        /** The update: what [command] printed, stdout and stderr together,
+         *  for the log; null if it could not run, or overran RUN_CAP_MS.
+         *  Whether it took is read back (read). */
         @Nullable String run(String[] command);
 
         void sleep(long ms);
@@ -246,6 +277,8 @@ final class MissedMark {
     static final String REPORT_UNREAD = "the phone's call log: asked to mark it missed, and reading it back "
             + "did not show the call";
     static final String REPORT_TOO_SHORT = "the phone's call log: left answered, as the call lasted under a second";
+    static final String REPORT_NOT_READ = "the phone's call log: could not be read when the "
+            + WAIT_MS / 1000 + " s were up, so it was not marked missed";
 
     /** How much of what `content` printed goes into a log line. */
     static final int PRINTED_MAX = 300;
@@ -253,7 +286,7 @@ final class MissedMark {
     /** [printed], on one line and cut to PRINTED_MAX: for a log line. */
     static String shown(@Nullable String printed) {
         if (printed == null) {
-            return "(did not run)";
+            return "(unread)";
         }
         String line = printed.trim().replaceAll("\\s+", " ");
         return line.length() <= PRINTED_MAX ? line : line.substring(0, PRINTED_MAX) + "...";
@@ -270,6 +303,10 @@ final class MissedMark {
         UNREAD,
         /** The row lasted 0 s, and is left answered (see WHICH CALLS). */
         TOO_SHORT,
+        /** The call log could not be read at the last look within WAIT_MS -
+         *  Android restarting, the provider refused the shell: no row is not
+         *  the answer. */
+        NOT_READ,
     }
 
     /**
@@ -281,7 +318,7 @@ final class MissedMark {
     static Result mark(Effects effects, long ringWall, long answeredWall, long endedWall, long writtenFrom) {
         long until = effects.now() + WAIT_MS;
         while (true) {
-            String printed = effects.run(query(from(ringWall)));
+            String printed = answer(effects.read(query(ringWall)));
             List<Row> rows = parse(printed);
             Row row = pick(rows, ringWall, answeredWall, endedWall, writtenFrom);
             if (row != null && row.seconds == 0) {
@@ -292,13 +329,13 @@ final class MissedMark {
             if (row != null) {
                 String updated = effects.run(update(row));
                 // Read back, and once more if that read did not show the row:
-                // a read that ran out its cap, a refusal `content` prints with
-                // exit 0 (AOSP cmds/content), or the row gone, says nothing of
-                // whether it took (1.16's review round 2).
-                String back = effects.run(query(from(ringWall)));
+                // a read that ran out its cap, a refusal `content` prints on
+                // stderr with exit 0 (answer), or the row gone, says nothing
+                // of whether it took (1.16's review round 2).
+                String back = answer(effects.read(query(ringWall)));
                 if (!shows(back, row)) {
                     effects.sleep(LOOK_EVERY_MS);
-                    back = effects.run(query(from(ringWall)));
+                    back = answer(effects.read(query(ringWall)));
                 }
                 if (!shows(back, row)) {
                     effects.warn("missed: " + row + " updated (" + shown(updated) + "); reading it back did not "
@@ -317,9 +354,18 @@ final class MissedMark {
                 effects.report(REPORT_NOT_MARKED);
                 return Result.NOT_MARKED;
             }
+            if (effects.now() >= until && printed == null) {
+                // The last look could not read the log: why is the read's
+                // own line (Reads). No row is not what it said.
+                effects.warn("missed: the call log could not be read for the call that rang at " + ringWall
+                        + " within " + WAIT_MS / 1000 + " s; its row is left as it is");
+                effects.report(REPORT_NOT_READ);
+                return Result.NOT_READ;
+            }
             if (effects.now() >= until) {
-                // What the tool printed, where none of it read as a row: a
-                // refusal, or a provider that prints its rows otherwise.
+                // The log was read, and none of it read as the call's row:
+                // none written, or a provider that prints its rows otherwise
+                // (a refusal is unread, above - answer).
                 effects.warn("missed: no call log row for the call that rang at " + ringWall + " after "
                         + WAIT_MS / 1000 + " s; " + rows.size() + " row(s) since " + from(ringWall) + ": "
                         + (rows.isEmpty() ? shown(printed) : rows.toString()));

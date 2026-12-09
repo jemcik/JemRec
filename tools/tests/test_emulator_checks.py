@@ -403,7 +403,39 @@ class CallLists(unittest.TestCase):
         self.assertIsNone(ec.last_call_list(["11-29 22:05:36.343  1091  1130 D RILJ    : [0312]> GET_CURRENT_CALLS [PHONE0]"]))
 
 
+class Readings(unittest.TestCase):
+    """The Calls tab's readings of one call, judged (readings_fault)."""
+
+    def test_pending_then_recorded(self):
+        self.assertIsNone(ec.readings_fault(["0 none", "900 PENDING", "2400 RECORDED"], "RECORDED", True))
+
+    def test_anything_else_on_the_way(self):
+        self.assertEqual(ec.readings_fault(["0 none", "300 NOT_RECORDED", "2400 RECORDED"], "RECORDED", True),
+                         "read NOT_RECORDED on the way: none at 0 ms, then NOT_RECORDED at 300 ms, then RECORDED at 2400 ms")
+
+    def test_never_the_last(self):
+        self.assertEqual(ec.readings_fault(["0 none", "900 PENDING"], "RECORDED", True),
+                         "never read RECORDED: none at 0 ms, then PENDING at 900 ms")
+        self.assertEqual(ec.readings_fault([], "RECORDED", True), "never read RECORDED: nothing")
+
+    def test_no_pending_read_says_nothing_of_the_window(self):
+        self.assertEqual(ec.readings_fault(["0 none", "2400 RECORDED"], "RECORDED", True),
+                         "read nothing between the row's write and the save: none at 0 ms, then RECORDED at 2400 ms")
+
+    def test_the_test_call_needs_no_pending(self):
+        self.assertIsNone(ec.readings_fault(["0 none", "500 TEST_CALL"], "TEST_CALL", False))
+        self.assertEqual(ec.readings_fault(["0 none", "500 RECORDED"], "TEST_CALL", False),
+                         "read RECORDED on the way: none at 0 ms, then RECORDED at 500 ms")
+
+
 class AudioServer(unittest.TestCase):
+    def test_a_process_age_from_its_stat(self):
+        # The start time, 1500 ticks, is the 20th field after the name's
+        # ')': read so even for a name with spaces and a ')' of its own.
+        self.assertEqual(ec.stat_age("123 (audio server) S 1 123 0 0 -1 4194560 1 2 3 4 5 6 7 8 20 0 9 0 1500 1 2\n"
+                                     "42.50 10.00\r\n"), 27.5)
+        self.assertEqual(ec.stat_age("1 (a)b) S 1 1 0 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 100 1\n3.00 1.00"), 2.0)
+
     def test_the_patchtrack_crash(self):
         self.assertEqual(ec.audioserver_patchtrack(fixture("audioserver-patchtrack-17.txt")), "11-29 16:59:53.697")  # the last
 
@@ -418,6 +450,224 @@ class AudioServer(unittest.TestCase):
         self.assertEqual(ec.audioserver_patchtrack(lines, "11-29 17:00:10.000"), "11-29 16:59:53.697")
         self.assertIsNone(ec.audioserver_patchtrack(lines, "11-29 17:01:00.000"))
         self.assertIsNone(ec.audioserver_patchtrack(lines, "11-29 16:58:00.000"))
+
+
+class PassWithAFault(unittest.TestCase):
+    """A try that passed with the audio server's crash where it may have
+    reached what the check read is run again; one at a call's end, the
+    server back at once, stands (4b). Real lines of the 17 AVD's run of
+    2026-12-07 15:35, cut to those the reader reads."""
+
+    def test_a_crash_as_a_call_ended_is_no_fault(self):
+        self.assertIsNone(ec.audioserver_in_pass(fixture("audioserver-call-end-17.txt")))
+
+    def test_a_crash_mid_call_is(self):
+        # The first, at a call's end, stands; the SIGTRAP 8.9 s after it does not.
+        at, how = ec.audioserver_in_pass(fixture("audioserver-mid-call-17.txt"))
+        self.assertEqual(at, "12-07 15:39:22.840")
+        self.assertIn("no call ending before it", how)
+
+    def test_a_crash_at_a_call_end_with_no_server_back_is(self):
+        lines = [line for line in fixture("audioserver-call-end-17.txt") if "main: starting" not in line]
+        at, how = ec.audioserver_in_pass(lines)
+        self.assertEqual(at, "12-07 15:36:06.576")
+        self.assertIn("no new server within 1 s", how)
+
+    def test_other_crashes_are_not_it(self):
+        self.assertIsNone(ec.audioserver_in_pass(fixture("crash-other-17.txt")))
+        self.assertIsNone(ec.audioserver_in_pass([]))
+
+    @staticmethod
+    def _state(at, call, state):
+        """Telecom's line for [call] going to [state] at [at], as the 17 AVD
+        writes it (run 20261207-191131), cut after the id."""
+        return (f"12-07 {at}   643  1983 I Telecom : CallsManager: setCallState X(X) -> {state}, "
+                f"call: [Call id={call}, tId=1590, state=X")
+
+    def _call_waiting(self, *before):
+        """TC@2 ends at 15:36:05.553 and the server crashes 1 s on (the
+        fixture's crash, restart and all), after [before]."""
+        crash = fixture("audioserver-call-end-17.txt")
+        return [*before, self._state("15:36:05.553", "TC@2", "DISCONNECTED"), *crash[1:]]
+
+    def test_a_crash_as_one_call_ended_with_another_still_up_is(self):
+        # Call waiting: TC@1 held while TC@2 talked; TC@2's end and the crash
+        # after it reach TC@1's audio (PLAN 4c).
+        lines = self._call_waiting(self._state("15:35:50.000", "TC@1", "ACTIVE"),
+                                   self._state("15:35:55.000", "TC@2", "ACTIVE"),
+                                   self._state("15:35:55.010", "TC@1", "ON_HOLD"))
+        at, how = ec.audioserver_in_pass(lines)
+        self.assertEqual(at, "12-07 15:36:06.576")
+        self.assertIn("TC@1 still up", how)
+
+    def test_a_crash_after_every_call_ended_or_with_one_only_ringing_is_not(self):
+        ended = self._call_waiting(self._state("15:35:50.000", "TC@1", "ACTIVE"),
+                                   self._state("15:35:58.000", "TC@1", "DISCONNECTED"),
+                                   self._state("15:35:59.000", "TC@2", "ACTIVE"))
+        self.assertIsNone(ec.audioserver_in_pass(ended))
+        # succession: the next call rings in a moment after the drop.
+        ringing = self._call_waiting(self._state("15:35:59.000", "TC@2", "ACTIVE"),
+                                     self._state("15:36:05.900", "TC@3", "RINGING"))
+        self.assertIsNone(ec.audioserver_in_pass(ringing))
+
+    def test_only_a_crash_before_the_mark_is_judged_with_its_restart_after_it(self):
+        crash = fixture("audioserver-call-end-17.txt")  # its restart the last line
+        # Read as the check ended, the new server's line still to come.
+        self.assertIsNotNone(ec.audioserver_in_pass(crash[:3]))
+        self.assertIsNone(ec.audioserver_in_pass(crash, mark=3))
+        # A crash after the check's end falls in the pause before the next.
+        mid = fixture("audioserver-mid-call-17.txt")
+        cut = next(i for i, line in enumerate(mid) if "15:39:22" in line)
+        self.assertIsNone(ec.audioserver_in_pass(mid, mark=cut))
+
+    class Keeper:
+        """KEEPER with each try's window given."""
+
+        def __init__(self, windows):
+            self.windows, self.tries = list(windows), -1
+
+        def begin(self):
+            self.tries += 1
+
+        def since(self, mark=None):
+            lines = self.windows[min(self.tries, len(self.windows) - 1)]
+            return {"logcat": list(lines), "radio": []}
+
+    def _run(self, windows, left_up_after=(), failed=(), race_repair_ends_call=False):
+        """app_call_not_listed passing every try but those numbered in
+        [failed] (from 1), which fail as the radio race does; each try's
+        logcat from [windows] (the last again past its end), a call left up
+        after each try in [left_up_after]: the order of tries, repairs, boots
+        and hang-ups, and what the runner printed."""
+        events = []
+        call = {"up": False}
+
+        def app_call_not_listed():
+            events.append("try")
+            n = events.count("try")
+            call["up"] = n in left_up_after
+            assert n not in failed, "the call never rang"
+            return "passed"
+
+        def wait_for(ready, *_):
+            if not ready():
+                raise TimeoutError
+
+        def hang_up():
+            events.append("hang up")
+            call["up"] = False
+
+        def repair(kind):
+            events.append(f"repair {kind}")
+            if race_repair_ends_call and kind == "radio_race":
+                call["up"] = False  # as repair's hang-up of the race's call
+            return True
+
+        stubs = dict(
+            emulator_gone=lambda: False, adb_answers=lambda *a, **k: True,
+            cancel_rings_in=lambda: None, phone_idle=lambda: not call["up"], order_prep=lambda c, p: None,
+            wait_for=wait_for, hang_up=hang_up, sh=lambda cmd: "    mCallState=2",
+            emulator_fault=lambda e: ("radio_race", "the radio race"),
+            nothing_pending=lambda: None, app_crashes=lambda: set(), keep_evidence=lambda *a: None,
+            where_things_stood=lambda: "", what_happened=lambda: "", why_emulator_ended=lambda: "",
+            KEEPER=self.Keeper(windows), CRASHED=[], LEFT_UP=[], fresh_boot_asked=None, ending_said=False,
+            repair=repair,
+            boot_afresh=lambda why: events.append("boot"), settle_audio_server=lambda ended: None, try_ended=None,
+        )
+        printed = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for name, stub in stubs.items():
+                stack.enter_context(unittest.mock.patch.object(ec, name, stub))
+            stack.enter_context(contextlib.redirect_stdout(printed))
+            results = ec.run([app_call_not_listed])
+            self.left_up = list(ec.LEFT_UP)
+        return events, [t["status"] for t in results[0][1]], printed.getvalue()
+
+    def test_a_call_left_up_by_a_pass_with_a_crash_fails_the_check(self):
+        # Its cleanup left the call as a pass's would (1.16.1's review).
+        events, statuses, printed = self._run([fixture("audioserver-mid-call-17.txt"), []], left_up_after={1})
+        self.assertEqual(events, ["try", "repair audioserver_patchtrack", "hang up", "try"])
+        self.assertEqual(self.left_up, ["app_call_not_listed"])
+        self.assertIn("(a call left up before app_call_not_listed, by app_call_not_listed's own try before: ended)",
+                      printed)
+
+    def test_a_radio_race_in_a_pass_with_a_crash_is_put_right_not_laid_on_the_check(self):
+        # Both faults in one try: the race's call is the race's (review round 2).
+        window = fixture("audioserver-mid-call-17.txt") + fixture("radio-race-17.txt")
+        events, statuses, printed = self._run([window, []], left_up_after={1}, race_repair_ends_call=True)
+        self.assertEqual(events, ["try", "repair radio_race", "repair audioserver_patchtrack", "try"])
+        self.assertEqual(statuses, ["EMU", "PASS"])
+        self.assertEqual(self.left_up, [])
+        self.assertIn(", in the same try: put right before the next)", printed)
+
+    def test_a_call_left_up_by_a_failed_try_is_the_rerun_s_own(self):
+        # A try that failed may leave its call: put right before the rerun,
+        # no failure of its own (review round 2 of 1.13.5).
+        events, statuses, printed = self._run([[]], left_up_after={1}, failed={1})
+        self.assertEqual(events, ["try", "repair radio_race", "hang up", "try"])
+        self.assertEqual(statuses, ["EMU", "PASS"])
+        self.assertEqual(self.left_up, [])
+
+    def test_a_pass_with_a_crash_mid_call_is_run_again(self):
+        events, statuses, printed = self._run([fixture("audioserver-mid-call-17.txt"), []])
+        self.assertEqual(events, ["try", "repair audioserver_patchtrack", "try"])
+        self.assertEqual(statuses, ["EMU", "PASS"])
+        self.assertIn("EMU  app_call_not_listed the emulator's audio server crashed in "
+                      "PatchTrack::getNextBuffer (12-07 15:39:22.840, with no call ending before it", printed)
+        self.assertIn("the check: passed, but the emulator's fault may have reached it: passed", printed)
+
+    def test_a_pass_with_a_crash_as_a_call_ended_stands(self):
+        events, statuses, printed = self._run([fixture("audioserver-call-end-17.txt")])
+        self.assertEqual(events, ["try"])
+        self.assertEqual(statuses, ["PASS"])
+
+    def test_the_fault_in_every_try_fails_it_at_last(self):
+        events, statuses, printed = self._run([fixture("audioserver-mid-call-17.txt")])
+        self.assertEqual(events, ["try", "repair audioserver_patchtrack", "try", "repair audioserver_patchtrack",
+                                  "try", "boot", "try"])
+        self.assertEqual(statuses, ["EMU", "EMU", "EMU", "FAIL"])
+        self.assertIn("FAIL app_call_not_listed passed, but the emulator's fault may have reached it", printed)
+
+
+class SettleAudioServer(unittest.TestCase):
+    """The pause before each try (4b): SETTLE_S since the try before
+    ended, and the audio server running SETTLE_S - at most 15 s."""
+
+    def _settle(self, ended, started):
+        """settle_audio_server on a clock at 100 s: the try before ended at
+        [ended], the audio server started at [started] (None: none runs).
+        When it returned, and what it printed."""
+        clock = {"now": 100.0}
+
+        def sleep(s):
+            clock["now"] += s
+
+        def age():
+            return None if started is None else clock["now"] - started
+
+        printed = io.StringIO()
+        with unittest.mock.patch.object(ec.time, "monotonic", lambda: clock["now"]), \
+                unittest.mock.patch.object(ec.time, "sleep", sleep), \
+                unittest.mock.patch.object(ec, "audio_server_age", age), \
+                contextlib.redirect_stdout(printed):
+            ec.settle_audio_server(ended)
+        return clock["now"], printed.getvalue()
+
+    def test_a_try_just_ended_waits_out_the_rest(self):
+        # Ended 0.5 s before: 1.5 s more.
+        self.assertEqual(self._settle(ended=99.5, started=0.0), (101.5, ""))
+
+    def test_a_server_just_back_is_waited_for(self):
+        now, printed = self._settle(ended=None, started=99.5)
+        self.assertEqual(now, 101.5)
+
+    def test_nothing_to_wait_for(self):
+        self.assertEqual(self._settle(ended=50.0, started=0.0), (100.0, ""))
+
+    def test_no_server_goes_ahead_after_15_s(self):
+        now, printed = self._settle(ended=None, started=None)
+        self.assertEqual(now, 115.0)
+        self.assertIn("the audio server not running 2 s after 15 s: the try goes ahead", printed)
 
 
 class OggProblem(unittest.TestCase):
@@ -605,6 +855,10 @@ class AllowanceTakenBack(unittest.TestCase):
                 events.append("rm")
                 if rm_fails:
                     raise TimeoutError("adb shell timed out")
+            elif command == "ss -ltnp":
+                # adbd's Wireless debugging port open: the network allowed,
+                # asked nothing (_allow_again_after_restart).
+                return 'LISTEN 0 4 *:37819 *:* users:(("adbd",pid=4645,fd=9))'
             return "<?xml" if command.startswith("head") else ""
 
         def sh(command):
@@ -613,6 +867,7 @@ class AllowanceTakenBack(unittest.TestCase):
                 "pm path android": "package:/system/framework/framework-res.apk",
                 "test -d /storage/emulated/0/Android && echo up": "up",
                 "cmd wifi status": 'Wifi is enabled\nWifi is connected to "AndroidWifi"',
+                "settings get global adb_wifi_enabled": "0",
             }.get(command, "")
 
         def wait_for(predicate, timeout, what, step=0.5):
@@ -658,6 +913,11 @@ class AllowanceTakenBack(unittest.TestCase):
     def _restart(self, why):
         return [f"{a} {why}" for a in self.AFTER]
 
+    def _again(self, why):
+        """The Wi-Fi allowed again after a restart (_allow_again_after_restart)."""
+        return [f"Wi-Fi connected, to allow it again after {why}", f"Wireless debugging allowed again after {why}",
+                "Wireless debugging off"]
+
     def test_taken_back_restarted_waited_for_and_read_back_in_that_order(self):
         raised, taken, events, _ = self._forget()
         self.assertIsNone(raised)
@@ -675,11 +935,13 @@ class AllowanceTakenBack(unittest.TestCase):
             self.assertIsInstance(raised, TimeoutError, step)
             self.assertEqual(str(raised), step)
             self.assertEqual(events, ["read", "take", *waits[:i + 1],
-                                      "give", *self._restart("the allowance was given back"), "read"], step)
+                                      "give", *self._restart("the allowance was given back"),
+                                      *self._again("the allowance was given back"), "read"], step)
         raised, _, events, _ = self._forget(still_listed=True)
         self.assertIsInstance(raised, AssertionError)
         self.assertEqual(events, ["read", "take", *waits, "read",
-                                  "give", *self._restart("the allowance was given back"), "read"])
+                                  "give", *self._restart("the allowance was given back"),
+                                      *self._again("the allowance was given back"), "read"])
 
     def test_a_give_back_that_fails_too_asks_a_fresh_boot_and_leaves_the_steps_own_failure(self):
         raised, _, events, printed = self._forget(failing="shared storage mounted again after system_server",
@@ -704,6 +966,103 @@ class AllowanceTakenBack(unittest.TestCase):
         self.assertTrue(taken)
         self.assertIn("rm", events)
         self.assertIn("adb shell timed out", printed)
+
+
+class AllowedAgainAfterRestart(unittest.TestCase):
+    """After a restart of Android's framework the Wi-Fi is allowed again by
+    Android's own question, not read from the file: Android 12 forgets
+    every allowed network as its framework starts, while the file still
+    lists it (the 12 AVD, 2026-12-08). A question is answered Always allow;
+    a port open with none asked is the network still allowed; neither by
+    the cap fails, and in a check's cleanup asks a fresh boot."""
+
+    def _allow(self, asked=0, port=False, listed=True):
+        """On a faked device: [asked] questions Android puts up, one at a
+        time, each gone once answered; adbd's port open from the start,
+        [port]; the network in Android's list after an answer, [listed].
+        (what it raised, every event in order)."""
+        state = {"asked": asked}
+        events = []
+
+        def sh(command):
+            if command.startswith("settings put global adb_wifi_enabled"):
+                events.append("switch " + command[-1])
+            return {
+                "cmd wifi status": 'Wifi is enabled\nWifi is connected to "AndroidWifi"',
+                "settings get global adb_wifi_enabled": "0",
+            }.get(command, "")
+
+        def su(command):
+            if command == "ss -ltnp" and port:
+                return 'LISTEN 0 4 *:37819 *:* users:(("adbd",pid=4645,fd=9))'
+            return ""
+
+        def answer(allow):
+            if state["asked"]:
+                events.append("allow" if allow else "cancel")
+                state["asked"] -= 1
+
+        def wait_for(predicate, timeout, what, step=0.5):
+            events.append(what)
+            for _ in range(5):
+                value = predicate()
+                if value:
+                    return value
+            raise TimeoutError(what)
+
+        stubs = {"sh": sh, "su": su, "_questions": lambda: 1 if state["asked"] else 0,
+                 "_answer_questions": answer, "wait_for": wait_for,
+                 "_wifi_allowed": lambda: listed,
+                 "boot_after_check": lambda why: events.append("boot")}
+        with contextlib.ExitStack() as stack:
+            for name, stub in stubs.items():
+                stack.enter_context(unittest.mock.patch.object(ec, name, stub))
+            stack.enter_context(unittest.mock.patch.object(ec.time, "sleep", lambda s: None))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            try:
+                return ec._allow_again_after_restart("a restart"), events
+            except Exception as e:
+                return e, events
+
+    def test_a_question_asked_is_answered_always_allow_and_the_switch_left_off(self):
+        done, events = self._allow(asked=1)
+        self.assertIs(done, True)
+        self.assertEqual(events, ["Wi-Fi connected, to allow it again after a restart", "switch 1",
+                                  "Wireless debugging allowed again after a restart", "allow",
+                                  "the Wi-Fi listed as allowed again after a restart", "switch 0",
+                                  "Wireless debugging off"])
+
+    def test_an_answer_that_did_not_take_fails(self):
+        raised, events = self._allow(asked=1, listed=False)
+        self.assertIsInstance(raised, TimeoutError)
+        self.assertEqual(str(raised), "the Wi-Fi listed as allowed again after a restart")
+        self.assertNotIn("switch 0", events)
+
+    def test_no_question_and_the_port_open_is_the_network_still_allowed(self):
+        done, events = self._allow(port=True)
+        self.assertIs(done, True)
+        self.assertNotIn("allow", events)
+        self.assertNotIn("the Wi-Fi listed as allowed again after a restart", events)
+        self.assertEqual(events[-2:], ["switch 0", "Wireless debugging off"])
+
+    def test_no_question_and_no_port_fails_and_a_cleanup_asks_a_fresh_boot(self):
+        raised, events = self._allow()
+        self.assertIsInstance(raised, TimeoutError)
+        self.assertEqual(str(raised), "Wireless debugging allowed again after a restart")
+        boots = []
+        with unittest.mock.patch.object(ec, "_allow_again_after_restart", lambda why: (_ for _ in ()).throw(
+                TimeoutError(why))), \
+                unittest.mock.patch.object(ec, "boot_after_check", lambda why: boots.append(why)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ec._allowed_again_or_boot("a restart")
+        self.assertEqual(len(boots), 1)
+        self.assertIn("not given again after a restart", boots[0])
+
+    def test_both_framework_restart_checks_allow_it_again_in_their_cleanup(self):
+        import inspect
+        for check in (ec.framework_restart_reads, ec.framework_restart_message):
+            self.assertIn("_allowed_again_or_boot(", inspect.getsource(check), check.__name__)
+        self.assertIn("_allow_again_after_restart(", inspect.getsource(ec._give_keys_back))
 
 
 class FreshBootAsked(unittest.TestCase):
@@ -783,6 +1142,7 @@ class FreshBootAsked(unittest.TestCase):
             KEEPER=None, CRASHED=[], LEFT_UP=[], fresh_boot_asked=None, ending_said=False,
             emulator_fault=emulator_fault, repair=repair,
             cold_boot=cold_boot, only_an_emulator=lambda: None, set_up=lambda apk: None,
+            settle_audio_server=lambda ended: None, try_ended=None,
         )
         printed = io.StringIO()
         with contextlib.ExitStack() as stack:

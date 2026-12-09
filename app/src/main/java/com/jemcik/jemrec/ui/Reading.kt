@@ -263,6 +263,11 @@ internal class Reading(
         // it froze the dialer's touches with it. An unresponsive phone right
         // after a call is about the worst thing this app could do.
         val reading = withContext(Dispatchers.IO) {
+            val callsTab = state.value.homeTab == HomeTab.CALLS
+            // The recorder's list and the ledger before the recordings: a
+            // save inside this reading then reads as not saved yet or saved,
+            // never as deleted (CallHistory.Before).
+            val before = if (callsTab) CallHistory.before(app) else null
             val (recordings, trashed) = RecordingLibrary.read(app)
             // Only while the tab is up: it is the call log and a contacts
             // lookup per number, and nobody is looking at it otherwise. Null
@@ -271,13 +276,11 @@ internal class Reading(
             // Whether this is the call log itself: without the permission the
             // list is an empty one, which says nothing of the calls - and a
             // reading that began before a grant and lands after it took the
-            // tab out of unread with it (review, 2026-11-18). Asked before the
-            // load: a grant between the two is then read as no grant, and the
-            // next reading reads the log; the other way round, the empty list
-            // passed for it (review, 2026-11-18).
-            val withLog = CallLogLookup.granted(app)
-            val calls = if (state.value.homeTab == HomeTab.CALLS) CallHistory.load(app, recordings, trashed) else null
-            val callsRead = calls != null && withLog
+            // tab out of unread with it (review, 2026-11-18). Asked once, by
+            // before(), for the whole reading: a grant since is read as no
+            // grant, and the next reading reads the log (review round 2).
+            val calls = before?.let { CallHistory.load(app, it, recordings, trashed) }
+            val callsRead = calls != null && before?.withLog == true
             // Before the lists reach the screen, so no row shows a colour and
             // then changes it; and given only in Multitrack, the one look that
             // has them - a look never chosen keeps nothing. Once given, they

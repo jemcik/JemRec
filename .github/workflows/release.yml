@@ -76,7 +76,15 @@ jobs:
       # "Already released" means a release that has its APK, not just a tag.
       # A tag can exist without a release when a run failed after the tag was
       # made or moved, and "Re-run all jobs" has to finish that release rather
-      # than skip it.
+      # than skip it. GitHub not reached, or any answer but its own "no such
+      # release", stops the run (released.sh's 3). Until 1.16.1 such a failure
+      # read as "not released", and the run would have built the version again
+      # and uploaded its APK over the published one.
+      # A hand tag of a version released with its APK - under either spelling,
+      # 1.16 or v1.16 (released.sh) - builds nothing either:
+      # the published APK is the one F-Droid's reproducible build is checked
+      # against, and a fix needs a new version. The web UI's second run for
+      # the same tag (above) ends there too, the first having published it.
       - id: decide
         name: Decide what to release
         shell: bash
@@ -84,13 +92,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version_at() { git show "$1:gradle.properties" | sed -n 's/^jemrecVersionName=//p'; }
-          released() { tools/released.sh "$1"; }
+          # 0 released with its APK, 1 not; could not tell stops the run.
+          released() {
+            local said=0
+            tools/released.sh "$1" || said=$?
+            case $said in
+              0|1) return $said ;;
+              *) echo "::error::Could not tell whether $1 is released (released.sh's line above). Run this again: going on could build $1 again over its published APK."
+                 exit 1 ;;
+            esac
+          }
 
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             TAG="$GITHUB_REF_NAME"
             if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
               echo "::error::Tag '$TAG' is on $GITHUB_SHA, which is not on main. Delete it (git push origin :refs/tags/$TAG). Merging the version bump to main releases it."
               exit 1
+            fi
+            if released "$TAG"; then
+              echo "::notice::$TAG is already released with its APK: nothing is built or uploaded over it. A fix needs a new version."
+              exit 0
             fi
             # Whether the tag matches gradle.properties is checked by the release job.
             echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -99,6 +120,10 @@ jobs:
           fi
 
           TAG=$(version_at HEAD)
+          if [ -z "$TAG" ]; then
+            echo "::error::gradle.properties at $GITHUB_SHA has no jemrecVersionName: no version to release."
+            exit 1
+          fi
           if released "$TAG"; then
             echo "$TAG is already released. Nothing to do: this merge changed gradle.properties but not the version."
             exit 0
@@ -284,9 +309,38 @@ jobs:
           # creates one only when it is missing. For a merge, this is also where
           # the tag is made, on the commit just built. --target is ignored when
           # the tag already exists.
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            --target "$SHA" \
-            --title "$TAG" \
-            --generate-notes \
-            --notes "Requires Android 12 (API 31) or newer. Signed with the project release key, so it installs over any earlier release of the same lineage."
+          # Whether it exists is gh's own answer, drafts included (gh release
+          # view looks for a draft by the tag as well): "release not found" is
+          # no release yet, and any other failure stops here (gh exits 1 for
+          # both; its words measured with gh 2.106.1, 2026-12-07). A draft
+          # made by hand, or a release of this version under its other
+          # spelling (v1.16 for 1.16), stops it too: a release made beside it
+          # would leave two for one version, and which to keep is a person's
+          # call (1.16.1's review).
+          said=$(mktemp)
+          state() { gh release view "$1" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2>"$said"; }
+          if [ "${TAG#v}" = "$TAG" ]; then OTHER="v$TAG"; else OTHER="${TAG#v}"; fi
+          if other=$(state "$OTHER"); then
+            echo "::error::A $other release of $VERSION exists as '$OTHER': finish or delete that one, then run this again. A release made as '$TAG' beside it would leave two for one version."
+            exit 1
+          elif ! grep -qxF "release not found" "$said"; then
+            echo "::error::Could not tell whether a release '$OTHER' exists - gh said: $(head -c 300 "$said"). Run this again."
+            exit 1
+          fi
+          if now=$(state "$TAG"); then
+            if [ "$now" = draft ]; then
+              echo "::error::'$TAG' is a draft release, made by hand: publish or delete it, then run this again. A release made beside it would leave two for one version."
+              exit 1
+            fi
+            echo "$TAG's release exists already: the APK goes to it."
+          elif grep -qxF "release not found" "$said"; then
+            gh release create "$TAG" \
+              --target "$SHA" \
+              --title "$TAG" \
+              --generate-notes \
+              --notes "Requires Android 12 (API 31) or newer. Signed with the project release key, so it installs over any earlier release of the same lineage."
+          else
+            echo "::error::Could not tell whether $TAG's release exists - gh said: $(head -c 300 "$said"). Run this again."
+            exit 1
+          fi
           gh release upload "$TAG" dist/*.apk --clobber

@@ -1,7 +1,5 @@
 package com.jemcik.jemrec.shell;
 
-import com.genymobile.scrcpy.util.Ln;
-
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -29,6 +27,13 @@ import java.nio.file.Files;
  *
  * What it was before is kept in a file of this process's own (Paths), so it
  * can be put back when this process is the only one left to do it.
+ *
+ * A read of the setting that failed is unknown, never a value (Reads): until
+ * 1.16.1, with Android restarting, the put-back read "cmd: Can't find
+ * service: settings", took it for someone else's value, and deleted the
+ * record - the timeout left off for good after the user had turned Keep
+ * JemRec paired off. Plain Java, with the settings, the record's file and
+ * the log passed in: tested off the phone (PairingTimeoutTest).
  */
 final class PairingTimeout {
 
@@ -40,84 +45,99 @@ final class PairingTimeout {
      *  two at once - its screen's and a refresh's - so one at a time: a put
      *  back between this record and this write would take the record and
      *  leave the timeout off for good. */
-    static synchronized boolean keep() {
-        String current = Shield.readGlobal(Checks.PAIRING_TIMEOUT);
+    static synchronized boolean keep(Globals settings, File record, LogLines log) {
+        String current = settings.read(Checks.PAIRING_TIMEOUT);
         if ("0".equals(current)) {
-            Ln.i("pairing: the timeout is off already");
+            log.info("pairing: the timeout is off already");
             return true;
         }
         String before = Checks.pairingTimeoutToRecord(current);
         if (before == null) {
-            Ln.w("pairing: could not read the timeout (" + current + ")");
+            log.warn("pairing: could not read the timeout (" + (current == null ? "unread" : current) + ")");
             return false;
         }
         // The record first: an off without it could never be put back.
-        if (!record(before)) {
+        if (!record(record, before, log)) {
             return false;
         }
-        // Read again where the write's read-back failed: a write that landed
-        // keeps its record, or nothing could put the timeout back.
-        boolean off = Shield.putGlobal(Checks.PAIRING_TIMEOUT, "0") || "0".equals(Shield.readGlobal(Checks.PAIRING_TIMEOUT));
-        Ln.i(off ? "pairing: timeout turned off, was " + before : "pairing: could not turn the timeout off");
-        if (!off) {
-            forget();
+        // A write whose read-back could not be read (Shield.putGlobal reads
+        // twice) keeps its record: one that landed needs it, or nothing could
+        // put the timeout back, and a record with the timeout not off is
+        // only forgotten by the put-back, which finds it not off.
+        switch (settings.put(Checks.PAIRING_TIMEOUT, "0")) {
+            case DONE:
+                log.info("pairing: timeout turned off, was " + before);
+                return true;
+            case REFUSED:
+                log.info("pairing: could not turn the timeout off");
+                forget(record, log);
+                return false;
+            default:
+                log.warn("pairing: could not tell whether the timeout went off; its record kept");
+                return false;
         }
-        return off;
     }
 
     /** What was recorded put back, while the timeout still reads off. True
      *  once nothing is left to put back. One at a time with keep(). */
-    static synchronized boolean giveBack() {
-        if (!Paths.PAIRING_TIMEOUT.exists()) {
-            Ln.i("pairing: nothing to put back");
+    static synchronized boolean giveBack(Globals settings, File record, LogLines log) {
+        if (!record.exists()) {
+            log.info("pairing: nothing to put back");
             return true;
         }
-        String recorded = recorded();
+        String recorded = recorded(record, log);
         if (recorded == null) {
             // Kept for a later try: unread is not empty.
             return false;
         }
-        String current = Shield.readGlobal(Checks.PAIRING_TIMEOUT);
+        String current = settings.read(Checks.PAIRING_TIMEOUT);
         if (current == null) {
             // Kept for a later try: unread, it may be off still.
-            Ln.w("pairing: could not read the timeout to put it back");
+            log.warn("pairing: could not read the timeout to put it back");
             return false;
         }
         String value = Checks.pairingTimeoutToGiveBack(recorded, current);
-        boolean done = value == null
-                || ("null".equals(value) ? Shield.deleteGlobal(Checks.PAIRING_TIMEOUT)
-                        : Shield.putGlobal(Checks.PAIRING_TIMEOUT, value));
-        if (done) {
-            forget();
+        if (value == null) {
+            forget(record, log);
+            log.info("pairing: timeout left as it is (" + current + ", recorded " + recorded + ")");
+            return true;
         }
-        Ln.i(value == null ? "pairing: timeout left as it is (" + current + ", recorded " + recorded + ")"
-                : done ? "pairing: timeout put back to " + value : "pairing: could not put the timeout back");
-        return done;
+        Globals.Written written = "null".equals(value) ? settings.delete(Checks.PAIRING_TIMEOUT)
+                : settings.put(Checks.PAIRING_TIMEOUT, value);
+        if (written == Globals.Written.DONE) {
+            forget(record, log);
+            log.info("pairing: timeout put back to " + value);
+            return true;
+        }
+        // Kept for a later try either way: refused, or put back unseen - the
+        // next try then finds it not off, and leaves it.
+        log.warn(written == Globals.Written.REFUSED ? "pairing: could not put the timeout back"
+                : "pairing: could not tell whether the timeout was put back; its record kept");
+        return false;
     }
 
-    private static boolean record(String value) {
+    private static boolean record(File record, String value, LogLines log) {
         try {
-            Files.write(Paths.PAIRING_TIMEOUT.toPath(), value.getBytes(StandardCharsets.UTF_8));
+            Files.write(record.toPath(), value.getBytes(StandardCharsets.UTF_8));
             return true;
         } catch (Throwable t) {
-            Ln.w("pairing: could not record the timeout: " + t.getMessage());
+            log.warn("pairing: could not record the timeout: " + t.getMessage());
             return false;
         }
     }
 
-    private static @Nullable String recorded() {
+    private static @Nullable String recorded(File record, LogLines log) {
         try {
-            return new String(Files.readAllBytes(Paths.PAIRING_TIMEOUT.toPath()), StandardCharsets.UTF_8).trim();
+            return new String(Files.readAllBytes(record.toPath()), StandardCharsets.UTF_8).trim();
         } catch (Throwable t) {
-            Ln.w("pairing: could not read the record: " + t.getMessage());
+            log.warn("pairing: could not read the record: " + t.getMessage());
             return null;
         }
     }
 
-    private static void forget() {
-        File file = Paths.PAIRING_TIMEOUT;
-        if (file.exists() && !file.delete()) {
-            Ln.w("pairing: could not remove the record");
+    private static void forget(File record, LogLines log) {
+        if (record.exists() && !record.delete()) {
+            log.warn("pairing: could not remove the record");
         }
     }
 }

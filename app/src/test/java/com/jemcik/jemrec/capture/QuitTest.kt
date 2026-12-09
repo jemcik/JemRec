@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.capture
 
 import android.media.AudioManager
+import com.jemcik.jemrec.contract.Repo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,5 +43,53 @@ class QuitTest {
         assertTrue(com.jemcik.jemrec.recorder.DaemonLauncher.callUp(AudioManager.MODE_IN_COMMUNICATION))
         listOf(AudioManager.MODE_NORMAL, AudioManager.MODE_RINGTONE, AudioManager.MODE_CALL_SCREENING)
             .forEach { mode -> assertFalse("mode $mode", com.jemcik.jemrec.recorder.DaemonLauncher.callUp(mode)) }
+    }
+
+    /** The reset's stop is said to have run only by its own last word: with
+     *  no ADB session it does nothing and answers "<failed: ...>", a text,
+     *  so a warning that waited for a throw was never said (review r7c). */
+    @Test fun aStopIsSaidToHaveRunOnlyByItsOwnWord() {
+        val launcher = com.jemcik.jemrec.recorder.DaemonLauncher
+        assertTrue(launcher.stopped("stopped\n"))
+        assertTrue(launcher.stopped("pkill: something\nstopped"))
+        assertFalse(launcher.stopped("<failed: ADB is not connected>"))
+        assertFalse(launcher.stopped(""))
+        assertFalse(launcher.stopped("<failed: stopped by a timeout>"))
+    }
+
+    /** The reset warns only of a busy recorder its stop did not reach: one
+     *  that did not answer is most often none at all (review r7d). */
+    @Test fun theResetWarnsOnlyOfABusyRecorderItCouldNotStop() {
+        val reset = com.jemcik.jemrec.recorder.RecorderLifecycle
+        val busy = com.jemcik.jemrec.recorder.DaemonClient.QuitReply.BUSY
+        val none = com.jemcik.jemrec.recorder.DaemonClient.QuitReply.NONE
+        val bye = com.jemcik.jemrec.recorder.DaemonClient.QuitReply.BYE
+        assertTrue(reset.resetStopNote(busy, "<failed: ADB is not connected>").orEmpty().contains("carries on"))
+        assertEquals(null, reset.resetStopNote(busy, "stopped"))
+        assertEquals(null, reset.resetStopNote(none, "<failed: ADB is not connected>"))
+        assertEquals(null, reset.resetStopNote(bye, ""))
+    }
+
+    /** A recorder settling a message handed over says BUSY with the audio
+     *  mode normal until it has hung the message's call up: the app waits
+     *  longer than that before it calls the recorder wedged and stops it,
+     *  which would leave the call up and the microphone muted (the review of
+     *  the emulator checks' fix, 2026-12-08). Read from the recorder's code,
+     *  so a change to its wait or its tries is weighed here. */
+    @Test fun aRecorderSettlingAMessageIsNotCalledWedged() {
+        fun recorder(name: String): Long = checkNotNull(
+            Regex("""static final (?:long|int) $name = ([0-9_]+)L?;""").find(Repo.recorder),
+        ) { "$name is gone from the recorder" }.groupValues[1].replace("_", "").toLong()
+        val settles = recorder("CUT_WAIT_MS") + recorder("CUT_HANG_UP_TRIES") * recorder("CUT_HANG_UP_EVERY_MS")
+        val wedged = com.jemcik.jemrec.recorder.DaemonLauncher.WEDGE_RECHECKS *
+            com.jemcik.jemrec.recorder.DaemonLauncher.WEDGE_RECHECK_MS
+        // Not counted in [settles]: the recorder's start before its cap is
+        // posted (it answers a quit from its port's opening), and Telecom's
+        // twenty answers to the hang-up, each a binder call on its looper.
+        val unCounted = 5_000L
+        assertTrue(
+            "called wedged after $wedged ms, a message settles within $settles ms and $unCounted ms more",
+            wedged >= settles + unCounted,
+        )
     }
 }

@@ -379,6 +379,8 @@ object CallLogLookup {
         val seconds: Int,
         val incoming: Boolean,
         val label: String,
+        /** When its row was last written (CallLogRows.Row.logged); 0 unknown. */
+        val logged: Long = 0L,
     )
 
     /**
@@ -398,9 +400,10 @@ object CallLogLookup {
                 CallLog.Calls.NUMBER,
                 CallLog.Calls.CACHED_NAME,
                 CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME,
+                CallLog.Calls.LAST_MODIFIED,
             ),
             "${CallLog.Calls.DATE} >= ? AND ${CallLogRows.OFF_HOOK}",
             arrayOf(since.toString()),
             "${CallLog.Calls.DATE} ASC",
-        ).map { LoggedCall(it.at, it.seconds, it.incoming, it.label) }
+        ).map { LoggedCall(it.at, it.seconds, it.incoming, it.label, it.logged) }
 }

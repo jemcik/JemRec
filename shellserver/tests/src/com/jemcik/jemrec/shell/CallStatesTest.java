@@ -97,13 +97,76 @@ public class CallStatesTest {
             did.add("goes on");
         }
 
+        /** The SIMs' own state, as Platform.simCallState reads it: not read
+         *  unless a test says, as before the SIMs were looked at. */
+        int sim = CallStates.SIM_UNKNOWN;
+        /** How often they were read. */
+        int simReads;
+        boolean simLookScheduled;
+        /** The states, for simIdle: CallWatch hands the SIMs' idle on as a
+         *  told one. */
+        CallStates states;
+
+        @Override
+        public int simCallState() {
+            simReads++;
+            return sim;
+        }
+
+        @Override
+        public void scheduleSimLook(long delayMs) {
+            assertEquals(CallStates.SIM_LOOK_MS, delayMs);
+            simLookScheduled = true;
+        }
+
+        @Override
+        public void cancelSimLook() {
+            simLookScheduled = false;
+        }
+
+        @Override
+        public void simIdle() {
+            did.add("sim idle");
+            states.idle();
+        }
+
+        @Override
+        public void simOffHook() {
+            did.add("sim off-hook");
+            states.joinFoundOnSims();
+        }
+
+        /** The log's lines, in order. */
+        final List<String> lines = new ArrayList<>();
+
         @Override
         public void log(String message) {
+            lines.add(message);
         }
     }
 
     private final World world = new World();
     private final CallStates states = new CallStates(world);
+
+    {
+        world.states = states;
+    }
+
+    /** The scheduled look at the SIMs comes due. */
+    private void simLookDue() {
+        assertTrue("no look at the SIMs was scheduled", world.simLookScheduled);
+        world.simLookScheduled = false;
+        states.simLook();
+    }
+
+    /** A call Telecom never took (after Android's framework restarted
+     *  mid-call, its notice lost): the first state the fresh watch is told
+     *  is its off-hook, and Telecom holds no call at either look. */
+    private void joinCallTelecomNeverTook() {
+        noCall();
+        pickUp(NONE);
+        assertEquals(List.of(true), world.joined);
+    }
 
     /** The scheduled end check comes due. */
     private void checkDue() {
@@ -736,5 +799,483 @@ public class CallStatesTest {
         assertEquals(Boolean.TRUE, states.appCallIncoming());
         pickUp();
         assertEquals(Boolean.TRUE, states.appCallIncoming());
+    }
+
+    @Test
+    public void aCallTelecomNeverTookEndsWhenTheSimsGoIdle() {
+        // The 12 AVD, 2026-12-08: no idle was ever told for it, and the audio
+        // mode stayed normal, so only the SIMs' own state could say.
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        assertTrue(world.simLookScheduled);
+        simLookDue();
+        assertTrue(states.inCall());
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        assertFalse("the end check looks next", world.simLookScheduled);
+        checkDue();
+        assertDid("start out", "sim idle", "end");
+        assertFalse(states.inCall());
+        assertFalse(world.simLookScheduled);
+        assertEquals("callwatch: end confirmed (no call's audio mode; Telecom held no call at its start)",
+                world.lines.get(world.lines.size() - 1));
+    }
+
+    @Test
+    public void theSimsBackUpByTheEndCheckKeepTheCall() {
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        checkDue();
+        assertDid("start out", "sim idle", "goes on");
+        assertTrue(states.inCall());
+        assertTrue("the looks go on", world.simLookScheduled);
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("start out", "sim idle", "goes on", "sim idle", "end");
+    }
+
+    @Test
+    public void anIdleSimNeverSeenWithTheCallEndsNothing() {
+        // AOSP reads idle where it cannot reach the phone service
+        // (TelephonyManager.getCallState(int): no ITelephony, or a
+        // RemoteException), as while the phone process starts again.
+        world.sim = CallStates.SIM_IDLE;
+        joinCallTelecomNeverTook();
+        for (int i = 0; i < 5; i++) {
+            simLookDue();
+        }
+        assertDid("start out");
+        assertTrue(states.inCall());
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("start out", "sim idle", "end");
+    }
+
+    @Test
+    public void simsNotReadEndNothing() {
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        simLookDue();
+        world.sim = CallStates.SIM_UNKNOWN;
+        for (int i = 0; i < 5; i++) {
+            simLookDue();
+        }
+        assertDid("start out");
+        assertTrue(states.inCall());
+        assertTrue(world.simLookScheduled);
+    }
+
+    @Test
+    public void aSecondCallsIdleDoesNotEndTheCallTelecomNeverTook() {
+        // Telecom holds the second call, so its states are told; its ring
+        // and its idle are not this call's.
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        ring(PHONE);
+        simLookDue();
+        assertTrue("the looks go on while Telecom holds the second call", world.simLookScheduled);
+        // Answered: Telecom's off-hook for it, a call of its own that rang
+        // (call waiting's second call, which Calls handles as today).
+        pickUp(PHONE);
+        assertTrue("the looks go on through the second call's off-hook", world.simLookScheduled);
+        assertEquals("start in", world.did.remove(world.did.size() - 1));
+        // Hung up: Telecom holds no call again, and says idle.
+        noCall();
+        states.idle();
+        checkDue();
+        assertDid("start out", "goes on");
+        assertTrue(states.inCall());
+        assertTrue(world.simLookScheduled);
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("start out", "goes on", "sim idle", "end");
+    }
+
+    @Test
+    public void theModeBackToNormalAfterASecondCallDoesNotEndIt() {
+        // The second call's ring moves the mode, and its end moves it back
+        // with no phone call left in Telecom: that stands in for an idle
+        // (audioModeChanged), confirmed by the SIMs.
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        states.audioModeChanged();
+        checkDue();
+        assertDid("start out", "goes on");
+        assertTrue(states.inCall());
+    }
+
+    @Test
+    public void aCallTelecomTookLateGoesOnWhileTheSimsHaveIt() {
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        // A late addNewUnknownCall: Telecom holds it, with a call's mode,
+        // and tells its off-hook - a second one for the same call.
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        world.audioInCall = true;
+        pickUp(PHONE);
+        assertTrue("the looks go on after Telecom's own off-hook", world.simLookScheduled);
+        assertEquals("Telecom's off-hook: a second start, which Calls takes for the call being recorded",
+                "start out", world.did.remove(world.did.size() - 1));
+        simLookDue();
+        // Telecom's idle while the call is still up on the SIM.
+        states.idle();
+        checkDue();
+        assertDid("start out", "goes on");
+        // The SIMs idle with Telecom still holding it in a call's mode:
+        // confirmed as any idle is, so it goes on until Telecom lets go.
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("start out", "goes on", "sim idle", "goes on");
+        noCall();
+        world.audioInCall = false;
+        states.idle();
+        checkDue();
+        assertDid("start out", "goes on", "sim idle", "goes on", "end");
+        assertEquals("callwatch: end confirmed (no call's audio mode; Telecom held no call at its start)",
+                world.lines.get(world.lines.size() - 1));
+        assertFalse("no look outlives the call", world.simLookScheduled);
+    }
+
+    @Test
+    public void anEndCheckThatSeesTheSimsUpLetsTheirIdleCount() {
+        // Not read at the off-hook (the SIMs still being set up), up by
+        // an idle's end check: their idle after that is the end.
+        joinCallTelecomNeverTook();
+        simLookDue();
+        states.idle();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        checkDue();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("start out", "goes on", "sim idle", "end");
+    }
+
+    @Test
+    public void aLookWhileAnEndCheckIsPendingLeavesTheEndToIt() {
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        states.idle();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        assertEquals(1, world.checksPending);
+        checkDue();
+        assertDid("start out", "end");
+        assertFalse(world.simLookScheduled);
+    }
+
+    @Test
+    public void anIdleTheSimsCannotTellIsConfirmedAsBefore() {
+        joinCallTelecomNeverTook();
+        states.idle();
+        checkDue();
+        assertDid("start out", "end");
+        assertFalse(world.simLookScheduled);
+    }
+
+    @Test
+    public void theNextCallTelecomHoldsGetsNoLooks() {
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        int reads = world.simReads;
+        ring(PHONE);
+        pickUp(PHONE);
+        assertFalse(world.simLookScheduled);
+        assertEquals("not read for a call seen from its start", reads, world.simReads);
+        states.idle();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        checkDue();
+        assertDid("start out", "sim idle", "end", "start in", "end");
+    }
+
+    @Test
+    public void aJoinedCallTelecomHoldsIsReadOnceAndNotLookedAt() {
+        // The one read logged, so a run's log shows the read working.
+        world.phoneCallInTelecom = true;
+        world.sim = CallStates.SIM_OFF_HOOK;
+        pickUp(PHONE);
+        assertEquals(1, world.simReads);
+        assertFalse(world.simLookScheduled);
+        states.idle();
+        checkDue();
+        assertDid("start out", "end");
+        assertEquals(1, world.simReads);
+    }
+
+    @Test
+    public void anOffHookAfterARingWithNoCallInTelecomIsLookedAtToo() {
+        // Telecom not holding the call at either look, seen ringing: the
+        // SIMs' state is the phone's own, so looking costs it nothing.
+        noCall();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        ring(NONE);
+        pickUp(NONE);
+        assertTrue(world.simLookScheduled);
+        assertDid("start in");
+    }
+
+    @Test
+    public void aRingWithNoCallInTelecomStartsNoLooks() {
+        // Only an off-hook's look starts them: a ring's, left over, must
+        // not turn the off-hook of a call Telecom holds into one.
+        noCall();
+        ring(NONE);
+        assertFalse(world.simLookScheduled);
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        pickUp(PHONE);
+        assertFalse(world.simLookScheduled);
+    }
+
+    @Test
+    public void theSimsStatesAsOne() {
+        assertEquals(CallStates.SIM_UNKNOWN, CallStates.simState(null));
+        assertEquals(CallStates.SIM_UNKNOWN, CallStates.simState(new int[0]));
+        assertEquals(CallStates.SIM_IDLE, CallStates.simState(new int[]{0}));
+        assertEquals(CallStates.SIM_IDLE, CallStates.simState(new int[]{0, 0}));
+        // Off-hook (2) on either SIM wins over ringing (1) on the other.
+        assertEquals(CallStates.SIM_OFF_HOOK, CallStates.simState(new int[]{0, 2}));
+        assertEquals(CallStates.SIM_OFF_HOOK, CallStates.simState(new int[]{1, 2}));
+        assertEquals(CallStates.SIM_RINGING, CallStates.simState(new int[]{1, 0}));
+        assertTrue(CallStates.callOnSims(CallStates.SIM_RINGING));
+        assertTrue(CallStates.callOnSims(CallStates.SIM_OFF_HOOK));
+        assertFalse(CallStates.callOnSims(CallStates.SIM_IDLE));
+        assertFalse(CallStates.callOnSims(CallStates.SIM_UNKNOWN));
+    }
+
+    @Test
+    public void aRingingSimKeepsACallTelecomNeverTook() {
+        // A call waiting reads ringing though the call it waits on is up
+        // (GsmCdmaPhone.getState).
+        world.sim = CallStates.SIM_OFF_HOOK;
+        joinCallTelecomNeverTook();
+        world.sim = CallStates.SIM_RINGING;
+        simLookDue();
+        states.idle();
+        checkDue();
+        assertDid("start out", "goes on");
+        assertTrue(world.simLookScheduled);
+    }
+
+    @Test
+    public void theSimWatchSaysEachChangeOnce() {
+        // So a run with no end shows why (review r9, L3).
+        world.sim = CallStates.SIM_UNKNOWN;
+        joinCallTelecomNeverTook();
+        simLookDue();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        simLookDue();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        assertEquals(List.of("callwatch: the SIMs' own call state: not read",
+                "callwatch: the SIMs' own call state: a call up",
+                "callwatch: the SIMs' own call state: idle"),
+                world.lines.stream().filter(l -> l.startsWith("callwatch: the SIMs' own call state: ")).toList());
+    }
+
+    // The start's looks: a call no state told (review r9, M1).
+
+    /** The registry tells nothing (registered before the SIMs'
+     *  subscription), and Telecom never took the call. */
+    private void startToldNothing() {
+        states.startWatch();
+        noCall();
+    }
+
+    @Test
+    public void aCallNoStateToldIsFoundOnTheSimsAndWatchedToItsEnd() {
+        startToldNothing();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        assertDid();
+        simLookDue();
+        assertDid("sim off-hook", "start out");
+        assertEquals("joined", List.of(true), world.joined);
+        assertTrue("its end looked for on the SIMs", world.simLookScheduled);
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        checkDue();
+        assertDid("sim off-hook", "start out", "sim idle", "end");
+        assertFalse(world.simLookScheduled);
+        assertEquals("callwatch: end confirmed (no call's audio mode; Telecom held no call at its start)",
+                world.lines.get(world.lines.size() - 1));
+    }
+
+    @Test
+    public void oneLookAloneFindsNothing() {
+        startToldNothing();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        world.sim = CallStates.SIM_IDLE;
+        simLookDue();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        assertDid();
+        simLookDue();
+        assertDid("sim off-hook", "start out");
+    }
+
+    @Test
+    public void aRingingSimIsNotFoundAtTheStart() {
+        // Telecom adds a ring milliseconds after the phone rings.
+        startToldNothing();
+        world.sim = CallStates.SIM_RINGING;
+        for (int i = 0; i < CallStates.START_LOOKS; i++) {
+            simLookDue();
+        }
+        assertDid();
+        assertFalse("the looks end at their cap", world.simLookScheduled);
+    }
+
+    @Test
+    public void aCallTelecomHoldsIsNeverFoundAtTheStart() {
+        // A phone call, an app's alone, Telecom not answering, or not
+        // answering one of the two questions: nothing found - a call the user
+        // places once Android is back is Telecom's, and only Telecom's clear
+        // "no call at all" lets the SIMs' call be taken for one it lost.
+        for (int telecom = 0; telecom < 4; telecom++) {
+            World w = new World();
+            CallStates s = new CallStates(w);
+            w.states = s;
+            s.startWatch();
+            w.phoneCallInTelecom = telecom == 0 ? Boolean.TRUE : telecom == 1 ? Boolean.FALSE : null;
+            w.callInTelecom = telecom == 0 || telecom == 1 ? Boolean.TRUE : telecom == 3 ? Boolean.FALSE : null;
+            w.sim = CallStates.SIM_OFF_HOOK;
+            for (int i = 0; i < CallStates.START_LOOKS; i++) {
+                assertTrue(w.simLookScheduled);
+                w.simLookScheduled = false;
+                s.simLook();
+            }
+            assertEquals("Telecom's answer " + telecom, List.of(), w.did);
+        }
+    }
+
+    @Test
+    public void aToldOffHookEndsTheStartsLooks() {
+        startToldNothing();
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        pickUp(PHONE);
+        states.idle();
+        checkDue();
+        assertDid("start out", "end");
+        // The look that was pending comes after the call: the looks are over.
+        simLookDue();
+        assertFalse("no look after a call was up", world.simLookScheduled);
+        assertDid("start out", "end");
+    }
+
+    @Test
+    public void aCallOnTheOtherSimToldAsTheDefaultsIdleIsFound() {
+        // The registry tells the default SIM's own idle; the call is on the
+        // other, and Telecom never took it.
+        startToldNothing();
+        states.idle();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        simLookDue();
+        assertDid("sim off-hook", "start out");
+        assertEquals("joined, though a state was told", List.of(true), world.joined);
+    }
+
+    @Test
+    public void theStartsLooksEndAtTheirCapAndSaySoWhenNothingWasTold() {
+        startToldNothing();
+        for (int i = 0; i < CallStates.START_LOOKS; i++) {
+            simLookDue();
+        }
+        assertFalse(world.simLookScheduled);
+        assertDid();
+        assertEquals("callwatch: no call state told in the 12 s after the watch's start, and no call found on the "
+                + "SIMs that Telecom does not hold (their last read: not read)", world.lines.get(world.lines.size() - 1));
+        // What the last look read, said: "not read" apart from idle (review
+        // r10, N4).
+        World read = new World();
+        CallStates looks = new CallStates(read);
+        read.states = looks;
+        read.sim = CallStates.SIM_IDLE;
+        looks.startWatch();
+        for (int i = 0; i < CallStates.START_LOOKS; i++) {
+            read.simLookScheduled = false;
+            looks.simLook();
+        }
+        assertTrue(read.lines.get(read.lines.size() - 1).endsWith("(their last read: idle)"));
+        // Told an idle, as at any start: nothing to say.
+        World w = new World();
+        CallStates s = new CallStates(w);
+        w.states = s;
+        s.startWatch();
+        s.idle();
+        for (int i = 0; i < CallStates.START_LOOKS; i++) {
+            w.simLookScheduled = false;
+            s.simLook();
+        }
+        assertFalse(w.lines.stream().anyMatch(l -> l.startsWith("callwatch: no call state told")));
+    }
+
+    @Test
+    public void theStartsLastLookComesBeforeAHandedOverMessageGivesUp() {
+        // Found later, the message's mute would already be given back with
+        // the caller on (Answering.settleInTime).
+        assertTrue(CallStates.START_LOOKS * CallStates.SIM_LOOK_MS + CallStates.SIM_LOOK_MS
+                <= CallDecisions.CUT_WAIT_MS);
+    }
+
+    @Test
+    public void aFoundCallsHangUpReachesPastAToldOffHooksLatest() {
+        // Found at the second look, the call may be one Telecom is still
+        // adopting: the message's hang-up asks Telecom until past the
+        // latest a told off-hook could come, whose first ask Telecom
+        // answers - so what the told off-hook hung up, the find does too
+        // (reviews r10 L3, r10b L1).
+        long firstFind = 2 * CallStates.SIM_LOOK_MS;
+        long lastAsk = firstFind + (CallDecisions.hangUpTries(firstFind) - 1) * CallDecisions.CUT_HANG_UP_EVERY_MS;
+        assertTrue(lastAsk > CallDecisions.CUT_WAIT_MS);
+    }
+
+    @Test
+    public void aFoundCallTelecomTakesLaterIsOneCall() {
+        // Telecom's off-hook after the looks found it: a second off-hook for
+        // the same call, its end still looked for on the SIMs.
+        startToldNothing();
+        world.sim = CallStates.SIM_OFF_HOOK;
+        simLookDue();
+        simLookDue();
+        world.phoneCallInTelecom = true;
+        world.callInTelecom = true;
+        pickUp(PHONE);
+        assertTrue(world.simLookScheduled);
+        assertTrue(states.inCall());
+        // Telecom's off-hook: a second start, which Calls takes for the call
+        // being recorded ("a call is already being recorded").
+        assertDid("sim off-hook", "start out", "start out");
+        // The caller hangs up: Telecom says idle, the SIMs read idle.
+        world.sim = CallStates.SIM_IDLE;
+        noCall();
+        states.idle();
+        checkDue();
+        assertDid("sim off-hook", "start out", "start out", "end");
+        // One call, one end: the look is cancelled with the call, and
+        // nothing is left to end it again.
+        assertFalse(world.simLookScheduled);
+        assertFalse(world.checkScheduled);
     }
 }

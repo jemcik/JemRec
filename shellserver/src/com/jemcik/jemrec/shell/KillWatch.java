@@ -61,7 +61,7 @@ final class KillWatch {
      *  dump (36 ms on the Honor) is read only when the newest exit is an idle
      *  kill, the one case where stopped decides. */
     private static @Nullable String backgroundKillStamp() {
-        return Checks.backgroundKillStamp(Shell.runQuietly("dumpsys", "activity", "exit-info", Main.APP_PACKAGE),
-                () -> Checks.packageStopped(Shell.runQuietly("dumpsys", "package", Main.APP_PACKAGE)));
+        return Checks.backgroundKillStamp(Shell.runQuietly(Shell.DUMPSYS, "activity", "exit-info", Main.APP_PACKAGE),
+                () -> Checks.packageStopped(Shell.runQuietly(Shell.DUMPSYS, "package", Main.APP_PACKAGE)));
     }
 }

@@ -38,7 +38,7 @@ internal suspend fun AfterSave.react(
     // Dropped: never to be saved, so no longer among them either (review
     // round 19). Not Gone - another collector's save, whose own
     // savedAfterAll takes it out and the alert down - nor Busy.
-    if (outcome in DROPPED) AfterCall.neverSaved(context, recfile)
+    if (outcome is Outcome.Empty || outcome in DROPPED) AfterCall.neverSaved(context, recfile)
     if (row.notice && outcome is Outcome.Saved) {
         // The saved part's own call - with call waiting, the last of them -
         // not the recording's.
@@ -59,7 +59,15 @@ internal suspend fun AfterSave.react(
         AfterSave.Tell.GREETING_FAILED -> tell(AfterCall.GREETING_FAILED)
         null -> Unit
     }
-    if (row.noteEmpty) RecordingSaver.startMillis(recfile)?.let { CallLedger.noteRecording(context, it, incoming, 0) }
+    // After the recorder's copy is gone (the save deleted it): the call
+    // reads "Not recorded" before the note and after it, the note being one
+    // of no call audio, not a recording (CallLedger). Each call the file
+    // held, as the saver found it: a part joined mid-call by its call's
+    // start and way, not its own start and the recorder's guess; a
+    // messenger's none, no phone call's (the review of round 5).
+    if (row.noteEmpty) {
+        (outcome as? Outcome.Empty)?.calls?.forEach { CallLedger.noteNoAudio(context, it.startMillis, it.incoming, it.callAt) }
+    }
     if (row.missedCall) {
         // Just ended at the hang-up: its call-log entry may not be written yet.
         val tries = if (by == AfterSave.Collector.HANG_UP) RecordingSaver.IDENTIFY_TRIES else 1
@@ -125,11 +133,11 @@ internal suspend fun AfterSave.reactToCall(
 }
 
 /** What ends a file unsaved, its copy dropped from the recorder. */
-private val DROPPED = setOf(Outcome.Empty, Outcome.Skipped, Outcome.NotAnswered, Outcome.GreetingHangUp)
+private val DROPPED = setOf(Outcome.Skipped, Outcome.NotAnswered, Outcome.GreetingHangUp)
 
 internal fun kindOf(outcome: Outcome): AfterSave.Kind = when (outcome) {
     is Outcome.Saved -> AfterSave.Kind.SAVED
-    Outcome.Empty -> AfterSave.Kind.EMPTY
+    is Outcome.Empty -> AfterSave.Kind.EMPTY
     Outcome.Gone -> AfterSave.Kind.GONE
     Outcome.Busy -> AfterSave.Kind.BUSY
     Outcome.Skipped -> AfterSave.Kind.SKIPPED

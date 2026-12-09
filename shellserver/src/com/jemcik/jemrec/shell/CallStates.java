@@ -47,7 +47,8 @@ final class CallStates {
          *  [joined]: it was up already when this recorder began to watch -
          *  its first state was off-hook, a ring over a call already up (call
          *  waiting), or an idle with a phone call in Telecom and the audio in
-         *  a call (the other SIM) - so which way it went is not known (no
+         *  a call (the other SIM), or it was found off-hook on the SIMs at the
+         *  watch's start (startLook) - so which way it went is not known (no
          *  ring of its own was there to see), and the recording starts
          *  mid-call. */
         void callStarted(boolean incoming, boolean joined);
@@ -81,6 +82,27 @@ final class CallStates {
          *  took that idle for the end can think again. */
         void callGoesOn();
 
+        /** The SIMs' own call state, not Telecom's: SIM_OFF_HOOK,
+         *  SIM_RINGING, SIM_IDLE or SIM_UNKNOWN (simState). */
+        int simCallState();
+
+        /** Run {@link #simLook} once, [delayMs] from now, in place of any
+         *  look still pending. */
+        void scheduleSimLook(long delayMs);
+
+        /** The pending look is not to run. */
+        void cancelSimLook();
+
+        /** The SIMs say the call is over: handled as an idle telephony told
+         *  is, the answering machine and a message handed over included. */
+        void simIdle();
+
+        /** The start's looks found a call up on the SIMs that no state told
+         *  and Telecom does not hold (startLook): handled as an off-hook
+         *  telephony told is - the answering machine and a message handed
+         *  over told - by joinFoundOnSims. */
+        void simOffHook();
+
         void log(String message);
     }
 
@@ -88,6 +110,54 @@ final class CallStates {
      *  enough to outlast a momentary idle, short enough not to leave a
      *  finished call recording into silence. */
     static final long END_CHECK_MS = 2000L;
+
+    /** The SIMs' own call state (Effects.simCallState): not read; a call
+     *  ringing on one of them and none off-hook; idle on every one; a call
+     *  off-hook on one of them. */
+    static final int SIM_UNKNOWN = 0;
+    static final int SIM_RINGING = 1;
+    static final int SIM_IDLE = 2;
+    static final int SIM_OFF_HOOK = 3;
+
+    /** How often a call Telecom never took is looked at on the SIMs, and
+     *  how often the start's looks come. */
+    static final long SIM_LOOK_MS = 2000L;
+
+    /** The looks at the SIMs from the watch's start (startLook): at 2 to
+     *  12 s, the last inside the 15 s a message handed over waits for a
+     *  call state (CallDecisions.CUT_WAIT_MS; tied in CallStatesTest).
+     *  After a framework restart the SIMs' subscription came back 0.3 to
+     *  3.8 s after the fresh recorder registered (the 12 and 16 AVDs,
+     *  2026-12-08). */
+    static final int START_LOOKS = 6;
+
+    /** The SIMs' call states read, one per SIM
+     *  (TelephonyManager.getCallStateForSubscription: 0 is CALL_STATE_IDLE,
+     *  1 RINGING, 2 OFFHOOK), as one: off-hook on any of them, else ringing
+     *  on any, else idle on all; or not known - none read, as when the list
+     *  of SIMs could not be had. A call waiting reads ringing though the
+     *  call it waits on is up (GsmCdmaPhone.getState), so ringing is a call
+     *  on the SIMs too (callOnSims). */
+    static int simState(@Nullable int[] states) {
+        if (states == null || states.length == 0) {
+            return SIM_UNKNOWN;
+        }
+        int sim = SIM_IDLE;
+        for (int state : states) {
+            if (state == 2) {
+                return SIM_OFF_HOOK;
+            }
+            if (state != 0) {
+                sim = SIM_RINGING;
+            }
+        }
+        return sim;
+    }
+
+    /** Whether the SIMs read [sim] have a call: off-hook or ringing. */
+    static boolean callOnSims(int sim) {
+        return sim == SIM_OFF_HOOK || sim == SIM_RINGING;
+    }
 
     private final Effects effects;
     /** The call starting now rang first: it is incoming. */
@@ -114,6 +184,48 @@ final class CallStates {
     private boolean normalModeEnd;
     /** Another app's call through Telecom rang, and has not gone off-hook. */
     private boolean appRang;
+    /** The off-hook being handled came with no call in Telecom, at its
+     *  arrival nor now (appsCall). Set by every off-hook's look, a ring's
+     *  too, and by joinFoundOnSims, and read by offHook() only, which
+     *  follows appsOffHook (CallWatch) or joinFoundOnSims: a ring's never
+     *  reaches it. */
+    private boolean offHookTelecomNone;
+    /**
+     * The call up is one Telecom never took: after Android's framework
+     * restarts with a call up, the phone process tells Telecom of it once,
+     * and the notice can come before Telecom listens - 59 ms before, on the
+     * Android 12 AVD, 2026-12-08 ("Notify unknown" at 18:27:41.581,
+     * PstnIncomingCallNotifier registering at .640). This watch was told of
+     * it once, as it registered: the registry tells a new listener on the
+     * default SIM the phone's own state (TelephonyRegistry, notifyNow per
+     * phoneId), and after that only Telecom's (notifyCallStateForAllSubs) -
+     * which never moved: no idle came, and the audio mode, which Telecom
+     * sets, stayed normal through the call (AOSP android12; the same run).
+     * Or told nothing at all, and found by the start's looks (startLook).
+     * Either way it may also be one Telecom is still adopting - a told
+     * off-hook can come seconds before Telecom has the call (endCall found
+     * none for 4.6 s on the 17 AVD, CallDecisions) - so "never took" is
+     * "held no call for it as it came". So its end is looked for on the
+     * SIMs' own state (simLook), and an idle told while a SIM still has a
+     * call goes on (endCheck).
+     */
+    private boolean telecomMissed;
+    /** A look at the SIMs saw that call up. Only after it does their idle
+     *  stand in for one: AOSP reads idle where it cannot reach the phone
+     *  service (TelephonyManager.getCallState(int): no ITelephony, or a
+     *  RemoteException), as while the phone process starts again. */
+    private boolean simSawCall;
+    /** What the SIMs read last said, in the log: each change is said, once
+     *  (simRead). -1: nothing said yet for this call. */
+    private int simSaid = -1;
+    /** Looks left from the watch's start (startWatch, startLook). */
+    private int startLooks;
+    /** The start's last look saw a call off-hook on the SIMs, Telecom
+     *  holding none. */
+    private boolean startSaw;
+    /** What the start's last look read on the SIMs, for the line after the
+     *  last (review r10, N4). */
+    private int startRead = SIM_UNKNOWN;
     /** Which way the app's call that is up went: whether it rang first. Null
      *  with none up since the last idle. */
     private @Nullable Boolean appCallIncoming;
@@ -152,6 +264,7 @@ final class CallStates {
     /** Whether an off-hook is another app's call (appsCall), and if it is,
      *  which way it went: incoming if Telecom rang for it first. */
     boolean appsOffHook(int telecomAtArrival) {
+        offHookTelecomNone = false;
         if (!appsCall("off-hook", telecomAtArrival)) {
             return false;
         }
@@ -219,6 +332,7 @@ final class CallStates {
             if (telecomAtArrival == TELECOM_NONE && now == TELECOM_NONE) {
                 effects.log("callwatch: no call in Telecom as this " + event
                         + " came, nor now: taken for the phone call's");
+                offHookTelecomNone = true;
             }
             return false;
         }
@@ -244,6 +358,8 @@ final class CallStates {
 
     void offHook() {
         cancelEndCheck();
+        // A call is up: the start's looks are done.
+        startLooks = 0;
         boolean joined = !told || joinedPending;
         told = true;
         joinedPending = false;
@@ -255,6 +371,156 @@ final class CallStates {
             effects.log("callwatch: off-hook (" + (sawRinging ? "incoming" : "outgoing") + ")");
         }
         effects.callStarted(sawRinging, joined);
+        boolean telecomNone = offHookTelecomNone;
+        offHookTelecomNone = false;
+        if (telecomNone) {
+            if (!telecomMissed) {
+                telecomMissed = true;
+                simSawCall = false;
+                simSaid = -1;
+                effects.log("callwatch: Telecom holds no call for it; its end is looked for on the SIMs' own state");
+            }
+            simLook();
+        } else if (joined) {
+            // Read once where Telecom has the call, so that every run that
+            // joins a call shows the read working mid-call on its image.
+            effects.log("callwatch: the SIMs' own call state: " + simWords(effects.simCallState()));
+        }
+    }
+
+    private static String simWords(int sim) {
+        return sim == SIM_OFF_HOOK ? "a call up" : sim == SIM_RINGING ? "a call ringing"
+                : sim == SIM_IDLE ? "idle" : "not read";
+    }
+
+    /** The SIMs read for a call Telecom never took, each change said once:
+     *  with no end, the log shows why - never read, or never up (review r9,
+     *  L3). */
+    private int simRead() {
+        int sim = effects.simCallState();
+        if (sim != simSaid) {
+            simSaid = sim;
+            effects.log("callwatch: the SIMs' own call state: " + simWords(sim));
+        }
+        return sim;
+    }
+
+    /**
+     * At the watch's registration: the registry tells a new listener its
+     * state only where its subscription has a phone (AOSP android12
+     * TelephonyRegistry.listen, notifyNow with validatePhoneId), and a
+     * fresh recorder after a framework restart registered before the SIMs'
+     * subscription was back, told nothing (the 12 and 16 AVDs, 2026-12-08)
+     * - and a call on the other SIM is told as the default SIM's idle. A
+     * call Telecom never took is then never told at all. So the SIMs are
+     * looked at, START_LOOKS times, while no call is up (startLook).
+     */
+    void startWatch() {
+        startLooks = START_LOOKS;
+        startSaw = false;
+        startRead = SIM_UNKNOWN;
+        effects.scheduleSimLook(SIM_LOOK_MS);
+    }
+
+    /**
+     * One of the start's looks: a call off-hook on the SIMs, Telecom holding
+     * no call at all - not a phone call, not an app's - at two looks
+     * running, is a call Telecom has not taken, joined as one
+     * (Effects.simOffHook). Off-hook, not ringing: a ring Telecom has not
+     * added yet is milliseconds away from being its. Telecom that cannot be
+     * asked (null) finds nothing: nothing is joined on a guess. A call the
+     * user places or answers is Telecom's, so it is never this - which is
+     * why a message handed over may hang up what is found here
+     * (CUT_WAIT_MS). "Not taken" is one Telecom lost, or one it is still
+     * adopting: isInCall counts only a call in an ongoing state, and an
+     * unknown call joins Telecom's list only once its connection is made,
+     * in the state the connection reports - active there (AOSP CallsManager
+     * ONGOING_CALL_STATES, onSuccessfulUnknownCall; 4.8 s after Telecom
+     * created it on the 16 AVD, run 20261208-201739). Found while Telecom
+     * adopts it, Telecom's own off-hook comes as a second one for the same
+     * call, and a message's hang-up asks until past CUT_WAIT_MS from the
+     * start (CallDecisions.hangUpTries), so it still reaches an adoption up
+     * to then, as that off-hook's own first ask would have.
+     */
+    private void startLook() {
+        if (startLooks <= 0) {
+            return;
+        }
+        startLooks--;
+        startRead = effects.simCallState();
+        boolean lost = startRead == SIM_OFF_HOOK
+                && Boolean.FALSE.equals(effects.callInTelecom())
+                && Boolean.FALSE.equals(effects.phoneCallInTelecom());
+        if (lost && startSaw) {
+            startLooks = 0;
+            effects.log("callwatch: a call is up on the SIMs that no state told and Telecom does not hold; "
+                    + "joined as a call Telecom has not taken");
+            effects.simOffHook();
+            return;
+        }
+        startSaw = lost;
+        if (startLooks > 0) {
+            effects.scheduleSimLook(SIM_LOOK_MS);
+        } else if (!told) {
+            effects.log("callwatch: no call state told in the " + START_LOOKS * SIM_LOOK_MS / 1000
+                    + " s after the watch's start, and no call found on the SIMs that Telecom does not hold "
+                    + "(their last read: " + simWords(startRead) + ")");
+        }
+    }
+
+    /** The call the start's looks found (startLook), once the answering
+     *  machine has been told (Effects.simOffHook): an off-hook joined,
+     *  Telecom holding none, its end looked for on the SIMs. */
+    void joinFoundOnSims() {
+        if (inCall) {
+            return;
+        }
+        offHookTelecomNone = true;
+        joinedPending = true;
+        offHook();
+    }
+
+    /**
+     * A look at a call Telecom never took, on the SIMs' own state, every
+     * SIM_LOOK_MS while it is up: idle on every SIM after a look saw it up
+     * stands in for the idle that never comes, handled as a told one
+     * (Effects.simIdle) and confirmed as any idle is: the end check reads
+     * them again, and a SIM with a call keeps it going. Not read, nothing is
+     * decided. With no call up, it is one of the start's looks.
+     *
+     * The looks go on while Telecom holds a phone call: one that rings or is
+     * answered over this call is not this call, and its idle must not end
+     * it (endCheck asks the SIMs first). Telecom taking this call late
+     * (addNewUnknownCall) changes nothing either: the SIMs' state is the
+     * phone's own, for its calls as for this one, so the recording runs
+     * until no SIM has a call - as it runs, for calls Telecom holds, until
+     * Telecom holds none.
+     */
+    void simLook() {
+        if (!inCall) {
+            startLook();
+            return;
+        }
+        if (!telecomMissed) {
+            return;
+        }
+        int sim = simRead();
+        if (callOnSims(sim)) {
+            simSawCall = true;
+        } else if (sim == SIM_IDLE && simSawCall && !endCheckPending) {
+            effects.log("callwatch: the SIMs say the call is over; checking the end");
+            // The end check looks again (SIM_LOOK_MS on), or the next idle's.
+            effects.simIdle();
+            return;
+        }
+        effects.scheduleSimLook(SIM_LOOK_MS);
+    }
+
+    private void stopSimWatch() {
+        if (telecomMissed) {
+            telecomMissed = false;
+            effects.cancelSimLook();
+        }
     }
 
     void idle() {
@@ -329,6 +595,17 @@ final class CallStates {
             return;
         }
         endCheckPending = false;
+        if (telecomMissed && callOnSims(simRead())) {
+            // An idle while a SIM still has a call: Telecom's, for another
+            // call (one that rang over this one), or the SIMs' own a moment
+            // ago. The audio mode cannot say - it never moved for this call
+            // - so the SIMs do; otherwise the end is confirmed as any is.
+            simSawCall = true;
+            normalModeEnd = false;
+            effects.scheduleSimLook(SIM_LOOK_MS);
+            effects.callGoesOn();
+            return;
+        }
         if (normalModeEnd) {
             normalModeEnd = false;
             if (!effects.audioNormal()) {
@@ -337,9 +614,7 @@ final class CallStates {
                 effects.callGoesOn();
                 return;
             }
-            inCall = false;
-            effects.log("callwatch: end confirmed (the audio mode stayed normal; Telecom cannot be asked)");
-            effects.callEnded();
+            callOver("callwatch: end confirmed (the audio mode stayed normal; Telecom cannot be asked)");
             return;
         }
         // The audio mode is also a messenger's, or Meet's: a phone call hung up
@@ -354,12 +629,19 @@ final class CallStates {
             effects.callGoesOn();
             return;
         }
-        inCall = false;
         // Which of the two, said: the audio mode's own line has just called
         // the call still up.
-        effects.log(audioUp
+        callOver(audioUp
                 ? "callwatch: end confirmed (no phone call left in Telecom; the audio mode is another app's call)"
+                : telecomMissed
+                ? "callwatch: end confirmed (no call's audio mode; Telecom held no call at its start)"
                 : "callwatch: end confirmed (audio mode left in-call)");
+    }
+
+    private void callOver(String line) {
+        inCall = false;
+        stopSimWatch();
+        effects.log(line);
         effects.callEnded();
     }
 

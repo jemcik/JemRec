@@ -112,8 +112,8 @@ both.
 
 ## Tests
 
-3416 JVM tests, no device needed - 2812 for the app, 594 for the daemon and
-10 for the ADB client:
+3592 JVM tests, no device needed - 2880 for the app, 700 for the daemon and
+12 for the ADB client:
 
     ./gradlew test
 
@@ -344,13 +344,15 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 151 tests cover the picks it would have made for releases on main (1.10
+Those 243 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
 each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
 tracked file held to a pattern (the vendored ADB client's code to every
 check), the diffs read from where the branch left main, the readers of the emulator's faults on real lines kept from the 17
-and 16 AVDs (`tools/tests/fixtures`), Android 14's refusal of the question's
+and 16 AVDs (`tools/tests/fixtures`) - a pass the audio server's crash may
+have reached run again, one at a call's end left standing, and the pause
+before each try - Android 14's refusal of the question's
 window on its own lines, every version's job line for wifi_back's retry,
 which of JemRec's jobs the held-back check runs before its stop, and when
 (each version's line, the USB debugging watch left, one past the window
@@ -420,11 +422,23 @@ first system server after the start died 50 to 60 ms in, as zygote's restart
 of the native services was under way; init started it again about 5 s later,
 and the check passed. `start_without_wifi` takes one back the same way on
 Android 12, and since 1.14 a step after a take-back that fails restarts
-Android once more to give it back: any of these may leave that FATAL. After
+Android once more to give it back; `framework_restart_reads` and
+`framework_restart_message` stop it for 25 s under a recorded call and a
+message (1.16.1): any of these may leave that FATAL. After
 each restart that answers, the checks wait for shared storage and Wi-Fi
 too: JemRec proves a session through its external files folder, and on the
 Android 15 AVD (2026-12-04) the volume's first mount after it failed and
-`allow_this_wifi`'s connect, made then, could not be proved.
+`allow_this_wifi`'s connect, made then, could not be proved. And on Android
+12 the Wi-Fi is allowed again by Android's own question: Android 12 forgets
+every allowed network as its framework starts - its read of its own list
+steps one tag past the root ("Expected keyStore, but got tag=adbKey" in the
+log, `tag=null` where the checks rewrote the file themselves,
+`_forget_wifi_allowed`; AOSP android12-release `AdbDebuggingManager.AdbKeyStore`, rewritten in
+13) - and the three checks after `framework_restart_message` failed so on
+the 12 AVD (2026-12-08). Android's own answer decides, not its file, which
+it writes again without the networks only once it has added its computers'
+keys back. On the others the same step finds the port open and asks
+nothing.
 
 Cold, not `-no-snapshot-save` alone, which still loads the AVD's quick-boot
 snapshot at every start and throws away whatever happened since it was taken:
@@ -486,7 +500,9 @@ repair that is checked:
   answered, not one dialled out (the Android 16 AVD, 2026-11-29). So a race
   as another call is hung up, which may leave one dialled out, boots the AVD
   afresh. The two numbers are cancelled before every check too, and a race in
-  a check that passed is put right before the next.
+  a check that passed is put right before the next - in one that passed but
+  for the audio server's crash too, before its rerun, where its call was
+  laid at the check's door (1.16.1's review round 2).
 - **The audio server's crash** (`audioserver_patchtrack`, the 17 image):
   SIGSEGV in `PatchTrack::getNextBuffer` as a call ends, Telecom giving up
   its audio focus - 25 times in 66 minutes of 1.13.1's run - or under it a
@@ -498,7 +514,25 @@ repair that is checked:
   backtrace's frame there, in the crash buffer, within 30 s before the
   failure - it comes at about every other call's end there, so one anywhere
   in a long check would name almost any failure. The repair: the server
-  back, and started afresh.
+  back, and started afresh. A check that passed with one where it may have
+  reached what it read is `EMU` too, and run again (1.16.1): one with no
+  call ended in the 2 s before it - mid-call, or mid-playback - or whose
+  new server did not start within 1 s, or with another call of the try
+  still up with call audio at it: call waiting, one call's end leaving the
+  other's audio for the crash to reach (a call only ringing does not
+  count: `succession` rings its next call a moment after a drop, at every
+  try, and its recording starts at the answer). Judged on the lines read up
+  to the check's end, each crash with the restart lines up to 1 s past it.
+  One within 2 s after Telecom ended a call, the new server up at once,
+  stands: in a run of 2026-12-07, 15
+  of 16 came 0.97 to 1.38 s after a call ended, the new server starting
+  0.09 to 0.21 s after; the 16th, a SIGTRAP mid-call, left a 5.56 s gap in
+  that call's recording, its server back after 5.09 s, and the check
+  passed. Before every try the script waits, at most 17 s, until 2 s have
+  passed since the try before and then the audio server has run for 2 s
+  (at most 15 s for that): on
+  2026-12-06 a check began while a crash's server was coming back, and
+  its stand-in call had no player.
 - **adb lost** (`adb_lost`): an adb command hung its full timeout, and the
   emulator's shell does not answer for 15 s after, its process still up. On
   the Android 16 AVD in 1.13.1's run, every command after `port_other_used`
@@ -615,7 +649,10 @@ It installs the shrunk build (see above), sets JemRec up from nothing and
 places simulated calls: the ringing cut, the same cut with nothing captured
 until the answer (as over Wi-Fi Calling on a Pixel, issue #40: the recorder
 is stopped while the call rings), an unanswered call not kept, an incoming
-call kept to the second, a stranger skipped before recording, two calls in
+call kept to the second, a recorded call read as the Calls tab reads it,
+150 ms after each reading, from just before its hang-up to its save - Recorded, not saved yet,
+then the recording, never Not recorded or Recording deleted
+(`after_call_status`, 1.16.1), a stranger skipped before recording, two calls in
 quick succession (in both, a file the rules had the recorder delete is not
 fetched after), a caller-ID name, a contact dialled without the
 country code named by the number with it (the number format, issue #71)
@@ -642,7 +679,9 @@ log, and a test call, left answered there too, with the machine
 itself off, answered with its greeting on the call's voice path - not the
 mixer's, whose route is the call-screening one - and its call read in
 Telecom's list as not on Wi-Fi (the mark that names a test over Wi-Fi
-Calling), and a test call's greeting moved under it - the stand-in call
+Calling), its call read as the Calls tab reads it from just before its
+hang-up - Recorded, not saved yet, then Answering machine test, never Not
+recorded (1.16.1) - and a test call's greeting moved under it - the stand-in call
 taking communication mode over it, on Android 14 and later - stopped and
 played again on the call-screening route, and again on the call's voice path
 once the mode is back. Then another app's call through
@@ -769,7 +808,24 @@ app is woken by the change, switches it back on and has the recorder
 answering again. Then adbd stopped with Wireless debugging on, as an Honor
 on MagicOS 11 leaves it after a restart (stopped here as root, the recorder
 killed): the app's revive reads adbd stopped, switches Wireless debugging off
-and on, and has the recorder back, running as shell. Then When JemRec is
+and on, and has the recorder back, running as shell. Then Android's
+framework stopped for 25 s under a recorded call (`stop`, then `start`, as
+root): the recorder's reads of Android's settings fail and are told apart
+from a value - no USB debugging put back, the failed read logged, not acted
+on - and once Android is back the recorder has closed the call's recording,
+which is saved, and started a fresh recorder in its place, at the quality
+the app sent after the launch, which records the next call
+(`framework_restart_reads`, 1.16.1). And stopped the same way while the
+answering machine takes a message: its looks at the microphone's mute from
+the recorder's main thread throw with the framework gone, and the recorder
+runs on through them to start its successor; the message's part is saved
+as a message, the fresh recorder mutes the microphone again and hangs the
+call up itself - the check never ends it - and gives the mute back at its
+end (`framework_restart_message`): as the audio mode leaves the call, since
+the end the call states confirm can come while Telecom's disconnect tone
+still holds the call's mode (2 s on the Android 12 AVD, 2026-12-08). A mute
+kept through another app's call is given back as that call ends, with no
+phone call to end (`mute_after_app_call`). Then When JemRec is
 off: set to Hide Developer options, off
 takes Developer options and a Wireless debugging switched on by hand off and
 the recorder keeps its process, and on puts them back - and with Wireless
@@ -1002,7 +1058,11 @@ is up, as since 1.14 an earlier call's never takes a newer one's place - and,
 Wi-Fi off, not brought back, the call's end read from the audio mode at once,
 its notification gone after the call and its recording collected and said to
 have stopped early, the call's notice in the early one's place and no other
-beside it (`stopped_early`); the app's process killed (SIGKILL as root, as the
+beside it - and, the recorder ended with Wi-Fi off and its try failed, the
+call's own watch trying again at the first look once Wi-Fi is on again, not
+30 s later, and that try not failing, the recorder back, the call in two parts
+(1.16.1; a second call when the Wi-Fi watch brought it back with no try of
+the watch's, and a failure the second time) (`stopped_early`); the app's process killed (SIGKILL as root, as the
 low-memory killer sends) while it saves a call - a second into the transfer,
 written but not published, and published with the recorder's copy not yet
 deleted, the debug build holding the save there (`SaveHold`), and the process
@@ -1274,7 +1334,28 @@ A tag pushed by hand still builds, for a re-run or an emergency. It is refused
 unless it is on main and `gradle.properties` at its commit says the same
 version. A tag pushed too early, whose commit says an older version, does not
 block the release: the merge that brings that version moves the tag onto
-itself and says so in a warning.
+itself and says so in a warning. A tag of a version already released with its
+APK builds and uploads nothing, and says so (1.16.1): a fix needs a version of
+its own. The APK on the page is the one F-Droid's build was matched against,
+and nothing should replace it; and CI does not run R8 again for a version
+already released, so one built over it would have had R8 run once. Before, a
+tag pushed by hand was built and uploaded over it. GitHub's web UI starts two
+runs for one release, and the second finds the first's APK: that run ends
+green, its notice saying why. The upload makes no second release for one
+version (1.16.1): a draft made by hand under the tag, or a release under the
+other spelling (v1.16 for 1.16), stops it with an error naming which, as
+does any answer from `gh` but "release not found". A merge whose
+`gradle.properties` has no version stops in `decide`, saying so.
+`tools/tests/test_release_steps.py` runs these steps' own shell against a
+stand-in `gh`.
+
+Whether a version is released is `tools/released.sh`: 0, a published
+release under its tag, spelled either way (1.16 or v1.16), with its APK; 1,
+none, a draft, or one without its APK; 3, GitHub could not tell -
+not reached, a token refused, a server error - with what `gh` said (1.16.1;
+before, any of those read as not released). The release's `decide` fails on
+3, as it cannot know whether it would build over a release; build.yml's R8
+reruns run on it, with a warning, as more checking is the safe side.
 
 The signing key is the thing that makes an upgrade possible: an APK signed with
 a different certificate cannot install over an earlier one, whatever its version

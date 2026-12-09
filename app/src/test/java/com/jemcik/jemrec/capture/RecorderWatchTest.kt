@@ -33,6 +33,11 @@ class RecorderWatchTest {
         var overUp: Boolean? = null
         /** A messenger call's: a ring's mode is the call too. */
         var ringIsTheCall = false
+        /** The Wi-Fi joined, by its network handle; null for none. */
+        var wifi: Long? = null
+        /** What happens to the world during each try - Wi-Fi dropping and
+         *  coming back as a new network, say. */
+        var duringTry: () -> Unit = {}
         val lines = mutableListOf<String>()
 
         /** Timed by the test's own clock ([now]: the TestScope's currentTime). */
@@ -41,13 +46,14 @@ class RecorderWatchTest {
             anyCall = { anyCall ?: callUp },
             watching = { watching },
             recorderUp = { kotlinx.coroutines.delay(pingMs); recorderUp },
-            revive = { revives++; if (reviveWorks) recorderUp = true; reviveWorks },
+            revive = { revives++; duringTry(); if (reviveWorks) recorderUp = true; reviveWorks },
             stopped = { stoppeds++ },
             over = { overs++; overUp = it },
             log = { lines += it },
             starts = { starts },
             now = now,
             ringIsTheCall = { ringIsTheCall },
+            wifi = { wifi },
         )
     }
 
@@ -293,5 +299,138 @@ class RecorderWatchTest {
         advanceTimeBy((RecorderWatch.GONE_LOOKS_RECORDER_UP - 1) * look)
         assertEquals(1, w.overs)
         assertEquals(false, w.overUp)
+    }
+
+    /** A try that failed with no Wi-Fi is tried again at the first look on
+     *  Wi-Fi, not 30 s on: on the Honor, 2026-12-09, Wi-Fi was back 0.5 s
+     *  after a failed try and the next came 37 s later, a second before the
+     *  call ended. One that fails on that Wi-Fi then waits the 30 s. */
+    @Test fun aTryThatFailedOffWifiIsTriedAgainOnceWifiIsBack() = runTest {
+        val w = World().apply { recorderUp = false }
+        val job = launch { w.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        assertEquals(1, w.revives)
+        advanceTimeBy(2 * look)
+        assertEquals("no Wi-Fi yet: the wait goes on", 1, w.revives)
+        w.wifi = 147
+        advanceTimeBy(look)
+        assertEquals("at the first look on Wi-Fi", 2, w.revives)
+        assertTrue("monitor: Wi-Fi is back; trying again now" in w.lines)
+        advanceTimeBy(RecorderWatch.RETRY_MS - look)
+        assertEquals("failed on that Wi-Fi: the 30 s again", 2, w.revives)
+        advanceTimeBy(look + 1)
+        assertEquals(3, w.revives)
+        job.cancel()
+    }
+
+    /** Wi-Fi dropped during the try and was back, a new network, by its end
+     *  - the drop on the Honor, had it been shorter: the next look tries. */
+    @Test fun wifiLostAndBackDuringATryMakesTheNextLookTry() = runTest {
+        val w = World().apply { recorderUp = false; wifi = 146; duringTry = { wifi = 147 } }
+        val job = launch { w.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        assertEquals(1, w.revives)
+        w.duringTry = {}
+        w.reviveWorks = true
+        advanceTimeBy(look)
+        assertEquals(2, w.revives)
+        assertTrue("monitor: the recorder is back; it records the rest of the call" in w.lines)
+        advanceTimeBy(10 * look)
+        assertEquals("back: left alone", 2, w.revives)
+        job.cancel()
+    }
+
+    /** A try that failed on the Wi-Fi it began on - a network Android
+     *  refuses, a pairing lost - waits the 30 s as before; and with no
+     *  Wi-Fi at all, so does every try. */
+    @Test fun aTryThatFailedOnItsOwnWifiOrWithNoneWaitsTheRetry() = runTest {
+        for (network in listOf<Long?>(146, null)) {
+            val w = World().apply { recorderUp = false; wifi = network }
+            val job = launch { w.watch { currentTime }.run() }
+            advanceTimeBy(look + 1)
+            assertEquals(1, w.revives)
+            advanceTimeBy(RecorderWatch.RETRY_MS - 1)
+            assertEquals("$network: no try in the wait", 1, w.revives)
+            advanceTimeBy(look + 2)
+            assertEquals(2, w.revives)
+            assertFalse(w.lines.any { "Wi-Fi is back" in it })
+            job.cancel()
+        }
+    }
+
+    /** Wi-Fi coming and going: one try for each new network at most, and
+     *  none for a network a try already began on. */
+    @Test fun eachNewWifiGetsOneTry() = runTest {
+        val w = World().apply { recorderUp = false }
+        val job = launch { w.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        w.wifi = 147
+        advanceTimeBy(look)
+        assertEquals(2, w.revives)
+        w.wifi = null
+        advanceTimeBy(look)
+        w.wifi = 148
+        advanceTimeBy(look)
+        assertEquals(3, w.revives)
+        advanceTimeBy(3 * look)
+        assertEquals("148 tried once", 3, w.revives)
+        job.cancel()
+    }
+
+    /** Switched off, or back by another path - the Wi-Fi watch, the
+     *  heartbeat: a new Wi-Fi makes no try. */
+    @Test fun aNewWifiMakesNoTrySwitchedOffOrWithTheRecorderBack() = runTest {
+        val off = World().apply { recorderUp = false }
+        val offJob = launch { off.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        off.watching = false
+        off.wifi = 147
+        advanceTimeBy(3 * look)
+        assertEquals(1, off.revives)
+        offJob.cancel()
+        val back = World().apply { recorderUp = false }
+        val backJob = launch { back.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        back.recorderUp = true
+        back.wifi = 147
+        advanceTimeBy(3 * look)
+        assertEquals(1, back.revives)
+        backJob.cancel()
+    }
+
+    /** A try on Wi-Fi's return that succeeds inside the 30 s wait ends it: a
+     *  recorder lost again before the next look is tried at once, as before
+     *  the rule (review r11, L1). */
+    @Test fun aRecorderBackOnWifisReturnAndLostAgainIsTriedAtOnce() = runTest {
+        val w = World().apply { recorderUp = false }
+        val job = launch { w.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        assertEquals(1, w.revives)
+        w.wifi = 147
+        w.reviveWorks = true
+        advanceTimeBy(look)
+        assertEquals(2, w.revives)
+        w.recorderUp = false
+        advanceTimeBy(look)
+        assertEquals("lost again: at once, not after the wait", 3, w.revives)
+        job.cancel()
+    }
+
+    /** Under a ring counted as the call - a messenger call's, a call on
+     *  hold - a new Wi-Fi makes no try; once the ring is over, the look
+     *  tries (the plan's ring row; review r11, N5). */
+    @Test fun aNewWifiUnderARingWaitsForTheRingsEnd() = runTest {
+        val w = World().apply { recorderUp = false; ringIsTheCall = true; anyCall = true }
+        val job = launch { w.watch { currentTime }.run() }
+        advanceTimeBy(look + 1)
+        assertEquals(1, w.revives)
+        w.callUp = false
+        w.wifi = 147
+        advanceTimeBy(2 * look)
+        assertEquals("under the ring: no try", 1, w.revives)
+        w.callUp = true
+        advanceTimeBy(look)
+        assertEquals("the ring over: the try on the new Wi-Fi", 2, w.revives)
+        job.cancel()
     }
 }

@@ -157,7 +157,7 @@ internal object SavePlan {
      * The call-log entry for the call that was up at [at], whichever way it
      * went - a recording joined mid-call: of those dated before [at] whose
      * span holds it - from its date to its end and [CallMatch.BEFORE_MS] on,
-     * as an incoming call's length in the log leaves its ringing out - one
+     * as a call's length in the log leaves its ring or its dialling out - one
      * holding it without that slack first, then the latest. The log is given
      * [tries] seconds to write the call down, and only the last takes one
      * holding it by the slack alone: the call's own entry not written yet,
@@ -168,7 +168,7 @@ internal object SavePlan {
         repeat(tries) { attempt ->
             // Begun before it, by definition - a later call (a waiting one)
             // is never it - and one whose span holds it without the slack
-            // first: the slack only covers an incoming call's ringing, which
+            // first: the slack only covers the ring or the dialling, which
             // the log's length leaves out (review round 11).
             val last = attempt == tries - 1
             lookups.loggedBetween(at - CallTracking.LONGEST_CALL_MS, at)
@@ -337,6 +337,10 @@ internal object SavePlan {
 
         /** A message whose greeting could not be played: the recorder hung up. */
         GREETING_FAILED,
+
+        /** The answering machine's test call, named so by the recorder
+         *  (DaemonFile.testMs): not the user's, noted and deleted (1.16.1). */
+        TEST_CALL,
     }
 
     /**
@@ -345,13 +349,61 @@ internal object SavePlan {
      * for a phone call, the messengers' own for a messenger's), any one of
      * which starting at [startedAt] is this recording's, then by what its
      * name says of a message (the recorder names a phone call's file with
-     * where the message starts, or "none" or "fail" - see DaemonFile).
+     * where the message starts, or "none" or "fail" - see DaemonFile), or
+     * of the answering machine's test call.
      */
-    fun drop(file: DaemonFile, startedAt: Long, accounted: List<CallLedger.Recorded>): Drop? = when {
-        accounted.any { it.startMillis == startedAt } -> Drop.DUPLICATE
+    fun drop(file: DaemonFile, startedAt: Long, accounted: List<CallLedger.Recorded>): Drop? =
+        if (accounted.any { it.startMillis == startedAt }) Drop.DUPLICATE else fateInName(file)
+
+    /** What the recorder's name for a file says became of its call - the
+     *  answering machine's test call, a message whose greeting failed or
+     *  that was hung up during it - or null. The saver drops a file for
+     *  that first, and the hang-up leaves such a file to it rather than drop
+     *  it as switched off: so dropped, the tab said "Recording was off" for
+     *  a call the answering machine took, and the user was told nothing of
+     *  it (the review of round 5's fixes). */
+    fun fateInName(file: DaemonFile): Drop? = when {
         file.message == DaemonFile.Message.Failed -> Drop.GREETING_FAILED
         file.message == DaemonFile.Message.None -> Drop.GREETING_HANG_UP
+        file.testMs != null -> Drop.TEST_CALL
         else -> null
+    }
+
+    /**
+     * The ledger's notes for a recording dropped as switched off (CallLedger.
+     * switchedOff), one per call Telecom says it held ([tracked], CallTracking.
+     * callsIn, its own call first), each as a save notes its part: the own
+     * call at the file's start [startedAt], another at its answer - in a
+     * file [joined] mid-call, a second past the revive at the earliest,
+     * where [decide] starts its part at its first packet, inside the file
+     * either way; its length from there to Telecom's end, or to [until]
+     * where Telecom has not said one yet (the hang-up's now), not from its
+     * answer, which for a joined file ran past the call's end and held
+     * calls after it (as for a call left out, review round 14; the review
+     * of round 5's fixes); an own call never answered 0 s, as decide notes
+     * one alone (NotAnswered): its dialling held a redial seconds after it.
+     * Joined, each by its call's start (callAt), as publish matches a joined
+     * part. Shared by the hang-up's drop and the saver's, so the two note
+     * the same.
+     */
+    fun switchedOffNotes(
+        tracked: List<CallTracking.Tracked>,
+        startedAt: Long,
+        joined: Boolean,
+        until: Long = 0L,
+    ): List<CallLedger.Recorded> = tracked.mapIndexed { i, call ->
+        val start = when {
+            i == 0 -> startedAt
+            joined -> maxOf(startedAt + 1_000L, call.answeredAt)
+            else -> call.answeredAt
+        }
+        val end = if (call.endedAt > 0) call.endedAt else until
+        val seconds = when {
+            i == 0 && !call.answered -> 0
+            end > start -> ((end - start) / 1000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            else -> 0
+        }
+        CallLedger.Recorded(start, call.incoming, seconds, if (joined) call.id else -1)
     }
 
     /**

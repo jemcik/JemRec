@@ -1,0 +1,4 @@
+12-07 15:36:05.553   644   657 I Telecom : CallsManager: setCallState DISCONNECTING(ACTIVE) -> DISCONNECTED, call: [Call id=TC@..]
+12-07 15:36:06.576   503   527 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 527 (AudioOut_D), pid 503 (audioserver)
+12-07 15:36:06.635  5121  5121 F DEBUG   :       #00 pc 0000000000202ed0  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+312) (BuildId: cf39894101814d9d59fd87c4d2bb6778)
+12-07 15:36:06.704  5131  5131 I audioserver_main: main: starting

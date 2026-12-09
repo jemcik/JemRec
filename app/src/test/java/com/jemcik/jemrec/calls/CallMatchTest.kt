@@ -42,10 +42,11 @@ class CallMatchTest {
     }
 
     /** A logged call, for [accounted]. */
-    private data class Call(val at: Long, val incoming: Boolean, val seconds: Int)
+    /** [logged]: when its row was written (LAST_MODIFIED); 0 unknown. */
+    private data class Call(val at: Long, val incoming: Boolean, val seconds: Int, val logged: Long = 0L)
 
     private fun accounted(entries: List<Recorded>, vararg calls: Call): Set<Call> =
-        CallMatch.accounted(entries, calls.toList(), { it.at }, { it.seconds }, { it.incoming })
+        CallMatch.accounted(entries, calls.toList(), { it.at }, { it.seconds }, { it.incoming }, { it.logged })
 
     /** A waiting call ringing 15 s after the answer of a call that rang
      *  25 s is nearer that call's entry than its own date - its ring start -
@@ -132,6 +133,27 @@ class CallMatchTest {
         )
     }
 
+    @Test fun aCallWithNoCallAudioIsAccountedAndNoRecording() {
+        // Told at the hang-up (AfterSave's noteEmpty): the missed-call check
+        // must not tell it again, and the Calls tab must not read it as a
+        // recording the user deleted (1.16.1; it was "r" of 0 s before).
+        val ledger = CallLedger.parse(setOf("e:$t:in:0", "r:${t + 600_000}:out:30"))
+        assertEquals(listOf(CallLedger.Recorded(t, true, 0)), ledger.noAudio)
+        assertEquals(listOf(CallLedger.Recorded(t + 600_000, false, 30)), ledger.recordings)
+        assertTrue(CallLedger.Recorded(t, true, 0) in ledger.accounted)
+    }
+
+    @Test fun aCallWhoseRecordingWasSwitchedOffIsAccountedAndNoRecording() {
+        // Dropped as recording was switched off (the review of round 4): the
+        // missed-call check must not tell it, nor the Calls tab read it as a
+        // recording the user deleted.
+        val ledger = CallLedger.parse(setOf("o:$t:out:0", "r:${t + 600_000}:out:30"))
+        assertEquals(listOf(CallLedger.Recorded(t, false, 0)), ledger.switchedOff)
+        assertEquals(listOf(CallLedger.Recorded(t + 600_000, false, 30)), ledger.recordings)
+        assertTrue(CallLedger.Recorded(t, false, 0) in ledger.accounted)
+        assertEquals("o:$t:out:0", CallLedger.encodeRecording(CallLedger.Recorded(t, false, 0), kind = "o"))
+    }
+
     @Test fun aLedgerEntryAccountsForItsOwnCallAndForOneDuringIt() {
         val r = Recorded(t, true, 60)
         val own = Call(t - 20_000, true, 60)
@@ -142,8 +164,118 @@ class CallMatchTest {
         val atTheEdge = Call(t + 60_000 + CallMatch.SPAN_SLACK_MS, false, 20)
         assertEquals(setOf(atTheEdge), accounted(listOf(r), atTheEdge))
         assertEquals(emptySet<Call>(), accounted(listOf(r), Call(t + 60_000 + CallMatch.SPAN_SLACK_MS + 1, false, 20)))
-        // A pending one, length unknown, by its start only.
+        // A pending one, length unknown, with no call of its own in the log:
+        // nothing (waitingHolds goes from its own call).
         assertEquals(emptySet<Call>(), accounted(listOf(Recorded(t, true, -1)), Call(t + 30_000, false, 20)))
+    }
+
+    /** Call waiting: the first call's file holds the second, begun while it
+     *  was up - not saved yet, its length unknown (1.16.1's review: the
+     *  second read "Not recorded" until the save). */
+    @Test fun aFileStillOpenHoldsEveryCallBegunSinceItsStart() {
+        val open = Recorded(t, true, -1, open = true)
+        val before = Call(t - 600_000, true, 30)
+        val waiting = Call(t + 90_000, false, 20)
+        // The first call still up: not in the log yet.
+        assertEquals(setOf(waiting), accounted(listOf(open), before, waiting))
+        // Closed, the same file holds nothing past its own call without it.
+        assertEquals(emptySet<Call>(), accounted(listOf(open.copy(open = false)), before, waiting))
+    }
+
+    /** A call hung up during the greeting, and called again two minutes
+     *  later, that one recorded: its file open, its call not in the log
+     *  yet, it took the call before it - the closest of its way - which
+     *  read "Recorded, not saved yet" until the save, not "Hung up during
+     *  the greeting" (review round 2). With no write stamp (a provider that
+     *  leaves LAST_MODIFIED 0): by the span. */
+    @Test fun anOpenFileHoldsNotTheCallBeforeIt() {
+        val open = Recorded(t, true, -1, open = true)
+        val before = Call(t - 120_000, true, 40) // over 80 s before the file began
+        assertEquals(emptySet<Call>(), accounted(listOf(open), before))
+        // Its own call, in the log as it ends - a moment before the file
+        // closes: up at its start, by its span, the ring or the dialling
+        // left out of its length (AFTER_MS).
+        val own = Call(t - 25_000, true, 10)
+        assertEquals(setOf(own), accounted(listOf(open), before, own))
+        // A call over more than AFTER_MS before the file began is not its own.
+        val redial = Call(t - 40_000, true, 5)
+        assertEquals(emptySet<Call>(), accounted(listOf(open), redial))
+    }
+
+    /** The callback seconds after a hang-up during the greeting (the review
+     *  of round 2's fixes): the call before ended 5 s before the callback's
+     *  answer, inside the span's slack, and was taken for the open file's
+     *  own. By when each row was written - the own call's as it ends, after
+     *  the file began - it is not; and the own call is, its ring however
+     *  long, up to BEFORE_MS. */
+    @Test fun anOpenFileTellsItsOwnCallFromTheOneBeforeByWhenItsRowWasWritten() {
+        val open = Recorded(t, true, -1, open = true)
+        // Rang 20 s, answered by the machine, hung up 5 s in: over at t-5 s.
+        val before = Call(t - 30_000, true, 5, logged = t - 4_000)
+        assertEquals(emptySet<Call>(), accounted(listOf(open), before))
+        // The same call with no stamp: the span's slack takes it.
+        assertEquals(setOf(before.copy(logged = 0L)), accounted(listOf(open), before.copy(logged = 0L)))
+        // The own call, in the log as it ends, a moment before the file closes.
+        val own = Call(t - 20_000, true, 30, logged = t + 31_000)
+        assertEquals(setOf(own), accounted(listOf(open), before, own))
+        // Rung 50 s, talked 10: past the span, its own by the stamp...
+        val longRing = Call(t - 50_000, true, 10, logged = t + 11_000)
+        assertEquals(setOf(longRing), accounted(listOf(open), longRing))
+        assertEquals(emptySet<Call>(), accounted(listOf(open), longRing.copy(logged = 0L)))
+        // ...and up to BEFORE_MS before the file's start, as closest looks.
+        val atTheEdge = Call(t - CallMatch.BEFORE_MS, true, 10, logged = t + 11_000)
+        assertEquals(setOf(atTheEdge), accounted(listOf(open), atTheEdge))
+        assertEquals(emptySet<Call>(), accounted(listOf(open), atTheEdge.copy(at = t - CallMatch.BEFORE_MS - 1)))
+    }
+
+    /** A part joined mid-call, still open: the call over just before the
+     *  join is not its own, though the join falls in its span's slack -
+     *  held, until the stamp, by holds' span for every file joined
+     *  mid-call. */
+    @Test fun anOpenJoinedFileTakesNotTheCallEndedBeforeIt() {
+        val joined = Recorded(t, false, -1, joined = true, open = true)
+        val before = Call(t - 40_000, true, 20, logged = t - 15_000)
+        assertEquals(emptySet<Call>(), accounted(listOf(joined), before))
+        assertEquals(setOf(before.copy(logged = 0L)), accounted(listOf(joined), before.copy(logged = 0L)))
+        // Its own call, up at the join, its row written as it ends.
+        val own = Call(t - 300_000, true, 320, logged = t + 25_000)
+        assertEquals(setOf(own), accounted(listOf(joined), before, own))
+    }
+
+    /** Call waiting during a part joined mid-call: the file still open holds
+     *  it, as one begun with its call does; it read "Not recorded" until
+     *  the save (review round 2). */
+    @Test fun anOpenJoinedFileHoldsItsCallAndTheCallsBegunSince() {
+        val joined = Recorded(t, false, -1, joined = true, open = true)
+        val waiting = Call(t + 60_000, true, 20)
+        // Its own call up since before the revive: not in the log yet.
+        assertEquals(setOf(waiting), accounted(listOf(joined), waiting))
+        val ownLogged = Call(t - 300_000, true, 320)
+        assertEquals(setOf(ownLogged, waiting), accounted(listOf(joined), ownLogged, waiting))
+        // Closed, it holds only the call it began in (holds), as before.
+        assertEquals(setOf(ownLogged), accounted(listOf(joined.copy(open = false)), ownLogged, waiting))
+    }
+
+    @Test fun aClosedFileHoldsTheCallsBegunDuringItsCallsDownTheChain() {
+        val closed = Recorded(t, true, -1)
+        val own = Call(t - 20_000, true, 120) // rung 20 s, then 2 minutes
+        val second = Call(t + 60_000, true, 300) // rang during it
+        val third = Call(t + 300_000, false, 30) // began during the second, the first over
+        val after = Call(t + 360_000 + CallMatch.AFTER_MS + 1, false, 30) // the last over, and its slack
+        assertEquals(setOf(own, second, third), accounted(listOf(closed), own, second, third, after))
+        // A call's length leaves its ring or its dialling out: AFTER_MS past it.
+        val atTheSlack = Call(t - 20_000 + 120_000 + CallMatch.AFTER_MS, false, 10)
+        assertEquals(setOf(own, atTheSlack), accounted(listOf(closed), own, atTheSlack))
+        // Joined mid-call: its way a guess, it holds only the call it began in.
+        assertEquals(setOf(own), accounted(listOf(closed.copy(startMillis = t + 10_000, joined = true)), own, second))
+    }
+
+    @Test fun theRecordersOpenFileIsMarkedOpen() {
+        val open = "jemrec_rec_${t + 5}_out.dat"
+        assertEquals(
+            listOf(Recorded(t, true, -1), Recorded(t + 5, false, -1, open = true)),
+            CallMatch.pendingRecorded(listOf("jemrec_rec_${t}_in.dat", open), listOf(open)),
+        )
     }
 
     @Test fun theRecordersFilesAsTheLedgerWouldHaveThem() {

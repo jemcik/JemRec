@@ -151,14 +151,20 @@ public final class Main {
 
             // Known before anything can connect, so the first connection is
             // checked against the same token as the last.
-            String token = System.getenv(TOKEN_ENV);
+            // The settings, as the app's launch put them in the environment
+            // (Launch) - or a recorder before this one, after Android's
+            // framework restarted (FrameworkWatch).
+            String token = System.getenv(Launch.TOKEN_ENV);
             appToken = token == null ? "" : token;
-            Calls.recordingMode = modeFromEnvironment(System.getenv(MODE_ENV));
-            Tracking.trackingOn = "1".equals(System.getenv(TRACK_ENV));
-            Answering.answerSettings = AnswerSettings.parse(System.getenv(ANSWER_ENV));
-            Quality.bitRate = Quality.from(System.getenv(QUALITY_ENV), Quality.DEFAULT_BPS);
+            Calls.recordingMode = Launch.mode(System.getenv(Launch.MODE_ENV), Shell.LOG);
+            Tracking.trackingOn = Launch.tracking(System.getenv(Launch.TRACK_ENV));
+            Answering.answerSettings = AnswerSettings.parse(System.getenv(Launch.ANSWER_ENV));
+            // Only from a recorder before this one, whose framework ended
+            // while its answering machine took a message (FrameworkWatch).
+            Answering.handedOver(Launch.messageCut(System.getenv(Launch.MESSAGE_CUT)));
+            Quality.bitRate = Quality.from(System.getenv(Launch.QUALITY_ENV), Quality.DEFAULT_BPS);
             Ln.i("recording: quality " + Quality.words(Quality.bitRate));
-            CallForm.current = CallForm.from(System.getenv(CALL_FORM_ENV), CallForm.STEREO);
+            CallForm.current = CallForm.from(System.getenv(Launch.CALL_FORM_ENV), CallForm.STEREO);
             Ln.i("recording: phone calls in " + CallForm.current.wire);
 
             final int bound = port;
@@ -185,6 +191,9 @@ public final class Main {
 
             CallWatch.startCallWatcher(token);
             CallWatch.startVoipWatcher(token);
+            // What they registered with goes if Android's framework ends:
+            // then a fresh recorder (FrameworkRestart).
+            FrameworkWatch.start();
             // Off the main thread: it runs `cmd appops`, which takes a moment.
             Thread tracking = new Thread(Tracking::applyTracking, "jemrec-tracking");
             tracking.setDaemon(true);
@@ -199,8 +208,11 @@ public final class Main {
 
             // The main thread loops instead of blocking in accept(), so the
             // fake ActivityThread's handler has a thread to run on. The
-            // acceptor quits this loop if it cannot carry on.
-            Looper.loop();
+            // acceptor quits this loop if it cannot carry on. A throw ends it,
+            // and the process - but one that comes of Android's framework
+            // ending, which the steps to a fresh recorder take care of
+            // (FrameworkRestart.loopThrough).
+            FrameworkRestart.loopThrough(Looper::loop, FrameworkWatch::frameworkGone, Shell.LOG);
         } catch (Throwable t) {
             Ln.e("jemrec-capture died", t);
             status = 1;
@@ -216,7 +228,6 @@ public final class Main {
     static final long STARTED_AT = System.currentTimeMillis();
 
     static final String APP_PACKAGE = "com.jemcik.jemrec";
-    private static final String TOKEN_ENV = "JEMREC_TOKEN";
 
     /**
      * The first eight hex digits of the SHA-256 of the jar this process runs
@@ -231,40 +242,9 @@ public final class Main {
      */
     static final String BUILD = jarBuild();
 
-    private static final String MODE_ENV = "JEMREC_MODE";
-
     /** For waking the app, and for checking who connects. Set in main()
      *  before anything can connect; empty if this daemon was started by hand. */
     static volatile String appToken = "";
-
-    static final String VOIP_ENV = "JEMREC_VOIP";
-
-    private static final String TRACK_ENV = "JEMREC_TRACK";
-
-    private static final String ANSWER_ENV = "JEMREC_ANSWER";
-
-    private static final String QUALITY_ENV = "JEMREC_QUALITY";
-
-    private static final String CALL_FORM_ENV = "JEMREC_CALL_FORM";
-
-    /** The mode the app put in the environment at spawn; OFF if there is
-     *  none, or it is not a mode. See CallDecisions' modes for why OFF. */
-    private static int modeFromEnvironment(String value) {
-        if (value != null) {
-            try {
-                int mode = Integer.parseInt(value.trim());
-                if (CallDecisions.isMode(mode)) {
-                    Ln.i("recording: mode " + mode + " from the environment");
-                    return mode;
-                }
-            } catch (NumberFormatException ignored) {
-                // Falls through: not a mode.
-            }
-        }
-        Ln.w("recording: no usable mode in the environment ('" + value
-                + "'), capturing nothing until the app says otherwise");
-        return CallDecisions.MODE_OFF;
-    }
 
     private static String jarBuild() {
         // The jar this process was started from - CLASSPATH is how app_process

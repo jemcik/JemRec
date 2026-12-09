@@ -43,7 +43,8 @@ internal object CallNotice {
         /** Being tried again: the recorder's capture, failed too often,
          *  every 10 s (RestartPolicy), or stalled - nothing reached the
          *  recording for 5 s, no read failing (StallWatch) - or the recorder
-         *  itself, found gone mid-call, every 30 s (RecorderWatch). */
+         *  itself, found gone mid-call, every 30 s or at once on Wi-Fi's
+         *  return (RecorderWatch). */
         TRYING,
 
         /** The encoder or its file ended: nothing more of this call. */

@@ -66,7 +66,8 @@ class MissedCallNoticeTest {
             override suspend fun fetch(context: android.content.Context, name: String): AudioStream.Fetched =
                 throw AssertionError("not fetched")
             override suspend fun delete(context: android.content.Context, name: String) = false
-            override suspend fun pending(context: android.content.Context): List<String> = waiting
+            override suspend fun listing(context: android.content.Context) =
+                com.jemcik.jemrec.recorder.DaemonClient.Listing(waiting, whole = true)
         }
     }
 

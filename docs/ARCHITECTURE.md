@@ -19,6 +19,7 @@ this one is - or to check that it does what it says.
   [a USB mode changed](#a-usb-mode-changed-with-the-cable-in) ·
   [a screen lock and the USB default](#a-screen-lock-and-the-usb-default) ·
   [after a restart](#after-a-restart) ·
+  [after Android's framework restarts](#after-androids-framework-restarts) ·
   [coming back without you](#coming-back-without-you) ·
   [settings kept in step](#settings-kept-in-step) ·
   [Wireless debugging, only to start](#wireless-debugging-only-to-start) ·
@@ -369,6 +370,57 @@ stopped, a message split off, the Record yes, a skip, the list of
 recordings, a quit's and debugging off's look at whether a call is up: one
 lock (`Calls.LOCK`). The refusals' log, which held it too, across a read of
 `/proc/net/tcp`, has its own since 0.31.
+
+**What Android's tools say is a value only after an exit 0.** The recorder
+reads Android's state through Android's own tools, run as children:
+`cmd settings get`, `cmd appops get`, `content query` (`Shell.read`,
+`Reads`). While Android's framework restarts, `settings get global
+adb_enabled` exits 20, with nothing on stdout and "cmd: Can't find service:
+settings" on stderr (the Android 12 and 17 emulators, 2026-12-07,
+`framework_restart_reads`; AOSP's `cmd.cpp` says so). Until 1.16.1 the
+recorder read stdout and stderr together, whatever the exit, and took that
+line for the setting: the off-Wi-Fi shield set out to turn USB debugging
+back on (its line, on both emulators). Read from the code, not produced:
+exact call tracking's permission was written again, a write that failed
+too with the service gone, and Keep JemRec paired's put-back took such an
+error for a timeout someone else had set: it forgot its own record and
+left Android's pairing timeout off. Now a read is its
+stdout, and only after an exit 0 within 10 s (5 s for the missed-call
+mark's look at the call log); anything else is unknown, never a value, and
+each reader takes it as no answer:
+
+- the shield writes nothing, and looks again ten seconds later;
+- a write's read-back is read once more half a second on, and one still
+  unread is logged as unread, not as refused;
+- Wireless debugging is not switched off while USB debugging is unread
+  (`WirelessOff`);
+- exact call tracking's permission is allowed again only where a read says
+  it was taken back;
+- notification access and display over other apps answer the app "not
+  allowed" and "not taken";
+- the pairing timeout's put-back keeps its record for its next try.
+
+A failed read is logged once while it keeps failing the same way ("read:
+... - exit 20: ..."), and the first read to answer after it says so ("read:
+Android's tools answer again"). The missed-call mark, whose call log could
+not be read at its last look, says so in the call's report ("could not be
+read when the 15 s were up"). `content query` exits 0 with the framework
+gone too, nothing on stdout and "Error while accessing provider:call_log"
+on stderr (the Android 12 emulator, 2026-12-07), so its reader takes only a
+row or "No result found." on stdout for an answer. `dumpsys` exits 0 with a service gone and says
+so in its output, which none of its readers takes for an answer
+(`ChecksTest`). Writes (`settings put`, `appops set`) are run, not read:
+what they print is logged.
+
+**Every tool a child, capped, run directly.** Each tool the recorder runs -
+a read, a write, a wake, a dump - is a child run for at most its cap, both
+its pipes read while it runs (`Child`): a child that prints past a pipe's
+64 KiB waits to be read, and read only after its end it was ended by the
+cap instead. On Android, ending a child is SIGTERM to the child alone, so a
+tool is run directly, never through a script: `settings`, `am` and `pm` are
+scripts that run `cmd` without exec (AOSP frameworks/base `cmds`), and a
+capped end of one left `cmd` running. So the recorder runs `cmd settings`,
+`cmd activity` and `cmd package` itself.
 
 **The main looper is waited for one second.** The answering machine lives on
 the recorder's main looper, where telephony delivers its events; a command
@@ -1114,6 +1166,317 @@ after the first try, the app never opened.
 Wi-Fi is needed to *rebuild* the recorder, never to use it. Once it is up,
 recording carries on with Wi-Fi off, on mobile data, anywhere.
 
+## After Android's framework restarts
+
+**Android can restart without the phone restarting.** When `system_server`
+ends - a crash, its watchdog, a "soft reboot" - init starts zygote again, and
+with it the audio server, the camera server, media, netd and wificond
+(`onrestart restart`, AOSP system/core `rootdir/init.zygote64.rc`). Every
+app's process ends with it, JemRec's too, and is started again as Android
+comes back. The recorder is not: started by the shell, not by zygote, it
+runs on. The app, back with the framework, finds it answering and keeps
+it.
+
+**Until 1.16.1 that recorder was deaf.** All it registered went with the
+`system_server` that ended - the call watch with its TelephonyRegistry, the
+audio mode listeners and the messenger watch with its AudioService - and
+nothing registered them again. On the Android 12 and 17 emulators, with the
+framework stopped and started under a running recorder, a call rang for 7 s
+afterwards and the recorder logged nothing, while JemRec looked fine
+throughout (2026-12-07).
+
+**Now the recorder starts a fresh copy of itself** (`FrameworkRestart`,
+`FrameworkWatch`). It links to the death of the `telephony.registry` binder,
+which `system_server` hosts, and when that ends:
+
+1. the recording in progress, if any, is closed, for the app to collect -
+   nothing else of a call's end, as its wake, the answering machine's end
+   and the missed-call mark each go through a service that went with the
+   framework. It is named as at a call's end, by one rule for both, from
+   the answering machine's call as it stands, read on the thread the
+   machine keeps it on: a test call's as a test's, for the app to drop; a
+   message's with where it starts; a call the user took over from when they
+   took it; one that had stopped before it was closed as stopped early. A
+   message still being taken is handed to the fresh recorder (below);
+2. it waits for Android's services: every one a recorder's start uses that
+   was there when this recorder started - a build with no `phone` service,
+   a tablet without telephony, would otherwise wait out the cap - all there
+   at once, looked at every second - as Shizuku's `waitSystemService` looks
+   (RikkaApps/Shizuku) - for at most five minutes;
+3. it starts a fresh recorder, `setsid app_process` as the app's launch
+   does, with the settings as they are now in its environment (`Launch`),
+   not as at its own launch: a mode, a quality or a messenger list sent
+   since then is kept;
+4. it ends, and the fresh recorder takes the port once it is free. A file
+   the restarted app was fetching from it is cut short: the app tells that
+   from a finished one by its length, keeps the recorder's copy, and
+   fetches it again from the fresh one.
+
+Meanwhile the recorder's main thread runs on through a throw that comes of
+the framework's end. Android's managers throw once the framework they reach
+has ended - AudioManager's `isMicrophoneMute` and `getMode` give a
+`DeadSystemException` (`rethrowFromSystemServer`, AOSP android12-release) -
+and the answering machine asks them from that thread, every 500 ms while it
+greets or takes a message. Such a throw ended the recorder before it had
+started its fresh copy (review round 2 of 1.16.1). Now a throw on the main
+thread asks first whether the framework has ended - the steps begun, or the
+watched binder not answering a ping - and if it has, the steps start, if they
+had not, and `Looper.loop` is entered again; any other throw ends the
+recorder, as before. Cockroach does the same for every throw on an app's main
+thread (android-notes/Cockroach); Android's `Looper.loop` logs being entered
+again and runs on. The log says which way the steps began: the death notice,
+the binder gone as the watch began, or a throw and an unanswered ping.
+
+Shell may run `app_process`, so this needs no ADB: off Wi-Fi too, where the
+app's own start cannot reach adbd. Ending instead, for the app's revive to
+start a recorder, would leave such a phone unrecorded until Wi-Fi came back.
+Registering again in place, as Nightzuku's NightDog does for its few
+observers (kerneldroid/Nightzuku, `docs/nightdog.md`), would mean resetting,
+by reflection, each binder Android's managers cached against the process
+that ended - TelephonyRegistryManager's `sRegistry` is set once and never
+reset (AOSP frameworks/base) - and one missed is a deaf watch again, unseen.
+A fresh process caches nothing yet. Android not back within the five
+minutes, or the fresh recorder not started: the recorder ends all the same,
+as deaf is worse than down, and the app's revive starts one once it can
+reach adbd.
+
+**A message cut by the restart is hung up.** AudioService keeps the mute
+an app set in `system_server` (`mMicMuteFromApi`), and gives it back to an
+audio server that restarted on its own (`onAudioServerDied` calls
+`setMicrophoneMuteNoCallerCheck`, AOSP android12-release) - but a fresh
+`system_server` starts with it off, and Telecom adopts the radio's call
+unmuted (`CallAudioRouteStateMachine.getInitialAudioState`; `isMuted:
+false` on the 12 emulator, 2026-12-07): the caller would hear the room. Nothing of the machine that answered is left,
+and Android cannot say that the call up at the fresh recorder's start was a
+message - Telecom keeps no way for the call it adopts, and a mute marker is
+also left by a recorder killed mid-message, whose mute lives on in
+AudioService. So the old recorder hands the message over in the fresh one's
+environment (`JEMREC_MESSAGE_CUT`, which the app's launch never writes). The
+fresh one mutes the microphone at its start, before Telecom has the call,
+and settles the message by the call states it is told. Off-hook - the call
+up as it began to watch - it mutes again and hangs the call up through
+Telecom, asked again every half second while Telecom adopts the call: for
+10 s, and until past 15 s from its start (`CallDecisions.hangUpTries`). Idle
+settles nothing: Android's telephony registry tells a new listener the
+state it holds at once, where the phone's id is valid - idle until the
+phone process, started afresh, has told it (`TelephonyRegistry.listen`,
+AOSP android12-release) - so idle may be that and not the call's end, and
+the mute is kept for the state after.
+Never seen: the first state was off-hook in every run, 0.002 to 5.1 s
+after the watch registered on the 12 and 17 AVDs (2026-12-07), 6.8 s on the
+16 (2026-12-08). Ringing, or no off-hook or ring within 15 s,
+it gives the mute back as at any start, kept while a call's audio is up. A
+ring is never hung up: Telecom's `endCall` ends its foreground call, and
+with only a ringing call up that is a new caller's, rejected. An
+emergency call up, at the start or at any state or ask, is never muted or
+hung up: the mute is given back at once and the message settled, as
+Telecom turns the mute off as an emergency call dials and mutes none while
+one is up (`CallsManager.maybeTurnOffMute`, `CallAudioManager.mute`), and
+refuses to end one (`TelecomServiceImpl.endCallInternal`); a mute set
+straight on AudioManager, as the recorder's is, would get past that.
+Telecom is asked through `isInEmergencyCall`, which needs
+MODIFY_PHONE_STATE, a permission the shell holds. The
+mute is given back at the call's end, from its marker, as its audio mode
+leaves the call (below) - kept if the unmute throws, for the next look. A recorder whose call watch does not start
+settles the message by the 15 s cap as at a start with no call up - not at
+once, as a registration that throws may be the framework ending again,
+and the message then goes on to the next recorder. Until the message is
+settled - waiting, or its hang-up still asked, as read when the
+framework's end is noticed, before the half minute of waiting in which
+the main thread may settle it - Android's framework ending again hands it
+on to the next recorder; and the hand-over is written every time, "0" too,
+as a recorder's environment is the one it was started with and an
+unwritten name would pass on to every recorder after. So the
+machine does with any message it can no longer keep (a recording that
+stops): what was said before the restart is saved, the message it was -
+during the greeting too, named as a recording that stopped, never as a
+caller who hung up during the greeting, unless telephony had said the
+call over first. The message is handed over then too: an idle may be
+false - the call outlives it by 6 s or more, as the answering machine's
+own rule has it (`FALSE_IDLE_MS`) - and the fresh recorder is the one
+that can mute that call. Its part is then named as a hang-up during the
+greeting though the call went on, and with the call truly over the fresh
+recorder holds the microphone muted for up to 15 s with no call up.
+
+The old recorder's log is kept as the `.1` log by the fresh one's start; an app
+launch of its own straight after - the app finding no recorder in the
+second between the two - would rotate it out. `framework_restart_reads`
+holds all of it on the emulators: the framework stopped for 25 s under a
+recorded call, the call's part before saved, a fresh recorder at the quality
+the app had sent after the launch, the next call recorded.
+`framework_restart_message` stops it mid-message: the main thread runs on
+through its throws, the message's part is saved as a message, and the call
+is hung up by the fresh recorder, not by the check - or, where Telecom never
+took the call (below), ended by the caller and seen ending on the SIMs.
+
+**Measured** on the Android 12 and 17 emulators (shrunk build, 2026-12-07),
+the framework stopped with `stop` - which asks init to stop zygote, then the
+audio server, surfaceflinger and netd, and keeps them down until `start`
+(AOSP system/core `toolbox/start.cpp`, android12-release) - and started 25 s
+on:
+
+- The end was seen 0.3 s after the audio server's death was on the 12
+  (19:29:58.8 and 59.1), 0.5 s on the 17.
+- The recording's close went with the audio server. On the 12 the capture
+  waited for it - Android's `AudioSystem` waits for `media.audio_flinger`
+  to be published again - and the recording stopped 1.0 s after that wait
+  returned, 27 s after the end. On the 17 the capture tried to make its
+  `AudioRecord` again and failed three times, 5.5 s apart (`createRecord_l
+  ... status: -32`), and the recording stopped at the third, 16 s after the
+  end, 10 s before the audio server was back (all three runs). Past the 10
+  s the close is given, the recorder said so
+  (`the recording did not close within 10 s; going on`) and went on to
+  wait for the services. When `system_server` ends on its own, the audio
+  server is restarted with zygote (`onrestart restart audioserver`, above),
+  not kept down for as long as `stop` keeps it.
+- Every service back 28 to 29 s after the end on both, about 3 s after `start`; the
+  fresh recorder listening 0.2 s after that, at the 64 kbps the app had sent
+  since the launch.
+- The emulator's radio kept the call through it, and the fresh recorder
+  joined it (`joined mid-call`; at once or 1.5 s after its start on the
+  12, 4.5 s on the 17). Both parts were saved, as two recordings, not as one call's
+  parts: Android itself no longer knows the call it was. The phone process
+  is started afresh with the framework (a new pid on the 17), and the new
+  one finds the call up. It knows the call is incoming (`incoming: true
+  state: ACTIVE`), but hands it to Telecom as an unknown call
+  (`PstnIncomingCallNotifier: addNewUnknownCall`; `onCreateUnknownConnection`
+  with `is_unknown_call=true`), and Telecom keeps no way for it. Android's
+  call log then holds one row for the call, outgoing, dated from the
+  restart: 36 s after the ring on the 12, 37 s on the 17, the call's
+  incoming start gone from it (run 20261207-214156). The part before the
+  restart is saved as the incoming call it was; the joined part goes by
+  what Android says of its call, as every joined part does
+  (`SavePlan.decide`), and is saved as that outgoing call - when Telecom
+  has the call within 3 s of the fresh recorder's start (`CallTracking`'s
+  slack for a joined part's own call): 0.4 and 0.2 s on the 12, 1.1 s for
+  the recorded call on the 17 (run 20261207-231738). Later than that, the
+  joined part is cut where Telecom took the call up: the stretch before it
+  goes to the call Telecom told of before the restart, whose end no one
+  told, and is saved as that incoming call, the rest as the outgoing one.
+  For the cut message's call on the 17 Telecom took 4.4 s, and its joined
+  part was saved as 4.3 s incoming and 3.4 s outgoing. Nothing is lost
+  either way. The app learns of Telecom's call through its own call
+  service, started afresh too, and a call that ends before that service
+  is bound is never in it: the fresh recorder hung a message's call up at
+  once, Telecom disconnected it at 19:59:49.822 and gave the app's call
+  service, connected at 50.233, no call (the 12, run 20261208-215814).
+  The whole joined part then went to the call told before the restart,
+  and was saved as the incoming call it was. Read from the code, not seen: a fresh recorder told idle
+  first - the registry's own state before the phone process has told it -
+  takes the off-hook after for a call starting then (`CallStates`: an
+  off-hook first is joined; an idle first, or a ring first over a call
+  already up, only with the audio in a call and a phone call in Telecom,
+  which has not adopted it yet), and saves the part as an
+  outgoing call of its own, not as a joined part. In every run the first state was the
+  off-hook.
+- With a message being taken (`framework_restart_message`, the same run),
+  the end was noticed by the answering machine's throw and an unanswered
+  ping on both, before the death notice came. The fresh recorder found the
+  microphone unmuted, as the fresh framework has it, and muted it at its
+  start; at the call's off-hook it hung the call up through Telecom - at
+  once on the 12, where Telecom already had the call, and on the 17 4.6 s
+  after the off-hook, 0.3 s after Telecom took the call up.
+- On the 12, in two runs of three, Telecom told a second off-hook a second
+  after the first, as it took the call up; the recorder logged `a call is
+  already being recorded` and kept the one recording.
+- Telecom may never take the call at all. The new phone process tells
+  Telecom once of a call it finds up, and in one run of three on the 12
+  (run 20261208-201739) it told it 59 ms before Telecom's listener for
+  such calls registered (`Notify unknown` at 18:27:41.581,
+  `PstnIncomingCallNotifier` registering at .640): the notice was lost,
+  Telecom never held the call, and Android's call log has no row for it.
+  The fresh recorder was told the call's off-hook once, as it registered,
+  and nothing after: the registry tells a new listener on the default SIM
+  the phone's own state, and after that only Telecom's (AOSP android12
+  `TelephonyRegistry`: `notifyNow` per phone, then
+  `notifyCallStateForAllSubs`). No idle came at the call's end, and the
+  audio mode, which Telecom sets, stayed normal through it. Until 1.16.1
+  the recording ran on, and a message's mute stayed until the next
+  recorder's start. Now a call Telecom holds nothing for at its off-hook
+  is watched on the SIMs' own state every 2 s while it is up
+  (`CallStates.simLook`): `TelephonyManager.getCallStateForSubscription`
+  for each visible active SIM, which reads the phone's own `Phone.getState()` -
+  the IMS phone's first, so VoLTE and Wi-Fi Calling count
+  (`PhoneInterfaceManager`, `GsmCdmaPhone`, android12 to main). Once a
+  look has seen the call up, every SIM idle stands in for the idle that
+  never comes, and is confirmed as any idle is: the end check 2 s on reads
+  the SIMs again, and a SIM with a call keeps the call going. So the
+  recording stops at the call's end and its part is saved, and the mute
+  kept for the call Telecom could not hang up is given back then. An idle
+  read before any look saw the call ends nothing: AOSP reads idle where
+  it cannot reach the phone service (`TelephonyManager.getCallState(int)`:
+  no `ITelephony`, or a `RemoteException`), as while the phone process
+  starts again. The looks go on while Telecom
+  holds another call: a call that rings over this one is a phone call
+  Telecom holds, and its idle is not this call's end - an idle while a
+  SIM still has a call goes on. The message's call itself cannot be hung
+  up: Telecom's `endCall` finds no call, and nothing public ends a call
+  Telecom does not hold. A recorder that joins a call Telecom holds reads
+  the SIMs once and logs it (`callwatch: the SIMs' own call state`), so
+  every run that joins one shows the read working. The fresh recorder may
+  also be told nothing at all: the registry tells a new listener the
+  phone's state only once the default SIM's subscription is back
+  (`validatePhoneId` in `TelephonyRegistry.listen`), and in the kept runs
+  the recorder registered before it - on the 12 at 16:07:19.395, the
+  subscription back at .845 (run 20261208-173955); on the 16 it was told
+  first by Telecom, 6.8 s on (run 20261208-201739); the race run above
+  was told the off-hook by 50 ms. Had it lost that race too, a call
+  Telecom also missed would never be heard of: a handed-over message's
+  mute given back 15 s on with the caller still on, and the rest of the
+  call not recorded. So from the watch's start, while no call is up, the
+  SIMs are looked at every 2 s, six times - the last at 12 s, inside those
+  15 s (`CallStates.startLook`). A SIM off-hook at two looks running, with
+  Telecom holding no call at either (`isInCall` and `isInManagedCall`
+  both false), is joined as a call Telecom has not taken and watched as
+  above, the answering machine and a handed-over message told as at a told
+  off-hook. Telecom holding no call is what tells it from a call placed
+  once Android is back, which Telecom holds; a call ringing on the SIMs is
+  never taken. "Not taken" may also be a call Telecom is still adopting:
+  `isInCall` counts a call only once it is in an ongoing state, and an
+  unknown call joins Telecom's list only once its connection is made, in
+  the state it reports (AOSP `CallsManager`, `onSuccessfulUnknownCall`) -
+  active 4.8 s after Telecom created it on the 16 (20:27:43.630 to 48.387,
+  run 20261208-201739). Telecom's own off-hook then comes as a second one
+  for the same call (`a call is already being recorded`), and a
+  handed-over message's hang-up, asked until past 15 s from the watch's
+  start - the latest a told off-hook could come at - hangs up what the told
+  off-hook would have (`CallDecisions.hangUpTries`). A told off-hook early
+  asks as long: it may come seconds before Telecom has the call (4.3 s on
+  the 17). 10 s of asks otherwise, as before, so the slowest settle and the
+  latest ask, 24.5 s from the start, stay as they were. The asks go on only
+  while Telecom holds no call - the first one ends a call it holds - and
+  an ask ends whatever call Telecom holds: a call the user places while they
+  go on is hung up (until 15 to 15.5 s from the start for an off-hook told
+  early, 15 to 21.5 s for one found; one told later is Telecom's own, ended by
+  its first ask). So is a call the user places while the message still waits
+  for its call state (nothing told yet, or idle), within 15 s: its off-hook is
+  taken for the message's call. Android is back by then - the home screen was
+  up 0.45 s after the fresh recorder started (the 12, run 20261208-215814) -
+  so this can happen: a known limit, by the user's decision (2026-12-09); a
+  call placed then was not measured. How others fare: BCR and
+  ShizuCallRecorder's in-call mode record through Telecom's `InCallService`,
+  which never hears of such a call; CallVault watches the default SIM's
+  `TelephonyCallback`, as this recorder did; ShizuCallRecorder's
+  phone-state mode reads the `PHONE_STATE` broadcast, which carries only
+  Telecom's state - each phone's own goes out as `SUBSCRIPTION_PHONE_STATE`
+  (`TelephonyRegistry`, android12 to main) - so it would not see the end
+  either. No issue in them or in Shizuku mentions a call surviving a framework
+  restart (searched 2026-12-08). `framework_restart_message` takes both
+  outcomes: where Telecom found no call to hang up, the caller hangs up, and
+  the check asks for the end seen on the SIMs - or at Telecom's idle, where
+  Telecom took the call only after the hang-up's tries - the mute given back
+  and the fresh recorder's part saved, and says when the call was found on the
+  SIMs at the start. Measured end to end on the shrunk build, in 13 cold boots
+  of the 12 AVD with this check alone (2026-12-09): Telecom missed the call
+  once (run 20261209-023248). The fresh recorder was told nothing, found the
+  call at its second look, 4.0 s in, asked the hang-up until 15.1 s, kept the
+  mute, read the SIMs idle 0.6 s after the caller hung up, confirmed the end
+  2 s on, gave the mute back and saved its part. In three others it was told
+  the off-hook while Telecom was still adopting the call, and an ask hung the
+  call up 0.6 to 1.2 s after it; a fourth saved its parts as those three did,
+  its logs not kept. In the other eight Telecom held the call from the fresh
+  recorder's first state.
+
 ## Coming back without you
 
 Six things bring a stopped recorder back with nobody touching the phone: a
@@ -1201,7 +1564,14 @@ Start fresh ends the recorder under the same lock, from asking it to quit to
 forgetting the pairing key: a revive under way finishes first, and one queued
 behind finds no key and starts nothing. Asked to quit before the lock, a
 recorder a revive was starting could come up after the quit and run on - read
-from the code, not seen on a phone; the unit tests show the order.
+from the code, not seen on a phone; the unit tests show the order. A recorder
+that refuses - busy with a call, a file or a message handed over - is stopped
+over ADB, which takes a session: one is open with Start without Wi-Fi's own
+port, opened for the reset, or just after a start. With none, it carries on:
+its call or message ends as usual, and it stays up, recording later calls
+and answering them with the answering machine on, until adbd or the phone
+restarts or the next setup's start finds it; the log says the stop did not
+land (read from the code; a known limit, review of 2026-12-08).
 
 **In the release build, from 0.5 to 0.25.2, no one-time run ran**
 ([#69](https://github.com/jemcik/JemRec/issues/69)): not the restart's, not
@@ -1458,7 +1828,19 @@ finding `adbd` with nobody browsing.
 **A Wi-Fi allowed once asks at every start.** Android keeps a Wi-Fi's
 allowance only for *Always allow* (`MSG_ADBWIFI_ALLOW`); allowed once, it
 asks again at the next switch-on, which since 1.5 is every start. An *Always
-allow*-ed access point never asks.
+allow*-ed access point never asks - except on Android 12 after a restart:
+Android 12 reads its own list back wrongly as its framework starts, the
+parser one tag past the root, so the first key or network is taken for it
+and nothing is read ("Expected keyStore, but got tag=adbKey"; AOSP
+android12-release
+`AdbDebuggingManager.AdbKeyStore.getTrustedNetworks`, the same in 12L,
+rewritten in 13). Every always-allowed network is forgotten, and the first
+switch-on after a reboot, or a restart of the framework, asks again. Measured
+on the 12 AVD (2026-12-08; on the AVD only): allowed always, then a plain
+reboot - the error logged, the network gone from Android's file 4 s later,
+and the switch-on asked at once; and allowed, then two framework restarts,
+asked again. Paired computers, JemRec among them, are kept: re-read from
+`adb_keys` (`addUserKeysToKeyStore`).
 
 Not measured: a phone where Wireless debugging off with USB debugging on stops
 `adbd` - none seen; phones that lose the recorder at a screen lock with only
@@ -3327,7 +3709,25 @@ both, and Telecom's list of calls, which can tell (read for the mixer since
 1.13.4), is not asked there. The recorder leaves a marker while it holds the mute, and a recorder
 started after a crash gives the microphone back - at once between calls, or as
 the call in progress ends: muted, the room stays out of a message whose caller
-is still on. A recorder ended mid-message takes the machine with it - its
+is still on. The end is read from the audio mode leaving the call (1.16.1): a
+phone call's end can come first, with Telecom's disconnect tone still holding
+the call's mode - 2 s on the Android 12 AVD, the mute kept (2026-12-08) - and
+another app's call, not recorded, has no end of its own there
+(`mute_after_app_call`). It is looked at only with no phone call up by the
+call states: a live call passes through a ring's mode, and a radio call
+Telecom has not adopted sits at normal - Telecom sets the mode, and it
+stayed normal through such a call on the Android 12 AVD (2026-12-08). Debugging off waits up to 10 s for
+it before adbd goes, as nothing gives the mute back after it until the next
+start; a quit and debugging off also wait out a message handed over and
+still settling, whose caller may still be on (Start fresh does not wait:
+[Coming back without you](#coming-back-without-you)) - 25 s at most and Telecom's
+answers, inside the 30 s the app gives a BUSY with no call's audio mode
+before it stops a recorder as wedged. Settled is not idle: a call Telecom has
+not adopted by the hang-up's last try stays up by the call states until the
+SIMs say it is over ([After Android's framework restarts](#after-androids-framework-restarts)), the
+recorder busy with the mode normal; an update before then stops it after the 30 s,
+and the next recorder, reading the mode alone at its start, gives the mute
+back with that call up (a known limit, 2026-12-08). A recorder ended mid-message takes the machine with it - its
 greeting, its limit, its hang-up when the recording stops - and from 0.17 the
 caller heard silence until they hung up: a recorder started again cannot tell
 that call from one of the user's. The call's own service can, with exact call
@@ -3673,11 +4073,48 @@ recording says why, where JemRec knows:
 - **Left out by your rules** - a call *Whose calls to keep* left out. Also
   known for a week.
 - **Too short** - under five seconds.
-- **Recorded, not saved yet** - still on the recorder, collected when it can
-  be: after a restart, the next Wi-Fi; after a hang-up whose hand-over did not
-  land, the next pass.
+- **Recorded, not saved yet** - on the recorder: being written, or waiting
+  for the app's save. Every call reads so from its hang-up until its save
+  (below). One the hang-up's save missed is collected when it can be: after
+  a restart, the next Wi-Fi; after a hang-up whose hand-over did not land,
+  the next pass.
 - **Recording was off**, or **Ask first, not recorded** - from a record of the
-  switch and the mode that JemRec keeps from 0.12 on.
+  switch and the mode that JemRec keeps from 0.12 on. **Recording was off**
+  also for a call that ended with recording switched off: its recording is
+  dropped then - by the switch at the hang-up, or by that record at a save
+  after it (`SavePlan.switchedOff`) - and until 1.16.1 the tab read the
+  switch at the call's start alone, and said **Not recorded**, in red, for a
+  week. Since 1.16.1 each drop - at the hang-up, at the save before the
+  write (`SavePlan.switchedOff`, by Telecom's end) or after the read
+  (`SavePlan.offAt`, by the recording's end) - is noted in the ledger as it
+  is made, and the tab reads what was done: each call Telecom says the
+  file held - the file's own from the file's start, another from its
+  answer (a second past the revive at the earliest, in a part joined
+  mid-call) - to Telecom's end, or, at the hang-up, to the wake where
+  Telecom has none yet; an own call never answered, 0 s (`SavePlan.switchedOffNotes`, shared by
+  the hang-up and the save); or each part written. Without
+  Telecom's account the hang-up notes one entry, the file's start and its
+  length to the wake, which holds call waiting's other call, and nothing
+  for a part joined mid-call, whose way and call are a guess then. The
+  hang-up reads the switch as it handles its wake, seconds after the call
+  ended, not at the end: turned off in between, a recording made with the
+  switch on is dropped, and its call reads **Recording was off** - for a
+  joined part with no account from Telecom, **Not recorded** where its row
+  is stamped, and **Recording was off** where it is not and the 30 s after
+  the log's end hold the wake (a known limit, from before 1.16.1). A file
+  whose name says its fate - the answering machine's test call, a message
+  hung up or failed at the greeting - is not dropped as switched off: the
+  saver drops it for that, and each is told as on any collection: a
+  **Missed call** for a caller who hung up at the greeting, the greeting's
+  failure as an alert, a test call not at all. A call with no drop noted - switched off during its ring or its
+  dialling, or in Ask first before the tap - reads by the switch as it
+  ended: its end by its row's stamp, as the log's length leaves the ring
+  and the dialling out, which is a guess where something wrote the row
+  again after the call (below); with no stamp, the log's end and 30 s
+  after it. Switched off and on again during a call, its recording is
+  kept, and a call that then has none still reads **Not recorded** - so
+  too one with a stamp switched off and on just after it; with no stamp,
+  an off within the 30 s reads **Recording was off**.
 - **Hung up during the greeting**, **You hung up at the greeting**, or
   **Answering machine test** - a call the answering machine answered that
   left nothing to keep: the caller said nothing before hanging up, the user
@@ -3691,7 +4128,84 @@ recording says why, where JemRec knows:
 - **Not recorded**, in red - recording was on and automatic, and still nothing
   was saved. This is the one to worry about. Said only for the last week:
   past that, a recording deleted or a call left out looks exactly the same.
+  A call whose recording had no call audio in it reads so too, as its notice
+  said ("No call audio came through"; the self-test is the next step), in
+  Ask first too, where the user had said Record: the ledger notes it as a
+  kind of its own, `e`, for each call the file held as the saver found it -
+  a part joined mid-call by its call's start and way, not its own start and
+  the recorder's guess at the way, which took another call or none; a
+  messenger's file not at all, as no phone call's. Until 1.16.1 it was
+  noted as a recording of 0 s, by the file's start, and read **Recording
+  deleted**.
 - **No recording** - from before that record began, with no guess at why.
+
+**Right after a call.** The recorder writes the call's file until it has
+seen the call end; then the app saves it: the recording published, the
+call noted in the ledger, the recorder's copy deleted. The tab says
+**Recorded, not saved yet** until the save, then shows the recording - 3
+to 4 s after the hang-up on the Android 12 and 17 emulators
+(`after_call_status`, shrunk build, 2026-12-07). Until 1.16.1 it said **Not
+recorded**, in red, until the file closed - the recorder's list left out
+the file it was writing - and then **Recording deleted** for one reading
+the save fell inside, its recordings read before the publish and its
+ledger after the note (the same emulators, the same day). Now the recorder
+lists the file it is writing too (`open <name>`, which the app never
+fetches), and the tab reads the recorder's list and the ledger before the
+recordings (`CallHistory.before`): wherever the save's steps fall among
+the reads, the call is on the recorder or among the recordings
+(`CallHistoryTest`, every order; `after_call_status` on the emulators).
+Recordings/JemRec and its trash are read in one query, each row's
+`IS_TRASHED` saying which: in two, as until 1.16.1, a recording restored
+from Recently deleted between them was in neither, and its call read
+**Recording deleted** for that reading.
+
+The same holds for the calls that share a file or have none to keep:
+
+- **Call waiting.** One file holds both calls. The list's entry for a file
+  on the recorder has no length, so until 1.16.1 the call the file did not
+  start with read **Not recorded** until the save. Now the open file holds
+  every call begun after it started - the recorder writes one file at a
+  time - and a closed one waiting for the save holds the calls begun during
+  a call it holds, by the call log's times (`CallMatch.waitingHolds`). The
+  open file's own call is not in the call log until it ends (Telecom's
+  `CallLogManager` writes the row then), never the nearest call of its
+  way: that was the call before, up to three minutes earlier, which read
+  **Recorded, not saved yet** in place of its own status until the save
+  (review round 2). Nor, by its log span alone, the call before: a call
+  the caller hung up 5 s into the greeting, called back seconds later,
+  read so through the whole callback. The file's own call is told by when
+  its row was written: Android's call-log provider stamps every insert and
+  update (`LAST_MODIFIED`, AOSP ContactsProvider
+  `DbModifierWithNotification`, android12-release and main), and the own
+  call's row is written after the file began, a call before's usually
+  before it (`CallMatch.openOwn`). Usually: the stamp is every write's,
+  not Telecom's insert alone - the answering machine marking a row missed
+  (within about 15 s of its call), a dialer caching the caller's name or
+  marking missed calls read (AOSP Dialer's `CallLogCacheUpdater`,
+  `CallLogQueryHandler`) - so a call before written again after the file
+  began reads **Recorded, not saved yet** until the file closes; without
+  the ring's length nothing tells it from a long ring. Where the stamp
+  says nothing - 0, or before the row's own logged end, as after the clock
+  stepped back - the log's span decides, as before. Either way it is a
+  guess, and anything the ledger noted of the call - **Hung up during the
+  greeting**, **Left out by your rules** - wins over it
+  (`CallHistory.classify`).
+- **The answering machine's test call.** Its recording is not the user's.
+  The recorder used to delete it as the call ended and then wake the app to
+  note the test, and until the wake landed (up to three tries of 10 s, or
+  never, with the app frozen or killed) the call read **Not recorded**, in
+  red, and where the wake never landed the missed-call check would tell the
+  user so (read from the code). Now the recorder keeps
+  it under a name that says it is a test (`_test<ms>`, with the call's
+  length) until a save takes it: the save notes the test, then deletes the
+  file, as for every recording it drops, and the call reads **Recorded, not
+  saved yet** and then **Answering machine test**
+  (`test_call_wifi` on the emulators).
+- **A recorder from before 1.16.1** sends no `open` line and deletes a test
+  call's file itself. Until the app replaces it, at its next revive with an
+  ADB session ([Inside the recorder](#inside-the-recorder)), a call
+  reads **Not recorded** until its file closes, and a test call until the
+  wake lands, as before.
 
 Missed, declined and blocked calls are marked as such. So is a call the
 answering machine took that left no message, missed in the call log since
@@ -4632,9 +5146,45 @@ on its home screen, where a notification cannot.
   asks - and gone, the notification says *Recording stopped* and the
   recorder is revived, again 30 s after one that would not start (timed,
   not counted in looks, which take ~2.4 s of pings each with the recorder
-  down; the looks go on meanwhile, so a call that ends then is read as
-  over). Started again while the call is up it records the rest of the
-  call, a recording of its own, the time between lost - measured on the
+  down; the looks go on meanwhile, so a call that ends then is read as over) -
+  or at once, at the first look on Wi-Fi the failed try did not begin on
+  (1.16.1). A try needs Wireless debugging, which needs Wi-Fi, and one that
+  failed for want of it waited the 30 s out though Wi-Fi was back: on the
+  Honor, 2026-12-09, Wi-Fi dropped as a try connected (802.11 reason 34), was
+  back as a new network 0.5 s after the try gave up, and Android had Wireless
+  debugging on again 18 ms later; the next try came 37 s after, a second
+  before the call ended. Each Wi-Fi connection is a network of its own (146,
+  then 147), so the watch reads the network before each try, and a look on
+  another - or on one where there was none - tries then (`stopped_early`'s
+  `wifi_return_pass`); a try that failed on the Wi-Fi it began on - a network
+  Android refuses, a pairing lost - still waits the 30 s. A Wi-Fi counts once
+  it is connected (`NetworkRevive.connected`, for every revive and for the
+  keep-alive's choice of a network): Android lists a network from the moment
+  it registers, before it has its address (152 ms on the Honor that day),
+  and on Android 12 to 16 Wireless debugging switched on then is switched off
+  again by Android's own Wi-Fi receiver ("Network disconnected. Disabling
+  adbwifi."), which a revive would note as the Wi-Fi refused (review r11; read
+  from AdbDebuggingManager, not produced). Of two Wi-Fi networks, the phone's
+  own - internet as a capability, unrestricted - is read before a second one
+  (OEM-paid, or local-only for another app), which Wireless debugging does
+  not follow; two that both carry internet and are unrestricted are read in
+  Android's order, as an app cannot always tell which is the phone's own
+  (the default network usually can, but not under a VPN, with mobile data
+  the default or for a blocked app). *Blocked* counts as connected: it is
+  what Android tells an app whose own sockets it blocks (Doze, the standby
+  buckets, Battery Saver, an always-on VPN that blocks without it) in place
+  of the state, and says nothing of the Wi-Fi - Wireless debugging is
+  Android's, up whatever JemRec's block. Not covered: for a blocked JemRec a
+  Wi-Fi still getting its address counts as before (a call's service is blocked only by such a VPN, down; a stated
+  limit until someone reports it, the user's decision of 2026-12-09); a Wi-Fi
+  kept with no address after its DHCP times out (an overlay AOSP has off) is
+  no Wi-Fi to JemRec, though Wireless debugging could run there; and a roam
+  to another access point of the same Wi-Fi keeps the network, while Android
+  12 to 16 switch Wireless debugging off at a new BSSID ("Detected wifi
+  network change"), so a try a roam breaks waits the 30 s - an app reads the
+  BSSID only with the location permission, which JemRec does not ask for.
+  Started again while the call is up it records the rest of the call, a
+  recording of its own, the time between lost - measured on the
   Android 17 emulator first by hand (4.2 s and 10.8 s saved, 8.8 s between
   lost) - neither said to have stopped early. A recorder started mid-call
   sees the call's off-hook as the first state Android tells it, no ring

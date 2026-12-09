@@ -171,6 +171,11 @@ passed, logged "Audio encoding error" with its stack trace (the Android 13
 AVD, 2026-11-28). The recorder's handshake missed such a reset the same way
 (the Android 13 AVD, 2026-12-04).
 
+Upstream's `isBrokenPipe(Exception)` overload is gone (1.16.1): both callers
+catch an `IOException`, so it was never called, and CodeQL named the pair a
+confusing overload (`java/confusing-method-signature`, alerts 44 and 154,
+dismissed until a release changed the recorder).
+
 ### `device/Streamer.java`
 
 `writePacket` skips an encoder buffer of no bytes (1.13.5): an empty Opus

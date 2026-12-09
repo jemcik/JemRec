@@ -96,14 +96,86 @@ object NetworkRevive {
         wifiNetwork(cm) != null
     }.getOrDefault(true)
 
+    /** The Wi-Fi network the phone is on ([wifiNetwork]), as Android's
+     *  handle for it - each connection is a network of its own, so a new
+     *  handle (network 146, then 147, across a drop on the Honor,
+     *  2026-12-09) - or null for none or no answer: the call's watch tries
+     *  again on a Wi-Fi its failed try did not begin on (RecorderWatch's
+     *  wifi). */
+    fun wifiHandle(context: Context): Long? = runCatching {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
+        wifiNetwork(cm)?.networkHandle
+    }.getOrNull()
+
     /** The Wi-Fi network the phone has joined, default or not - not a VPN
-     *  over it, which carries its transports. */
+     *  over it, which carries its transports - once it is [connected]. The
+     *  one with internet and unrestricted first: Android lists networks by
+     *  id (ConnectivityService.getAllNetworks), and a second Wi-Fi beside
+     *  the phone's own - an OEM-paid one, restricted, or a local-only one
+     *  another app asked for, with no internet - can come before it, though
+     *  Wireless debugging follows only the phone's own (AdbDebuggingManager
+     *  reads WifiManager.getConnectionInfo; review r11b, L6, read from AOSP,
+     *  not produced). Any Wi-Fi where there is no such one: a local-only
+     *  Wi-Fi that took the phone's only connection can be the one Wireless
+     *  debugging is on (Android 17's AdbWifiNetworkMonitor watches only Wi-Fi
+     *  with internet; review r11c, N6). The phone's own Wi-Fi carries
+     *  internet as a capability even where it has none in fact (VALIDATED
+     *  says that): Wi-Fi takes it away only for a Passpoint sign-up or a
+     *  local-only request, and unrestricted for a restricted, OEM-paid or
+     *  OEM-private one, among others - a carrier-merged one under a VCN
+     *  (ClientModeImpl.getCapabilities, lineage-22.2). Two that both have
+     *  internet and are unrestricted - a make-before-break or a second
+     *  internet Wi-Fi from Android 13 - are read in Android's order, as
+     *  before: an app cannot always tell which is the phone's own
+     *  (WifiInfo.isPrimary is a system API; review r11d, N4). Android's
+     *  default network is usually it where Wi-Fi is the default, but is a
+     *  VPN under one, null for a blocked app, mobile data where that is the
+     *  default; reading it would be a rule of its own, for a case with no
+     *  report (review r11e, N3; r11f, N4). */
     @Suppress("DEPRECATION") // allNetworks: its replacement is a callback, and this is asked in passing
-    private fun wifiNetwork(cm: ConnectivityManager): Network? = cm.allNetworks.firstOrNull { network ->
-        cm.getNetworkCapabilities(network)?.let {
-            it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-        } == true
+    private fun wifiNetwork(cm: ConnectivityManager): Network? {
+        val wifi = cm.allNetworks.filter { network ->
+            cm.getNetworkCapabilities(network)?.let {
+                it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            } == true && connected(cm, network)
+        }
+        return wifi.firstOrNull { network ->
+            cm.getNetworkCapabilities(network)?.let {
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+            } == true
+        } ?: wifi.firstOrNull()
     }
+
+    /**
+     * Whether a network Android lists is connected - not one still getting
+     * its address. Android lists a network from the moment it registers
+     * (ConnectivityService.getAllNetworks; on the Honor, 2026-12-09, network
+     * 147 was listed 152 ms before it connected). On Android 12 to 16 its own
+     * Wi-Fi receiver reads a Wi-Fi not yet connected as one gone and switches
+     * Wireless debugging off ("Network disconnected. Disabling adbwifi."), so
+     * a revive that switched it on then would note the Wi-Fi as refused
+     * (Revive's noteRefusal; review r11, M1 - read from AdbDebuggingManager,
+     * not produced). Connected is where NetworkCallback.onAvailable comes,
+     * what CallVault waits for; JobScheduler too knows only connected
+     * networks (RecorderKeepAlive's networkNow, review r11b, L5).
+     *
+     * BLOCKED counts: Android tells an app whose own sockets it blocks - Doze,
+     * the standby buckets, Battery Saver, an always-on VPN that blocks
+     * without it - BLOCKED in place of the state (ConnectivityService
+     * .filterNetworkInfo), which says nothing of the network: Wireless
+     * debugging is Android's, up whatever JemRec's block. So for a blocked
+     * JemRec a Wi-Fi still getting its address counts, as before (review
+     * r11b, L1: a call's service is blocked only by such a VPN, down - a
+     * stated limit until someone reports it, the user's decision of
+     * 2026-12-09). Null is a network gone since it was listed (review r11b,
+     * N1).
+     */
+    @Suppress("DEPRECATION") // getNetworkInfo: its replacement is a callback, and this is asked in passing
+    internal fun connected(cm: ConnectivityManager, network: Network): Boolean =
+        cm.getNetworkInfo(network)?.let {
+            it.isConnected || it.detailedState == android.net.NetworkInfo.DetailedState.BLOCKED
+        } == true
 
     /**
      * Android refused Wireless debugging on the Wi-Fi the phone is on now:

@@ -116,6 +116,13 @@ public class AdbConnection implements Closeable {
     private volatile Exception mConnectionException;
 
     /**
+     * PATCHED (JemRec, 1.16.1): set by {@link #close()} before it closes the
+     * socket, so the end of the connection thread that close causes is not
+     * printed as an error.
+     */
+    private volatile boolean mClosing;
+
+    /**
      * Specifies the maximum amount data that can be sent to the remote peer.
      * This is only valid after connect() returns successfully.
      */
@@ -344,7 +351,11 @@ public class AdbConnection implements Closeable {
                     }
                 } catch (Exception e) {
                     mConnectionException = e;
-                    e.printStackTrace();
+                    // PATCHED (JemRec, 1.16.1): not the end this connection's own
+                    // close() causes - "Socket closed" from the read it cuts, after
+                    // every start of JemRec's recorder. Any other end is printed, as
+                    // upstream prints every one.
+                    if (!mClosing) e.printStackTrace();
                     // The cleanup is taken care of by a combination of this thread and close()
                     break;
                 }
@@ -608,6 +619,9 @@ public class AdbConnection implements Closeable {
      */
     @Override
     public void close() throws IOException {
+        // PATCHED (JemRec, 1.16.1): the connection thread's end from here on is
+        // this close's, not an error (the thread's catch).
+        mClosing = true;
         // Closing the socket will kick the connection thread
         mSocket.close();
 

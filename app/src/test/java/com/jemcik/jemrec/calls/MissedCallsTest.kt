@@ -50,6 +50,13 @@ class MissedCallsTest {
         assertEquals(listOf(logged()), missed(listOf(logged())))
     }
 
+    @Test fun callWaitingsOtherCallInAFileNotSavedYetIsNot() {
+        // Both calls in one recorder file, closed and waiting (1.16.1's review).
+        val second = logged(at = call + 60_000, seconds = 30, incoming = false)
+        val waiting = listOf(Recorded(call + 5_000, true, -1))
+        assertEquals(emptyList<LoggedCall>(), missed(listOf(logged(), second), pending = waiting))
+    }
+
     @Test fun aRecordedCallIsNot() {
         // Answered 20 s after it started ringing, which is when the log dates it.
         assertTrue(missed(listOf(logged()), listOf(Recorded(call + 20_000, true, 100))).isEmpty())

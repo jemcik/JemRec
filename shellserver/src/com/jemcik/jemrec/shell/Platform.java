@@ -1,11 +1,13 @@
 package com.jemcik.jemrec.shell;
 
+import com.genymobile.scrcpy.FakeContext;
 import com.genymobile.scrcpy.util.Ln;
 
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.telecom.TelecomManager;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 import java.lang.reflect.Field;
@@ -117,6 +119,39 @@ final class Platform {
             return (boolean) TelephonyManager.class.getMethod("getEmergencyCallbackMode").invoke(phone);
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /** Whether Telecom has an emergency call: a SystemApi under
+     *  MODIFY_PHONE_STATE (TelecomServiceImpl.isInEmergencyCall), the
+     *  shell's (AOSP frameworks/base packages/Shell/AndroidManifest.xml,
+     *  android12-release). False if it cannot be asked, as it was before
+     *  this was looked at - said, as that is a guess; and false, unsaid, as
+     *  TelecomManager itself answers when Telecom cannot be reached (a
+     *  RemoteException, no service). Said once a recorder: the hang-up asks
+     *  every half second (the review of round 5's fixes). */
+    static boolean inEmergencyCall(@Nullable TelecomManager t) {
+        if (t == null) {
+            emergencyUnasked("no Telecom to ask whether an emergency call is up");
+            return false;
+        }
+        try {
+            return (boolean) TelecomManager.class.getMethod("isInEmergencyCall").invoke(t);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            emergencyUnasked("could not ask Telecom whether an emergency call is up: " + e.getCause());
+            return false;
+        } catch (Throwable e) {
+            emergencyUnasked("could not ask Telecom whether an emergency call is up: " + e);
+            return false;
+        }
+    }
+
+    private static volatile boolean emergencyUnaskedSaid;
+
+    private static void emergencyUnasked(String why) {
+        if (!emergencyUnaskedSaid) {
+            emergencyUnaskedSaid = true;
+            Ln.w("answer: " + why + "; read as none (said once)");
         }
     }
 
@@ -518,6 +553,62 @@ final class Platform {
             return null;
         }
     }
+
+    /**
+     * The SIMs' own call state, as their phones hold it, not Telecom's
+     * (CallStates.simState): TelephonyManager.getCallStateForSubscription
+     * (API 31) reads Phone.getState() in AOSP's PhoneInterfaceManager -
+     * android12 to main - the IMS phone's first (GsmCdmaPhone.getState), so
+     * VoLTE and Wi-Fi Calling count. READ_PHONE_STATE, the shell's. Every
+     * visible active SIM - a hidden one, an opportunistic subscription in a
+     * group, is left out (SubscriptionController.getActiveSubIdList with
+     * visibleOnly): SubscriptionManager.getActiveSubscriptionIdList, a
+     * SystemApi, so asked by name, as emergencyCallbackMode is - no
+     * permission in android12's SubscriptionController,
+     * READ_PRIVILEGED_PHONE_STATE (the shell's) in later ones, and no
+     * package passed, so its manager needs no rebinding. Each SIM's
+     * TelephonyManager is rebound as the watch's own is, whatever context
+     * it was made with. SIM_UNKNOWN when they cannot be read - said once:
+     * asked every 2 s while such a call is up, and at a recorder's start.
+     */
+    static int simCallState() {
+        TelephonyManager telephony = phone;
+        if (telephony == null) {
+            return CallStates.SIM_UNKNOWN;
+        }
+        try {
+            Context context = FakeContext.get();
+            SubscriptionManager subscriptions = context.getSystemService(SubscriptionManager.class);
+            Object list = subscriptions == null ? null
+                    : SubscriptionManager.class.getMethod("getActiveSubscriptionIdList").invoke(subscriptions);
+            @Nullable int[] states = null;
+            if (list instanceof int[]) {
+                int[] ids = (int[]) list;
+                states = new int[ids.length];
+                for (int i = 0; i < ids.length; i++) {
+                    TelephonyManager sim = telephony.createForSubscriptionId(ids[i]);
+                    rebindTelephony(sim, context);
+                    states[i] = sim.getCallStateForSubscription();
+                }
+            }
+            return CallStates.simState(states);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            simUnread(String.valueOf(e.getCause()));
+            return CallStates.SIM_UNKNOWN;
+        } catch (Throwable t) {
+            simUnread(String.valueOf(t));
+            return CallStates.SIM_UNKNOWN;
+        }
+    }
+
+    private static void simUnread(String why) {
+        if (!simUnreadSaid) {
+            simUnreadSaid = true;
+            Ln.w("callwatch: could not read the SIMs' own call state: " + why + " (said once)");
+        }
+    }
+
+    private static volatile boolean simUnreadSaid;
 
     /** Whether Telecom holds a phone call - not an app's through it, as
      *  Google Meet's are; null if it cannot be asked. */

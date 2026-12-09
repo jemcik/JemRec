@@ -217,6 +217,23 @@ class RecordingSaverTest {
         assertTrue(logged("part: saved jemrec_rec_${t + 60_000}_joined_in.dat, a part of its call"))
     }
 
+    /** A file the recorder is still writing ("open", 1.16.1) is never
+     *  fetched, and keeps its call's parts together: its call's other part
+     *  saved and gone, a group with no finished file listed was dropped,
+     *  and the file, closed, saved as a call of its own. */
+    @Test fun aReconcileLeavesTheFileBeingWrittenAndItsParts() {
+        val first = recfile()
+        val joined = "jemrec_rec_${t + 60_000}_joined_in.dat"
+        CallParts.note(context, listOf(first, joined))
+        fakes.listing = emptyList()
+        fakes.listingOpen = listOf(joined)
+        fakes.files[joined] = stream(20)
+        reconcile()
+        assertTrue(fakes.fetched.isEmpty())
+        assertTrue(fakes.published.isEmpty())
+        assertTrue(CallParts.contains(context, joined))
+    }
+
     /** A reconcile does not say a call's part failed: told at the hang-up,
      *  counted toward its week - said at every run, for a week, with a
      *  sound (review round 15). */
@@ -348,17 +365,47 @@ class RecordingSaverTest {
         assertTrue(logged("save: $file - the greeting could not be played"))
     }
 
+    /** The answering machine's test call, kept by the recorder under a
+     *  test's name (1.16.1): nothing fetched or kept, noted with the length
+     *  its name carries before the recorder's copy goes - so a reading of
+     *  the Calls tab between them finds it pending or a test, never "Not
+     *  recorded" - by the hang-up's save and a reconcile's alike. */
+    @Test fun aTestCallsRecordingIsNotedThenDropped() {
+        for (justEnded in listOf(true, false)) {
+            Prefs.of(context).edit { remove("call_ledger") }
+            val file = recfile(tag = "_test41250")
+            fakes.files[file] = stream(10)
+            fakes.deleted.clear()
+            var ledgerAtDelete: CallLedger.Ledger? = null
+            fakes.onDelete = { ledgerAtDelete = ledger() }
+            assertEquals(Outcome.Skipped, save(file, justEnded = justEnded))
+            assertTrue(fakes.fetched.isEmpty())
+            assertTrue(fakes.published.isEmpty())
+            assertEquals(listOf(file), fakes.deleted)
+            assertEquals(listOf(Recorded(t, true, 41)), ledgerAtDelete!!.testCalls)
+            assertTrue(logged("save: $file - the answering machine's test call; nothing to keep"))
+        }
+    }
+
     @Test fun aCallSwitchedOffBeforeItEndedIsDropped() {
         val ended = t + 30_000
         track(CallTracking.Tracked(t - 10_000, true, null, listOf(t), ended))
         Prefs.of(context).edit { putStringSet("coverage_history", setOf("0:AUTOMATIC", "${ended - 5_000}:OFF")) }
         val file = recfile()
         fakes.files[file] = stream(10)
+        var ledgerAtDelete: CallLedger.Ledger? = null
+        fakes.onDelete = { ledgerAtDelete = ledger() }
         assertEquals(Outcome.Skipped, save(file))
         assertTrue(fakes.fetched.isEmpty())
         assertEquals(listOf(file), fakes.deleted)
         assertEquals(listOf(file), announced)
-        assertTrue(ledger().accounted.isEmpty())
+        // Noted as switched off before the copy goes, for the Calls tab to
+        // read by (the review of round 4): the call Telecom says it holds,
+        // as a save notes it - from the file's start to Telecom's end
+        // (round 5 and its fixes).
+        val noted = listOf(Recorded(t, true, 30))
+        assertEquals(noted, ledgerAtDelete!!.switchedOff)
+        assertEquals(noted, ledger().accounted)
         assertTrue(logged("save: recording was switched off during $file; discarding it"))
     }
 
@@ -386,7 +433,52 @@ class RecordingSaverTest {
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(fakes.published.isEmpty())
         assertEquals(listOf(file), announced)
-        assertTrue(ledger().accounted.isEmpty())
+        // Its part as publish would have noted it: the 10 s it holds.
+        assertEquals(listOf(Recorded(t, true, 10)), ledger().switchedOff)
+        assertEquals(ledger().switchedOff, ledger().accounted)
+        assertTrue(logged("save: recording was switched off during $file; discarding it"))
+    }
+
+    /** Call waiting, switched off before the file's own call ended: each
+     *  call Telecom says it holds is noted, as a save notes its parts - the
+     *  other call by its answer, its length, its own start - so the Calls
+     *  tab reads it off too (the review of round 5). */
+    @Test fun eachCallOfACallWaitingFileSwitchedOffIsNoted() {
+        track(CallTracking.Tracked(t - 10_000, true, null, listOf(t), t + 60_000))
+        track(CallTracking.Tracked(t + 20_000, true, null, listOf(t + 25_000), t + 50_000))
+        switchedOff(55_000)
+        val file = recfile()
+        fakes.files[file] = stream(10)
+        assertEquals(Outcome.Skipped, save(file))
+        assertEquals(listOf(file), fakes.deleted)
+        assertEquals(
+            setOf(Recorded(t, true, 60), Recorded(t + 25_000, true, 25)),
+            ledger().switchedOff.toSet(),
+        )
+    }
+
+    /** Joined mid-call, dropped before the write: noted from the revive by
+     *  its call's start, not with the call's length from its answer, whose
+     *  span held calls after it (the review of round 5's fixes). */
+    @Test fun aJoinedFileSwitchedOffIsNotedFromTheRevive() {
+        track(CallTracking.Tracked(t - 20 * 60_000, true, null, listOf(t - 20 * 60_000 + 5_000), t + 10 * 60_000))
+        switchedOff(5 * 60_000)
+        val file = recfile(tag = "_joined")
+        fakes.files[file] = stream(10)
+        assertEquals(Outcome.Skipped, save(file))
+        assertEquals(listOf(Recorded(t, true, 600, callAt = t - 20 * 60_000)), ledger().switchedOff)
+    }
+
+    /** Switched off before the call, nothing written: dropped as switched
+     *  off, its part noted with nothing in it (the review of round 5). */
+    @Test fun anEmptyRecordingSwitchedOffIsNotedByItsPart() {
+        CallTracking.setEnabled(context, false)
+        switchedOff(-1_000)
+        val file = recfile()
+        fakes.files[file] = stream(0)
+        assertEquals(Outcome.Skipped, save(file, justEnded = false))
+        assertEquals(listOf(file), fakes.deleted)
+        assertEquals(listOf(Recorded(t, true, 0)), ledger().switchedOff)
         assertTrue(logged("save: recording was switched off during $file; discarding it"))
     }
 
@@ -415,6 +507,22 @@ class RecordingSaverTest {
         assertEquals(Outcome.Skipped, save(file))
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(ledger().messengerRecordings.isEmpty())
+        // No phone call's: nothing for the Calls tab.
+        assertTrue(ledger().switchedOff.isEmpty())
+    }
+
+    /** A copy that outlived its switched-off drop - the process killed
+     *  between the note and the delete - is dropped as saved before, with
+     *  no notice: the note's start is the file's (SavePlan.drop). */
+    @Test fun aSwitchedOffCopyLeftOnTheRecorderIsDroppedAsADuplicate() {
+        CallLedger.noteSwitchedOff(context, t, true, 30, callAt = t - 10_000)
+        val file = recfile()
+        fakes.files[file] = stream(10)
+        assertEquals(Outcome.Gone, save(file))
+        assertTrue(fakes.fetched.isEmpty())
+        assertTrue(fakes.published.isEmpty())
+        assertEquals(listOf(file), fakes.deleted)
+        assertTrue(logged("save: $file was saved before; deleting the daemon's copy"))
     }
 
     @Test fun anOutgoingCallNobodyAnsweredIsDeleted() {
@@ -570,7 +678,7 @@ class RecordingSaverTest {
         val file = recfile()
         // Two seconds: nothing reaches the kept call, answered ten in.
         fakes.files[file] = stream(100)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(1, ledger().skipped.count { it.startMillis == t })
     }
 
@@ -675,7 +783,7 @@ class RecordingSaverTest {
         track(second)
         val file = recfile()
         fakes.files[file] = stream(100)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.fetched)
     }
 
@@ -857,7 +965,7 @@ class RecordingSaverTest {
     @Test fun aFileTheRecorderNeverWroteToIsEmpty() {
         val file = recfile()
         fakes.files[file] = ByteArray(0)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(fakes.opened.isEmpty())
     }
@@ -872,7 +980,7 @@ class RecordingSaverTest {
     @Test fun aFileWithNoConfigPacketIsEmpty() {
         val file = recfile()
         fakes.files[file] = stream(10, config = false)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(logged("save: $file had no config packet"))
     }
@@ -880,7 +988,7 @@ class RecordingSaverTest {
     @Test fun aFileWithOnlyItsConfigIsEmpty() {
         val file = recfile()
         fakes.files[file] = stream(0)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(fakes.opened.isEmpty())
         assertTrue(logged("save: no audio in $file, discarding"))
@@ -995,7 +1103,7 @@ class RecordingSaverTest {
         fakes.lengthFirst = false
         val file = recfile()
         fakes.files[file] = ByteArray(0)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.deleted)
     }
 
@@ -1007,7 +1115,7 @@ class RecordingSaverTest {
         fakes.lengthFirst = false
         val file = recfile()
         fakes.files[file] = ByteArray(4)
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(file), fakes.deleted)
     }
 
@@ -1449,7 +1557,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         // Nothing written anywhere: read in full, no audio.
-        assertEquals(Outcome.Empty, save(file))
+        assertEquals(Outcome.Empty::class, save(file)::class)
         assertEquals(listOf(dateName(t, true)), fakes.abandoned)
     }
 

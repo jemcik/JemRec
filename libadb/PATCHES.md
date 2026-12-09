@@ -80,6 +80,22 @@ planted 2026-12-04 and 2026-12-05), the end said as an end (planted without
 it, 2026-12-05); an open after the connection ended; 300 opens as they come,
 none missed.
 
+### `AdbConnection`: its own close is not printed (1.16.1)
+
+The connection thread prints the exception that ends its read loop
+(`e.printStackTrace()`). `close()` ends it by closing the socket under the
+read, so every close printed a "Socket closed" stack trace among the app's W
+lines: after every start of the recorder, as JemRec closes the ADB session
+once the recorder listens (the Honor, 2026-12-09, at 12:13:39 and
+12:19:00). Each log read had to trace it again. `close()` now sets
+`mClosing` before it closes the socket, and the thread prints only an end
+that came before that - adbd gone, the far side's close - as upstream prints
+every one. `mConnectionException` is kept either way. Upstream: in no issue
+or pull request (its #7 is another trace); not sent.
+
+Tests: `OpenTest` - the connection's own close prints nothing (upstream's
+print fails it), and the far side's close is still printed.
+
 ## Kept as upstream has it, checked against JemRec's use (1.14)
 
 From upstream's open PRs, which list libadb's other unbounded waits, and

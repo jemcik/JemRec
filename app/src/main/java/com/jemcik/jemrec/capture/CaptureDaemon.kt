@@ -148,7 +148,6 @@ object CaptureDaemon {
     suspend fun connect(context: Context, timeoutMs: Int = 3_000): Socket = DaemonClient.connect(context, timeoutMs)
     suspend fun fetch(context: Context, name: String, timeoutMs: Int = 3_000): com.jemcik.jemrec.audio.AudioStream.Fetched =
         DaemonClient.fetch(context, name, timeoutMs)
-    suspend fun listPendingOrNull(context: Context): List<String>? = DaemonClient.listPendingOrNull(context)
     internal suspend fun listingOrNull(context: Context): DaemonClient.Listing? = DaemonClient.listingOrNull(context)
     suspend fun deleteRecording(context: Context, name: String): Boolean = DaemonClient.deleteRecording(context, name)
     suspend fun startOnDemand(context: Context): String? = DaemonClient.startOnDemand(context)

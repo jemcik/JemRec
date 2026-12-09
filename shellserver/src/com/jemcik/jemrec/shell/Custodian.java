@@ -45,7 +45,7 @@ final class Custodian {
      * most will. Correctness cannot depend on them taking the tidy route. So
      * the daemon watches for its own app going away, and lets itself out.
      *
-     * `pm path` rather than looking for files: it is unambiguous. It prints a
+     * `cmd package path` (`pm path`) rather than looking for files: it is unambiguous. It prints a
      * path for an installed package and nothing at all for one that is gone.
      */
     static void watchForUninstall() {
@@ -91,33 +91,39 @@ final class Custodian {
     }
 
     private static boolean appIsInstalled() {
-        try {
-            Process process = new ProcessBuilder("pm", "path", Main.APP_PACKAGE)
-                    .redirectErrorStream(true)
-                    .start();
-            String text = Shell.slurp(process);
-            int exit = process.waitFor();
-            if (text.contains("package:")) {
-                return true;
-            }
-            if (exit != 0 && text.isEmpty()) {
-                // The one shape "not installed" has, measured on the device:
-                // no path, nothing else said, exit 1.
-                return false;
-            }
-            // Anything else is pm complaining - a busy package manager, a
-            // service not up yet - and used to read as an uninstall, which
-            // turns both debugging switches off and exits. Not on a hiccup.
-            Ln.w("custodian: pm path said '" + text + "' (exit " + exit + "), assuming the app is still there");
-            return true;
-        } catch (Throwable t) {
+        // `cmd package`, what the `pm` script runs without exec
+        // (frameworks/base cmds/pm/pm.sh): a capped kill of `pm` would
+        // leave `cmd` running (Child).
+        Child.Ran ran = Child.run(Shell.RUN_CAP_MS, Shell.CMD, "package", "path", Main.APP_PACKAGE);
+        if (ran.exit == null) {
             // Cannot tell, so assume it is there. Guessing "uninstalled" would
             // stop a working recorder over a transient failure, and the cost of
             // guessing wrong the other way is one extra orphan until reboot.
-            Ln.w("custodian: could not check whether the app is installed");
+            Ln.w("custodian: could not check whether the app is installed: " + ran.failure);
             return true;
         }
+        String text = Reads.joined(ran.both());
+        if (text.contains("package:")) {
+            return true;
+        }
+        if (ran.exit != 0 && text.isEmpty()) {
+            // The one shape "not installed" has, measured on the device:
+            // no path, nothing else said, exit 1.
+            return false;
+        }
+        // Anything else is pm complaining - a busy package manager, a
+        // service not up yet - and used to read as an uninstall, which
+        // turns both debugging switches off and exits. Not on a hiccup.
+        Ln.w("custodian: cmd package path said '" + text + "' (exit " + ran.exit + "), assuming the app is still there");
+        return true;
     }
+
+    /** Tries of the pairing timeout's put-back at an uninstall, PUT_BACK_GAP_MS
+     *  apart: its record goes with the rest after them, and nothing tries
+     *  again. A read that failed once - Android busy with the uninstall -
+     *  may answer a moment later (1.16.1's review). */
+    static final int PUT_BACK_TRIES = 3;
+    static final long PUT_BACK_GAP_MS = 2_000L;
 
     /**
      * Put back what the app changed that outlives it: both debugging
@@ -140,8 +146,16 @@ final class Custodian {
      */
     private static void cleanUpAfterApp() {
         // Android's pairing timeout, if Keep JemRec paired turned it off: put
-        // back before its record goes with the rest.
-        PairingTimeout.giveBack();
+        // back before its record goes with the rest - tried again where it
+        // could not be (PUT_BACK_TRIES), as no later try will come.
+        for (int i = 1; !PairingTimeout.giveBack(Shield.GLOBALS, Paths.PAIRING_TIMEOUT, Shell.LOG); i++) {
+            if (i >= PUT_BACK_TRIES) {
+                Ln.w("custodian: the pairing timeout could not be put back in " + PUT_BACK_TRIES
+                        + " tries; its record goes with the rest");
+                break;
+            }
+            Shell.sleep(PUT_BACK_GAP_MS);
+        }
         // The files first: turning the switches off can stop adbd, and this
         // process with it. The jar, the logs, and any call audio the app
         // never collected - nobody else ever will.
@@ -185,7 +199,7 @@ final class Custodian {
         // gone, would write it back on, for good (read from the code).
         DebuggingOff.switchingOff = true;
         for (String setting : new String[]{"adb_wifi_enabled", "adb_enabled"}) {
-            if (Shield.putGlobal(setting, "0")) {
+            if (Shield.putGlobal(setting, "0") == Globals.Written.DONE) {
                 Ln.i("custodian: turned " + setting + " off");
             }
         }

@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3416-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3592-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -273,9 +273,10 @@ their voice. In stereo the same phone recorded a call answered by hand with both
 voices, but its answering machine did not work. Whether a phone carries a greeting to the caller is up to
 its audio hardware too - Android's own answer was wrong on the
 Honor - so the answering machine's settings hold its own checks and a test call.
-Ask the caller to say a few words after the beep: if the recording stops, or
-nothing of them reaches it, the test says so and names *Phone calls in mono*
-to try.
+A test call plays a short tone, your greeting and a beep: ask the caller to say
+a few words after the beep at the end, not the tone before your greeting. If the
+recording stops, or nothing of them reaches it, the test says so and names
+*Phone calls in mono* to try.
 
 ## Privacy and permissions
 
@@ -756,7 +757,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3416 tests, screenshots of the screens included
+    ./gradlew test              # 3592 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

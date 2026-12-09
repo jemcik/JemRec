@@ -2,15 +2,10 @@ package com.jemcik.jemrec.shell;
 
 import com.genymobile.scrcpy.util.Ln;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-
 /**
  * The helpers every part of the recorder uses: a sleep that keeps the
- * interrupt, Android's own tools run as children and what they printed, and
- * closing without a fuss.
+ * interrupt, Android's own tools run as children (Child) and what they
+ * printed, and closing without a fuss.
  */
 final class Shell {
 
@@ -29,70 +24,73 @@ final class Shell {
         return t.getCause() != null ? t.getCause() : t;
     }
 
-    /** Run a command, return what it printed, or null if it could not run. */
-    static @Nullable String runQuietly(String... command) {
-        try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            String said = slurp(process);
-            process.waitFor();
-            return said;
-        } catch (Throwable t) {
-            Ln.w("could not run " + String.join(" ", command) + ": " + t);
-            return null;
+    /** Where the plain classes' lines go here: the recorder's log. */
+    static final LogLines LOG = new LogLines() {
+        @Override
+        public void info(String line) {
+            Ln.i(line);
         }
-    }
+
+        @Override
+        public void warn(String line) {
+            Ln.w(line);
+        }
+    };
+
+    private static final Reads READS = new Reads(LOG);
+
+    /** Android's `cmd`, by its full path, not looked up on PATH (CodeQL,
+     *  code-scanning alert 69), as the app's getprop is (SystemProperty).
+     *  Settings are read and written through it, not through the `settings`
+     *  script, which runs `cmd settings` without exec: ended at its cap, the
+     *  script went and `cmd` lived on (Child). */
+    static final String CMD = "/system/bin/cmd";
+
+    /** Android's `dumpsys`, by its full path too. */
+    static final String DUMPSYS = "/system/bin/dumpsys";
+
+    /** How long a write or a dump may take (Child): as long as a read. */
+    static final long RUN_CAP_MS = Reads.CAP_MS;
 
     /**
-     * Run a command for at most [capMs], and return what it printed, lines
-     * kept; null if it could not run or overran - ended then. For a tool
-     * that prints little (MissedMark's `content`): what it prints is read
-     * once it is over, and a print past the pipe's buffer would hold it
-     * there until the cap.
+     * A read of Android's state through one of its tools (`cmd settings
+     * get`, `cmd appops get`): what it printed on stdout, one line
+     * (Reads.joined); null - unknown - unless it exited 0 within
+     * Reads.CAP_MS. Every read of a setting or an app op goes through here or
+     * [readLines], so an error is never a value. dumpsys is read whole and
+     * by its text ([dump], KillWatch): it exits 0 for a missing service too.
      */
-    static @Nullable String runCapped(long capMs, String... command) {
-        Process process = null;
-        try {
-            process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            if (!process.waitFor(capMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                Ln.w(command[0] + " " + command[1] + " did not finish within " + capMs + " ms");
-                return null;
-            }
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8 * 1024];
-            int n;
-            try (java.io.InputStream in = process.getInputStream()) {
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                }
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        } catch (Throwable t) {
-            Ln.w("could not run " + String.join(" ", command) + ": " + t);
-            return null;
-        } finally {
-            if (process != null) {
-                process.destroy();
-            }
-        }
+    static @Nullable String read(String... command) {
+        return READS.line(command);
     }
 
-    /** Everything a finished child printed, one line, trimmed. */
-    static String slurp(Process process) throws IOException {
-        StringBuilder out = new StringBuilder();
-        try (BufferedReader reader =
-                     new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (out.length() > 0) {
-                    out.append(" | ");
-                }
-                out.append(line);
-            }
+    /** [read], with its lines kept, for at most [capMs]: for MissedMark's
+     *  `content query`. */
+    static @Nullable String readLines(long capMs, String... command) {
+        return READS.read(capMs, command);
+    }
+
+    /** Run a command for what it does (a write: `cmd appops set`)
+     *  or for a dump read by its text (KillWatch's dumpsys), for at most
+     *  RUN_CAP_MS, and return what it printed, stdout and stderr together,
+     *  on one line (Reads.joined); null if it could not run or overran -
+     *  ended then, and said. Its exit status is not looked at: for a
+     *  setting's or an app op's value, use [read]. */
+    static @Nullable String runQuietly(String... command) {
+        String said = runCapped(RUN_CAP_MS, command);
+        return said == null ? null : Reads.joined(said);
+    }
+
+    /** What [command] printed, stdout and stderr together, lines kept, for
+     *  at most [capMs] (MissedMark's `content update`, [dump]); null if it
+     *  could not run or overran - ended then, and said. */
+    static @Nullable String runCapped(long capMs, String... command) {
+        Child.Ran ran = Child.run(capMs, command);
+        if (ran.exit == null) {
+            Ln.w(String.join(" ", command) + ": " + ran.failure);
+            return null;
         }
-        return out.toString().trim();
+        return ran.both();
     }
 
     /** How long dumpsys waits on a service before it gives up on it
@@ -105,32 +103,19 @@ final class Shell {
      *  service that does not answer within DUMP_TIMEOUT_MS ends it: dumpsys
      *  says so and stops. */
     static @Nullable String dump(String service) {
-        try {
-            Process process = new ProcessBuilder("dumpsys", "-T", String.valueOf(DUMP_TIMEOUT_MS), service)
-                    .redirectErrorStream(true).start();
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            try (java.io.InputStream in = process.getInputStream()) {
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                }
-            }
-            process.waitFor();
-            String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
-            // Cut off at the cap, dumpsys says so ("*** SERVICE '...' DUMP
-            // TIMEOUT (2000ms) EXPIRED ***", dumpsys.cpp) after what it had:
-            // half a dump, read as whole, could answer "none" (review round 2
-            // of 1.13.3).
-            if (text.contains("DUMP TIMEOUT")) {
-                Ln.w("dumpsys " + service + " did not finish within " + DUMP_TIMEOUT_MS + " ms");
-                return null;
-            }
-            return text;
-        } catch (Throwable t) {
-            Ln.w("could not run dumpsys " + service + ": " + t);
+        String text = runCapped(RUN_CAP_MS, DUMPSYS, "-T", String.valueOf(DUMP_TIMEOUT_MS), service);
+        if (text == null) {
             return null;
         }
+        // Cut off at the cap, dumpsys says so ("*** SERVICE '...' DUMP
+        // TIMEOUT (2000ms) EXPIRED ***", dumpsys.cpp) after what it had:
+        // half a dump, read as whole, could answer "none" (review round 2
+        // of 1.13.3).
+        if (text.contains("DUMP TIMEOUT")) {
+            Ln.w("dumpsys " + service + " did not finish within " + DUMP_TIMEOUT_MS + " ms");
+            return null;
+        }
+        return text;
     }
 
     static void closeQuietly(AutoCloseable c) {

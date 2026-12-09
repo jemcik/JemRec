@@ -368,6 +368,33 @@ class RecorderKeepAliveWorkTest {
         assertFalse(RecorderKeepAlive.asksNetwork(work.unique(NOW).single().constraints))
     }
 
+    /** JemRec opened with a Wi-Fi still getting its address - or one whose
+     *  address never comes - and no other network: no network yet, as
+     *  JobScheduler has it, so its kick asks for none; once connected, it
+     *  asks (review r11b, L5). */
+    @Test fun theOpensKickWithAWifiNotYetConnectedAsksForNone() {
+        com.jemcik.jemrec.recorder.StartWithoutWifi.setEnabled(context, false)
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val shadow = org.robolectric.Shadows.shadowOf(cm)
+        shadow.clearAllNetworks()
+        val wifi = org.robolectric.shadows.ShadowNetwork.newInstance(147)
+        fun state(detailed: android.net.NetworkInfo.DetailedState, coarse: android.net.NetworkInfo.State) {
+            @Suppress("DEPRECATION")
+            shadow.addNetwork(
+                wifi,
+                org.robolectric.shadows.ShadowNetworkInfo.newInstance(detailed, android.net.ConnectivityManager.TYPE_WIFI, 0, true, coarse),
+            )
+        }
+        state(android.net.NetworkInfo.DetailedState.CONNECTING, android.net.NetworkInfo.State.CONNECTING)
+        val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+        for (c in RecorderKeepAlive.anyNetwork().capabilities) org.robolectric.Shadows.shadowOf(caps).addCapability(c)
+        org.robolectric.Shadows.shadowOf(caps).addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+        shadow.setNetworkCapabilities(wifi, caps)
+        assertFalse(RecorderKeepAlive.asksNetwork(RecorderKeepAlive.runConstraints(context, forWifi = false, inFront = true)))
+        state(android.net.NetworkInfo.DetailedState.CONNECTED, android.net.NetworkInfo.State.CONNECTED)
+        assertTrue(RecorderKeepAlive.asksNetwork(RecorderKeepAlive.runConstraints(context, forWifi = false, inFront = true)))
+    }
+
     /** Any kick made while JemRec is in front asks for none with no
      *  network - the resume's check's too, not the open's alone: it asked,
      *  and replaced the open's (review round 10). */

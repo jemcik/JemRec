@@ -53,6 +53,7 @@ internal object MediaStoreRecordings {
         MediaStore.Audio.Media.DATE_MODIFIED,
         MediaStore.Audio.Media.DURATION,
         MediaStore.Audio.Media.DATE_EXPIRES,
+        MediaStore.MediaColumns.IS_TRASHED,
     )
 
     /** Somewhere to write [name] in Recordings/JemRec. */
@@ -85,28 +86,28 @@ internal object MediaStoreRecordings {
         Log.w(TAG, "store: could not write to ${RecordingStore.relativePath()}", it)
     }.getOrNull()
 
-    /** The default location. MediaStore knows the duration already, which
-     *  saves opening every file just to ask how long it is. */
-    fun list(context: Context): List<Recording> = listing(context).orEmpty()
+    /** Recordings/JemRec's rows and its trash, newest first. */
+    class Listings(val kept: List<Recording>, val trashed: List<Recording>)
 
-    /** [list], or null if MediaStore could not be asked: read as empty, the
-     *  pass over old recordings took the standard folder for gone through
-     *  (OldRecordingPages; review, 2026-11-18). */
-    fun listing(context: Context): List<Recording>? = runCatching {
-        val newestFirst = inRecordingsFolder().apply {
+    /**
+     * Recordings/JemRec's rows and its trash from ONE query, each row's
+     * IS_TRASHED saying which. MediaStore knows each one's duration
+     * already, which saves opening every file to ask how long it is. Null
+     * if MediaStore could not be asked: read as empty, the pass over old
+     * recordings took the standard folder for gone through
+     * (OldRecordingPages; review, 2026-11-18). Two queries, as until
+     * 1.16.1, a restore from Recently deleted between them found the
+     * recording in neither, and its call read "Recording deleted" for that
+     * reading of the Calls tab (1.16.1's review).
+     */
+    fun listings(context: Context): Listings? = runCatching {
+        val both = inRecordingsFolder().apply {
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
             putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Audio.Media.DATE_MODIFIED} DESC")
         }
-        rows(context, newestFirst, trashed = false)
+        val (trashed, kept) = marked(context, both).partition { it.second }
+        Listings(kept.map { it.first }, trashed.map { it.first })
     }.onFailure { Log.w(TAG, "recordings: MediaStore query failed", it) }.getOrNull()
-
-    /** What is in Android's trash. */
-    fun trashed(context: Context): List<Recording> = trashedListing(context).orEmpty()
-
-    /** [trashed], or null if MediaStore could not be asked. */
-    fun trashedListing(context: Context): List<Recording>? = runCatching {
-        val onlyTrashed = inRecordingsFolder().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY) }
-        rows(context, onlyTrashed, trashed = true)
-    }.onFailure { Log.w(TAG, "trash: MediaStore query failed", it) }.getOrNull()
 
     /** The one selection: Recordings/JemRec, however the path is written. */
     private fun inRecordingsFolder() = Bundle().apply {
@@ -117,10 +118,13 @@ internal object MediaStoreRecordings {
         )
     }
 
-    private fun rows(context: Context, args: Bundle, trashed: Boolean): List<Recording> {
-        val out = mutableListOf<Recording>()
+    /** The rows [args] ask for, each with whether it is trashed, by its own
+     *  IS_TRASHED. A trashed one has its expiry set. */
+    private fun marked(context: Context, args: Bundle): List<Pair<Recording, Boolean>> {
+        val out = mutableListOf<Pair<Recording, Boolean>>()
         context.contentResolver.query(collection, COLUMNS, args, null)?.use { cursor ->
             while (cursor.moveToNext()) {
+                val trashed = cursor.getInt(6) != 0
                 val shown = cursor.getString(1) ?: continue
                 val uri = ContentUris.withAppendedId(collection, cursor.getLong(0))
                 // Android's own pending row is left out of this query. One made
@@ -139,7 +143,7 @@ internal object MediaStoreRecordings {
                     // time on the way in.
                     whenMillis = cursor.getLong(3) * 1000,
                 )
-                out += if (trashed) recording.copy(expiresAtMillis = cursor.getLong(5) * 1000) else recording
+                out += (if (trashed) recording.copy(expiresAtMillis = cursor.getLong(5) * 1000) else recording) to trashed
             }
         }
         return out

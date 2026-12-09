@@ -18,6 +18,23 @@ class ListReplyTest {
         )
     }
 
+    /** The file being written, "open <name>" (1.16.1): held, not one to
+     *  fetch - and counted in the end like any line. */
+    @Test fun theFileBeingWrittenIsHeldNotFetched() {
+        val listing = DaemonClient.listingFrom(listOf("jemrec_rec_1_in.dat", "open jemrec_rec_2_out.dat", "end 2"))
+        assertEquals(
+            DaemonClient.Listing(listOf("jemrec_rec_1_in.dat"), whole = true, open = listOf("jemrec_rec_2_out.dat")),
+            listing,
+        )
+        assertEquals(listOf("jemrec_rec_1_in.dat", "jemrec_rec_2_out.dat"), listing!!.held)
+        assertEquals(
+            DaemonClient.Listing(emptyList(), whole = true, open = listOf("jemrec_rec_2_out.dat")),
+            DaemonClient.listingFrom(listOf("open jemrec_rec_2_out.dat", "end 1")),
+        )
+        // Not whole: no answer, the open line as any other.
+        assertNull(DaemonClient.listingFrom(listOf("open jemrec_rec_2_out.dat", "end 2")))
+    }
+
     @Test fun nothingPendingIsAnEmptyListNotNoAnswer() {
         assertEquals(DaemonClient.Listing(emptyList(), whole = true), DaemonClient.listingFrom(listOf("end 0")))
     }
@@ -64,6 +81,7 @@ class ListReplyTest {
 
     @Test fun theRecorderEndsItsReplySo() {
         assertTrue("the recorder's LIST end", "return \"end \" + count;" in Repo.recorder)
-        assertTrue("sent after the names", "Checks.listEnd(count)" in Repo.recorder)
+        // After the names and the open file, counting both (Checks.listReply).
+        assertTrue("sent after the names", "lines.add(listEnd(lines.size()));" in Repo.recorder)
     }
 }

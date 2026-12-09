@@ -366,13 +366,20 @@ def tap(label: str, what: str, exact: bool = False, text_only: bool = False) -> 
 
 
 def scroll_to(label: str) -> bool:
-    """Swipe the screen up until a node with exactly this text is on it -
+    """Drag the screen up until a node with exactly this text is on it -
     not a fixed distance: one swipe stopped being enough the day Settings
-    gained a card."""
-    for _ in range(6):
+    gained a card. Each move at a place given (`input motionevent`), not
+    `input swipe`, which places its moves by the clock: an app that stalled
+    a second got its press, one small move and the release, under the
+    touch slop (emulator_checks.py's drag, 2026-12-09). Still for 200 ms
+    and a move at the same place before the release, so no fling (drag):
+    more drags than swipes before."""
+    for _ in range(10):
         if centre(label, exact=True):
             return True
-        shell("input swipe 628 2000 628 900 400")
+        shell("; ".join(["input motionevent DOWN 628 2000"]
+                        + [f"input motionevent MOVE 628 {2000 - 1100 * i // 3}" for i in (1, 2, 3)]
+                        + ["sleep 0.2", "input motionevent MOVE 628 900", "input motionevent UP 628 900"]))
         time.sleep(1)
     return bool(centre(label, exact=True))
 

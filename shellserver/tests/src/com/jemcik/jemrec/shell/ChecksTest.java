@@ -155,7 +155,7 @@ public class ChecksTest {
 
     @Test
     public void theUidsOwnLineDecides() {
-        // As Shell.slurp joins it, and as the device prints it.
+        // As Reads.joined joins it, and as the device prints it.
         assertTrue(Checks.uidAllowed("Uid mode: MANAGE_ONGOING_CALLS: allow | MANAGE_ONGOING_CALLS: allow; time=+1m"));
         assertTrue(Checks.uidAllowed("Uid mode: MANAGE_ONGOING_CALLS: allow\nMANAGE_ONGOING_CALLS: default"));
         // The package allowed, the uid not: not enough - measured on an Honor.
@@ -163,6 +163,42 @@ public class ChecksTest {
         assertFalse(Checks.uidAllowed("Uid mode: MANAGE_ONGOING_CALLS: default | MANAGE_ONGOING_CALLS: allow"));
         assertFalse(Checks.uidAllowed("No operations."));
         assertFalse(Checks.uidAllowed(null));
+    }
+
+    @Test
+    public void theShieldPutsUsbDebuggingBackOnlyOnAValueRead() {
+        assertTrue(Checks.usbDebuggingToPutBack("0", false));
+        assertTrue(Checks.usbDebuggingToPutBack("null", false));
+        assertFalse(Checks.usbDebuggingToPutBack("1", false));
+        // Unread (Reads): skipped, the next look 10 s on. Until 1.16.1 the
+        // error came here as the value, and was written over at every look.
+        assertFalse(Checks.usbDebuggingToPutBack(null, false));
+        // The user switching debugging off: not undone.
+        assertFalse(Checks.usbDebuggingToPutBack("0", true));
+    }
+
+    @Test
+    public void trackingIsAllowedAgainOnlyOnAReadThatSaysWithdrawn() {
+        assertTrue(Checks.trackingToAllowAgain(true, "Uid mode: MANAGE_ONGOING_CALLS: default"));
+        assertTrue(Checks.trackingToAllowAgain(true, "No operations."));
+        assertFalse(Checks.trackingToAllowAgain(true, "Uid mode: MANAGE_ONGOING_CALLS: allow"));
+        // Unread: two writes would fail as the read did.
+        assertFalse(Checks.trackingToAllowAgain(true, null));
+        assertFalse(Checks.trackingToAllowAgain(false, "Uid mode: MANAGE_ONGOING_CALLS: default"));
+    }
+
+    @Test
+    public void aDumpOfAServiceThatIsGoneTellsNothing() {
+        // dumpsys exits 0 for a missing service, saying so on stderr, which
+        // Shell.dump keeps in what it reads (the Android 12 and 17
+        // emulators, 2026-12-07, the framework stopped): every parser reads
+        // that as "cannot tell", never as an answer.
+        assertNull(Checks.backgroundKillStamp("Can't find service: activity", () -> true));
+        assertFalse(Checks.packageStopped("Can't find service: package"));
+        assertNull(Checks.appCallInFront("Can't find service: telecom"));
+        assertEquals(-1, Checks.callOnWifi("Can't find service: telecom"));
+        assertEquals(-1, Checks.inCallMusic("Can't find service: media.audio_policy"));
+        assertEquals(-1, Checks.trackOutput("Can't find service: media.audio_flinger", 4242));
     }
 
     @Test
@@ -702,6 +738,14 @@ public class ChecksTest {
         assertEquals("jemrec_rec_5_from0_out.dat", Checks.takenRecfile("jemrec_rec_5_out.dat", 0, 1_000));
     }
 
+    /** The answering machine's test call, kept for the app to note and
+     *  delete: "_test" and its length just after the start (1.16.1). */
+    @Test
+    public void aTestCallsRecordingIsNamedSoWithItsLength() {
+        assertEquals("jemrec_rec_5_test41250_in.dat", Checks.testRecfile("jemrec_rec_5_in.dat", 41_250));
+        assertEquals("jemrec_rec_5_test0_out.dat", Checks.testRecfile("jemrec_rec_5_out.dat", -3));
+    }
+
     /** A recording that ended before its call: "_early" and the ms just
      *  after the start, in a phone call's and a messenger's names alike, and
      *  ahead of a message's tag, which still finds its own place after. */
@@ -884,7 +928,7 @@ public class ChecksTest {
 
     @Test
     public void stoppedIsReadFromUserZerosLineNotHonorsOwnFlag() {
-        // The Honor's line, 2026-10-25, joined as Shell.slurp joins lines.
+        // The Honor's line, 2026-10-25, joined as Reads.joined joins lines.
         String line = "  Package [com.jemcik.jemrec] (abc): | "
                 + "    User 0: ceDataInode=284428 installed=true hidden=false suspended=false "
                 + "distractionFlags=0 stopped=%s iAwareStopped=%s notLaunched=false enabled=0 | "
@@ -1091,6 +1135,23 @@ public class ChecksTest {
     public void aListEndsWithHowManyItSent() {
         assertEquals("end 3", Checks.listEnd(3));
         assertFalse(Checks.listEnd(0).startsWith("jemrec_rec_"));
+    }
+
+    @Test
+    public void theFileBeingWrittenIsListedOpenAndCounted() {
+        // 1.16.1: left out until then, its call read "Not recorded".
+        assertEquals(java.util.List.of("jemrec_rec_1_in.dat", "open jemrec_rec_2_in.dat", "end 2"),
+                Checks.listReply(java.util.List.of("jemrec_rec_1_in.dat", "jemrec_rec_2_in.dat"), "jemrec_rec_2_in.dat"));
+        assertEquals(java.util.List.of("open jemrec_rec_2_in.dat", "end 1"),
+                Checks.listReply(java.util.List.of("jemrec_rec_2_in.dat"), "jemrec_rec_2_in.dat"));
+        // No recording: none open.
+        assertEquals(java.util.List.of("jemrec_rec_1_in.dat", "end 1"),
+                Checks.listReply(java.util.List.of("jemrec_rec_1_in.dat"), null));
+        assertEquals(java.util.List.of("end 0"), Checks.listReply(java.util.List.of(), null));
+        // An active name whose file is not in the folder: nothing is said
+        // open for it.
+        assertEquals(java.util.List.of("end 0"), Checks.listReply(java.util.List.of(), "jemrec_rec_2_in.dat"));
+        assertFalse(Checks.LIST_OPEN.startsWith("jemrec_rec_"));
     }
 
     /** A phone call joined mid-call: "_joined" ahead of the guessed way,

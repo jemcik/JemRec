@@ -3,7 +3,7 @@ package com.jemcik.jemrec.recordings
 /**
  * What the name of one of the recorder's files says, read in one place.
  *
- *   jemrec_rec_<ms>[_early<ms>][_byuser][_msg<ms>|_msgnone|_msgfail][_from<ms>][_joined]_<in|out>.dat
+ *   jemrec_rec_<ms>[_early<ms>|_test<ms>][_byuser][_msg<ms>|_msgnone|_msgfail][_from<ms>][_joined]_<in|out>.dat
  *   jemrec_rec_<ms>[_early<ms>][_in|_out]_voip-<package>.dat
  *
  * The first a phone call's (the recorder's Checks.messageRecfile and
@@ -12,7 +12,9 @@ package com.jemcik.jemrec.recordings
  * ended it), the second a messenger's (Checks.recfileTag: the way only where
  * Telecom told it, Google Meet's); either "_early" where the recording ended
  * before the call (Checks.earlyRecfile); "_joined" where the recorder
- * began during the call, its way then only a guess (Checks.recfileTag). The
+ * began during the call, its way then only a guess (Checks.recfileTag);
+ * "_test" and its length for the answering machine's test call, kept for
+ * the app to note and delete (Checks.testRecfile, 1.16.1). The
  * tags are read only ahead of a
  * messenger's package, whose name may hold an underscore and "_msg1_" with
  * it. Pure.
@@ -42,6 +44,9 @@ internal data class DaemonFile(
      *  call they saw, so no Missed call (MissedCallNotice), and the Calls tab
      *  says they hung up (CallLedger's "u"). */
     val byUser: Boolean = false,
+    /** The answering machine's test call, and how long it lasted in ms:
+     *  nothing to keep (SavePlan.Drop.TEST_CALL). */
+    val testMs: Long? = null,
 ) {
     /** Who ended the call during its greeting, for the log: the recorder's
      *  word, [byUser]. */
@@ -67,6 +72,7 @@ internal data class DaemonFile(
         /** Followed by the rest of the name, or by nothing in a messenger's,
          *  whose tags end where its package begins. */
         private val EARLY_TAG = Regex("^jemrec_rec_\\d+_early(\\d+)(?:_|$)")
+        private val TEST_TAG = Regex("^jemrec_rec_\\d+_test(\\d+)_")
 
         fun parse(name: String) = parse(name, name.substringBefore("_voip-"))
 
@@ -90,6 +96,7 @@ internal data class DaemonFile(
             missedMs = EARLY_TAG.find(tags)?.groupValues?.get(1)?.toLongOrNull(),
             joined = JOINED_TAG.containsMatchIn(tags),
             byUser = tags.contains(BY_USER_TAG),
+            testMs = TEST_TAG.find(tags)?.groupValues?.get(1)?.toLongOrNull(),
         )
 
         /**

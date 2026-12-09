@@ -71,7 +71,7 @@ class CallLogQueriesTest {
 
     private fun naming(from: Long = t, to: Long = t + 60 * second) = CallLogLookup.entriesBetween(context, from, to)
 
-    private fun callsTab() = runBlocking { CallHistory.load(context, emptyList(), emptyList()) }
+    private fun callsTab() = runBlocking { CallHistory.load(context, CallHistory.before(context), emptyList(), emptyList()) }
 
     @Test fun theNamingQueryKeepsEveryTypeButTheFiveThatNeverWentOffHook() {
         grant()
@@ -141,9 +141,10 @@ class CallLogQueriesTest {
         // Oldest first, unlike the other two.
         assertEquals(
             listOf(
-                CallLogLookup.LoggedCall(incoming, 60, true, "Anna"),
-                CallLogLookup.LoggedCall(outgoing, 30, false, "+380442222222"),
-                CallLogLookup.LoggedCall(t + 20 * second, 9, false, "Unknown number"),
+                // Each with its row's write stamp: as the call ended (FakeCallLog).
+                CallLogLookup.LoggedCall(incoming, 60, true, "Anna", logged = incoming + FakeCallLog.RING_MS + 60 * second),
+                CallLogLookup.LoggedCall(outgoing, 30, false, "+380442222222", logged = outgoing + FakeCallLog.RING_MS + 30 * second),
+                CallLogLookup.LoggedCall(t + 20 * second, 9, false, "Unknown number", logged = t + FakeCallLog.RING_MS + 29 * second),
             ),
             calls,
         )
@@ -189,7 +190,7 @@ class CallLogQueriesTest {
         assertEquals("Mum", named.getValue(machine).label)
         assertEquals(setOf(incoming, outgoing, machine), CallLogLookup.callStartsSince(context, t).toSet())
         assertEquals(
-            CallLogLookup.LoggedCall(machine, 8, true, "Mum"),
+            CallLogLookup.LoggedCall(machine, 8, true, "Mum", logged = machine + FakeCallLog.RING_MS + 8 * second),
             CallLogLookup.answeredCallsSince(context, t).single { it.at == machine },
         )
         // The Calls tab: missed, as the phone's call log says, and a call
@@ -199,6 +200,29 @@ class CallLogQueriesTest {
         assertTrue(tab.getValue(machine).incoming)
         assertTrue(tab.getValue(machine).status != Status.NOT_CONNECTED)
         assertEquals(Status.NOT_CONNECTED, tab.getValue(missed).status)
+    }
+
+    /** When each row was written (LAST_MODIFIED) is read by the Calls tab
+     *  and the missed-call check: by it an open file's own call is told
+     *  from the call before it, ended seconds before the file began
+     *  (CallMatch.openOwn). Not read, that call read "Recorded, not saved
+     *  yet" through the whole of the next. */
+    @Test fun theCallsTabAndTheMissedCallCheckReadWhenEachRowWasWritten() {
+        grant()
+        val opened = t + 200 * second
+        val before = opened - 30 * second
+        log.add(before, CallLog.Calls.INCOMING_TYPE, seconds = 5, logged = opened - 4 * second)
+        assertEquals(opened - 4 * second, CallLogLookup.answeredCallsSince(context, before).single().logged)
+        val file = "jemrec_rec_${opened}_in.dat"
+        fun status(pending: List<CallLedger.Recorded>) = runBlocking {
+            CallHistory.load(
+                context, CallHistory.Before(pending, CallLedger.Ledger(emptyList(), emptySet()), true),
+                emptyList(), emptyList(),
+            )
+        }.single { it.at == before }.status
+        val alone = status(emptyList())
+        assertTrue(alone != Status.PENDING)
+        assertEquals(alone, status(CallMatch.pendingRecorded(listOf(file), listOf(file))))
     }
 
     @Test fun theCallsTabNeedsTheCallLogPermission() {

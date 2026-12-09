@@ -331,7 +331,11 @@ class RecorderKeepAlive(
         }
 
         /** Whether a network of the kind [anyNetwork] asks for is up now: one
-         *  not restricted - not the phone's own IMS one, say - and trusted. */
+         *  not restricted - not the phone's own IMS one, say - and trusted,
+         *  and connected: JobScheduler knows only connected networks, and a
+         *  Wi-Fi still getting its address - or one whose address never comes
+         *  - held the kick back as no network at all would (review r11b, L5;
+         *  NetworkRevive.connected). */
         private fun networkNow(context: Context): Boolean = runCatching {
             val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
             @Suppress("DEPRECATION") // allNetworks: its replacement is a callback, and this is asked in passing
@@ -339,7 +343,7 @@ class RecorderKeepAlive(
                 cm.getNetworkCapabilities(network)?.let {
                     it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED) &&
                         it.hasCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
-                } == true
+                } == true && com.jemcik.jemrec.recorder.NetworkRevive.connected(cm, network)
             }
         }.getOrDefault(true)
 

@@ -184,6 +184,256 @@ final class CallDecisions {
         return wordLeft ? Split.MESSAGE : Split.DROP;
     }
 
+    /**
+     * What a recorder started after Android's framework restarted does about
+     * a message the recorder before it was taking (Answering.cutMessageStart),
+     * by the call states it is told. Telecom adopts the radio's call unmuted
+     * (AOSP CallAudioRouteStateMachine.getInitialAudioState,
+     * android12-release; measured on the Android 12 AVD, 2026-12-07), and
+     * nothing of the machine that answered it is left.
+     */
+    enum Cut {
+        /** Nothing handed over, or settled already. */
+        NONE,
+        /** At the start, or told idle: not settled, the mute kept.
+         *  TelephonyRegistry tells a new listener the state it holds for the
+         *  phone at once, where the phone's id is valid (validatePhoneId) -
+         *  idle until the phone process, started afresh with the framework,
+         *  has told it (AOSP TelephonyRegistry.listen, android12-release) -
+         *  so idle is that, or the radio dropped the call: the two cannot be
+         *  told apart, and given back then, the call Telecom adopts after
+         *  had the microphone on (the review of round 3's fixes). Never
+         *  seen: the first state was off-hook in every run, 0.002 to 5.1 s
+         *  after the watch registered (the Android 12 and 17 AVDs,
+         *  2026-12-07; on the 16, 6.8 s, run 20261208-201739). */
+        WAIT,
+        /** Off-hook, first or after an idle: taken as the message's call. A
+         *  call the user places by then reads the same, and is hung up too:
+         *  the home screen was up 0.45 s after the fresh recorder started
+         *  (the 12 AVD, run 20261208-215814), so one can be placed inside
+         *  CUT_WAIT_MS: a known limit (the user's decision, 2026-12-09; not
+         *  measured; reviews r10d L1, r10e L1 and L2). Muted again and hung
+         *  up, as the machine hangs up a message it can no longer keep
+         *  (Answering.recordingStopped). */
+        HANG_UP,
+        /** Ringing, or no off-hook or ringing within CUT_WAIT_MS: the mute
+         *  given back as at any start, kept while a call's audio is up
+         *  (Answering.giveBackStaleMute). Never hung up: Telecom's endCall
+         *  ends its foreground call, and with only a ringing call up that is
+         *  a new caller's, rejected. */
+        GIVE_BACK,
+        /** An emergency call is up: never muted nor hung up from here. The
+         *  mute given back at once, call up or not, as Telecom turns the
+         *  mute off as an emergency call dials and mutes none while one is
+         *  up (AOSP CallsManager.maybeTurnOffMute, CallAudioManager.mute,
+         *  android12-release); Telecom refuses to end one anyway
+         *  (TelecomServiceImpl.endCallInternal). A mute set straight on
+         *  AudioManager, as this recorder's is, gets past Telecom's rule
+         *  (the review of round 4). */
+        EMERGENCY,
+    }
+
+    /** What a fresh recorder is told of the call up, for a message cut. */
+    enum Told {
+        /** Nothing yet: the recorder's start (Answering.cutMessageStart). */
+        START,
+        IDLE,
+        RINGING,
+        OFF_HOOK,
+        /** No off-hook or ringing within CUT_WAIT_MS of the start. */
+        NOTHING_IN_TIME,
+    }
+
+    /** Where a message handed over stands in the fresh recorder. Not
+     *  settled - waiting, or its call being hung up - it is handed over
+     *  again if the framework ends again (handsOver). */
+    enum CutStage {
+        /** None handed over, or settled. */
+        NONE,
+        /** Muted, waiting for the call state that settles it. */
+        WAITING,
+        /** Telecom asked to hang its call up, again while it finds none. */
+        HANGING_UP,
+    }
+
+    /** How long an off-hook or a ring is waited for. The first state came
+     *  0.002 to 5.1 s after the watch registered (the Android 12 and 17
+     *  AVDs, 2026-12-07), 6.8 s on the 16 (run 20261208-201739). Not
+     *  longer: an off-hook within it is taken for the message's call and
+     *  hung up - one the user places by then too (Cut.HANG_UP). */
+    static final long CUT_WAIT_MS = 15_000L;
+    /** Telecom's endCall finds no call until Telecom has adopted it - at
+     *  once to about 1 s after the off-hook on the Android 12 AVD, 4.6 s on
+     *  17 (2026-12-07): asked again this often, this many times at least
+     *  (hangUpTries). */
+    static final long CUT_HANG_UP_EVERY_MS = 500L;
+    static final int CUT_HANG_UP_TRIES = 20;
+
+    /**
+     * How many times a hang-up begun [sinceStartMs] after the call watch's
+     * start asks Telecom: CUT_HANG_UP_TRIES, and more where those would stop
+     * before CUT_WAIT_MS from the start - so the last ask comes after it. A
+     * call found on the SIMs at the start (CallStates.startLook, 4 s in at
+     * the earliest) may be one Telecom is still adopting: Telecom's
+     * isInCall counts it only once its connection is made, 4.8 s after
+     * Telecom created it on the 16 AVD (20:27:43.630 to 48.387, run
+     * 20261208-201739). A told off-hook - Telecom's own, at its adoption -
+     * up to CUT_WAIT_MS would have been hung up at its first ask: so is the
+     * same call found earlier. A told off-hook early asks as long: it may
+     * be the registry's, before Telecom has the call - endCall found none
+     * for 4.6 s on the 17 (above). Not more asks for every hang-up: the
+     * latest settle, a told off-hook at CUT_WAIT_MS, stays CUT_WAIT_MS and
+     * CUT_HANG_UP_TRIES asks (the app's wedge window, QuitTest), and the
+     * latest ask over every path stays where it was, 24.5 s from the start
+     * - an ask ends whatever call Telecom holds, one the user places
+     * included. The asks after the first go on only while Telecom holds no
+     * call, as the first ends one it holds: to 15.5 s from the start for a
+     * hang-up begun by 5.5 s, to 21.5 s for a call found at the last look.
+     * A call the user places by then is hung up, as is one placed while
+     * the message still waits for its call state - nothing told yet, or
+     * idle - whose off-hook is taken for the message's (Cut.HANG_UP): the
+     * home screen was up 0.45 s after the fresh recorder started (the 12
+     * AVD, run 20261208-215814). A known limit, the user's decision of
+     * 2026-12-09 (not measured; r10b L1, L2; r10c L1; r10d L1; r10e L1, L2).
+     */
+    static int hangUpTries(long sinceStartMs) {
+        long beforeCap = CUT_WAIT_MS - Math.max(0L, sinceStartMs);
+        int toPastCap = beforeCap < 0 ? 0 : (int) (beforeCap / CUT_HANG_UP_EVERY_MS) + 2;
+        return Math.max(CUT_HANG_UP_TRIES, toPastCap);
+    }
+
+    /** At [stage], what [told] settles, with an emergency call up or not
+     *  ([emergency], Telecom's isInEmergencyCall). Only a message waiting is
+     *  settled. */
+    static Cut cut(CutStage stage, Told told, boolean emergency) {
+        if (stage != CutStage.WAITING) {
+            return Cut.NONE;
+        }
+        if (emergency) {
+            return Cut.EMERGENCY;
+        }
+        switch (told) {
+            case OFF_HOOK:
+                return Cut.HANG_UP;
+            case START:
+            case IDLE:
+                return Cut.WAIT;
+            case RINGING:
+            case NOTHING_IN_TIME:
+            default:
+                return Cut.GIVE_BACK;
+        }
+    }
+
+    /** The stage after [cut]: hanging up until the asks are done
+     *  (Answering.hangUpCut), settled by a give-back. */
+    static CutStage after(CutStage stage, Cut cut) {
+        switch (cut) {
+            case HANG_UP:
+                return CutStage.HANGING_UP;
+            case GIVE_BACK:
+            case EMERGENCY:
+                return CutStage.NONE;
+            case WAIT:
+            case NONE:
+            default:
+                return stage;
+        }
+    }
+
+    /** Whether a recorder at [stage] hands the message over to the one it
+     *  starts after the framework ends again. */
+    static boolean handsOver(CutStage stage) {
+        return stage != CutStage.NONE;
+    }
+
+    /** Whether the audio [mode] is a call's - MODE_IN_CALL or
+     *  MODE_IN_COMMUNICATION: the "call up" a mute a message left is kept
+     *  for (Answering.giveBackStaleMute), and the call watch's. */
+    static boolean callMode(int mode) {
+        return mode == Checks.MODE_IN_CALL || mode == Checks.MODE_IN_COMMUNICATION;
+    }
+
+    /** Whether a mute a message left, kept for its call's end, is looked at
+     *  again as the audio mode changes to [mode] (Answering.modeChanged):
+     *  once out of a call's mode with no phone call up by the call states
+     *  ([phoneCallUp]) - a live call can pass through a ring's mode
+     *  (CallStates.audioModeChanged; AOSP's CallAudioModeStateMachine takes
+     *  a held call to MODE_RINGTONE for a new ring), and a radio call Telecom
+     *  has not adopted sits at MODE_NORMAL - Telecom sets the mode (the
+     *  Android 12 AVD, 2026-12-08: mode 0 through such a call, to its end)
+     *  - and only a mute this recorder
+     *  does not hold itself: not while a message handed over settles
+     *  ([stage]), nor while the answering machine has the call
+     *  ([machineHasCall]), whose own end gives its mute back. Whichever
+     *  comes last, this or the call's end (Calls.endCall), gives it back. */
+    static boolean lookAtMuteAgain(int mode, boolean phoneCallUp, CutStage stage, boolean machineHasCall) {
+        return !callMode(mode) && !phoneCallUp && stage == CutStage.NONE && !machineHasCall;
+    }
+
+    /** How many one-second looks debugging off gives a mute kept for a
+     *  call's end, once nothing else is in progress (offWaitsForMute). */
+    static final int OFF_MUTE_LOOKS = 10;
+
+    /** Whether debugging off, with nothing else in progress, waits one more
+     *  second for a mute kept for a call's end ([muteKept]), waited [looks]
+     *  times already: Telecom holds the call's audio mode while its
+     *  disconnect tone plays - 2 s on the Android 12 AVD, the call states
+     *  confirming the end inside it (2026-12-08) - and once adbd stops,
+     *  nothing gives the mute back until the next start. Up to
+     *  OFF_MUTE_LOOKS: a call of the user's still up after them keeps it,
+     *  for that start. */
+    static boolean offWaitsForMute(boolean muteKept, int looks) {
+        return muteKept && looks < OFF_MUTE_LOOKS;
+    }
+
+    /** One ask to hang a cut message's call up (Answering.hangUpCut). */
+    enum HangUp {
+        /** No phone call up: the message's call ended by itself. */
+        OVER,
+        /** An emergency call is up: the mute given back, nothing hung up
+         *  (Cut.EMERGENCY). */
+        EMERGENCY,
+        /** A call rang during it: the call up may be that one by now, so
+         *  nothing is hung up, and the mute stays until the call ends. */
+        RANG,
+        /** Telecom to be asked now. */
+        ASK,
+        /** Telecom ended the call. */
+        ENDED,
+        /** Telecom found no call - not adopted yet: asked again. */
+        AGAIN,
+        /** None found in the tries: the mute stays until the call ends. */
+        NOT_FOUND;
+
+        /** Whether the message is settled at this step. */
+        boolean settles() {
+            return this != ASK && this != AGAIN;
+        }
+    }
+
+    /** Before an ask: [emergency] Telecom has an emergency call, the call
+     *  watch's call or not - given back first, whatever else is up; [callUp]
+     *  a phone call is up, or cannot be told; [rang] a call rang during it. */
+    static HangUp beforeAsk(boolean callUp, boolean emergency, boolean rang) {
+        if (emergency) {
+            return HangUp.EMERGENCY;
+        }
+        if (!callUp) {
+            return HangUp.OVER;
+        }
+        return rang ? HangUp.RANG : HangUp.ASK;
+    }
+
+    /** After an ask: [ended] Telecom ended a call; [triesLeft] counting
+     *  this one, none past it when nothing can post the next. */
+    static HangUp afterAsk(boolean ended, int triesLeft) {
+        if (ended) {
+            return HangUp.ENDED;
+        }
+        return triesLeft > 1 ? HangUp.AGAIN : HangUp.NOT_FOUND;
+    }
+
     /** A recording as its call ends. */
     enum Ending {
         /** An ordinary call's. */
@@ -217,11 +467,31 @@ final class CallDecisions {
     /**
      * What a quit, or debugging off, waits out: a recording, a call, a file
      * being fetched (cut short, it would read as a complete, shorter
-     * recording), or the answering machine past ringing - answering, taking
-     * a message, or waiting on an ask-first answer.
+     * recording), the answering machine past ringing - answering, taking
+     * a message, or waiting on an ask-first answer - or a message handed
+     * over by a recorder before this one still settling ([cutSettling]):
+     * its caller may still be on, Telecom not told of the call yet, so no
+     * call counts as up; gone, this recorder would leave the call up and
+     * the mute to whoever starts next. It settles within CUT_WAIT_MS and
+     * the hang-up's tries - 25 s, and Telecom's answers - inside the 30 s
+     * the app gives a BUSY with no call's audio mode before it stops a
+     * recorder as wedged (DaemonLauncher.WEDGE_RECHECKS; the review of the
+     * emulator checks' fix, 2026-12-08). Settled is not idle: a call
+     * Telecom has not adopted by the last try stays up by the call states
+     * until the SIMs say it is over (CallStates.simLook), BUSY with the
+     * mode normal (the Android 12 AVD, 2026-12-08), and an update before
+     * then stops this recorder
+     * after the 30 s; the next one reads the mode alone at its start and
+     * gives the mute back with that call up (Answering.giveBackStaleMute;
+     * a known limit, review r7). Start fresh does not wait: refused, it
+     * stops the recorder over ADB where the app has a session, a call being
+     * recorded too; with none, the recorder carries on, up and recording
+     * until adbd or the phone restarts or the next setup's start finds it
+     * (RecorderLifecycle.endForReset; a known limit, review r7d).
      */
-    static boolean busy(boolean recording, boolean callUp, int fetches, @Nullable AnswerMachine.State machine) {
-        return recording || callUp || fetches > 0
+    static boolean busy(boolean recording, boolean callUp, int fetches, @Nullable AnswerMachine.State machine,
+            boolean cutSettling) {
+        return recording || callUp || fetches > 0 || cutSettling
                 || (machine != null && machine != AnswerMachine.State.IDLE
                     && machine != AnswerMachine.State.RINGING);
     }

@@ -17,11 +17,12 @@ public class WirelessOffTest {
 
     /** Settings as `settings get` prints them; a name not here reads as
      *  unreadable (null). A put lands unless [refusing], and what was put
-     *  goes to [puts]. */
-    private static final class Settings implements WirelessOff.Globals {
+     *  goes to [puts]; its read-back is unread where [backUnread]. */
+    private static final class Settings implements Globals {
         final Map<String, String> values = new HashMap<>();
         final List<String> puts = new ArrayList<>();
         boolean refusing;
+        boolean backUnread;
 
         Settings(String usb, String wireless) {
             if (usb != null) {
@@ -38,12 +39,18 @@ public class WirelessOffTest {
         }
 
         @Override
-        public boolean put(String name, String value) {
+        public Written put(String name, String value) {
             puts.add(name + "=" + value);
             if (!refusing) {
                 values.put(name, value);
             }
-            return value.equals(values.get(name));
+            return backUnread ? Written.UNREAD
+                    : value.equals(values.get(name)) ? Written.DONE : Written.REFUSED;
+        }
+
+        @Override
+        public Written delete(String name) {
+            throw new AssertionError("WirelessOff deletes nothing");
         }
     }
 
@@ -95,6 +102,16 @@ public class WirelessOffTest {
         assertEquals("WIRELESS refused", WirelessOff.off(s));
         assertEquals(List.of("adb_wifi_enabled=0"), s.puts);
         assertEquals("1", s.values.get(WirelessOff.WIRELESS));
+    }
+
+    @Test
+    public void aWriteWhoseReadBackIsUnreadIsSaidSoNotRefused() {
+        // Android restarting between the write and its read-back: it may
+        // have gone off (1.16.1's review).
+        Settings s = new Settings("1", "1");
+        s.backUnread = true;
+        assertEquals("WIRELESS unread", WirelessOff.off(s));
+        assertEquals(List.of("adb_wifi_enabled=0"), s.puts);
     }
 
     @Test

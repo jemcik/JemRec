@@ -71,7 +71,8 @@ internal object AfterSave {
         val missedCheck: Boolean = false,
         val tell: Tell? = null,
         /** An empty recording, told of now: noted in the ledger as a call
-         *  of no length, so the missed-call check does not tell it again. */
+         *  with no call audio, so the missed-call check does not tell it
+         *  again (CallLedger.noteNoAudio). */
         val noteEmpty: Boolean = false,
         /** "Missed call" (MissedCallNotice): the answering machine took the
          *  call and the caller hung up during the greeting, so the user has
@@ -114,10 +115,11 @@ internal object AfterSave {
             // recording is being kept, and this is not a failure to report.
             Kind.GONE -> Row({ "monitor: $it was collected already" })
             Kind.BUSY -> Row({ "monitor: $it is being saved by the reconcile" })
-            // Left out by the user's rules on whose calls to keep, or dropped
-            // as recorded with recording switched off: the saver's own line
-            // before this one says which.
-            Kind.SKIPPED -> Row({ "monitor: $it was left out (the rules, or recording switched off)" })
+            // Left out by the user's rules on whose calls to keep, dropped
+            // as recorded with recording switched off, or the answering
+            // machine's test call: the saver's own line before this one says
+            // which.
+            Kind.SKIPPED -> Row({ "monitor: $it was left out (the rules, recording switched off, or the answering machine's test call)" })
             // Only ringing: nobody answered.
             Kind.NOT_ANSWERED -> Row({ "monitor: $it was never answered" })
             // The answering machine answered; it was hung up before the
@@ -135,7 +137,7 @@ internal object AfterSave {
             Kind.EMPTY -> Row({ "part: dropped empty $it, a part of its call" }, failing = Failing.CLEAR)
             Kind.GONE -> Row({ "part: $it was collected already" }, failing = Failing.CLEAR)
             Kind.BUSY -> Row({ "part: $it is being saved by another collector" })
-            Kind.SKIPPED -> Row({ "part: $it was left out (the rules, or recording switched off)" }, failing = Failing.CLEAR)
+            Kind.SKIPPED -> Row({ "part: $it was left out (the rules, recording switched off, or the answering machine's test call)" }, failing = Failing.CLEAR)
             Kind.NOT_ANSWERED -> Row({ "part: $it was never answered" }, failing = Failing.CLEAR)
             Kind.GREETING_HANG_UP -> Row(
                 { "part: $it - ${DaemonFile.parse(it).hungUpBy} hung up during the greeting" }, failing = Failing.CLEAR,
@@ -160,7 +162,7 @@ internal object AfterSave {
             Kind.GONE -> Row({ "reconcile: $it was collected meanwhile" }, failing = Failing.CLEAR)
             Kind.BUSY -> Row({ "reconcile: $it is being saved already, leaving it" })
             Kind.SKIPPED -> Row(
-                { "reconcile: $it was left out (the rules, or recording switched off)" }, failing = Failing.CLEAR,
+                { "reconcile: $it was left out (the rules, recording switched off, or the answering machine's test call)" }, failing = Failing.CLEAR,
             )
             Kind.NOT_ANSWERED -> Row({ "reconcile: $it was never answered" }, failing = Failing.CLEAR)
             // The hang-up's wake did not land: a missed call nobody has said
