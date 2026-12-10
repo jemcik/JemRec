@@ -227,6 +227,543 @@ class Picks(unittest.TestCase):
         names, _, _ = ec.pick(["tools/emulator_checks.py"])
         self.assertEqual(names, NAMES)
 
+    @unittest.skipUnless(have("309e40a"), "the history does not reach 1.16.1")
+    def test_1_16_1s_comments_beside_the_version_are_no_build_change(self):
+        self.assertTrue(ec.version_only_change(git("diff", "945dba7", "309e40a", "--", "gradle.properties")))
+
+    def test_comments_and_blank_lines_alone_are_no_build_change(self):
+        diff = "+++ b/gradle.properties\n-# old words\n+# new words\n+\n+! another comment\n"
+        self.assertTrue(ec.version_only_change(diff))
+
+    def test_a_continued_line_is_no_comment(self):
+        diff = ("+++ b/gradle.properties\n org.gradle.jvmargs=-Xmx3g \\\n-# -Dfile.encoding=UTF-8\n"
+                "+# -Dfile.encoding=UTF-16\n")
+        self.assertFalse(ec.version_only_change(diff))
+
+
+def checks_source(helper="return 1", other="return 2", env="return 0", doc="An outgoing call."):
+    """A made script: check [a] reaches [helper]; check b reaches nothing
+    of its own; set_up is what every check runs inside (ENV_ROOTS), and
+    [other] is reached by nothing."""
+    return (f'def set_up():\n    {env}\n\n'
+            f'def helper():\n    {helper}\n\n'
+            f'def other():\n    {other}\n\n'
+            f'def a():\n    """{doc}"""\n    return helper()\n\n'
+            f'def b():\n    return 3\n\n'
+            f'CHECKS = [a, b]\n')
+
+
+class CodeKeys(unittest.TestCase):
+    """A check's code key (code_keys): its own code, every helper it reaches,
+    and what every check runs inside (ENV_ROOTS) - and nothing else."""
+
+    def keys(self, source):
+        return ec.code_keys(source)[0]
+
+    def test_a_helper_changes_the_checks_that_reach_it_and_no_other(self):
+        before, after = self.keys(checks_source()), self.keys(checks_source(helper="return 4"))
+        self.assertNotEqual(before["a"], after["a"])
+        self.assertEqual(before["b"], after["b"])
+
+    def test_a_change_no_check_reaches_changes_no_key(self):
+        self.assertEqual(self.keys(checks_source()), self.keys(checks_source(other="return 5")))
+        self.assertEqual(ec.script_checks(checks_source(), checks_source(other="return 5")), set())
+
+    def test_words_change_no_key(self):
+        self.assertEqual(self.keys(checks_source()), self.keys(checks_source(doc="An outgoing call, saved.")))
+
+    def test_what_every_check_runs_inside_changes_every_key(self):
+        before, after = self.keys(checks_source()), self.keys(checks_source(env="return 9"))
+        self.assertTrue(all(before[c] != after[c] for c in ("a", "b")))
+        self.assertIsNone(ec.script_checks(checks_source(), checks_source(env="return 9")))
+
+    def test_an_attribute_is_no_use_of_a_name(self):
+        # adb's subprocess.run took every check to the runner's run (1.16.1).
+        source = ("def wait():\n    return {}\n\n"
+                  "def a(proc):\n    return proc.wait()\n\n"
+                  "CHECKS = [a]\n")
+        self.assertEqual(self.keys(source), self.keys(source.replace("return {}", "return []")))
+
+    def test_a_global_set_at_run_time_reaches_what_it_is_set_to(self):
+        source = ("KEEPER = None\n\n"
+                  "class Keeper:\n    def lines(self):\n        return 1\n\n"
+                  "def main():\n    global KEEPER\n    KEEPER = Keeper()\n\n"
+                  "def a():\n    return KEEPER.lines()\n\n"
+                  "CHECKS = [a]\n")
+        self.assertNotEqual(self.keys(source)["a"], self.keys(source.replace("return 1", "return 2"))["a"])
+
+    def test_another_check_is_reached_where_called_not_where_compared(self):
+        source = ("def b():\n    return 1\n\n"
+                  "def order(check):\n    return check is b\n\n"
+                  "def a():\n    return order(a)\n\n"
+                  "def c():\n    return b()\n\n"
+                  "CHECKS = [a, b, c]\n")
+        before, after = self.keys(source), self.keys(source.replace("return 1", "return 2"))
+        self.assertEqual(before["a"], after["a"])
+        self.assertNotEqual(before["c"], after["c"])
+
+    def test_a_statement_no_name_holds_changes_every_key(self):
+        # pick takes every check for it (script_checks: None), and the skip
+        # must not then leave them all out (review round 1).
+        before = checks_source() + "a.told = False\n"
+        after = checks_source() + "a.told = True\n"
+        self.assertIsNone(ec.script_checks(before, after))
+        self.assertTrue(all(self.keys(before)[c] != self.keys(after)[c] for c in ("a", "b")))
+
+    def test_the_files_a_name_stands_for_are_in_the_key_of_the_checks_reaching_it(self):
+        source = ("PROBES = 'shellserver/probe'\n\n"
+                  "def a():\n    return PROBES\n\n"
+                  "def b():\n    return 3\n\n"
+                  "CHECKS = [a, b]\n")
+        before = ec.code_keys(source, {"PROBES": "1111"})[0]
+        after = ec.code_keys(source, {"PROBES": "2222"})[0]
+        self.assertNotEqual(before["a"], after["a"])
+        self.assertEqual(before["b"], after["b"])
+
+    def test_the_stand_ins_sources_are_what_they_are_built_from(self):
+        sources = [os.path.relpath(p, ROOT) for p in ec.probe_sources()]
+        self.assertIn("shellserver/probe/build-probe.sh", sources)
+        self.assertTrue(any(p.startswith("shellserver/probe/standin/") and p.endswith(".java") for p in sources))
+        self.assertTrue(any(p.startswith("shellserver/src/") for p in sources))
+        self.assertFalse([p for p in sources if p.endswith(".jar") or "/build/" in p])
+        self.assertEqual(set(ec.INPUT_FILES), {"PROBE_DIR"})
+        # Every check that builds a stand-in reaches it.
+        uses = {name: used for name, (_, used) in ec._defined(self.source()).items()}
+        for name in ("prepare_fake_call", "standin_apk"):
+            self.assertIn("PROBE_DIR", ec._reach(uses, name), name)
+
+    def test_the_quarantine_and_the_tags_reach_no_check(self):
+        source = self.source()
+        for old, new in (('("greeting_moves", "37"): (', '("ringing", "31"): ("2026-12-09", "x"), ("greeting_moves", "37"): ('),
+                         ('"call": ("ringing", ', '"call": ("incoming", "ringing", ')):
+            self.assertEqual(source.count(old), 1, old)
+            self.assertEqual(ec.script_checks(source, source.replace(old, new)), set(), old)
+
+    @unittest.skipUnless(have("309e40a"), "the history does not reach 1.16.1")
+    def test_1_16_1s_runner_change_takes_every_check(self):
+        # _tries learnt to run again a pass the audio server's crash may
+        # have reached, and to wait before every try.
+        self.assertIsNone(ec.script_checks(git("show", f"945dba7:{ec.SCRIPT}"), git("show", f"309e40a:{ec.SCRIPT}")))
+
+    def source(self):
+        with open(os.path.join(ROOT, ec.SCRIPT)) as f:
+            return f.read()
+
+    def test_no_check_is_part_of_what_every_check_runs_inside(self):
+        uses = {name: used for name, (_, used) in ec._defined(self.source()).items()}
+        env = set().union(*(ec._reach(uses, root) for root in ec.ENV_ROOTS))
+        self.assertTrue(set(ec.ENV_ROOTS) <= set(uses), set(ec.ENV_ROOTS) - set(uses))
+        self.assertEqual(sorted(env & set(NAMES)), [])
+        # Its helpers are: a check reaches the runner's adb through them.
+        self.assertTrue({"set_up", "_tries", "adb", "audioserver_in_pass", "EMULATOR_FLAGS"} <= env)
+
+    def test_every_name_main_run_avds_and_check_here_use_is_placed(self):
+        uses = {name: used for name, (_, used) in ec._defined(self.source()).items()}
+        env = set().union(*(ec._reach(uses, root) for root in ec.ENV_ROOTS))
+        named = set()
+        for runner in ("main", "run_avds", "check_here"):
+            self.assertEqual(sorted(uses[runner] - env - set(ec.NOT_ENV)), [], runner)
+            named |= uses[runner]
+        self.assertEqual(sorted(set(ec.NOT_ENV) - named), [], "NOT_ENV names what none of the three uses")
+        self.assertEqual(sorted(set(ec.NOT_ENV) & env), [], "NOT_ENV names what every check runs inside")
+
+    def test_nothing_is_looked_up_by_name_at_run_time(self):
+        # What static selection missed in STARTS (FSE 2016, 4.3): reflection,
+        # a use by a name made at run time.
+        import ast
+        for node in ast.walk(ast.parse(self.source())):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                self.assertNotIn(node.func.id, {"globals", "vars", "locals", "eval", "exec", "__import__"},
+                                 ast.unparse(node))
+                if node.func.id in ("getattr", "setattr", "hasattr"):
+                    self.assertTrue(len(node.args) > 1 and isinstance(node.args[1], ast.Constant), ast.unparse(node))
+            if isinstance(node, ast.Attribute):
+                self.assertNotIn(node.attr, {"modules", "__dict__", "import_module"}, ast.unparse(node))
+
+
+class ApkKey(unittest.TestCase):
+    """The APK's content key: what Android installs, not the commit AGP
+    writes into it."""
+
+    def apk(self, entries, stored=(), pad=0):
+        """A made APK of [entries], deflated but those named in [stored],
+        after the commit's entry (VCS_ENTRY, left out of the key), [pad]
+        bytes stored, when [pad]: it moves the rest, as in a real build."""
+        import zipfile
+        path = os.path.join(tempfile.mkdtemp(prefix="jemrec-apk-"), "app.apk")
+        self.addCleanup(shutil.rmtree, os.path.dirname(path), ignore_errors=True)
+        with zipfile.ZipFile(path, "w") as z:
+            if pad:
+                z.writestr(zipfile.ZipInfo(ec.VCS_ENTRY), b"p" * pad)
+            for name, data in entries:
+                info = zipfile.ZipInfo(name)
+                info.compress_type = zipfile.ZIP_STORED if name in stored else zipfile.ZIP_DEFLATED
+                z.writestr(info, data)
+        return path
+
+    ENTRIES = [("classes.dex", b"dex"), ("AndroidManifest.xml", b"manifest"), (ec.VCS_ENTRY, b"revision: 945dba7")]
+
+    def test_the_commit_written_in_is_no_change(self):
+        other = [(n, b"revision: 309e40a" if n == ec.VCS_ENTRY else d) for n, d in self.ENTRIES]
+        self.assertEqual(ec.apk_key(self.apk(self.ENTRIES)), ec.apk_key(self.apk(other)))
+        self.assertEqual(ec.apk_key(self.apk(self.ENTRIES)), ec.apk_key(self.apk(self.ENTRIES[:2])))
+
+    def test_the_order_of_entries_is_no_change(self):
+        self.assertEqual(ec.apk_key(self.apk(self.ENTRIES)), ec.apk_key(self.apk(self.ENTRIES[::-1])))
+
+    def test_a_byte_or_a_name_is(self):
+        key = ec.apk_key(self.apk(self.ENTRIES))
+        self.assertNotEqual(key, ec.apk_key(self.apk([("classes.dex", b"dey")] + self.ENTRIES[1:])))
+        self.assertNotEqual(key, ec.apk_key(self.apk([("classes2.dex", b"dex")] + self.ENTRIES[1:])))
+
+    def test_how_an_entry_is_packed_is(self):
+        # Android loads a native library stored at a page boundary straight
+        # from the APK: stored or deflated, and where a stored one starts,
+        # are what it installs. The commit's entry: a 30-byte header and its
+        # 39-byte name before its data, and the library's header and name
+        # after it, so 16384 - 69 - 30 - len(name) puts the library's data
+        # at 16 KB.
+        lib = "lib/arm64-v8a/libjemrec.so"
+        entries = [(lib, b"elf")]
+        aligned = ec.apk_key(self.apk(entries, stored={lib}, pad=16384 - 69 - 30 - len(lib)))
+        self.assertNotEqual(aligned, ec.apk_key(self.apk(entries, stored={lib}, pad=16384 - 69 - 30 - len(lib) + 2)))
+        self.assertNotEqual(aligned, ec.apk_key(self.apk(entries, pad=16384 - 69 - 30 - len(lib))))
+        import zipfile
+        with zipfile.ZipFile(self.apk(entries, stored={lib}, pad=16384 - 69 - 30 - len(lib))) as z, \
+                open(z.filename, "rb") as raw:
+            self.assertEqual(ec.packed(raw, z.getinfo(lib)), "stored, at 16384")
+
+    def test_where_a_file_lands_beyond_its_alignment_is_no_change(self):
+        # The commit's entry comes before every stored one, and its size
+        # moves them: a file stored at 4 bytes that lands on 4 KB by chance
+        # is the same APK (review round 2). Off 4 bytes is not.
+        arsc = "resources.arsc"
+        entries = [(arsc, b"table")]
+        at_4096 = 4096 - 69 - 30 - len(arsc)
+        key = ec.apk_key(self.apk(entries, stored={arsc}, pad=at_4096))
+        self.assertEqual(key, ec.apk_key(self.apk(entries, stored={arsc}, pad=at_4096 + 4)))
+        self.assertNotEqual(key, ec.apk_key(self.apk(entries, stored={arsc}, pad=at_4096 + 2)))
+
+
+def row(check, verdict, apk="apk1", code=None, image="img1", run="20261209-145020", avd="jemrec-api36"):
+    """A row of PASSES."""
+    return ["2026-12-09 14:50", run, "309e40a", avd, check, verdict, apk, code or f"code-{check}", image]
+
+
+CODES = {"ringing": "code-ringing", "unanswered": "code-unanswered", "caller_id": "code-caller_id"}
+
+
+class Passes(unittest.TestCase):
+    """The verdicts kept and what they leave out of a run: a check that
+    passed on the same APK, code and image is not run again; a failure
+    always is (Bazel's cached test results, TestRunnerAction)."""
+
+    def test_a_pass_on_the_same_keys_is_not_run_again(self):
+        self.assertEqual(ec.passed_already([row("ringing", "PASS")], ["ringing", "unanswered"], "apk1", CODES, "img1"),
+                         {"ringing": "20261209-145020"})
+
+    def test_another_apk_code_or_image_runs_it(self):
+        rows = [row("ringing", "PASS")]
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk2", CODES, "img1"), {})
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", {"ringing": "code-new"}, "img1"), {})
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", CODES, "img2"), {})
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", CODES, None), {})
+
+    def test_a_failure_on_the_keys_runs_it_every_time(self):
+        # Pass, fail, pass: flaky on these keys, so never left out on them.
+        rows = [row("ringing", "PASS"), row("ringing", "FAIL", run="20261209-160000")]
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", CODES, "img1"), {})
+        rows.append(row("ringing", "PASS", run="20261209-170000"))
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", CODES, "img1"), {})
+        # One on other keys is no part of these.
+        rows = [row("ringing", "FAIL", apk="apk0"), row("ringing", "PASS"), row("ringing", "PASS", run="20261209-170000")]
+        self.assertEqual(ec.passed_already(rows, ["ringing"], "apk1", CODES, "img1"), {"ringing": "20261209-170000"})
+
+    def test_a_failure_on_keys_that_passed_is_named(self):
+        rows = [row("ringing", "PASS"), row("unanswered", "PASS", apk="apk0")]
+        said = {"ringing": "FAIL", "unanswered": "FAIL", "caller_id": "PASS"}
+        self.assertEqual(ec.audit(rows, said, "apk1", CODES, "img1"), [("ringing", "20261209-145020")])
+
+    def test_verdicts(self):
+        saved = list(ec.CRASHED), list(ec.LEFT_UP)
+        try:
+            ec.CRASHED[:], ec.LEFT_UP[:] = ["crashed"], ["left"]
+            said = ec.verdicts([("ok", tries("PASS")), ("emu_then_pass", tries("EMU", "PASS")), ("failed", tries("FAIL")),
+                                ("lost", tries("LOST")), ("crashed", tries("PASS")), ("left", tries("PASS")),
+                                ("unrun", tries("EMU"))])
+        finally:
+            ec.CRASHED[:], ec.LEFT_UP[:] = saved
+        # A pass after an emulator fault's repair is a pass, as Bazel keeps
+        # a FLAKY pass; an emulator fault left as it was (--no-retry) is no
+        # verdict.
+        self.assertEqual(said, {"ok": "PASS", "emu_then_pass": "PASS", "failed": "FAIL", "lost": "FAIL",
+                                "crashed": "FAIL", "left": "FAIL"})
+
+    def test_a_check_a_failed_boot_left_unrun_keeps_no_verdict(self):
+        unrun = [dict(status="FAIL", fault=None, seconds=0.0, message="not run: no boot", ran=False)]
+        self.assertEqual(ec.own_verdicts([("ok", tries("PASS")), ("left", unrun), ("failed", tries("FAIL"))]),
+                         {"ok": "PASS", "failed": "FAIL"})
+
+    def test_but_its_own_crash_or_call_left_up_is_kept(self):
+        # A try that passed but left a call up, the boot after it failing:
+        # the call left up is the check's own failure (review round 2).
+        unrun = [dict(status="PASS", fault=None, seconds=9.0, message=""),
+                 dict(status="FAIL", fault=None, seconds=0.0, message="no boot", ran=False)]
+        saved = list(ec.CRASHED), list(ec.LEFT_UP)
+        try:
+            ec.CRASHED[:], ec.LEFT_UP[:] = ["crashed"], ["left"]
+            said = ec.own_verdicts([("left", unrun), ("crashed", unrun), ("other", unrun)])
+        finally:
+            ec.CRASHED[:], ec.LEFT_UP[:] = saved
+        self.assertEqual(said, {"left": "FAIL", "crashed": "FAIL"})
+
+    def test_a_check_run_apart_keeps_no_verdict(self):
+        # --with-quarantined: no history or count keeps one, and a kept FAIL
+        # would end a first stage on a known fault (review round 2).
+        self.assertEqual(ec.own_verdicts([("ok", tries("PASS")), ("quarantined", tries("FAIL"))], {"quarantined"}),
+                         {"ok": "PASS"})
+
+    def test_the_last_lines_hold_every_part_and_the_audit(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ec.check_avds([], "app.apk", idle=[("jemrec-api33", "2 passed already")], last=False,
+                          table=(["jemrec-api31-0.14   API 31: 1 of 1 passed   4 min   (new and changed checks first)"],
+                                 ["jemrec-api31-0.14   ringing: failed where it passed on this build and code (run x)"]))
+        self.assertEqual(out.getvalue().splitlines()[2:], [
+            "jemrec-api31-0.14   API 31: 1 of 1 passed   4 min   (new and changed checks first)",
+            "jemrec-api33         nothing to run   (2 passed already)",
+            "jemrec-api31-0.14   ringing: failed where it passed on this build and code (run x)"])
+
+    def test_kept_and_read_back(self):
+        folder = tempfile.mkdtemp(prefix="jemrec-passes-")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        with unittest.mock.patch.object(ec, "PASSES", os.path.join(folder, "jemrec", "passes.tsv")):
+            self.assertEqual(ec.pass_rows(), [])
+            ec.keep_verdicts([row("ringing", "PASS")])
+            ec.keep_verdicts([row("ringing", "FAIL")])
+            self.assertEqual(ec.pass_rows(), [row("ringing", "PASS"), row("ringing", "FAIL")])
+
+    def avd_home(self, config="image.sysdir.1=system-images/android-36.1/google_apis/arm64-v8a/\nhw.ramSize=2G\n"):
+        """A made AVD home, SDK and emulator; returns (home, sdk)."""
+        root = tempfile.mkdtemp(prefix="jemrec-avd-")
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        home, sdk = os.path.join(root, "avd"), os.path.join(root, "sdk")
+        os.makedirs(os.path.join(home, "jemrec-api36.avd"))
+        with open(os.path.join(home, "jemrec-api36.avd", "config.ini"), "w") as f:
+            f.write(config)
+        image = os.path.join(sdk, "system-images", "android-36.1", "google_apis", "arm64-v8a")
+        os.makedirs(image)
+        os.makedirs(os.path.join(sdk, "emulator"))
+        for path, text in ((os.path.join(image, "source.properties"), "Pkg.Revision=4\n"),
+                           (os.path.join(image, "build.prop"), "ro.build.version.incremental=14574095\n"),
+                           (os.path.join(sdk, "emulator", "source.properties"), "Pkg.Revision=37.2.13\n"),
+                           (os.path.join(sdk, "emulator", "emulator"), "")):
+            with open(path, "w") as f:
+                f.write(text)
+        return home, sdk
+
+    def image_key(self, home, sdk):
+        with unittest.mock.patch.dict(os.environ, {"ANDROID_AVD_HOME": home, "ANDROID_HOME": sdk}), \
+                unittest.mock.patch.object(ec.shutil, "which", lambda name: None):
+            return ec.image_key("jemrec-api36")
+
+    def test_the_image_key_follows_the_image_the_emulator_and_the_avds_settings(self):
+        home, sdk = self.avd_home()
+        key = self.image_key(home, sdk)
+        self.assertTrue(key)
+        self.assertEqual(key, self.image_key(home, sdk))
+        image = os.path.join(sdk, "system-images", "android-36.1", "google_apis", "arm64-v8a")
+        for path, text in ((os.path.join(image, "source.properties"), "Pkg.Revision=5\n"),
+                           (os.path.join(image, "build.prop"), "ro.build.version.incremental=14600000\n"),
+                           (os.path.join(sdk, "emulator", "source.properties"), "Pkg.Revision=37.3.1\n"),
+                           (os.path.join(home, "jemrec-api36.avd", "config.ini"),
+                            "image.sysdir.1=system-images/android-36.1/google_apis/arm64-v8a/\nhw.ramSize=4G\n")):
+            with open(path) as f:
+                kept = f.read()
+            with open(path, "w") as f:
+                f.write(text)
+            self.assertNotEqual(key, self.image_key(home, sdk), path)
+            with open(path, "w") as f:
+                f.write(kept)
+        # What the emulator writes at every boot is no part of it.
+        with open(os.path.join(home, "jemrec-api36.avd", "hardware-qemu.ini"), "w") as f:
+            f.write("hw.cpu.ncore = 4\n")
+        self.assertEqual(key, self.image_key(home, sdk))
+
+    def test_no_image_key_where_the_avd_is_not_found(self):
+        home, sdk = self.avd_home(config="hw.ramSize=2G\n")
+        self.assertIsNone(self.image_key(home, sdk))
+        self.assertIsNone(ec.image_key(""))
+
+    def test_an_avd_folder_named_by_its_ini(self):
+        root = tempfile.mkdtemp(prefix="jemrec-avd-")
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        with open(os.path.join(root, "jemrec-api36.ini"), "w") as f:
+            f.write("avd.ini.encoding=UTF-8\npath=/elsewhere/jemrec-api36.avd\n")
+        with unittest.mock.patch.dict(os.environ, {"ANDROID_AVD_HOME": root}):
+            self.assertEqual(ec.avd_dir("jemrec-api36"), "/elsewhere/jemrec-api36.avd")
+            self.assertEqual(ec.avd_dir("jemrec-api33"), os.path.join(root, "jemrec-api33.avd"))
+
+
+class FirstStage(unittest.TestCase):
+    """The checks whose code passed nowhere yet run first, on the two AVDs
+    that hold the most of them."""
+
+    def test_new_and_changed_checks_on_the_two_avds_with_most(self):
+        rows = [row("ringing", "PASS", avd="jemrec-api33", apk="old"), row("unanswered", "FAIL")]
+        runs = [("jemrec-api31-0.14", ["ringing", "unanswered", "caller_id"]), ("jemrec-api36", ["ringing", "unanswered", "caller_id"]),
+                ("jemrec-api33", ["ringing", "unanswered"]), ("jemrec-api37.2", ["ringing"])]
+        # ringing's code passed, on another AVD and APK: not new.
+        self.assertEqual(ec.first_stage(runs, rows, CODES),
+                         [("jemrec-api31-0.14", ["unanswered", "caller_id"]), ("jemrec-api36", ["unanswered", "caller_id"])])
+
+    def test_none_when_every_checks_code_passed_somewhere(self):
+        rows = [row(name, "PASS") for name in CODES]
+        self.assertEqual(ec.first_stage([("jemrec-api31-0.14", list(CODES))], rows, CODES), [])
+
+
+class RunAvds(unittest.TestCase):
+    """run_avds with the AVDs faked (check_avds): what passed already is
+    left out, an AVD with nothing left - or quarantined checks alone - is
+    not booted, and the first stage comes first and ends the run when one
+    of its checks fails."""
+
+    def go(self, runs, rows, stage="pass", full=False, no_skip=False, tier=lambda checks: "changed", rank=None,
+           with_quarantined=False):
+        """[runs] given to run_avds, [rows] kept; the first stage's checks
+        [stage]: "pass", "fail" or "unbooted" (no verdict kept). Returns
+        (each check_avds call: [(AVD, its --only, its --tier)], its idle;
+        the exit status; what was printed)."""
+        calls = []
+        kept = list(rows)
+
+        def check_avds(given, apk, wipe=False, idle=(), last=True, table=None):
+            calls.append(([(a, args[args.index("--only") + 1].split(","), args[args.index("--tier") + 1])
+                           for a, args, _ in given], list(idle)))
+            if len(calls) == 1 and not last:
+                if stage == "unbooted":
+                    return 1
+                for a, args, _ in given:
+                    kept.extend(row(n, "PASS" if stage == "pass" else "FAIL", avd=a, image=f"img-{a}", run="stage")
+                                for n in args[args.index("--only") + 1].split(","))
+                return 0 if stage == "pass" else 1
+            return 0
+
+        args = unittest.mock.Mock(full=full, no_skip=no_skip, apk="app.apk", wipe=False,
+                                  with_quarantined=with_quarantined)
+        out = io.StringIO()
+        with unittest.mock.patch.object(ec, "check_avds", check_avds), \
+                unittest.mock.patch.object(ec, "known_avds", lambda names: None), \
+                unittest.mock.patch.object(ec, "say_if_full_run_due", lambda: None), \
+                unittest.mock.patch.object(ec, "pass_rows", lambda: list(kept)), \
+                unittest.mock.patch.object(ec, "run_keys", lambda apk: ("apk1", CODES)), \
+                unittest.mock.patch.object(ec, "image_key", lambda avd: f"img-{avd}"), \
+                contextlib.redirect_stdout(out):
+            code = ec.run_avds(runs, {a: "part" for a, _ in runs}, args, [], tier, rank=rank)
+        return [([(a, only) for a, only, _ in given], idle) for given, idle in calls], code, out.getvalue(), calls
+
+    def test_what_passed_already_is_not_run_and_an_avd_left_with_nothing_not_booted(self):
+        rows = [row("ringing", "PASS", avd="a", image="img-a"), row("unanswered", "PASS", avd="a", image="img-a"),
+                row("ringing", "PASS", avd="b", image="img-b")]
+        calls, code, said, _ = self.go([("a", ["ringing", "unanswered"]), ("b", ["ringing", "unanswered"])], rows)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [([("b", ["unanswered"])], [("a", "part; 2 passed already")])])
+        self.assertIn("a: passed already on this build and code, not run: 2 (run 20261209-145020: ringing, unanswered)",
+                      said)
+
+    def test_the_tier_is_of_the_checks_left(self):
+        # A run that left checks out is no full run (full_run_due).
+        rows = [row("ringing", "PASS", avd="a", image="img-a")]
+        _, _, _, raw = self.go([("a", ["ringing", "unanswered"])], rows,
+                               tier=lambda checks: "full" if {"ringing", "unanswered"} <= set(checks) else "changed")
+        self.assertEqual(raw[0][0], [("a", ["unanswered"], "changed")])
+
+    def test_an_avd_left_with_quarantined_checks_alone_is_not_booted(self):
+        rows = [row("ringing", "PASS", avd="jemrec-api37.2", image="img-jemrec-api37.2")]
+        with unittest.mock.patch.object(ec, "QUARANTINE", {("unanswered", "37"): ("2026-12-09", "a fault")}):
+            calls, _, _, _ = self.go([("jemrec-api37.2", ["ringing", "unanswered"]), ("b", ["unanswered"])], rows)
+        self.assertEqual(calls, [([("b", ["unanswered"])],
+                                  [("jemrec-api37.2", "part; 1 passed already; quarantined, not run: unanswered "
+                                                      "(since 2026-12-09: a fault)")])])
+
+    def test_the_first_stage_leaves_quarantined_checks_out_and_after_it_too(self):
+        # unanswered is new but quarantined on 17: no reason to boot 17
+        # first, nor again once its other check passed there (review
+        # round 2).
+        runs = [("jemrec-api37.2", ["unanswered", "caller_id"]), ("a", ["caller_id", "ringing"]),
+                ("b", ["caller_id", "ringing"])]
+        rows = [row("ringing", "PASS", apk="old")]
+        with unittest.mock.patch.object(ec, "QUARANTINE", {("unanswered", "37"): ("2026-12-09", "a fault")}):
+            calls, code, _, _ = self.go(runs, rows)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[0][0], [("jemrec-api37.2", ["caller_id"]), ("a", ["caller_id"])])
+        self.assertEqual(calls[1], ([("a", ["ringing"]), ("b", ["caller_id", "ringing"])],
+                                    [("jemrec-api37.2", "part; 1 passed already; quarantined, not run: unanswered "
+                                                        "(since 2026-12-09: a fault)")]))
+
+    def test_with_quarantined_too_no_quarantined_check_runs_first(self):
+        # Run apart, it keeps no row and would be new at every run (review
+        # of the lows' fixes).
+        runs = [("jemrec-api37.2", ["unanswered", "caller_id"]), ("a", ["caller_id", "ringing"]),
+                ("b", ["caller_id", "ringing"])]
+        with unittest.mock.patch.object(ec, "QUARANTINE", {("unanswered", "37"): ("2026-12-09", "a fault")}):
+            calls, _, _, _ = self.go(runs, [row("ringing", "PASS", apk="old")], with_quarantined=True)
+        self.assertEqual(calls[0][0], [("jemrec-api37.2", ["caller_id"]), ("a", ["caller_id"])])
+        self.assertEqual(calls[1][0][0], ("jemrec-api37.2", ["unanswered"]))
+
+    def test_the_stop_counts_no_quarantined_check_as_left(self):
+        runs = [("jemrec-api37.2", ["unanswered", "caller_id"]), ("a", ["caller_id", "ringing"]),
+                ("b", ["caller_id", "ringing"])]
+        with unittest.mock.patch.object(ec, "QUARANTINE", {("unanswered", "37"): ("2026-12-09", "a fault")}):
+            _, code, said, _ = self.go(runs, [row("ringing", "PASS", apk="old")], stage="fail")
+        self.assertEqual(code, 1)
+        self.assertIn("the rest not run - jemrec-api37.2: 0 checks; a: 1 checks; b: 2 checks", said)
+
+    def test_full_and_no_skip_run_all(self):
+        rows = [row("ringing", "PASS", avd="a", image="img-a")]
+        for flags in (dict(full=True), dict(no_skip=True)):
+            calls, _, _, _ = self.go([("a", ["ringing"])], rows, **flags)
+            self.assertEqual(calls, [([("a", ["ringing"])], [])], flags)
+
+    def test_what_is_left_is_sorted_again(self):
+        calls, _, _, _ = self.go([("a", ["ringing"]), ("b", ["ringing", "unanswered"])], [],
+                                 rank=lambda run: -len(run[1]))
+        self.assertEqual(calls[0][0], [("b", ["ringing", "unanswered"]), ("a", ["ringing"])])
+
+    RUNS = [("a", ["ringing", "unanswered", "caller_id"]), ("b", ["ringing", "unanswered", "caller_id"]),
+            ("c", ["ringing", "unanswered"])]
+    # Every check's code passed before, on another APK, but caller_id's:
+    # it is new.
+    ROWS = [row("ringing", "PASS", apk="old"), row("unanswered", "PASS", apk="old")]
+
+    def test_new_and_changed_checks_first_then_the_rest_without_them(self):
+        calls, code, said, _ = self.go(self.RUNS, self.ROWS)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [([("a", ["caller_id"]), ("b", ["caller_id"])], []),
+                                 ([("a", ["ringing", "unanswered"]), ("b", ["ringing", "unanswered"]),
+                                   ("c", ["ringing", "unanswered"])], [])])
+        self.assertIn("== first, the checks whose code passed nowhere yet", said)
+
+    def test_a_failure_in_the_first_stage_ends_the_run(self):
+        calls, code, said, _ = self.go(self.RUNS, self.ROWS, stage="fail")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("== a new or changed check failed (caller_id on a, caller_id on b): the rest not run - "
+                      "a: 2 checks; b: 2 checks; c: 2 checks", said)
+
+    def test_a_first_stage_with_no_verdict_goes_on_with_its_checks(self):
+        # An AVD not booted, or a run cut short: no check of the first part
+        # failed, so they run with the rest.
+        calls, code, said, _ = self.go(self.RUNS, self.ROWS, stage="unbooted")
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[1][0], [("a", ["ringing", "unanswered", "caller_id"]),
+                                       ("b", ["ringing", "unanswered", "caller_id"]), ("c", ["ringing", "unanswered"])])
+        self.assertIn("they run with the rest", said)
+
+    def test_no_first_stage_on_two_avds(self):
+        calls, _, _, _ = self.go(self.RUNS[:2], self.ROWS)
+        self.assertEqual(len(calls), 1)
+
 
 class TapUntil(unittest.TestCase):
     """tap_until on a made screen, by a clock the waits read: before the tap
@@ -1357,35 +1894,42 @@ class RulesPutBack(unittest.TestCase):
         self.assertIn("(the rules could not be put back: adb: device 'emulator-5554' not found)", printed)
 
     def test_the_run_puts_them_back_after_the_checks_before_the_count(self):
-        # check_here itself, its syntax read: the call at the body's top
-        # level, between the run and the summary, and nothing there that
-        # could stand for the count - no return or raise, no call but the
-        # run's own and the history's; no set_prefs of its own (R18, n1;
-        # R19, n1; R20, n1).
+        # The two functions' syntax read: in set_up_and_run, the call at the
+        # body's top level after the run, and only the results returned
+        # after it; in check_here, nothing between that run and the summary
+        # that could stand for the count - no return or raise, no call but
+        # the history's; no set_prefs of either's own (R18, n1; R19, n1;
+        # R20, n1).
         import ast
         import inspect
-        body = ast.parse(inspect.getsource(ec.check_here)).body[0].body
         put = ast.dump(ast.parse("put_rules_back()").body[0])
 
         def calls(node):
             return [n.func for n in ast.walk(node) if isinstance(n, ast.Call)]
 
-        self.assertNotIn("set_prefs", {f.id for node in body for f in calls(node) if isinstance(f, ast.Name)})
-        ran = next(i for i, node in enumerate(body)
-                   if any(isinstance(f, ast.Name) and f.id == "run" for f in calls(node)))
-        counted = next(i for i, node in enumerate(body)
-                       if any(isinstance(f, ast.Name) and f.id == "summary" for f in calls(node)))
-        at = [i for i, node in enumerate(body) if ast.dump(node) == put]
-        self.assertEqual(len(at), 1)
-        self.assertLess(ran, at[0])
-        self.assertLess(at[0], counted)
-        for node in body[ran:counted]:
-            if ast.dump(node) == put:
-                continue
+        def at(body, name):
+            return next(i for i, node in enumerate(body)
+                        if any(isinstance(f, ast.Name) and f.id == name for f in calls(node)))
+
+        def body_of(function):
+            body = ast.parse(inspect.getsource(function)).body[0].body
+            self.assertNotIn("set_prefs", {f.id for node in body for f in calls(node) if isinstance(f, ast.Name)})
+            return body
+
+        runs = body_of(ec.set_up_and_run)
+        put_at = [i for i, node in enumerate(runs) if ast.dump(node) == put]
+        self.assertEqual(len(put_at), 1)
+        self.assertLess(at(runs, "run"), put_at[0])
+        self.assertEqual([ast.dump(node) for node in runs[put_at[0] + 1:]],
+                         [ast.dump(ast.parse("def f():\n    return results").body[0].body[0])])
+        here = body_of(ec.check_here)
+        ran, counted = at(here, "set_up_and_run"), at(here, "summary")
+        self.assertLess(ran, counted)
+        for node in here[ran + 1:counted]:
             self.assertFalse([n for n in ast.walk(node) if isinstance(n, (ast.Return, ast.Raise))], ast.dump(node)[:80])
             for f in calls(node):
                 self.assertIsInstance(f, ast.Name, ast.dump(node)[:80])
-                self.assertIn(f.id, {"run", "with_left_up", "set", "remember"})
+                self.assertIn(f.id, {"remember"})
 
     def test_put_back(self):
         calls, printed = self._put(gone=False)
