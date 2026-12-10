@@ -266,8 +266,39 @@ final class Checks {
      * in the call log (2026-11-12).
      */
     static int callOnWifi(@Nullable String telecom) {
-        if (telecom == null) {
+        java.util.List<String> calls = callsNow(telecom);
+        if (calls == null) {
             return -1;
+        }
+        int active = -1;
+        int disconnecting = -1;
+        for (String call : calls) {
+            java.util.regex.Matcher props = CALL_PROPS.matcher(call);
+            boolean isActive = call.contains(", state=ACTIVE,");
+            if (!props.find() || !(isActive || call.contains(", state=DISCONNECTING,"))) {
+                continue;
+            }
+            java.util.List<String> marks = java.util.Arrays.asList(props.group(1).trim().split("\\s+"));
+            if (marks.contains("xtrnl")) {
+                continue;
+            }
+            int wifi = marks.contains("wifi") ? 1 : 0;
+            if (isActive) {
+                active = Math.max(active, wifi);
+            } else {
+                disconnecting = Math.max(disconnecting, wifi);
+            }
+        }
+        return active >= 0 ? active : disconnecting;
+    }
+
+    /** The calls there are now in `dumpsys telecom` (CallsManager's
+     *  "mCalls:"), a line each, "[Call id=...", none for no call; null where
+     *  it has no such list, or the dump could not be had. The rest of the
+     *  dump is history and other lists of the same calls. */
+    private static @Nullable java.util.List<String> callsNow(@Nullable String telecom) {
+        if (telecom == null) {
+            return null;
         }
         String[] lines = telecom.split("\n");
         for (int i = 0; i < lines.length; i++) {
@@ -275,30 +306,16 @@ final class Checks {
                 continue;
             }
             int depth = indent(lines[i]);
-            int active = -1;
-            int disconnecting = -1;
+            java.util.List<String> calls = new java.util.ArrayList<>();
             for (int j = i + 1; j < lines.length && indent(lines[j]) > depth; j++) {
                 String call = lines[j].trim();
-                java.util.regex.Matcher props = CALL_PROPS.matcher(call);
-                boolean isActive = call.contains(", state=ACTIVE,");
-                if (!call.startsWith("[Call id=") || !props.find()
-                        || !(isActive || call.contains(", state=DISCONNECTING,"))) {
-                    continue;
-                }
-                java.util.List<String> marks = java.util.Arrays.asList(props.group(1).trim().split("\\s+"));
-                if (marks.contains("xtrnl")) {
-                    continue;
-                }
-                int wifi = marks.contains("wifi") ? 1 : 0;
-                if (isActive) {
-                    active = Math.max(active, wifi);
-                } else {
-                    disconnecting = Math.max(disconnecting, wifi);
+                if (call.startsWith("[Call id=")) {
+                    calls.add(call);
                 }
             }
-            return active >= 0 ? active : disconnecting;
+            return calls;
         }
-        return -1;
+        return null;
     }
 
     /**
@@ -343,34 +360,70 @@ final class Checks {
      * the side that records an app's call with the phone's.
      */
     static @Nullable Boolean appCallInFront(@Nullable String telecom) {
-        if (telecom == null) {
+        java.util.List<String> calls = callsNow(telecom);
+        if (calls == null) {
             return null;
         }
-        String[] lines = telecom.split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            if (!lines[i].trim().equals("mCalls:")) {
+        boolean app = false;
+        for (String call : calls) {
+            java.util.regex.Matcher props = CALL_PROPS.matcher(call);
+            if (!props.find()) {
+                return null;
+            }
+            if (!java.util.Arrays.asList(props.group(1).trim().split("\\s+")).contains("self_mng")) {
                 continue;
             }
-            int depth = indent(lines[i]);
-            boolean app = false;
-            for (int j = i + 1; j < lines.length && indent(lines[j]) > depth; j++) {
-                String call = lines[j].trim();
-                if (!call.startsWith("[Call id=")) {
-                    continue;
-                }
-                java.util.regex.Matcher props = CALL_PROPS.matcher(call);
-                if (!props.find()) {
-                    return null;
-                }
-                if (!java.util.Arrays.asList(props.group(1).trim().split("\\s+")).contains("self_mng")) {
-                    continue;
-                }
-                java.util.regex.Matcher state = CALL_STATE.matcher(call);
-                app |= !state.find() || !NOT_IN_FRONT.contains(state.group(1));
-            }
-            return app;
+            java.util.regex.Matcher state = CALL_STATE.matcher(call);
+            app |= !state.find() || !NOT_IN_FRONT.contains(state.group(1));
         }
-        return null;
+        return app;
+    }
+
+    /**
+     * Whether a hang-up asked of Telecom now could end a call of the user's
+     * own, by `dumpsys telecom`'s list of the calls there are now: a call
+     * being placed, or an app's call in front (appCallInFront). Asked before
+     * the hang-up of a message an ended framework left
+     * (Answering.hangUpCut): TelecomManager.endCall names no call and ends
+     * the one in front: one connecting ahead of one that is up, and one
+     * dialing with the other held (CallAudioManager.updateForegroundCall,
+     * TelecomServiceImpl.endCallInternal; android12- and android16-release,
+     * read 2026-12-10). To the call states the two are both off-hook.
+     *
+     * The message's own call is never in these states: Telecom adopts it as
+     * an unknown call, ACTIVE on the Android 12 AVD and NEW on the 16
+     * (onSuccessfulUnknownCall in five runs' logs, 2026-12-09). One the user
+     * places is CONNECTING from its first moment in the list, before the
+     * phone process is told to dial - 0.7 s of it on the 12 AVD, 5.8 s on
+     * the 16 (2026-12-10) - which the precise call state (CallVault's way, AnswerWait.kt) does not show.
+     *
+     * An app's call in front is not the message's either: Android 12 refuses
+     * to end one, 16 ends it for the shell (endCallInternal,
+     * isPrivilegedUid).
+     *
+     * A call answered at the far end before the first look reads ACTIVE, as
+     * the message's does: not told apart. Null where it cannot be told, and
+     * then no hang-up is asked.
+     */
+    static @Nullable Boolean usersCall(@Nullable String telecom) {
+        java.util.List<String> calls = callsNow(telecom);
+        if (calls == null) {
+            return null;
+        }
+        boolean unread = false;
+        for (String call : calls) {
+            java.util.regex.Matcher state = CALL_STATE.matcher(call);
+            if (!state.find()) {
+                unread = true;
+            } else if (BEING_PLACED.contains(state.group(1))) {
+                return true;
+            }
+        }
+        Boolean app = appCallInFront(telecom);
+        if (Boolean.TRUE.equals(app)) {
+            return true;
+        }
+        return unread ? null : app;
     }
 
     /** A call's state in Telecom's list, its first ", state=": "[Call id=TC@3,
@@ -383,6 +436,11 @@ final class Checks {
      *  is active or dialing (appCallInFront); Telecom's names (CallState). */
     private static final java.util.Set<String> NOT_IN_FRONT = java.util.Set.of(
             "RINGING", "SIMULATED_RINGING", "ON_HOLD", "DISCONNECTING", "DISCONNECTED", "ABORTED");
+
+    /** The states of a call being placed, until it is answered: Telecom's
+     *  names (CallState; android12- to android16-release). */
+    private static final java.util.Set<String> BEING_PLACED = java.util.Set.of(
+            "CONNECTING", "SELECT_PHONE_ACCOUNT", "DIALING", "PULLING");
 
     /**
      * What Telecom answered to "is the communication mode an app's call?"

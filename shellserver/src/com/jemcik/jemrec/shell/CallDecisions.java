@@ -207,18 +207,18 @@ final class CallDecisions {
          *  after the watch registered (the Android 12 and 17 AVDs,
          *  2026-12-07; on the 16, 6.8 s, run 20261208-201739). */
         WAIT,
-        /** Off-hook, first or after an idle: taken as the message's call. A
-         *  call the user places by then reads the same, and is hung up too:
-         *  the home screen was up 0.45 s after the fresh recorder started
-         *  (the 12 AVD, run 20261208-215814), so one can be placed inside
-         *  CUT_WAIT_MS: a known limit (the user's decision, 2026-12-09; not
-         *  measured; reviews r10d L1, r10e L1 and L2). Muted again and hung
-         *  up, as the machine hangs up a message it can no longer keep
-         *  (Answering.recordingStopped). */
+        /** Off-hook, first or after an idle: taken as the message's call,
+         *  muted again and hung up, as the machine hangs up a message it can
+         *  no longer keep (Answering.recordingStopped). A call the user
+         *  places by then reads the same - the home screen was up 0.45 s
+         *  after the fresh recorder started (the 12 AVD, run
+         *  20261208-215814) - so before each ask Telecom's list says which
+         *  it is, and the user's own is never hung up (HangUp.USERS). */
         HANG_UP,
         /** Ringing, or no off-hook or ringing within CUT_WAIT_MS: the mute
          *  given back as at any start, kept while a call's audio is up
-         *  (Answering.giveBackStaleMute). Never hung up: Telecom's endCall
+         *  unless Telecom's list has a call of the user's own
+         *  (Answering.giveBackSettled). Never hung up: Telecom's endCall
          *  ends its foreground call, and with only a ringing call up that is
          *  a new caller's, rejected. */
         GIVE_BACK,
@@ -259,8 +259,9 @@ final class CallDecisions {
     /** How long an off-hook or a ring is waited for. The first state came
      *  0.002 to 5.1 s after the watch registered (the Android 12 and 17
      *  AVDs, 2026-12-07), 6.8 s on the 16 (run 20261208-201739). Not
-     *  longer: an off-hook within it is taken for the message's call and
-     *  hung up - one the user places by then too (Cut.HANG_UP). */
+     *  longer: an off-hook within it is taken for the message's call, and
+     *  the microphone muted, until Telecom's list says it is the user's
+     *  own (Cut.HANG_UP). */
     static final long CUT_WAIT_MS = 15_000L;
     /** Telecom's endCall finds no call until Telecom has adopted it - at
      *  once to about 1 s after the off-hook on the Android 12 AVD, 4.6 s on
@@ -284,17 +285,13 @@ final class CallDecisions {
      * for 4.6 s on the 17 (above). Not more asks for every hang-up: the
      * latest settle, a told off-hook at CUT_WAIT_MS, stays CUT_WAIT_MS and
      * CUT_HANG_UP_TRIES asks (the app's wedge window, QuitTest), and the
-     * latest ask over every path stays where it was, 24.5 s from the start
-     * - an ask ends whatever call Telecom holds, one the user places
-     * included. The asks after the first go on only while Telecom holds no
-     * call, as the first ends one it holds: to 15.5 s from the start for a
-     * hang-up begun by 5.5 s, to 21.5 s for a call found at the last look.
-     * A call the user places by then is hung up, as is one placed while
-     * the message still waits for its call state - nothing told yet, or
-     * idle - whose off-hook is taken for the message's (Cut.HANG_UP): the
-     * home screen was up 0.45 s after the fresh recorder started (the 12
-     * AVD, run 20261208-215814). A known limit, the user's decision of
-     * 2026-12-09 (not measured; r10b L1, L2; r10c L1; r10d L1; r10e L1, L2).
+     * latest ask over every path stays where it was, 24.5 s from the start,
+     * and the read of Telecom's list before it.
+     * The asks after the first go on only while Telecom holds no call or
+     * its list is not read, as the first ends one it holds: to 15.5 s from the start for a hang-up
+     * begun by 5.5 s, to 21.5 s for a call found at the last look. A call
+     * the user places by then stops them (HangUp.USERS). Until 1.17 it was
+     * hung up, as an ask ends whatever call Telecom has in front.
      */
     static int hangUpTries(long sinceStartMs) {
         long beforeCap = CUT_WAIT_MS - Math.max(0L, sinceStartMs);
@@ -397,18 +394,32 @@ final class CallDecisions {
         /** A call rang during it: the call up may be that one by now, so
          *  nothing is hung up, and the mute stays until the call ends. */
         RANG,
+        /** A call of the user's own is being placed, or an app's is in
+         *  front, by Telecom's list: the hang-up would end it, so nothing is
+         *  hung up, and the microphone is theirs. */
+        USERS,
+        /** Telecom's list could not be read: what a hang-up would end is not
+         *  known, so none is asked this time. */
+        UNSURE,
         /** Telecom to be asked now. */
         ASK,
         /** Telecom ended the call. */
         ENDED,
         /** Telecom found no call - not adopted yet: asked again. */
         AGAIN,
-        /** None found in the tries: the mute stays until the call ends. */
+        /** None found in the tries, or none asked as the list could not be
+         *  read: the mute stays until the call ends. */
         NOT_FOUND;
 
         /** Whether the message is settled at this step. */
         boolean settles() {
-            return this != ASK && this != AGAIN;
+            return this != UNSURE && this != ASK && this != AGAIN;
+        }
+
+        /** Whether Telecom is asked to hang up at this step: never unsure
+         *  whose call it would end. */
+        boolean asks() {
+            return this == ASK;
         }
     }
 
@@ -423,6 +434,32 @@ final class CallDecisions {
             return HangUp.OVER;
         }
         return rang ? HangUp.RANG : HangUp.ASK;
+    }
+
+    /** [step], beforeAsk's, with Telecom's list read: [usersCall] whether the
+     *  hang-up could end a call of the user's own (Checks.usersCall), null
+     *  where it cannot be told. */
+    static HangUp withList(HangUp step, @Nullable Boolean usersCall) {
+        if (step != HangUp.ASK) {
+            return step;
+        }
+        if (usersCall == null) {
+            return HangUp.UNSURE;
+        }
+        return usersCall ? HangUp.USERS : HangUp.ASK;
+    }
+
+    /** The tries left, this one counted, of [tries] as Telecom's list has
+     *  been read, [readMs] in: a read slower than the wait between asks uses
+     *  up the tries it ran over, so the asks end when they would have. */
+    static int triesAfterRead(int tries, long readMs) {
+        return Math.max(1, tries - (int) (Math.max(0L, readMs) / CUT_HANG_UP_EVERY_MS));
+    }
+
+    /** How long until the next ask, the read before this one begun [readMs]
+     *  ago: the asks keep to every CUT_HANG_UP_EVERY_MS. */
+    static long nextAskMs(long readMs) {
+        return CUT_HANG_UP_EVERY_MS - Math.max(0L, readMs) % CUT_HANG_UP_EVERY_MS;
     }
 
     /** After an ask: [ended] Telecom ended a call; [triesLeft] counting
@@ -473,7 +510,8 @@ final class CallDecisions {
      * its caller may still be on, Telecom not told of the call yet, so no
      * call counts as up; gone, this recorder would leave the call up and
      * the mute to whoever starts next. It settles within CUT_WAIT_MS and
-     * the hang-up's tries - 25 s, and Telecom's answers - inside the 30 s
+     * the hang-up's tries - 25 s, Telecom's answers and the last read of
+     * its list - inside the 30 s
      * the app gives a BUSY with no call's audio mode before it stops a
      * recorder as wedged (DaemonLauncher.WEDGE_RECHECKS; the review of the
      * emulator checks' fix, 2026-12-08). Settled is not idle: a call

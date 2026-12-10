@@ -154,6 +154,77 @@ public class ChecksTelecomListTest {
     }
 
     @Test
+    public void aCallBeingPlacedIsTheUsers() throws IOException {
+        // The message's call adopted after a framework restart: ACTIVE (the
+        // Android 12 AVD) or NEW (the 16) - never one of the states a call
+        // is in while it is placed. Alone, in each dump's way of writing a
+        // call.
+        String avd14 = dump("avd14-telecom-phone-call.txt");
+        String[] dumps = {avd14, dump("s23-telecom-wifi-call.txt"), dump("avd17-telecom-app-call-ringing.txt")
+                .replace("self_mng", "")};
+        for (String telecom : dumps) {
+            java.util.regex.Matcher line = java.util.regex.Pattern.compile("\\[Call id=[^,]*(?:, tId=\\d+)?, state=[A-Z_]+")
+                    .matcher(telecom);
+            assertTrue(line.find());
+            String call = line.group();
+            for (String state : new String[] {"CONNECTING", "SELECT_PHONE_ACCOUNT", "DIALING", "PULLING"}) {
+                String now = telecom.replace(call, call.replaceFirst("state=[A-Z_]+", "state=" + state));
+                assertEquals(state, Boolean.TRUE, Checks.usersCall(now));
+            }
+            for (String state : new String[] {"NEW", "ACTIVE", "ON_HOLD", "DISCONNECTING", "DISCONNECTED", "RINGING"}) {
+                String now = telecom.replace(call, call.replaceFirst("state=[A-Z_]+", "state=" + state));
+                assertEquals(state, Boolean.FALSE, Checks.usersCall(now));
+            }
+        }
+        // And listed after the message's call, held for it: the phone call
+        // on hold of an S23's list, the second one a placed call.
+        String two = dump("s23-telecom-meet-over-held-call.txt").replace("self_mng", "");
+        for (String state : new String[] {"CONNECTING", "SELECT_PHONE_ACCOUNT", "DIALING", "PULLING"}) {
+            assertEquals(state, Boolean.TRUE, Checks.usersCall(two.replace("2f8576a1c6b2, state=ACTIVE", "2f8576a1c6b2, state=" + state)));
+        }
+        assertEquals(Boolean.FALSE, Checks.usersCall(two));
+        // No call listed: Telecom is still adopting the message's.
+        assertEquals(Boolean.FALSE, Checks.usersCall(dump("avd14-telecom-no-call.txt")));
+    }
+
+    @Test
+    public void anAppsCallInFrontIsTheUsersToo() throws IOException {
+        // Never the message's, whatever its state, and what a hang-up ends
+        // while it is in front.
+        String app = dump("avd14-telecom-app-call.txt");
+        for (String state : new String[] {"DIALING", "ACTIVE", "NEW", "ANSWERED"}) {
+            assertEquals(state, Boolean.TRUE,
+                    Checks.usersCall(app.replace("[Call id=TC@3, state=DIALING,", "[Call id=TC@3, state=" + state + ",")));
+        }
+        // Not in front: the message's call is what a hang-up ends.
+        for (String state : new String[] {"RINGING", "ON_HOLD", "DISCONNECTED"}) {
+            assertEquals(state, Boolean.FALSE,
+                    Checks.usersCall(app.replace("[Call id=TC@3, state=DIALING,", "[Call id=TC@3, state=" + state + ",")));
+        }
+        // A real Meet call, its id a UUID, over a phone call on hold.
+        assertEquals(Boolean.TRUE, Checks.usersCall(dump("s23-telecom-meet-over-held-call.txt")));
+    }
+
+    @Test
+    public void whoseCallItIsCannotBeTold() throws IOException {
+        assertNull(Checks.usersCall(null));
+        assertNull(Checks.usersCall("Can't find service: telecom"));
+        assertNull(Checks.usersCall("CallsManager: \n  mCallAudioManager:\n"));
+        String phone = dump("avd14-telecom-phone-call.txt");
+        // A call with no state, or no marks, by a build that writes neither.
+        assertNull(Checks.usersCall(phone.replaceAll(", state=[A-Z_]+", "")));
+        assertNull(Checks.usersCall(phone.replaceAll(", prop=\\[[^\\]]*\\]", "")));
+        // But a call being placed is one, whatever else could not be read.
+        String placed = dump("avd14-telecom-app-call.txt").replace("[Call id=TC@2, state=ON_HOLD,", "[Call id=TC@2,")
+                .replaceAll(", prop=\\[[^\\]]*\\]", "");
+        assertEquals(Boolean.TRUE, Checks.usersCall(placed));
+        // A call being placed further down - history, or another list - is
+        // not one now.
+        assertEquals(Boolean.FALSE, Checks.usersCall(dump("avd14-telecom-no-call.txt")
+                + "\n    [Call id=TC@9, state=DIALING, prop=[]]\n"));
+    }
+
+    @Test
     public void telecomsNoIsTheAnswerAndTheListIsNotRead() {
         for (Boolean listed : new Boolean[] {Boolean.TRUE, Boolean.FALSE, null}) {
             Checks.AppCallAnswer answer = Checks.appCallUp(List.of(), false, listed);

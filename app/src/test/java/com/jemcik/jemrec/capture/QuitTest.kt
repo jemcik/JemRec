@@ -84,8 +84,10 @@ class QuitTest {
         val wedged = com.jemcik.jemrec.recorder.DaemonLauncher.WEDGE_RECHECKS *
             com.jemcik.jemrec.recorder.DaemonLauncher.WEDGE_RECHECK_MS
         // Not counted in [settles]: the recorder's start before its cap is
-        // posted (it answers a quit from its port's opening), and Telecom's
-        // twenty answers to the hang-up, each a binder call on its looper.
+        // posted (it answers a quit from its port's opening), Telecom's
+        // twenty answers to the hang-up, each a binder call on its looper,
+        // and the last read of Telecom's list (about 0.1 s on the 12 and 16
+        // AVDs; the ones before it are inside the tries' time).
         val unCounted = 5_000L
         assertTrue(
             "called wedged after $wedged ms, a message settles within $settles ms and $unCounted ms more",

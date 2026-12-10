@@ -97,7 +97,7 @@ class LogLinesTest {
          *  sh("ls ...")`) - a rename there shows at the emulator run. The rest (other `sh(...)`
          *  of dumpsys, content queries) is Android's own text. */
         const val OURS = """(?:log\(\)|notes\b(?:\(\))?|sh\("dumpsys notification[^"]*"\)|""" +
-            """revive_since\(|revive_log\(|sh\(daemon_log\)|capture_log\(\)|""" +
+            """revive_since\(|revive_log\(|sh\(daemon_log\)|capture_log\(\)|fresh\(\)|""" +
             """sh\("cat /data/local/tmp/jemrec-capture|(?:log_text|text|since|seen|said|report|after|line|l)\b)"""
 
         /** The literal text of every match on our own lines: each literal run

@@ -1256,8 +1256,40 @@ fresh one mutes the microphone at its start, before Telecom has the call,
 and settles the message by the call states it is told. Off-hook - the call
 up as it began to watch - it mutes again and hangs the call up through
 Telecom, asked again every half second while Telecom adopts the call: for
-10 s, and until past 15 s from its start (`CallDecisions.hangUpTries`). Idle
-settles nothing: Android's telephony registry tells a new listener the
+10 s, and until past 15 s from its start (`CallDecisions.hangUpTries`).
+
+A call of your own is never hung up for it (1.17). `TelecomManager.endCall`
+names no call: it ends the one in front, one connecting ahead of one that is
+up, one dialing with the other on hold (`TelecomServiceImpl.endCallInternal`,
+`CallAudioManager.updateForegroundCall`; AOSP
+android12- and android16-release), and to the call states the two are both
+off-hook. So before every ask the recorder reads Telecom's own list of calls
+(`dumpsys telecom`, its `mCalls:`; `Checks.usersCall`), off the main thread.
+A call there being placed - connecting, choosing a SIM, dialing or being
+pulled over - or an app's call in front is yours: nothing is hung up, the
+asks end, and your microphone comes back at once - also where the 15 s end
+with your call still connecting, its off-hook not told yet: the list is read
+then too. The message's own call is
+never in those states: Telecom takes it up active on the 12 emulator (three
+runs) and new on the 16 (two; `onSuccessfulUnknownCall` in their logs,
+2026-12-09). Where the list cannot be read, nothing is asked that time, and
+where it never can be, nothing at all: the microphone stays muted until the
+call ends. The list and not the precise call state, CallVault's way (1561721,
+`AnswerWait.kt`: dialing or alerting in `dumpsys telephony.registry`): a
+call you place is in Telecom's list as connecting before the phone process
+is told to dial - 0.7 s before on the Android 12 emulator, 5.8 s on the 16
+(2026-12-10) - and the hang-up would end it there. ShizuCallRecorder (0205f73)
+and BCR hang no calls up.
+Left: a call placed between the read and the ask that follows it, and one
+answered at the far end before the first read. Where the message's caller is
+still on, their call is in front, and hears your microphone, until yours is
+dialed and puts it on hold - the seconds above that yours reads connecting
+(by the code, not measured) - and for good where yours comes to nothing:
+theirs is yours to end then. And a call placed within about two seconds of
+the hang-up, or once the asks have run out, is muted until it ends: by the
+code, the two are one call to the call states.
+
+Idle settles nothing: Android's telephony registry tells a new listener the
 state it holds at once, where the phone's id is valid - idle until the
 phone process, started afresh, has told it (`TelephonyRegistry.listen`,
 AOSP android12-release) - so idle may be that and not the call's end, and
@@ -1265,7 +1297,8 @@ the mute is kept for the state after.
 Never seen: the first state was off-hook in every run, 0.002 to 5.1 s
 after the watch registered on the 12 and 17 AVDs (2026-12-07), 6.8 s on the
 16 (2026-12-08). Ringing, or no off-hook or ring within 15 s,
-it gives the mute back as at any start, kept while a call's audio is up. A
+it gives the mute back as at any start, kept while a call's audio is up
+unless Telecom's list has a call of your own. A
 ring is never hung up: Telecom's `endCall` ends its foreground call, and
 with only a ringing call up that is a new caller's, rejected. An
 emergency call up, at the start or at any state or ask, is never muted or
@@ -1443,17 +1476,13 @@ on:
   off-hook would have (`CallDecisions.hangUpTries`). A told off-hook early
   asks as long: it may come seconds before Telecom has the call (4.3 s on
   the 17). 10 s of asks otherwise, as before, so the slowest settle and the
-  latest ask, 24.5 s from the start, stay as they were. The asks go on only
-  while Telecom holds no call - the first one ends a call it holds - and
-  an ask ends whatever call Telecom holds: a call the user places while they
-  go on is hung up (until 15 to 15.5 s from the start for an off-hook told
-  early, 15 to 21.5 s for one found; one told later is Telecom's own, ended by
-  its first ask). So is a call the user places while the message still waits
-  for its call state (nothing told yet, or idle), within 15 s: its off-hook is
-  taken for the message's call. Android is back by then - the home screen was
-  up 0.45 s after the fresh recorder started (the 12, run 20261208-215814) -
-  so this can happen: a known limit, by the user's decision (2026-12-09); a
-  call placed then was not measured. How others fare: BCR and
+  latest ask, 24.5 s from the start, stay as they were, but for the read of
+  Telecom's list before each. The asks go on only
+  while Telecom holds no call - the first one ends a call it holds - or its
+  list is not read, and stop
+  at a call the user places (above), which Android is ready for by then: the
+  home screen was up 0.45 s after the fresh recorder started (the 12, run
+  20261208-215814). How others fare: BCR and
   ShizuCallRecorder's in-call mode record through Telecom's `InCallService`,
   which never hears of such a call; CallVault watches the default SIM's
   `TelephonyCallback`, as this recorder did; ShizuCallRecorder's
@@ -2816,8 +2845,8 @@ database of its own, and nothing in it is open to another app.
 
 ## Messenger calls
 
-WhatsApp, Telegram, Signal, Viber, imo, Messenger, Google Voice, Zoom and
-WeChat calls can be recorded too, both sides,
+WhatsApp, Telegram, Signal, Viber, imo, Messenger, Google Voice, Zoom,
+WeChat, Jitsi Meet and Microsoft Teams calls can be recorded too, both sides,
 each app switched on separately in Settings - and Google Meet's calls and
 meetings, though Meet reaches the recorder another way (below). Nothing is
 recorded from any of them until you do.
@@ -2892,8 +2921,8 @@ Tested on an Honor (MagicOS 11, Android 17) with Viber, Telegram and WhatsApp,
 both directions: both sides recorded, the caller named, and the other person
 heard the call throughout; and with Google Meet, calls both ways and a meeting
 (below). Signal takes the same path and has not been tested yet; nor have imo,
-Messenger, Zoom and WeChat, read from their code (below). Google Voice was
-tested by a user on a Pixel (#95).
+Messenger, Zoom, WeChat, Jitsi Meet and Microsoft Teams, read from their code
+(below). Google Voice was tested by a user on a Pixel (#95).
 
 ## Messenger apps read from their code
 
@@ -2948,6 +2977,41 @@ recorder's rule needs - communication mode, the app playing
   restarts. Only Tencent's streaming SDK starts it, from native code: which
   feature does was not read. Its call notification titles the contact, and a
   group call "Voice Call", which the name rule keeps as the caller.
+
+Jitsi Meet ([#172](https://github.com/jemcik/JemRec/discussions/172)) and Microsoft
+Teams ([#163](https://github.com/jemcik/JemRec/discussions/163)) came in 1.17, read
+the same way on 2026-12-10 and not installed here either: Jitsi from its source
+(jitsi-meet 7cf47c2), Teams from its APK (APKMirror's, its SHA-256 and
+Microsoft's signature checked; llvm-objdump for the native engine).
+
+- **Jitsi Meet** (`org.jitsi.meet`): a self-managed `ConnectionService`, on by
+  default, in voice mode (`setAudioModeIsVoip`); where it is off, its own
+  handler sets communication mode; WebRTC's own player at voice-communication
+  usage; no capture policy set anywhere. Joined muted it may not open the
+  microphone, and the recorder's rule, playing and capturing, then waits for
+  the unmute. Its notification is a call's, titled "Ongoing meeting" or
+  "Joining meeting" in English or Russian, which would be kept as the
+  caller: no name is taken from it (`VoipApps.CallerIn.NOWHERE`).
+- **Microsoft Teams** 1416/1.0.0.2026223202 (`com.microsoft.teams`): a
+  self-managed `ConnectionService` in voice mode, and communication mode set
+  by itself; its native engine plays a call on OpenSL ES's voice stream, or,
+  where Microsoft's server says (`ECS_AudioDL_EnableAAudio`), on AAudio at
+  voice-communication usage, shared. Nothing in it sets a capture policy but
+  its media player. That server can also ask AAudio for low latency; the
+  output that cannot be copied (MMAP), Android refuses while JemRec's copy is
+  set up, and gives an ordinary one (AOSP `AudioPolicyMix`, "Rejecting
+  MMAP_NOIRQ request", android14- to android16-release; read 2026-12-10).
+  A call's notification is
+  titled with the person or the meeting, over "Tap to return to the call":
+  the title is the name, also where it has Teams in it ("Microsoft Teams
+  Meeting"), but not "Teams" alone; the text is not (`CallerIn.TITLE`). Teams is often in a
+  work profile alone; Android shows JemRec its own profile's apps, and Settings
+  then lists none.
+
+ShizuCallRecorder (0205f73) records any app's call Telecom knows - Teams'
+came with no number and crashed it at every call until fixed (#95 there) -
+and CallVault (1561721) every app's unless switched off; BCR records phone
+calls only.
 
 Settings says, under an app's switch, where its code shows a way a recording
 can fail (`VoipApps.App.note`): imo's and imo HD's Bluetooth route, imo Lite's
@@ -3720,8 +3784,8 @@ stayed normal through such a call on the Android 12 AVD (2026-12-08). Debugging 
 it before adbd goes, as nothing gives the mute back after it until the next
 start; a quit and debugging off also wait out a message handed over and
 still settling, whose caller may still be on (Start fresh does not wait:
-[Coming back without you](#coming-back-without-you)) - 25 s at most and Telecom's
-answers, inside the 30 s the app gives a BUSY with no call's audio mode
+[Coming back without you](#coming-back-without-you)) - 25 s at most, Telecom's
+answers and the last read of its list, inside the 30 s the app gives a BUSY with no call's audio mode
 before it stops a recorder as wedged. Settled is not idle: a call Telecom has
 not adopted by the hang-up's last try stays up by the call states until the
 SIMs say it is over ([After Android's framework restarts](#after-androids-framework-restarts)), the

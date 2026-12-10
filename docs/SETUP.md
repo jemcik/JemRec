@@ -350,22 +350,24 @@ to itself, and no other app can add one to its call history.
 ## Messenger calls
 
 **Messenger calls**, in Settings, records WhatsApp, Telegram, Signal, Viber,
-imo, Messenger, Google Voice, Zoom and WeChat calls too, and Google Meet calls
-and meetings — both sides, you on the left channel and the other person on the
-right (up to JemRec 0.24, the other way round). Each app has its own switch,
-and all are off until you turn one on. The ones installed on your phone are
-listed. Telegram from telegram.org and Telegram Beta are apps of their own,
-each with its own switch: *Telegram (telegram.org)* and *Telegram Beta*; so are
-*imo HD* and *imo Lite*.
+imo, Messenger, Google Voice, Zoom, WeChat, Jitsi Meet and Microsoft Teams
+calls too, and Google Meet calls and meetings — both sides, you on the left
+channel and the other person on the right (up to JemRec 0.24, the other way
+round). Each app has its own switch, and all are off until you turn one on. The
+ones installed on your phone are listed - but not one that is only in a work
+profile, which Android does not show JemRec. Telegram from telegram.org and
+Telegram Beta are apps of their own, each with its own switch: *Telegram
+(telegram.org)* and *Telegram Beta*; so are *imo HD* and *imo Lite*.
 
 Where an app's own code shows a way a recording can fail, a line under its
 switch says so: imo may play a call over Bluetooth headphones as media sound,
 which is not recorded, and imo Lite may play one so too; Zoom may not be
 recorded with *Original sound for musicians* on; and after WeChat shares the
 phone's sound, in a live stream or a screen share, only your side is recorded
-until the phone restarts. If a call in an app you switched on is not recorded
-at all, **Copy a report** in Diagnostics says why: what the app played and
-captured, and which part of a call it missed.
+until the phone restarts. A call or a meeting you join muted may be recorded
+only from when you unmute. If any other call in an app you switched on is not
+recorded at all, **Copy a report** in Diagnostics says why: what the app played
+and captured, and which part of a call it missed.
 
 It needs **Android 14 or newer**. Before it, Android does not let the recorder
 copy another app's call audio, and Settings says so instead of offering
@@ -395,14 +397,15 @@ notification access, which Android grants to all notifications; JemRec keeps
 only which app, the name, the time and whether it rang, from the call
 notifications of the apps you switched on - the last 60, deleted when you turn
 it off. JemRec's recorder grants it, so turning it on needs JemRec ready to
-record.
+record. Jitsi Meet's notification names nobody, so its recordings carry no
+name.
 
 Tested on an Honor with Viber, Telegram and WhatsApp, both directions, and with
-Google Meet: calls both ways and a meeting. Signal, imo, Messenger, Zoom and
-WeChat take the same path and have not been tested by us: the apps of JemRec
-1.12 were read from their own code, never installed. Google Voice was tested by
-a user on a Pixel: incoming calls over Wi-Fi, both sides, with the caller's
-name.
+Google Meet: calls both ways and a meeting. Signal, imo, Messenger, Zoom,
+WeChat, Jitsi Meet and Microsoft Teams take the same path and have not been
+tested by us: all but Signal were read from their own code, never installed.
+Google Voice was tested by a user on a Pixel: incoming calls over Wi-Fi, both
+sides, with the caller's name.
 
 ## The answering machine
 

@@ -25,7 +25,12 @@ Wireless debugging and starts a recorder that runs as the shell user
   (`--full`). The weekly full run (`--full`, all six) is started by the
   session whose summary says it is due, once that session's own checks are
   done; it does not hold a release back, and what it finds is traced before
-  the next release. Each AVD is booted cold by the script, two at a time
+  the next release. A check that passed on an AVD with the same APK content,
+  the same check code (the check and every helper it reaches) and the same
+  system image is not run there again; the script says which and from which
+  run. `--full` and `--no-skip` run everything. New and changed checks run
+  first on the first two AVDs, and the run stops there if one fails. Each AVD
+  is booted cold by the script, two at a time
   (more at once makes calls flaky), and shut down after. It builds and installs the shrunk build:
   debug through R8, since debug is not shrunk and R8 broke the release unseen
   in #69. Ask before creating or deleting an AVD.
@@ -41,7 +46,8 @@ Wireless debugging and starts a recorder that runs as the shell user
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#checks-beyond-the-tests).
 - Order before a release: code review rounds, then the emulator checks on the
   shrunk build of that final tree, then the phone. A code change after the
-  checks means running them again.
+  checks means running `--changed` again: it reruns what the change reached
+  and skips what still stands.
 - A pass says only what its check read. After a run, read the logs too:
   `FATAL`, and the app's and recorder's own W and E lines. A FATAL sat behind
   34 passes of 34 on 2026-11-05.

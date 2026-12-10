@@ -1,0 +1,1 @@
+1.17: Jitsi Meet and Microsoft Teams calls can be switched on under Messenger calls, Android 14+. If Android's system restarts while the answering machine takes a message, a call you place right after is left alone, with its microphone on; before, it could be hung up.

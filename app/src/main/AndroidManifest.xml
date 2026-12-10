@@ -240,6 +240,8 @@
         <package android:name="com.google.android.apps.googlevoice" />
         <package android:name="us.zoom.videomeetings" />
         <package android:name="com.tencent.mm" />
+        <package android:name="org.jitsi.meet" />
+        <package android:name="com.microsoft.teams" />
         <!--
           The shell, whose permissions decide whether messenger calls can be
           recorded at all: see VoipApps.supported.

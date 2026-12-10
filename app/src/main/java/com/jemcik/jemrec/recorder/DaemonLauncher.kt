@@ -67,7 +67,7 @@ object DaemonLauncher {
      * see retire(). One settling a message that a recorder before it was
      * taking as Android's framework ended says BUSY with the audio mode
      * normal - its caller may be on the line, Telecom not told of the call
-     * yet - for up to its CUT_WAIT_MS and its hang-up's tries, 25 s
+     * yet - for up to its CUT_WAIT_MS and its hang-up's tries, about 25 s
      * (CallDecisions.busy); stopped sooner, it would leave that call up and
      * the microphone muted (the review of the emulator checks' fix,
      * 2026-12-08). So six BUSYs across thirty seconds with no call in
@@ -306,7 +306,7 @@ object DaemonLauncher {
      *
      * A real BUSY cannot outlast its call by much: the daemon ends a recording
      * within about two seconds of telecom releasing the call's audio mode, and
-     * a message handed over settles within 25 s (WEDGE_RECHECKS). So a BUSY
+     * a message handed over settles within about 25 s (WEDGE_RECHECKS). So a BUSY
      * with no call in progress is asked again every six seconds for thirty,
      * and only a daemon still saying BUSY with the audio mode normal at every
      * look is called wedged. Any sign of a call at any point and it is left

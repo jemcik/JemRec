@@ -417,10 +417,59 @@ public class CallDecisionsTest {
         assertEquals(CallDecisions.HangUp.ENDED, CallDecisions.afterAsk(true, 20));
         assertEquals(CallDecisions.HangUp.AGAIN, CallDecisions.afterAsk(false, 2));
         assertEquals(CallDecisions.HangUp.NOT_FOUND, CallDecisions.afterAsk(false, 1));
-        // Only an ask to come, or to come again, leaves it unsettled.
+        // Only an ask to come, or to come again, leaves it unsettled - and a
+        // list not read, which makes one of those (afterAsk).
         for (CallDecisions.HangUp step : CallDecisions.HangUp.values()) {
-            assertEquals(step.name(), step != CallDecisions.HangUp.ASK && step != CallDecisions.HangUp.AGAIN,
-                    step.settles());
+            assertEquals(step.name(), step != CallDecisions.HangUp.ASK && step != CallDecisions.HangUp.AGAIN
+                    && step != CallDecisions.HangUp.UNSURE, step.settles());
+            // And Telecom is asked at one step alone: not where its list
+            // could not be read.
+            assertEquals(step.name(), step == CallDecisions.HangUp.ASK, step.asks());
+        }
+    }
+
+    @Test
+    public void aCallOfTheUsersIsNeverHungUpForAMessages() {
+        // Telecom's list read before each ask: a call being placed, or an
+        // app's in front - nothing asked, and settled; not read - nothing
+        // asked this time; none of the user's - asked.
+        assertEquals(CallDecisions.HangUp.USERS, CallDecisions.withList(CallDecisions.HangUp.ASK, true));
+        assertTrue(CallDecisions.HangUp.USERS.settles());
+        assertEquals(CallDecisions.HangUp.UNSURE, CallDecisions.withList(CallDecisions.HangUp.ASK, null));
+        assertEquals(CallDecisions.HangUp.ASK, CallDecisions.withList(CallDecisions.HangUp.ASK, false));
+        // What the call states already say stands, whatever the list does.
+        for (CallDecisions.HangUp step : new CallDecisions.HangUp[] {CallDecisions.HangUp.OVER,
+            CallDecisions.HangUp.EMERGENCY, CallDecisions.HangUp.RANG}) {
+            for (Boolean usersCall : new Boolean[] {true, false, null}) {
+                assertEquals(step, CallDecisions.withList(step, usersCall));
+            }
+        }
+    }
+
+    @Test
+    public void aSlowReadOfTelecomsListMakesTheHangUpNoLonger() {
+        long every = CallDecisions.CUT_HANG_UP_EVERY_MS;
+        // A read inside the wait between asks costs nothing but itself.
+        for (long readMs : new long[] {-1, 0, 13, every - 1}) {
+            assertEquals(20, CallDecisions.triesAfterRead(20, readMs));
+            assertEquals(every, Math.max(0, readMs) + CallDecisions.nextAskMs(readMs));
+        }
+        // dumpsys's own 2 s, every time: four waits each, so four tries.
+        assertEquals(16, CallDecisions.triesAfterRead(20, 4 * every));
+        assertEquals(1, CallDecisions.triesAfterRead(3, 4 * every));
+        // The asks end when they would have, but for the last read.
+        for (long readMs : new long[] {0, 13, 250, every, 777, 2_000}) {
+            long at = 0;
+            long lastAsk = 0;
+            int tries = CallDecisions.hangUpTries(0);
+            while (tries > 0) {
+                lastAsk = at + readMs;
+                int left = CallDecisions.triesAfterRead(tries, readMs);
+                at += readMs + CallDecisions.nextAskMs(readMs);
+                tries = left - 1;
+            }
+            long inTime = (CallDecisions.hangUpTries(0) - 1) * every;
+            assertTrue("a read of " + readMs + " ms: the last ask at " + lastAsk, lastAsk <= inTime + readMs);
         }
     }
 

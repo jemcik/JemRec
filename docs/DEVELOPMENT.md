@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3592 JVM tests, no device needed - 2880 for the app, 700 for the daemon and
+3598 JVM tests, no device needed - 2881 for the app, 705 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -529,9 +529,10 @@ first system server after the start died 50 to 60 ms in, as zygote's restart
 of the native services was under way; init started it again about 5 s later,
 and the check passed. `start_without_wifi` takes one back the same way on
 Android 12, and since 1.14 a step after a take-back that fails restarts
-Android once more to give it back; `framework_restart_reads` and
-`framework_restart_message` stop it for 25 s under a recorded call and a
-message (1.16.1): any of these may leave that FATAL. After
+Android once more to give it back; `framework_restart_reads`,
+`framework_restart_message` and `framework_restart_own_call` stop it for 25 s
+under a recorded call and a message (1.16.1, 1.17): any of these may leave
+that FATAL. After
 each restart that answers, the checks wait for shared storage and Wi-Fi
 too: JemRec proves a session through its external files folder, and on the
 Android 15 AVD (2026-12-04) the volume's first mount after it failed and
@@ -930,7 +931,12 @@ as a message, the fresh recorder mutes the microphone again and hangs the
 call up itself - the check never ends it - and gives the mute back at its
 end (`framework_restart_message`): as the audio mode leaves the call, since
 the end the call states confirm can come while Telecom's disconnect tone
-still holds the call's mode (2 s on the Android 12 AVD, 2026-12-08). A mute
+still holds the call's mode (2 s on the Android 12 AVD, 2026-12-08). And the
+same with the caller gone while the framework is down and a call placed as
+Android comes back, before the fresh recorder's 15 s for the message's call
+are up: the recorder leaves it alone, its microphone on, and it stays up
+until the check hangs it up - as it does where the call goes off-hook only
+after those 15 s, and is never taken for the message's (`framework_restart_own_call`, 1.17). A mute
 kept through another app's call is given back as that call ends, with no
 phone call to end (`mute_after_app_call`). Then When JemRec is
 off: set to Hide Developer options, off
@@ -1026,11 +1032,12 @@ Then Telegram's other builds (issue #93): stand-ins named
 script with the SDK's aapt2 and signed with the debug key - visible to JemRec
 in Android's own list (`dumpsys package queries`) and, from Android 14,
 listed in Messenger calls as *Telegram (telegram.org)* and *Telegram Beta*;
-removed after. Then the messengers of 1.12 (`new_messengers`): stand-ins named
-as imo, imo HD, imo Lite, Messenger, Google Voice, Zoom and WeChat, visible to
-JemRec and, from Android 14, listed by name, Zoom with its line under its
-switch; then, as imo, the stand-in call from `shellserver/probe/standin`
-recorded and tagged imo, and two it plays the rule's wrong way - its call as
+removed after. Then the messengers of 1.12 and 1.17 (`new_messengers`):
+stand-ins named as imo, imo HD, imo Lite, Messenger, Google Voice, Zoom,
+WeChat, Jitsi Meet and Microsoft Teams, visible to JemRec and, from Android 14,
+listed by name, Zoom with its line under its switch; then, as imo, as Jitsi
+Meet and as Teams, the stand-in call from `shellserver/probe/standin`
+recorded, each with its tag, and, as imo, two it plays the rule's wrong way - its call as
 media (`--es usage media`) and the audio mode never set (`--ez mode false`) -
 not recorded, with Copy a report saying which part of the rule each missed;
 removed after. Then Settings' About: the installed version shown as the

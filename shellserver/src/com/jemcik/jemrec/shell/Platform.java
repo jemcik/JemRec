@@ -537,6 +537,26 @@ final class Platform {
         return last.appCall;
     }
 
+    /** Telecom's list read for whether a hang-up now could end a call of the
+     *  user's own (Checks.usersCall), on the list's own thread; [then] told
+     *  there, null where it cannot be told. */
+    static void readUsersCall(UsersCall then) {
+        TELECOM_LIST.execute(() -> {
+            Boolean usersCall = null;
+            try {
+                usersCall = Checks.usersCall(Shell.dump("telecom"));
+            } catch (Throwable t) {
+                Ln.e("could not read Telecom's list of calls", t);
+            }
+            then.told(usersCall);
+        });
+    }
+
+    /** What readUsersCall found. */
+    interface UsersCall {
+        void told(@Nullable Boolean usersCall);
+    }
+
     /** Whether Telecom holds any call - "an ongoing phone call (can be in
      *  dialing, ringing, active or holding states) originating from either a
      *  manager or self-managed ConnectionService" (TelecomManager.isInCall,
