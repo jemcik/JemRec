@@ -304,12 +304,25 @@ its tags, and what each AVD runs.
   the test-only builds no phone runs are not read). Read from where the
   branch left main. A release's version bump alone takes nothing beyond the
   core.
-- **The script itself:** the checks whose code a change touched, the new
-  ones, and those using a helper it changed (`script_checks`, on the code
-  without its docstrings and comments); every check when it reaches the
-  runner or set_up. One of them that takes another path by version
-  (`VERSIONED`) makes it a platform change, in depth and breadth: the 14 and
-  15 job line was such a change (2026-11-30).
+- **The script itself:** the checks whose code key changed (`code_keys`,
+  on the code without its docstrings and comments), and the new ones. A
+  check's code is its own and every helper it reaches by name, and through
+  a global set at run time to what it names (`KEEPER`, a `LogKeeper`); not
+  an attribute of the same name, and not another check it only compares
+  with. With it goes what every check runs inside (`ENV_ROOTS`: set-up and
+  its retry, the runner and its tries, the boot and its flags, the faults'
+  readers and repairs, the log keeper, the verdict) and every top-level
+  line no name holds, so a change to either takes every check. A change to
+  `main`, the tags, the quarantine or the summary takes none (`NOT_ENV`
+  says why for each name; the tests hold every name `main` and the runners
+  use to one side or the other). Until 2026-12-09 an attribute counted as
+  a use: `adb`'s `subprocess.run` reached the runner's `run`, every one of
+  the 85 checks reached the same 170 of the script's 507 names, and any
+  helper's change took them all. One of the checks that takes another path
+  by version (`VERSIONED`) makes it a platform change, in depth and
+  breadth: the 14 and 15 job line was such a change (2026-11-30). A version
+  bump's comments beside it in `gradle.properties` are no build change:
+  1.16.1's two took every check at every run of its branch.
 - **The core checks:** an outgoing call and one nobody answered, an incoming
   one, the self-test, the answering machine, the file format, the three
   looks, the app back after its process was killed, the revive, the trash.
@@ -340,12 +353,106 @@ app, the recorder and the ADB client - so the pick is per check, by path. `--avd
 part of the pick, or alone every check; `--serial emulator-5554` checks an
 emulator that is already up.
 
+**What passed already is not run again.** Every verdict on an AVD the
+script booted is kept in `~/.cache/jemrec/emulator-passes.tsv`, beside the
+history and outside the repository, which a `gradle clean` or a deleted
+worktree would take with it: a row per check, AVD and run, with the run's
+folder and tree, PASS or FAIL, and three keys -
+
+- **the APK** (`apk_key`): every entry's name, how it is packed (deflated,
+  or stored and whether it starts where zipalign puts it: a native library at 16 KiB,
+  "suitable for mmap(2) in both 16KiB and 4KiB devices" - the 17 AVD's
+  image has 16 KB pages - and every other file at 4 bytes; Android 11
+  refuses an app for it whose `resources.arsc` is compressed or off 4
+  bytes, `INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED`) and its bytes,
+  sorted, without `META-INF/version-control-info.textproto`, where AGP
+  writes the commit it was built from. Two builds of one tree, the second
+  with `--rerun-tasks`, were byte for byte the same; the same code built in
+  the main checkout, whose HEAD was the commit before, had all 202 entries
+  the same but that one, and the same key (2026-12-09, JDK 21.0.13, AGP
+  9.5.3). The commit's entry comes before every stored one and its size
+  moves them, so where a file lands beyond its alignment is not in the
+  key. The signature
+  is outside the entries. emulator.wtf reuses a
+  result only where "the app and test apks are byte-for-byte the same"
+  (changelog, 2023-01-20): this is that, less the commit.
+- **the check's code** (`code_keys`, above): its own, every helper it
+  reaches, what every check runs inside, and the files outside the script
+  a name it reaches stands for (`INPUT_FILES`): the stand-in call and apps
+  are built from `shellserver/probe` and the recorder's sources as the
+  checks run, and no APK holds them. Ekstazi keys each test on every file
+  it reads the same way (ISSTA 2015).
+- **the AVD's image** (`image_key`): its `config.ini`, its system image's
+  `source.properties` and `build.prop`, and the emulator's
+  `source.properties`. Not `hardware-qemu.ini`, which the emulator writes
+  at every boot (the six AVDs' `config.ini` were last written between
+  2026-10-20 and 2026-11-30). Bazel's `android_device` names its system
+  image as one of its inputs.
+
+A check that passed on an AVD on the same three keys, and never failed on
+them, is not run there again: `--changed`, `--core`, `--files` and
+`--avds` leave it out before booting. Each AVD says so in a line -
+`passed already on this build and code, not run: 57 (run
+20261209-145020: ringing, ...)` - and an AVD left with nothing, or with
+quarantined checks alone, is not booted: `nothing to run` in the last
+lines. A check that failed on these keys runs every time, even after a
+pass on them: Develocity always runs a test that failed or was flaky
+lately, and Bazel runs a failed test again "as otherwise we can get stuck
+forever in the event of a flaky failure" (`TestRunnerAction`). A pass after
+an emulator fault's repair is a pass, as Bazel keeps a FLAKY pass; an
+emulator fault left as it is (`--no-retry`), and a check a failed boot left
+unrun, keep no row, but where it crashed JemRec or left a call up, which
+are its own; nor does a quarantined check `--with-quarantined` runs apart.
+`--full` never skips, and `--no-skip` runs every check picked; both keep
+their verdicts. An emulator already up (`--serial`
+alone) neither skips nor keeps: it may have been booted any way, and the
+boot's flags are in every key.
+
+What no key holds: the AVD's data. Each boot is cold, but it keeps the data
+of the runs before (but with `--wipe`), and `set_up` installs over JemRec's
+own (`install -r`), and puts right each thing a run cut short was seen to
+leave - a full `/data`, a PIN, switches left on. A pass a leftover made
+(on the 16 AVD, 2026-11-29, a run's first six checks passed with every
+wake of the app refused) is kept until a key changes or the weekly `--full`.
+Nor do the Mac's own tools: its adb, the build-tools and JDK the stand-ins
+are built with. Gradle's own `connectedAndroidTest` reuses no result for
+that reason, "as we don't model the device state as input yet" (AGP's
+`DeviceProviderInstrumentTestTask`); Bazel reuses them because it boots
+each test's emulator from a clean state. The other risk is a static
+graph's: in STARTS (FSE 2016), a static method-level graph missed a test
+in 10.6% of a project's revisions on average, from reflection and code left
+out. The tests hold the script to no lookup by a name made at run time.
+And a check that fails on keys it passed on is named, in its AVD's lines
+and again under the last table - `failed where it passed on this build and
+code (run <folder>): the keys miss an input of the check's, or it is
+flaky` - as Azure's test impact analysis is checked by running all and
+comparing. The weekly `--full` runs everything, so a missed input that
+breaks a check shows there.
+
+**New and changed checks first.** Where more than two AVDs have checks
+left to run, the checks whose code passed on no AVD yet - the new ones, and
+those whose code changed - run first, on the two AVDs that hold the most of
+them; a check quarantined on an AVD counts for none there. A FAIL among them ends the run there, with how many checks each AVD
+did not run, rather than two hours later; an AVD of the two that gave them
+no verdict (not booted, or its run cut short) leaves them to run with the
+rest. Then the rest, which now skips what the first part passed, and boots
+no AVD left with quarantined checks alone. The first
+part keeps a folder of logs of its own (two of the five kept), costs its two
+AVDs a cold boot and a setup more, the two at once, and its lines head the
+last table. Split so, its two AVDs' runs no longer count as a full run's,
+which errs toward a full run being due.
+
 The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 243 tests cover the picks it would have made for releases on main (1.10
-on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), what
+Those 293 tests cover the picks it would have made for releases on main (1.10
+on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), 1.16.1's
+change to the runner taking every check, each check's code key moved by its
+own helpers, a top-level line or the stand-ins' files it reaches and by no
+other change, the APK's key by its entries and how they are packed alone,
+the image's by its four files, which checks a kept pass or a failure leaves
+out or runs, which AVDs boot, and the first part's stop, what
 each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
 tracked file held to a pattern (the vendored ADB client's code to every

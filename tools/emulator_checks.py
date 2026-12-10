@@ -2,11 +2,11 @@
 """Release checks on an Android emulator: real call handling, end to end.
 
     python3 tools/emulator_checks.py --changed [BASE] | --core | --full | --files LIST
-                                     [--avds a,b] [--apk PATH] [--no-retry]
+                                     [--avds a,b] [--apk PATH] [--no-retry] [--no-skip]
     python3 tools/emulator_checks.py --avds jemrec-api33,jemrec-api36 [--apk PATH]
-                                     [--only a,b] [--no-retry]
+                                     [--only a,b] [--no-retry] [--no-skip]
     python3 tools/emulator_checks.py [--serial emulator-5554] [--apk PATH]
-                                     [--only a,b] [--no-retry]
+                                     [--only a,b] [--no-retry] [--no-skip]
 
 --changed takes the core checks (CORE) and those tagged for the files changed
 since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs; for
@@ -17,9 +17,16 @@ check on all six. --core the core checks alone, --full every check on all
 six (the weekly run), --files the pick for the files listed. A core check
 whose every assertion the run's others make (COVERED_BY) is left out of that
 run - but not where a change to this script reaches it or them (uncovered).
-A change to this script runs the checks it reaches, in depth and breadth
-where one of them is VERSIONED. Each AVD runs its own checks, the longest
-first. --avds boots each
+A change to this script runs the checks whose code it changed (code_keys:
+each check's own, every helper it reaches, and what every check runs inside,
+ENV_ROOTS), in depth and breadth where one of them is VERSIONED. Each AVD
+runs its own checks, the longest first. A check that passed on an AVD
+this script booted, with the same APK (apk_key), code and image
+(image_key), and never failed on them, is not run there again, and said
+(PASSES, passed_already); --full and --no-skip run every check picked.
+Where more than two AVDs have checks left, those whose code passed nowhere
+yet run first on two of them, and a failure there ends the run
+(first_stage). --avds boots each
 AVD named from nothing (EMULATOR_FLAGS: -no-snapshot, 4 GB, no boot
 animation, no cameras, no window, no crash-report question), with --wipe its
 data wiped too, two at a time, checks it, shuts it down, and ends with a line
@@ -2155,21 +2162,27 @@ PROBE_JAR = os.path.join(PROBE_DIR, "voip-probe.jar")
 FAKE_CALL_LOG = "/data/local/tmp/fakecall.txt"
 
 
+def probe_sources():
+    """What the stand-ins are built from, in order: build-probe.sh's
+    stand-in call from the probes, the script and the daemon's sources,
+    which it compiles in; and standin_apk's apps from STANDIN_DIR, among
+    the probes. Not what they build (build/, PROBE_JAR)."""
+    out = []
+    for top in (PROBE_DIR, os.path.join(ROOT, "shellserver", "src")):
+        for d, dirs, files in os.walk(top):
+            dirs[:] = sorted(x for x in dirs if x != "build" and not x.startswith("."))
+            out += [os.path.join(d, f) for f in sorted(files)
+                    if os.path.join(d, f) != PROBE_JAR and not f.startswith(".")]
+    return out
+
+
 def probe_stale():
-    """Whether the stand-in's jar is missing, or older than anything
-    build-probe.sh builds it from: the probes, the script, and the daemon's
-    sources, which it compiles in."""
+    """Whether the stand-in's jar is missing, or older than anything it is
+    built from (probe_sources)."""
     if not os.path.exists(PROBE_JAR):
         return True
     built = os.path.getmtime(PROBE_JAR)
-    for top in (PROBE_DIR, os.path.join(ROOT, "shellserver", "src")):
-        for d, dirs, files in os.walk(top):
-            dirs[:] = [x for x in dirs if x != "build" and not x.startswith(".")]
-            for f in files:
-                path = os.path.join(d, f)
-                if path != PROBE_JAR and not f.startswith(".") and os.path.getmtime(path) > built:
-                    return True
-    return False
+    return any(os.path.getmtime(path) > built for path in probe_sources())
 
 
 def prepare_fake_call():
@@ -10209,34 +10222,140 @@ def tier_of(checks, core=False):
 
 
 SCRIPT = "tools/emulator_checks.py"
-# What every check goes through: a change these reach takes every check.
+# What every check goes through: a version read there is every check's, not
+# one check's own (the tests' Versioned holds VERSIONED to the reads beyond
+# it).
 RUNNER = {"main", "check_here", "run", "set_up", "nothing_pending", "order_prep", "boot", "cold_boot", "check_avds",
           "summary", "remember", "LogKeeper", "emulator_fault", "repair", "cancel_rings_in"}
 
 
+# --- what a check's run is made of: the keys its passes are kept by ------------------
+#
+# A check's verdict is kept with three keys (PASSES): the APK's content
+# (apk_key), the check's code (code_keys) and the AVD's image (image_key). A
+# check that passed on an AVD is not run there again while all three hold
+# (passed_already). Bazel keeps test results the same way, by every input of
+# the test, and reruns one that failed "as otherwise we can get stuck forever
+# in the event of a flaky failure" (TestRunnerAction, StandaloneTestStrategy);
+# Gradle's up-to-date check never holds for a task that failed. emulator.wtf
+# reuses a device test's result only for byte-identical APKs; AGP never skips
+# one, "as we don't model the device state as input yet"
+# (DeviceProviderInstrumentTestTask). tmp/emulator-pass-records/PLAN.md,
+# 2026-12-09.
+
+# What every check runs inside, and what decides its verdict: set up, once
+# more on a fresh boot where it fails, the runner and its tries (the
+# emulator's faults, their repairs, the wait before each try), a boot and its
+# flags, the dialogs answered all the while, the kept logcat the faults are
+# read from. Bazel makes its test setup script an input of every test
+# (TestRunnerAction). All these reach is part of every
+# check's code key, so a change to any of it runs every check again. Strict
+# on purpose: in 1.16.1 the runner learnt to run again a pass the audio
+# server's crash may have reached (audioserver_in_pass) and to wait before
+# every try (settle_audio_server), and a pass from before either was not the
+# pass the runner would give.
+ENV_ROOTS = ("set_up_and_run", "set_up", "run", "cold_boot", "boot", "EMULATOR_FLAGS", "only_an_emulator",
+             "follow_left_open", "watch_for_dialogs", "with_left_up", "put_rules_back", "verdicts", "LogKeeper")
+# The files outside this script a name stands for: their contents are part
+# of the code key of every check that reaches it. The stand-ins are built
+# from them as the checks run, and no APK holds them (review round 1:
+# a change to the probes alone would have run nothing). Ekstazi keys each
+# test on every file it reads the same way (ISSTA 2015).
+INPUT_FILES = {"PROBE_DIR": probe_sources}
+# What main, run_avds and check_here use beyond what ENV_ROOTS reach, and
+# why it is no part of how a check runs: a change to one of these runs no
+# check again. The tests hold every name the three use to one side or the
+# other, so a new one is placed, not missed.
+NOT_ENV = {
+    "AT_ONCE": "how many AVDs boot at once: the Mac's load, which no key holds",
+    "AVDS": "which AVD runs which version",
+    "SDK_OF": "which AVD runs which version",
+    "CHECKS": "which checks there are: each check's own code is its key",
+    "CORE": "which checks a run takes",
+    "FULL": "which checks a full run takes",
+    "QUARANTINE": "which checks a version leaves out",
+    "changed_files": "which files a branch changed",
+    "pick": "which checks a change takes",
+    "spread": "which AVDs take them",
+    "uncovered": "which covered checks run in their own right",
+    "part_of": "what an AVD's part is called",
+    "tier_of": "the tier the history keeps",
+    "estimate": "the order the AVDs run in",
+    "history_rows": "the history, read",
+    "remember": "the history, kept",
+    "say_if_full_run_due": "whether a full run is due",
+    "summary": "what a run prints at its end: its verdicts are verdicts'",
+    "check_avds": "the AVDs booted, two at a time: its boots are boot's",
+    "check_here": "the checks run on an emulator: what they run inside is ENV_ROOTS'",
+    "pass_rows": "the kept verdicts, read",
+    "keep_verdicts": "the kept verdicts, written",
+    "audit": "what a failure on a kept pass's keys says",
+    "run_keys": "the keys a run's verdicts are kept by",
+    "image_key": "the AVD's own key",
+    "first_stage": "which checks run first",
+    "quarantined_alone": "which AVDs boot",
+    "quarantined": "which AVDs boot, and which checks run first",
+    "known_avds": "which AVDs there are",
+    "AUDIT_SAID": "the audit's words, which check_avds repeats in its last lines",
+    "own_verdicts": "which verdicts are kept",
+    "not_again": "which checks are not run again, said",
+    "run_avds": "which AVDs boot, for which checks, in what order",
+    "tree_said": "the tree a run's verdicts are kept with, for people",
+    "reinstall": "a check: check_here hands it the APK to install again, which apk_key keys",
+}
+
+
 def _defined(source):
-    """The top-level names of a version of this script: {name: (what it
-    is, without its docstrings and comments; the names it uses)}."""
+    """A version of this script as a graph: {top-level name: (what it is,
+    without its docstrings and comments; the top-level names it uses)}.
+
+    A use is a name the code says, not an attribute: `subprocess.run` in adb
+    is no use of the runner's run - as one, it took every check to the
+    runner, and every change of the script to every check (1.16.1's runs).
+    Another check is used where it is called or handed on, not where it is
+    compared: order_prep's `check is succession` uses none of succession's
+    code. And a global a function sets (`global KEEPER`, then `KEEPER =
+    LogKeeper(...)`) uses what it is set to, so a check that reads KEEPER
+    reaches LogKeeper, whose code a graph of names alone would miss. What
+    STARTS (FSE 2016, 4.3) found static selection missed came from
+    reflection and from code left out of the graph: the script looks
+    nothing up by name at run time - no globals(), eval or getattr of a
+    check or helper - and the tests keep it so; what it reads beyond its
+    own code is in INPUT_FILES."""
     import ast
     tree = ast.parse(source)
-    out = {}
+    nodes = {}
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
-            names = [node.name]
+            nodes[node.name] = node
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            names = [t.id for t in targets if isinstance(t, ast.Name)]
-        else:
-            continue
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                if isinstance(target, ast.Name):
+                    nodes[target.id] = node
+    checks = set(_checks_in(source))
+    compared = {id(operand) for c in ast.walk(tree) if isinstance(c, ast.Compare)
+                for operand in [c.left, *c.comparators] if isinstance(operand, ast.Name)}
+    out = {}
+    for name, node in nodes.items():
+        used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in nodes
+                and not (n.id in checks and id(n) in compared)}
         for sub in ast.walk(node):
             body = getattr(sub, "body", None)
             if isinstance(body, list) and body and isinstance(body[0], ast.Expr) \
                     and isinstance(getattr(body[0], "value", None), ast.Constant) and isinstance(body[0].value.value, str):
                 body[0] = ast.Pass()
-        used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} | \
-            {n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)}
-        for name in names:
-            out[name] = (ast.dump(node), used)
+        out[name] = (ast.dump(node), used)
+    for node in tree.body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        set_here = {name for g in ast.walk(node) if isinstance(g, ast.Global) for name in g.names}
+        for assign in ast.walk(node):
+            if isinstance(assign, (ast.Assign, ast.AugAssign, ast.AnnAssign)) and assign.value is not None:
+                targets = assign.targets if isinstance(assign, ast.Assign) else [assign.target]
+                given = {n.id for n in ast.walk(assign.value) if isinstance(n, ast.Name) and n.id in nodes}
+                for target in targets:
+                    if isinstance(target, ast.Name) and target.id in set_here and target.id in out:
+                        out[target.id][1].update(given)
     return out
 
 
@@ -10268,35 +10387,62 @@ def _checks_in(source):
     return []
 
 
-def script_checks(old, new):
-    """The checks a change of this script from [old] to [new] (its source,
-    both) reaches: those whose own code changed or that are new, and those
-    using what changed, through any helper between - or None, every check,
-    when the change reaches the runner or set_up. A change of words alone,
-    a docstring or a comment, reaches none."""
-    checks = _checks_in(new)
-    if _unplaced(old) != _unplaced(new):
-        return None  # a top-level statement no name holds: no telling what it reaches
-    before, after = _defined(old), _defined(new)
-    changed = {name for name in after if before.get(name, (None,))[0] != after[name][0]}
-    changed |= set(before) - set(after)
-    users = collections.defaultdict(set)
-    for name, (_, used) in after.items():
-        for each in used:
-            users[each].add(name)
-    reached, queue = set(), list(changed)
+def _reach(uses, start):
+    """Every name [start] reaches through [uses] ({name: the names it
+    uses}), itself among them."""
+    seen, queue = set(), [start]
     while queue:
         name = queue.pop()
-        if name in reached:
+        if name in seen or name not in uses:
             continue
-        reached.add(name)
-        if name in checks or name == "CHECKS":
-            continue  # a check is where a change stops; CHECKS names its additions
-        queue.extend(users[name])
-    if reached & RUNNER:
+        seen.add(name)
+        queue.extend(uses[name])
+    return seen
+
+
+def code_keys(source, files=None):
+    """The code key of each check in a version of this script, and the key
+    of what every check runs inside: ({check: key}, ENV's key). A check's is
+    the SHA-256 of all it reaches and all ENV_ROOTS reach, each name with
+    its code (_defined: docstrings and comments are not code), and with the
+    files it stands for, by [files] ({name: their key}, INPUT_FILES); and of
+    the top-level statements no name holds (_unplaced), which may change any
+    check. A change of words alone changes no key; one to a helper changes
+    the key of every check that reaches it, and of no other."""
+    defined = _defined(source)
+    uses = {name: used for name, (_, used) in defined.items()}
+    files = files or {}
+    env = set()
+    for root in ENV_ROOTS:
+        env |= _reach(uses, root)
+    unplaced = repr(_unplaced(source)).encode()
+
+    def key(names):
+        digest = hashlib.sha256(unplaced)
+        for name in sorted(names):
+            digest.update(f"{name}\0{defined[name][0]}\n".encode())
+            if name in files:
+                digest.update(f"{name}\0files {files[name]}\n".encode())
+        return digest.hexdigest()[:16]
+
+    return {check: key(_reach(uses, check) | env) for check in _checks_in(source) if check in defined}, key(env)
+
+
+def script_checks(old, new):
+    """The checks a change of this script from [old] to [new] (its source,
+    both) reaches: those whose code key changed (code_keys) - their own
+    code, or a helper they reach - and the new ones. None, every check, when
+    it changed what every check runs inside (ENV_ROOTS) or a top-level
+    statement no name holds. A change of words alone, a docstring or a
+    comment, reaches none; nor does one to which checks a run takes or what
+    it prints (NOT_ENV)."""
+    if _unplaced(old) != _unplaced(new):
+        return None  # a top-level statement no name holds: no telling what it reaches
+    before, env_before = code_keys(old)
+    after, env_after = code_keys(new)
+    if env_before != env_after:
         return None
-    added = set(checks) - {n for n in checks if n in before}
-    return {name for name in reached if name in checks} | added
+    return {name for name, key in after.items() if before.get(name) != key}
 
 
 def changed_files(base):
@@ -10334,9 +10480,17 @@ def changed_files(base):
 
 def version_only_change(diff):
     """Whether a diff of gradle.properties changes the version and nothing
-    else, as a release's bump does."""
-    changed = [row[1:] for row in diff.splitlines() if row[:1] in "+-" and not row.startswith(("+++", "---"))]
-    return bool(changed) and all(VERSION_LINE.match(row) for row in changed)
+    else but comments and blank lines, as a release's bump does. In 1.16.1
+    two comment lines changed beside the version, and every run of the
+    branch took every check for them. A line after one ending in a
+    backslash continues it, whatever it starts with: then every line
+    counts."""
+    rows = diff.splitlines()
+    changed = [row[1:] for row in rows if row[:1] in "+-" and not row.startswith(("+++", "---"))]
+    said = changed
+    if not any(row.rstrip().endswith("\\") for row in rows):
+        said = [row for row in changed if row.strip() and not row.lstrip().startswith(("#", "!"))]
+    return bool(changed) and all(VERSION_LINE.match(row) for row in said)
 
 
 def let_android_wait():
@@ -10564,6 +10718,62 @@ def build_shrunk():
             return copy
     except (TimeoutError, subprocess.TimeoutExpired) as e:
         sys.exit(f"no shrunk APK to check: {e}")
+
+
+# AGP writes the commit into the shrunk APK (AGP's default: build.gradle.kts
+# sets no vcsInfo), so every commit changes its bytes, a docs commit too; in
+# a worktree it finds no git and says so there instead. Measured 2026-12-09
+# (JDK 21.0.13, AGP 9.5.3): two builds of one tree byte for byte the same,
+# the second with --rerun-tasks; the same code built in the main checkout,
+# at another path and on another commit, differing in this entry alone of
+# its 202 - and apk_key the same for the two, how each entry is packed
+# included, though this entry's size differs.
+VCS_ENTRY = "META-INF/version-control-info.textproto"
+
+
+# Where an entry stored uncompressed must start (packed), as zipalign
+# aligns it (developer.android.com, zipalign, read 2026-12-09): a native
+# library at 16 KiB, "suitable for mmap(2) in both 16KiB and 4KiB devices"
+# - the Android 17 AVD's image is a 16 KB one (google_apis_ps16k) - and
+# every other file at 4 bytes: Android 11 refuses an app for it whose
+# resources.arsc is compressed or off 4 bytes
+# (INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED). Only whether it does:
+# where it lands beyond that moves with the entries before it, the commit's
+# among them, and would change the key by chance (review round 2).
+LIBRARY_ALIGNMENT, ALIGNMENT = 16384, 4
+
+
+def packed(raw, entry):
+    """How [entry] of the zip [raw] (its file, open) is packed: its
+    compression, and for one stored as it is, whether its data starts where
+    zipalign puts it (LIBRARY_ALIGNMENT for a native library, ALIGNMENT for
+    the rest)."""
+    import struct
+    import zipfile
+    if entry.compress_type != zipfile.ZIP_STORED:
+        return f"{entry.compress_type}"
+    raw.seek(entry.header_offset)
+    name_length, extra_length = struct.unpack("<HH", raw.read(30)[26:30])
+    start = entry.header_offset + 30 + name_length + extra_length
+    need = LIBRARY_ALIGNMENT if entry.filename.endswith(".so") else ALIGNMENT
+    return f"stored, {'at' if start % need == 0 else 'off'} {need}"
+
+
+def apk_key(path):
+    """The APK as Android installs it: the SHA-256 of each entry's name,
+    how it is packed (packed) and its bytes, in name order, VCS_ENTRY left
+    out. The signature is no entry (APK Signature Scheme v2 signs the file
+    from a block outside them), so it is left out too. emulator.wtf reuses
+    a result where "the app and test apks are byte-for-byte the same"
+    (changelog, 2023-01-20): this is that, less the commit AGP writes in."""
+    import zipfile
+    digest = hashlib.sha256()
+    with zipfile.ZipFile(path) as apk, open(path, "rb") as raw:
+        for entry in sorted(apk.infolist(), key=lambda e: e.filename):
+            if entry.filename != VCS_ENTRY:
+                digest.update(entry.filename.encode() + b"\0" + packed(raw, entry).encode() + b"\0"
+                              + hashlib.sha256(apk.read(entry)).digest())
+    return digest.hexdigest()[:16]
 
 
 # --- booting an AVD --------------------------------------------------------------
@@ -11651,6 +11861,175 @@ def say_if_full_run_due():
         print(f"a full run is due: {why} - python3 tools/emulator_checks.py --full")
 
 
+# --- what passed already: each check's verdict, kept by its keys --------------------
+
+# One row a check, an AVD and a run, tab-separated: the run's time, its
+# folder and tree, the AVD, the check, its verdict (verdicts), and the three
+# keys - the APK's (apk_key), the check's code (code_keys) and the AVD's
+# (image_key). Beside HISTORY: outside the repository, which a gradle clean
+# or a deleted worktree would take with it.
+PASSES = os.path.join(os.path.expanduser("~"), ".cache", "jemrec", "emulator-passes.tsv")
+
+
+def avd_dir(avd):
+    """AVD [avd]'s folder: as its .ini says (path=), or <AVD home>/<avd>.avd.
+    The AVD home is ANDROID_AVD_HOME, or ~/.android/avd, where the
+    emulator looks."""
+    home = os.environ.get("ANDROID_AVD_HOME") or os.path.join(os.path.expanduser("~"), ".android", "avd")
+    try:
+        with open(os.path.join(home, f"{avd}.ini")) as ini:
+            for line in ini:
+                if line.startswith("path="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return os.path.join(home, f"{avd}.avd")
+
+
+def image_key(avd):
+    """What AVD [avd] boots: the SHA-256 of its config.ini - its own
+    settings, which the emulator does not write at a boot (their times on
+    2026-12-09: written 2026-10-20 to 2026-11-30, booted that day;
+    hardware-qemu.ini, written at every boot, is left out) - of its system
+    image's source.properties and build.prop (config.ini's image.sysdir.1,
+    in the SDK), and of the emulator's source.properties, its revision.
+    Bazel's android_device names its system image as one of its inputs
+    (system_image). None where one cannot be read: then nothing is skipped
+    or kept for the AVD."""
+    if not avd:
+        return None
+    try:
+        with open(os.path.join(avd_dir(avd), "config.ini"), "rb") as f:
+            config = f.read()
+        sysdir = re.search(rb"^image\.sysdir\.1\s*=\s*(.+?)\s*$", config, re.M).group(1).decode()
+        sdk = os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk"))
+        parts = [config]
+        for path in (os.path.join(sdk, sysdir, "source.properties"), os.path.join(sdk, sysdir, "build.prop"),
+                     os.path.join(os.path.dirname(os.path.realpath(emulator_binary())), "source.properties")):
+            with open(path, "rb") as f:
+                parts.append(f.read())
+    except (OSError, AttributeError, RuntimeError):
+        return None
+    digest = hashlib.sha256()
+    for part in parts:
+        digest.update(hashlib.sha256(part).digest())
+    return digest.hexdigest()[:16]
+
+
+def files_key(paths):
+    """The SHA-256 of [paths]' names, under ROOT, and contents."""
+    digest = hashlib.sha256()
+    for path in paths:
+        with open(path, "rb") as f:
+            digest.update(os.path.relpath(path, ROOT).encode() + b"\0" + hashlib.sha256(f.read()).digest())
+    return digest.hexdigest()[:16]
+
+
+def _source_now():
+    with open(os.path.abspath(__file__)) as f:
+        return f.read()
+
+
+# This script's source as Python compiled it, read at its import: an edit
+# saved during a run is not the code its verdicts are kept with (review
+# round 1).
+OWN_SOURCE = _source_now()
+
+
+def run_keys(apk):
+    """The keys a run's verdicts are kept by, but the AVD's: (the APK's,
+    {check: its code key}) - the code as this run's, and the files its
+    names stand for (INPUT_FILES) as they are now."""
+    return apk_key(apk), code_keys(OWN_SOURCE, {name: files_key(sources()) for name, sources in INPUT_FILES.items()})[0]
+
+
+def pass_rows():
+    """PASSES' rows, oldest first, each [time, run, tree, AVD, check,
+    verdict, apk key, code key, image key]."""
+    try:
+        with open(PASSES) as kept:
+            return [row for row in (entry.rstrip("\n").split("\t") for entry in kept) if len(row) == 9]
+    except OSError:
+        return []
+
+
+def keep_verdicts(rows):
+    """[rows] added to PASSES, under a lock: two worktrees may run at once."""
+    os.makedirs(os.path.dirname(PASSES), exist_ok=True)
+    with open(PASSES, "a") as kept:
+        fcntl.flock(kept, fcntl.LOCK_EX)
+        kept.write("".join("\t".join(row) + "\n" for row in rows))
+
+
+def passed_already(rows, checks, apk, codes, image):
+    """{check: the run it last passed in} for those of [checks] that
+    passed on these keys - the APK's, its code's ([codes]), the AVD's
+    ([image]) - and never failed on them. One that failed on them, before a
+    pass or after, runs every time: Develocity always runs a test that
+    failed or was flaky lately, and Bazel one whose last result failed. No
+    image key, nothing is skipped."""
+    if not image:
+        return {}
+    passed, failed = {}, set()
+    for row in rows:
+        if row[6] == apk and row[8] == image and row[7] == codes.get(row[4]):
+            if row[5] == "PASS":
+                passed[row[4]] = row[1]
+            else:
+                failed.add(row[4])
+    return {name: passed[name] for name in checks if name in passed and name not in failed}
+
+
+AUDIT_SAID = "failed where it passed on this build and code"
+
+
+def audit(rows, said, apk, codes, image):
+    """[(check, the run it passed in)] for each check [said] failed on keys
+    a run before passed it on: the keys miss an input of the check's, or it
+    is flaky. Azure's test impact analysis is checked the same way, by
+    running every test and comparing with what it picked."""
+    passed = {}
+    for row in rows:
+        if row[5] == "PASS" and row[6] == apk and row[8] == image and row[7] == codes.get(row[4]):
+            passed[row[4]] = row[1]
+    return [(name, passed[name]) for name, verdict in said.items() if verdict == "FAIL" and name in passed]
+
+
+def not_again(runs, apk):
+    """[runs] - [(AVD, its checks)] - less what passed already on each
+    (passed_already), said in a line an AVD: ([(AVD, the checks left)] for
+    those with any left, {AVD: how many passed already} for every one)."""
+    rows = pass_rows()
+    key, codes = run_keys(apk)
+    left, done = [], {}
+    for avd, checks in runs:
+        passed = passed_already(rows, checks, key, codes, image_key(avd))
+        done[avd] = len(passed)
+        if passed:
+            by_run = collections.defaultdict(list)
+            for name in checks:
+                if name in passed:
+                    by_run[passed[name]].append(name)
+            print(f"     {avd}: passed already on this build and code, not run: {len(passed)} ("
+                  + "; ".join(f"run {run}: {', '.join(names)}" for run, names in by_run.items()) + ")")
+        rest = [name for name in checks if name not in passed]
+        if rest:
+            left.append((avd, rest))
+    return left, done
+
+
+def first_stage(runs, rows, codes):
+    """The checks of [runs] - [(AVD, its checks)] - whose code passed
+    nowhere yet, on no AVD and no build: the new ones and the changed. On
+    the AT_ONCE AVDs that hold the most of them: [(AVD, those checks)].
+    They run first, and a failure among them ends the run there, not two
+    hours later."""
+    proven = {(row[4], row[7]) for row in rows if row[5] == "PASS"}
+    fresh = [(avd, [name for name in checks if (name, codes.get(name)) not in proven]) for avd, checks in runs]
+    ranked = sorted(fresh, key=lambda run: -len(run[1]))  # stable: the run's order between equals
+    return [(avd, names) for avd, names in ranked[:AT_ONCE] if names]
+
+
 # --- every AVD, booted and checked here ------------------------------------------
 
 AT_ONCE = 2  # more at once makes calls flaky (CLAUDE.md)
@@ -11673,23 +12052,149 @@ def running_emulators():
     return found
 
 
-def check_avds(runs, apk, wipe=False):
+def run_avds(runs, parts, args, flags, tier, rank=None):
+    """[runs] - [(AVD, its checks)], in the order to run them - run on AVDs
+    booted from nothing (check_avds), [parts] naming each AVD's part and
+    [tier] giving a list of checks its tier. What passed already on an AVD
+    is not run there again (not_again), and an AVD left with nothing, or
+    with quarantined checks alone, is not booted - but under --full and
+    --no-skip; [rank] sorts what is left again, as main sorted it. Then,
+    with more than AT_ONCE AVDs left, the checks whose code passed nowhere
+    yet (first_stage) run first on the two that hold the most of them, and
+    a failure there ends the run. Exit status: 0 if no check failed."""
+    known_avds([a for a, _ in runs])
+    apk = args.apk or build_shrunk()
+
+    def given(checks):
+        return ["--only", ",".join(checks), "--tier", tier(checks)] + flags
+
+    done, held, table = {}, {}, ([], [])
+
+    def left_to_run(runs):
+        # What passed already left out, an AVD left with quarantined checks
+        # alone not booted, and the rest in [rank]'s order: before the first
+        # stage, and again after it, which passed more.
+        runs, passed = not_again(runs, apk)
+        for a, n in passed.items():
+            done[a] = done.get(a, 0) + n
+        if not args.with_quarantined:
+            runs, alone = quarantined_alone(runs)
+            held.update(alone)
+        if rank:
+            runs.sort(key=rank)
+        return runs
+
+    if not (args.full or args.no_skip):
+        runs = left_to_run(runs)
+        codes = run_keys(apk)[1]
+        # A quarantined check is no new check to run first: check_here
+        # leaves it out, or with --with-quarantined runs it apart and keeps
+        # no row, so it would never stop being new, and its AVD would be
+        # booted for it alone at every run.
+        runnable = [(a, [n for n in names if not quarantined(n, a)]) for a, names in runs]
+        stage = first_stage(runnable, pass_rows(), codes) if len(runs) > AT_ONCE else []
+        if stage:
+            print(f"== first, the checks whose code passed nowhere yet - new, or changed since - on "
+                  f"{' and '.join(a for a, _ in stage)}: a failure among them ends the run here")
+            kept = len(pass_rows())
+            code = check_avds([(a, given(names), "new and changed checks first") for a, names in stage], apk,
+                              wipe=args.wipe, last=False, table=table)
+            # A FAIL kept for one of them ends it; an AVD that gave none (not
+            # booted, its run cut short) leaves them to run with the rest.
+            fresh = {(a, name) for a, names in stage for name in names}
+            failed = sorted({(row[4], row[3]) for row in pass_rows()[kept:]
+                             if row[5] == "FAIL" and (row[3], row[4]) in fresh and row[7] == codes.get(row[4])})
+            if failed:
+                ran = dict(stage)
+                left = {a: [n for n in names if n not in ran.get(a, ())
+                            and (args.with_quarantined or not quarantined(n, a))] for a, names in runs}
+                print(f"== a new or changed check failed ({', '.join(f'{n} on {a}' for n, a in failed)}): the rest "
+                      f"not run - " + "; ".join(f"{a}: {len(names)} checks" for a, names in left.items()))
+                say_if_full_run_due()
+                return 1
+            if code:
+                print("== the first part left some of its checks with no verdict (an AVD not booted, or a run cut "
+                      "short): they run with the rest")
+            print("== then the rest")
+            runs = left_to_run(runs)
+    told = {}
+    for a, part in parts.items():
+        said = [part] if part else []
+        if done.get(a):
+            said.append(f"{done[a]} passed already")
+        if a in held:
+            said.append("quarantined, not run: " + ", ".join(
+                f"{name} (since {QUARANTINE[(name, SDK_OF.get(a))][0]}: {QUARANTINE[(name, SDK_OF.get(a))][1]})"
+                for name in held[a]))
+        told[a] = "; ".join(said)
+    return check_avds([(a, given(checks), told[a]) for a, checks in runs], apk, wipe=args.wipe,
+                      idle=[(a, told[a]) for a in told if a not in {name for name, _ in runs}], table=table)
+
+
+def quarantined(name, avd):
+    """Whether check [name] is quarantined on AVD [avd]'s version."""
+    return (name, SDK_OF.get(avd)) in QUARANTINE
+
+
+def quarantined_alone(runs):
+    """[runs] - [(AVD, its checks)] - less the AVDs whose checks are all
+    quarantined on their version (quarantined), which check_here would boot
+    to run none of: (those left, {AVD: its quarantined checks} for those
+    taken out)."""
+    left, held = [], {}
+    for avd, checks in runs:
+        if checks and all(quarantined(name, avd) for name in checks):
+            held[avd] = checks
+        else:
+            left.append((avd, checks))
+    return left, held
+
+
+def known_avds(names):
+    """Ends the run, before any boot, where an AVD of [names] is none the
+    emulator knows: a version left out unsaid is a version not checked."""
+    known = subprocess.run([emulator_binary(), "-list-avds"], capture_output=True, text=True).stdout.split()
+    unknown = [n for n in names if n not in known]
+    if unknown:
+        sys.exit(f"no such AVD: {', '.join(unknown)} (there are: {', '.join(known)}); "
+                 f"--avds names the ones to run")
+
+
+def check_avds(runs, apk, wipe=False, idle=(), last=True, table=None):
     """Each AVD of [runs] - (its name, the arguments its run is given, the
     part it runs) - booted from nothing, checked by a run of this script of
     its own, and shut down: [AT_ONCE] at a time, in the order given, each
     line of theirs printed as it comes, after its AVD's name, and kept in a
-    folder of this run's own (run_folder). Exit status: 0 if no check on any
-    of them failed."""
+    folder of this run's own (run_folder). The last lines: a line an AVD,
+    those of the run's parts before first ([table]: (their lines, the
+    audit's lines), this part's added), then [idle] - (AVD, its part) of
+    those left with nothing to run - and each check the audit named, which
+    would scroll away above. [last]: this is the run's last part, after
+    which a full run due is said. Exit status: 0 if no check on any of them
+    failed."""
+    table = table if table is not None else ([], [])
+
+    def last_lines(folder=None):
+        print("\n== every AVD")
+        for line in table[0]:
+            print(line)
+        for name, part in idle:
+            print(f"{name:20} nothing to run   ({part})")
+        for line in table[1]:
+            print(line)
+        if folder:
+            print(f"logs: {os.path.relpath(folder, ROOT)}/")
+        if last:
+            say_if_full_run_due()
+
+    if not runs:
+        last_lines()
+        return 0
     import queue
     names = [name for name, _, _ in runs]
     passed = {name: passed_on for name, passed_on, _ in runs}
     parts = {name: part for name, _, part in runs}
-    known = subprocess.run([emulator_binary(), "-list-avds"], capture_output=True, text=True).stdout.split()
-    unknown = [n for n in names if n not in known]
-    if unknown:
-        # Before any boot: a version left out unsaid is a version not checked.
-        sys.exit(f"no such AVD: {', '.join(unknown)} (there are: {', '.join(known)}); "
-                 f"--avds names the ones to run")
+    known_avds(names)
     # Booted cold, each one: one already up is shut down first. One of any
     # other name keeps its port, and is not touched.
     for emulator, name in running_emulators().items():
@@ -11731,6 +12236,8 @@ def check_avds(runs, apk, wipe=False):
                     say(name, entry)
                     if re.match(r"API \d+: \d+ of \d+ passed", entry):
                         summary = entry.strip()
+                    if AUDIT_SAID in entry:
+                        table[1].append(f"{name:20} {entry.strip()}")
                 code = checking.wait()
                 timer.cancel()
         except Exception as e:  # every AVD reported, whatever one does
@@ -11756,13 +12263,11 @@ def check_avds(runs, apk, wipe=False):
         started.append(worker)
     for worker in started:
         worker.join()
-    print("\n== every AVD")
     for name in names:
         code, summary, minutes = results.get(name, (None, "not checked", 0))
-        print(f"{name:20} {summary or f'no count (exit {code})'}   {minutes:.0f} min"
-              + (f"   ({parts[name]})" if parts[name] else ""))
-    print(f"logs: {os.path.relpath(folder, ROOT)}/")
-    say_if_full_run_due()
+        table[0].append(f"{name:20} {summary or f'no count (exit {code})'}   {minutes:.0f} min"
+                        + (f"   ({parts[name]})" if parts[name] else ""))
+    last_lines(folder)
     return 0 if all(results.get(n, (1,))[0] == 0 for n in names) else 1
 
 
@@ -11818,13 +12323,15 @@ def run(checks, no_rerun=False):
         except BootFailed as e:
             # Every check reported, the rest not run: the summary and the
             # history are kept, as before when a retry's boot failed.
+            # Failed, for the run and its history; but no verdict of the
+            # check's own to keep (check_here), "ran" False.
             print(f"FAIL {name:11} {e}")
-            tries.append(dict(status="FAIL", fault=None, seconds=0.0, message=str(e)))
+            tries.append(dict(status="FAIL", fault=None, seconds=0.0, message=str(e), ran=False))
             results.append((name, tries))
             for left in checks[at + 1:]:
                 print(f"FAIL {left.__name__:11} not run: {e}")
                 results.append((left.__name__, [dict(status="FAIL", fault=None, seconds=0.0,
-                                                     message=f"not run: {e}")]))
+                                                     message=f"not run: {e}", ran=False)]))
             # Not on to the end's say_ended: an emulator still gone after a
             # boot that failed is that failure, said above, not an ending.
             # Where an ending came before the boot - said by the boot itself
@@ -12082,15 +12589,28 @@ def with_left_up(results, left_up):
     return marked
 
 
+def verdicts(results):
+    """{check: PASS or FAIL} of [results] (run): FAIL where its last try
+    failed or the emulator ended under it, where JemRec crashed or stopped
+    responding during any try (CRASHED), or where it left a call up
+    (LEFT_UP); PASS where its last try passed. One whose last try was an
+    emulator fault left as it was (--no-retry) has none."""
+    said = {}
+    for name, tries in results:
+        if tries[-1]["status"] in ("FAIL", "LOST") or name in CRASHED or name in LEFT_UP:
+            said[name] = "FAIL"
+        elif tries[-1]["status"] == "PASS":
+            said[name] = "PASS"
+    return said
+
+
 def summary(sdk, results, quarantined_run, quarantined_left):
     """The run's last lines, the first of them "API <n>: <passed> of <run>
     passed" (check_avds reads it); and whether it failed."""
     counted = [(n, t) for n, t in results if n not in quarantined_run]
-    failed = [n for n, t in counted if t[-1]["status"] in ("FAIL", "LOST")]
-    for name in sorted(set(CRASHED)) + sorted(set(LEFT_UP)):
-        if name not in failed and name not in quarantined_run:
-            failed.append(name)
-    unrun = [n for n, t in counted if t[-1]["status"] == "EMU"]  # --no-retry
+    said = verdicts(counted)
+    failed = [n for n, _ in counted if said.get(n) == "FAIL"]
+    unrun = [n for n, _ in counted if n not in said]  # --no-retry
     passed = len(counted) - len(failed) - len(unrun)
     handled = [f"{n} ({', '.join(x['fault'] or 'emulator ended' for x in t if x['status'] in ('EMU', 'LOST'))};"
                f" then {t[-1]['status']})" for n, t in counted if any(x["status"] in ("EMU", "LOST") for x in t)]
@@ -12142,6 +12662,9 @@ def main():
                              "running it again")
     parser.add_argument("--with-quarantined", action="store_true",
                         help="run the quarantined checks too, reported apart")
+    parser.add_argument("--no-skip", action="store_true",
+                        help="run every check picked, also one that passed already on this build, its code and the "
+                             "AVD's image (--full never skips)")
     parser.add_argument("--run-dir", help=argparse.SUPPRESS)  # check_avds' folder for this AVD's run
     parser.add_argument("--tier", default="full", help=argparse.SUPPRESS)  # for the history
     args = parser.parse_args()
@@ -12188,13 +12711,13 @@ def main():
                      if SDK_OF.get(a) in plan else "every check picked" for a, _ in runs}
             for a, checks in runs:
                 print(f"     {a}: {parts[a]}, {len(checks)} checks")
-            sys.exit(check_avds([(a, ["--only", ",".join(checks), "--tier", tier_of(checks, args.core)] + flags,
-                                  parts[a]) for a, checks in runs],
-                                args.apk or build_shrunk(), wipe=args.wipe))
+            sys.exit(run_avds(runs, parts, args, flags, lambda checks: tier_of(checks, args.core),
+                              rank=lambda run: -estimate(SDK_OF.get(run[0]), run[1], rows)))
     elif args.avds:
-        passed_on = (["--only", only, "--tier", "changed"] if only else []) + flags
-        sys.exit(check_avds([(a, passed_on, "") for a in args.avds.split(",")], args.apk or build_shrunk(),
-                            wipe=args.wipe))
+        picked = only.split(",") if only else [c.__name__ for c in CHECKS]
+        runs = [(a, picked) for a in args.avds.split(",")]
+        sys.exit(run_avds(runs, {a: "" for a, _ in runs}, args, flags,
+                          lambda checks: "changed" if only else tier_of(checks)))
     serial = args.serial or "emulator-5554"
     home_serial = serial
     # Before anything asks the emulator's shell: adbd may be on a port a run
@@ -12221,40 +12744,78 @@ def main():
     sys.exit(code)
 
 
+def set_up_and_run(apk, checks, no_retry):
+    """JemRec set up on this emulator - once more on a fresh boot where
+    that fails, but with [no_retry] - and [checks] run (run), each check
+    that left a call up failed (with_left_up), the rules put back after:
+    their results."""
+    try:
+        set_up(apk)
+    except Exception as e:
+        # The same emulator trouble, before any check: on 2026-11-17 the
+        # Android 13 AVD, just booted, had no recorder up within 20 s.
+        if no_retry:
+            raise
+        print(f"-- setting up failed ({e}): again on {serial} booted afresh")
+        cold_boot()
+        only_an_emulator()
+        set_up(apk)
+    results = with_left_up(run(checks, no_rerun=no_retry), set(LEFT_UP))
+    put_rules_back()
+    return results
+
+
+def own_verdicts(results, apart=()):
+    """verdicts of [results], but of a check a failed boot left unrun (run:
+    "ran" False) - the run failed, but no verdict of the check's own is
+    there to keep, unless it crashed JemRec or left a call up (CRASHED,
+    LEFT_UP), which are its own - and but of those run [apart], the
+    quarantined ones --with-quarantined runs, which no history or count
+    keeps either."""
+    last = {name: tries[-1] for name, tries in results}
+    return {name: verdict for name, verdict in verdicts(results).items()
+            if name not in apart and (last[name].get("ran", True) or name in CRASHED or name in LEFT_UP)}
+
+
 def check_here(args, only, tier):
     """This emulator set up and checked; the exit status."""
     global APK
     watch_for_dialogs()
     APK = args.apk or build_shrunk()
+    key, codes = run_keys(APK)
+    # Kept and read only for an AVD this script booted (check_avds gives
+    # --run-dir): EMULATOR_FLAGS, in every code key, are its boot's. One
+    # already up (--serial alone) may have been booted any way, from a
+    # snapshot too (review round 1).
+    image = image_key(avd) if args.run_dir else None
     sdk = sh("getprop ro.build.version.sdk").strip()
     print(f"{home_serial}: Android API {sdk}")
-    try:
-        set_up(APK)
-    except Exception as e:
-        # The same emulator trouble, before any check: on 2026-11-17 the
-        # Android 13 AVD, just booted, had no recorder up within 20 s.
-        if args.no_retry:
-            raise
-        print(f"-- setting up failed ({e}): again on {serial} booted afresh")
-        cold_boot()
-        only_an_emulator()
-        set_up(APK)
-    reinstall.apk = APK
     picked = only.split(",") if only else None
     checks = [c for c in CHECKS if not picked or c.__name__ in picked]
+    if args.run_dir and not image:
+        print(f"     {avd or home_serial}: no key for its image (its config.ini or system image not found): "
+              f"nothing is skipped or kept for it")
+    reinstall.apk = APK
     if tier == "full" and not FULL <= {c.__name__ for c in checks}:
         tier = "changed"  # a pick of checks (--only) is no full run, for full_run_due
     left = [(c.__name__, QUARANTINE[(c.__name__, sdk)]) for c in checks if (c.__name__, sdk) in QUARANTINE]
     quarantined_run = {name for name, _ in left} if args.with_quarantined else set()
     if not args.with_quarantined:
         checks = [c for c in checks if (c.__name__, sdk) not in QUARANTINE]
-    results = with_left_up(run(checks, no_rerun=args.no_retry), set(LEFT_UP))
-    put_rules_back()
+    results = set_up_and_run(APK, checks, args.no_retry)
     # Not a run with --no-retry: working on a check fails it often (review,
     # 2026-11-18), and its faults went unrepaired.
     if not args.no_retry:
         remember(sdk, [(n, t) for n, t in results if n not in quarantined_run], tier)
     failed = summary(sdk, results, quarantined_run, [] if args.with_quarantined else left)
+    said = own_verdicts(results, quarantined_run)
+    if image:
+        for name, run_passed in audit(pass_rows(), said, key, codes, image):
+            print(f"     {name}: {AUDIT_SAID} (run {run_passed}): the keys miss an input of the check's, "
+                  f"or it is flaky")
+        stamp, tree, folder = time.strftime("%Y-%m-%d %H:%M"), tree_said(), os.path.basename(RUN_DIR)
+        keep_verdicts([[stamp, folder, tree, avd or home_serial, name, verdict, key, codes[name], image]
+                       for name, verdict in said.items() if name in codes])
     return 1 if failed else 0
 
 
