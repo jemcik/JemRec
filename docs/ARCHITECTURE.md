@@ -1506,6 +1506,52 @@ on:
   its logs not kept. In the other eight Telecom held the call from the fresh
   recorder's first state.
 
+**JemRec may be started before the phone is unlocked again.** Android
+unlocks the user afresh as its framework comes back - by itself, PIN or not:
+the storage key has not left the kernel (`CE storage for users [0] is
+already unlocked`, the 16 emulator, 2026-12-11) - and goes from
+RUNNING_UNLOCKING to RUNNING_UNLOCKED, 62 to 1,079 ms apart in some 70
+unlocks in the logs kept from runs on all six Android versions. It starts an
+app that is not `directBootAware` from the first of the two on, its storage
+open by then (`ComputerEngine.updateFlags`, `isUserUnlockingOrUnlocked`),
+and three things start JemRec right there: the recorder's wake, Telecom's
+bind for a call the radio kept, and SystemUI's of the Quick Settings tile.
+WorkManager, since 2.12.0 (JemRec's since 0.25.3), works only from the
+second: its first step in a process throws before that (`ForceStopRunnable`:
+"WorkManager can't be accessed from direct boot"; 2.11.2 has no such look),
+where nothing catches it. WorkManager started itself in every process of
+JemRec's, so until 1.17.2 each of the three crashed it - measured on the 16
+emulator with the moment held long (below), the tile twice in five seconds
+and with Android's crash dialog - and the full run of 2026-12-11 met it by
+chance, in `framework_restart_reads`.
+
+Now JemRec starts WorkManager (`JemRecApp`; its own start is out of the
+manifest, the way Android's guide has it, "Custom WorkManager
+configuration"), and where the user is not unlocked yet gives it an executor
+that keeps what it is given until `ACTION_USER_UNLOCKED` (`WorkAfterUnlock`,
+`HeldTasks`). All WorkManager does of its own goes through that executor, in
+order: so the first step still comes first, with it the jobs JobScheduler
+lost with the framework, and what JemRec asked for meanwhile after it. At
+any other start its configuration is the one it makes itself. Nothing is
+caught: an exception handler that only logs (AMARadio 9df5953, its issue
+177) or an executor that catches whatever is thrown (ShizukuPlus 48c1001,
+issue 176) would hide a job database that is really broken too, and after
+the handler WorkManager leaves the rest of that step undone, so the jobs
+would stay gone until JemRec's next start (read in 2.12.0's sources). Nor
+does the recorder wait for the unlock before it wakes JemRec: the tile and
+Telecom would not. ShizuCallRecorder (0205f73) and BCR (8c80dc6) have no
+WorkManager, and CallVault (a19f55b) has 2.10.0, from before the look.
+
+`unlocking_start` holds the moment by pausing `storaged`, which Android's
+unlock waits for. On the shrunk 1.17.1 the 16 emulator's JemRec crashed in
+it; with this, on all six emulators (2026-12-11), it stays up, its jobs -
+none left in JobScheduler meanwhile - back after the unlock. A call that
+ends in the moment is saved there and then, but on the 13: no MediaStore
+volume yet there ("Volume external_primary not found"), nor JemRec's own
+folder, so the recorder keeps its copy and JemRec's first look after the
+unlock saves it. Google's own Phone app crashed there on the 17 image, on
+the same words of WorkManager's.
+
 ## Coming back without you
 
 Six things bring a stopped recorder back with nobody touching the phone: a

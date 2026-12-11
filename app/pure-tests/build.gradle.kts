@@ -44,6 +44,7 @@ val pure = listOf(
     "recordings/HonorNames",
     "recordings/TrashNames",
     "recordings/WriteOutcome",
+    "system/HeldTasks",
     "system/SystemProperty",
     "ui/DaySections",
 )
@@ -66,6 +67,7 @@ val pureTests = listOf(
     "recordings/DaemonFileTest",
     "recordings/TrashNamesTest",
     "recordings/WriteOutcomeTest",
+    "system/HeldTasksTest",
     "ui/DaySectionsTest",
 )
 

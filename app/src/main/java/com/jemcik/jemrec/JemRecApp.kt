@@ -4,13 +4,16 @@ import android.app.Application
 import android.util.Log
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.jemcik.jemrec.recorder.BackgroundKill
+import com.jemcik.jemrec.system.WorkAfterUnlock
 
 /**
  * What runs at every start of JemRec's process, whatever started it: first,
- * on the main thread, Compose's switch for its text fields (onCreate); then,
- * on a thread of its own, the notification channels NotificationHealth
- * reads, the heartbeat from before 1.2 renewed
+ * on the main thread, Compose's switch for its text fields and WorkManager
+ * (onCreate); then, on a thread of its own, the notification channels
+ * NotificationHealth reads, the heartbeat from before 1.2 renewed
  * (RecorderKeepAlive.renewOldHeartbeat), Share's stale copies swept
  * (ShareCopies), the Battery setting Restricted said (BatteryHealth), the
  * Default USB configuration at risk said (UsbDefault) - and first the
@@ -24,7 +27,11 @@ import com.jemcik.jemrec.recorder.BackgroundKill
  * rather than waiting for the user to open JemRec, which could be days.
  * MainActivity looks again on each open.
  */
-class JemRecApp : Application() {
+class JemRecApp : Application(), Configuration.Provider {
+
+    /** Asked for once, as WorkManager is first used (onCreate). */
+    override val workManagerConfiguration: Configuration
+        get() = WorkAfterUnlock.configuration(this)
 
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate() {
@@ -68,6 +75,11 @@ class JemRecApp : Application() {
         // relaunch.
         ComposeFoundationFlags.isTextFieldWaitWindowFocusForInputSessionEnabled = false
         super.onCreate()
+        // WorkManager, begun at every start as its own initializer did until
+        // 1.17.2 (the manifest takes that out): its first step puts JemRec's
+        // jobs back where Android has lost them. With the configuration
+        // above, which that initializer would not ask for.
+        WorkManager.getInstance(this)
         // Off the main thread: binder calls, and a call's wake may be what
         // started this process.
         val app = this

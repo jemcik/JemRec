@@ -488,6 +488,22 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!--
+          WorkManager's own start, taken out: JemRecApp starts it, with a
+          configuration that lets JemRec be started a moment before Android
+          has unlocked the phone (WorkAfterUnlock). The other libraries'
+          initializers stay.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <!--
           Telecom binds this, a non-UI in-call service, for the length of each

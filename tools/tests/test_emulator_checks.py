@@ -7,6 +7,7 @@ The readers are held to real lines, kept in fixtures/ from runs on the
 Android 17 AVD (2026-11-29): the radio race of tmp/emu17-call-loss, and
 1.13.1's run's audio server crashes, with one under a CFI check (2026-11-30);
 and on the Android 16 AVD (2026-11-30), the save line logcat lost."""
+import ast
 import contextlib
 import datetime
 import gzip
@@ -38,6 +39,47 @@ def git(*args):
 
 
 NAMES = [c.__name__ for c in ec.CHECKS]
+
+
+class Imports(unittest.TestCase):
+    """The script loads everything as it starts: Python may be replaced
+    under a run that takes hours (Homebrew's upgrade of 2026-12-11)."""
+
+    def test_nothing_is_imported_later(self):
+        with open(ec.__file__) as f:
+            tree = ast.parse(f.read())
+        at_the_start = {id(node) for top in tree.body if not isinstance(top, (ast.FunctionDef, ast.ClassDef))
+                        for node in ast.walk(top)}
+        late = [f"line {node.lineno}: {ast.unparse(node)}" for node in ast.walk(tree)
+                if isinstance(node, (ast.Import, ast.ImportFrom)) and id(node) not in at_the_start]
+        self.assertEqual([], late)
+
+    def test_nor_by_what_it_calls(self):
+        # With every import refused once the script is loaded, as with
+        # Python's files gone: a time read, a zip written and read, and a
+        # check's failure printed, as a run does hours in.
+        said = subprocess.run([sys.executable, "-c", f"""
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ec", {ec.__file__!r})
+ec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ec)
+import io
+class Gone:
+    def find_spec(self, name, path=None, target=None):
+        print("loaded late:", name)
+sys.meta_path.insert(0, Gone())
+ec.datetime.datetime.strptime("2026-12-11 14:40", "%Y-%m-%d %H:%M")
+kept = io.BytesIO()
+with ec.zipfile.ZipFile(kept, "w") as z:
+    z.writestr("classes.dex", b"dex")
+ec.zipfile.ZipFile(kept).read("classes.dex")
+try:
+    ec.re.serch
+except AttributeError:
+    ec.traceback.print_exc()
+"""], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual("", said.stdout)
+        self.assertEqual(0, said.returncode, said.stderr)
 
 
 class MissedNotice(unittest.TestCase):
