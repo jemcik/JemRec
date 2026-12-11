@@ -36,7 +36,8 @@ import com.jemcik.jemrec.Prefs
  *     player's, which looks the same and is Telegram's voice messages.
  *   - The caller is the title, or - when the title names the app, as
  *     Telegram's "Ongoing Telegram call" does - the text. Viber's title is
- *     the caller; Telegram's text is (both measured).
+ *     the caller; Telegram's text is (both measured). Jitsi Meet's names
+ *     nobody, and Microsoft Teams' title is taken alone (VoipApps.CallerIn).
  *   - A ringing call asks for the full screen; a call being placed does not.
  *     That, or the call style's type, is the direction - the type first:
  *     Google Meet's in-call notification asks for the full screen too, in
@@ -106,10 +107,12 @@ internal object VoipCallNotes {
                 extras.getParcelable<Person>(Notification.EXTRA_CALL_PERSON)
             }
         }.getOrNull()
-        val label = VoipApps.byPackage(pkg)?.label
-        val name = clean(person?.name?.toString(), label)
-            ?: clean(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(), label)
-            ?: clean(extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(), label)
+        val name = callerIn(
+            VoipApps.byPackage(pkg),
+            person = person?.name?.toString(),
+            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+        )
         val incoming = when (callType) {
             Notification.CallStyle.CALL_TYPE_INCOMING, Notification.CallStyle.CALL_TYPE_SCREENING -> true
             Notification.CallStyle.CALL_TYPE_ONGOING -> null
@@ -121,6 +124,19 @@ internal object VoipCallNotes {
             "${notification.fullScreenIntent != null} name=${if (name != null) "yes" else "no"}")
         remember(context, Note(pkg, postTime, name, incoming))
     }
+
+    /** Who the call is with, as [app]'s call notification says it: the
+     *  [person] Android's call style names, else its [title] or [text], by
+     *  the app's own way (VoipApps.CallerIn). Pure. */
+    internal fun callerIn(app: VoipApps.App?, person: String?, title: String?, text: String?): String? =
+        when (app?.callerIn) {
+            VoipApps.CallerIn.NOWHERE -> null
+            VoipApps.CallerIn.TITLE -> listOf(person, title).firstNotNullOfOrNull { clean(it, null) }
+                // "Teams", the app's name on the phone, as its tag.
+                ?.takeUnless { it.equals(app.label, ignoreCase = true) || it.equals(app.tag, ignoreCase = true) }
+            VoipApps.CallerIn.TITLE_OR_TEXT, null ->
+                clean(person, app?.label) ?: clean(title, app?.label) ?: clean(text, app?.label)
+        }
 
     /** A name, unless it is empty or names the app - "Viber", "Ongoing
      *  Telegram call" - which is the app talking about itself. */

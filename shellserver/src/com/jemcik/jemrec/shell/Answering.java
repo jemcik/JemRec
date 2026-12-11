@@ -281,7 +281,7 @@ final class Answering {
             hangUpCut(CallDecisions.hangUpTries(SystemClock.uptimeMillis() - cutStartedAt));
         } else if (cut == CallDecisions.Cut.GIVE_BACK) {
             Ln.i("answer: no call up as the message's; its mute handled as at any start");
-            giveBackStaleMute();
+            giveBackSettled();
         } else if (cut == CallDecisions.Cut.EMERGENCY) {
             Ln.w("answer: an emergency call is up; nothing muted or hung up, the microphone given back");
             giveBackNow();
@@ -315,9 +315,9 @@ final class Answering {
         }
     }
 
-    /** The microphone unmuted with a call up, for an emergency call: as
-     *  giveBackStaleMute, which keeps the mute while a call is up, does not.
-     *  The marker kept if the unmute throws. */
+    /** The microphone unmuted with a call up, for an emergency call or one of
+     *  the user's own: as giveBackStaleMute, which keeps the mute while a
+     *  call is up, does not. The marker kept if the unmute throws. */
     private static void giveBackNow() {
         AudioManager audio = Platform.callAudio;
         if (audio == null) {
@@ -326,40 +326,94 @@ final class Answering {
         try {
             audio.setMicrophoneMute(false);
         } catch (Throwable t) {
-            Ln.e("answer: could not unmute the microphone for the emergency call; the marker kept", t);
+            Ln.e("answer: could not unmute the microphone with a call up; the marker kept", t);
             return;
         }
         Paths.MUTE_MARKER.delete();
     }
 
+    /** The mute of a message settled with no phone call up by the call
+     *  states: as at any start (giveBackStaleMute), but where that keeps it
+     *  - the audio mode a call's - given back all the same if Telecom's list
+     *  has a call of the user's own. The mode is a call's from the moment
+     *  one is being placed, and off-hook is told only as it dials, 0.7 s
+     *  later on the Android 12 AVD and 5.8 s on the 16 (2026-12-10), so one
+     *  placed near CUT_WAIT_MS was muted to its end; an app's call is never
+     *  a phone call by the call states (1.17's review, round 1). */
+    private static void giveBackSettled() {
+        Handler handler = Platform.mainHandler;
+        if (giveBackStaleMute() || handler == null) {
+            return;
+        }
+        Platform.readUsersCall(usersCall -> handler.post(() -> {
+            if (Boolean.TRUE.equals(usersCall)) {
+                Ln.w("answer: the call up is the user's own; the microphone given back");
+                giveBackNow();
+            }
+        }));
+    }
+
     /** Telecom's endCall, again every CUT_HANG_UP_EVERY_MS while it finds
      *  no call to end - Telecom adopting the radio's call - [tries] times,
-     *  and only while a call is up, none of them an emergency call, and no
-     *  call has rung during it (CallDecisions.beforeAsk). Telecom ends its
-     *  foreground call (TelecomServiceImpl.endCallInternal), an active one
-     *  ahead of one ringing (CallAudioManager), but a call that rang may be
-     *  the one up by now. Done - hung up, over, an emergency call, a ring,
-     *  or none found in time - the message is settled, and no longer handed
-     *  on. */
-    @SuppressWarnings("deprecation")
+     *  and only while a call is up, none of them an emergency call, no call
+     *  has rung during it (CallDecisions.beforeAsk), and Telecom's list has
+     *  none of the user's own in the way (CallDecisions.withList). Telecom
+     *  ends its foreground call (TelecomServiceImpl.endCallInternal), an
+     *  active one ahead of one ringing (CallAudioManager), but a call that
+     *  rang may be the one up by now. Done - hung up, over, an emergency
+     *  call, a ring, a call of the user's, or none found in time - the
+     *  message is settled, and no longer handed on. */
     private static void hangUpCut(int tries) {
+        CallDecisions.HangUp step = beforeAsk();
+        if (step != CallDecisions.HangUp.ASK) {
+            hangUpStep(step);
+            return;
+        }
+        long began = SystemClock.uptimeMillis();
+        Handler handler = Platform.mainHandler;
+        if (handler == null) {
+            // Never: the call watch sets it before a message is settled.
+            askToHangUp(tries, began, null);
+            return;
+        }
+        Platform.readUsersCall(usersCall -> handler.post(() -> askToHangUp(tries, began, usersCall)));
+    }
+
+    private static CallDecisions.HangUp beforeAsk() {
         CallWatch watch = CallWatch.callWatch;
-        TelecomManager telecom = Platform.telecom;
-        CallDecisions.HangUp step = CallDecisions.beforeAsk(watch == null || watch.phoneCallUp(),
-                Platform.inEmergencyCall(telecom), watch != null && watch.phoneCallRang());
-        if (step == CallDecisions.HangUp.ASK) {
+        return CallDecisions.beforeAsk(watch == null || watch.phoneCallUp(),
+                Platform.inEmergencyCall(Platform.telecom), watch != null && watch.phoneCallRang());
+    }
+
+    /** hangUpCut's ask, Telecom's list read from [began] (uptime): the call
+     *  states looked at again, as the read took its time on another thread. */
+    @SuppressWarnings("deprecation")
+    private static void askToHangUp(int tries, long began, @Nullable Boolean usersCall) {
+        CallDecisions.HangUp step = CallDecisions.withList(beforeAsk(), usersCall);
+        if (step == CallDecisions.HangUp.UNSURE) {
+            Ln.w("answer: Telecom's list of calls could not be read; not asked to hang up, as the call it "
+                    + "ended might be the user's own");
+        }
+        if (!step.settles()) {
+            TelecomManager telecom = Platform.telecom;
             boolean ended = false;
             try {
-                ended = telecom != null && telecom.endCall();
+                ended = step.asks() && telecom != null && telecom.endCall();
             } catch (Throwable t) {
                 Ln.e("answer: endCall failed for the message's call", t);
             }
+            long readMs = SystemClock.uptimeMillis() - began;
             Handler handler = Platform.mainHandler;
-            step = CallDecisions.afterAsk(ended, handler == null ? 1 : tries);
+            int left = handler == null ? 1 : CallDecisions.triesAfterRead(tries, readMs);
+            step = CallDecisions.afterAsk(ended, left);
             if (step == CallDecisions.HangUp.AGAIN && handler != null) {
-                handler.postDelayed(() -> hangUpCut(tries - 1), CallDecisions.CUT_HANG_UP_EVERY_MS);
+                handler.postDelayed(() -> hangUpCut(left - 1), CallDecisions.nextAskMs(readMs));
             }
         }
+        hangUpStep(step);
+    }
+
+    private static void hangUpStep(CallDecisions.HangUp step) {
         if (step.settles()) {
             cutStage = CallDecisions.CutStage.NONE;
         }
@@ -368,10 +422,14 @@ final class Answering {
                 Ln.i("answer: the message's call ended before Telecom could hang it up");
                 // Its end may have come, and the mode left the call, while
                 // this was still asking - looked at by neither then.
-                giveBackStaleMute();
+                giveBackSettled();
                 break;
             case EMERGENCY:
                 Ln.w("answer: an emergency call is up; nothing hung up, the microphone given back");
+                giveBackNow();
+                break;
+            case USERS:
+                Ln.w("answer: a call of the user's own is in front; nothing hung up, the microphone given back");
                 giveBackNow();
                 break;
             case RANG:
@@ -381,8 +439,10 @@ final class Answering {
                 Ln.i("answer: the message's call hung up");
                 break;
             case NOT_FOUND:
-                Ln.w("answer: Telecom found no call to hang up; the microphone stays muted until the call ends");
+                Ln.w("answer: Telecom found no call to hang up, or its list could not be read; the microphone "
+                        + "stays muted until the call ends");
                 break;
+            case UNSURE:
             case ASK:
             case AGAIN:
             default:

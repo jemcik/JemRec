@@ -215,6 +215,13 @@ through the real app and daemon, checking what each one leaves behind:
               records the next call; whether the radio kept the call, the
               fresh recorder joined it, and what Android's call log made of
               it, said (1.16.1)
+  framework-restart-message  Android's framework stopped for 25 s while the
+              answering machine takes a message: the recorder lives through
+              it, the message is saved, and the fresh recorder mutes the
+              microphone and hangs the call up (1.16.1)
+  framework-restart-own-call  the same, and a call placed as Android comes
+              back: the fresh recorder leaves it alone, its microphone on
+              (1.17)
   refused-grant  setup's last step on a phone that refuses its grant, as an
               OPPO, OnePlus or realme does with Disable system optimization
               off (faked, issues #61, #64): it is told that switch and is not
@@ -238,13 +245,14 @@ through the real app and daemon, checking what each one leaves behind:
               over the port itself; and first, on a Wi-Fi Android has not
               allowed, no asking again after Cancel
   new-messengers  imo, imo HD, imo Lite, Messenger, Google Voice, Zoom,
-              WeChat, and Telegram from telegram.org and Telegram Beta -
+              WeChat, Jitsi Meet, Microsoft Teams, and Telegram from telegram.org and Telegram Beta -
               stand-ins of their package names, built here - are visible to
               JemRec (Android's own list of what each app may see: the
               manifest's <queries>, issue #93) and, from Android 14, listed
               in Settings by name, Zoom with its line on why a recording may
               fail; a
-              stand-in call as imo is recorded and tagged imo, and one played
+              stand-in call as imo, Jitsi Meet and Teams is recorded, each
+              with its tag, and one played
               as media and one that never sets the audio mode are not, with
               Copy a report saying why
   newest-version  Settings' About shows the installed version, as the
@@ -2056,6 +2064,14 @@ def call_back():
         # AVD, 2026-12-07).
         dialer = sh("telecom get-default-dialer").strip()
         assert re.fullmatch(r"[\w.]+", dialer), f"no default phone app: {dialer!r}"
+        # The phone app's own missed calls off the shade: an AVD keeps every
+        # run's unread, its phone app posts them at each boot, and on the 17
+        # AVD their group, opened out, filled the screen with this notice
+        # below it (2026-12-10). Read in the call log, so that they are not
+        # posted again, and the phone app stopped, which takes down those it
+        # has up: the log alone did not.
+        sh("content update --uri content://call_log/calls --bind new:i:0 --bind is_read:i:1 --where type=3")
+        sh(f"am force-stop {dialer}")
         # Not up already, as a call before may leave it: the tap must be
         # what brings it.
         sh("input keyevent KEYCODE_HOME")
@@ -5709,25 +5725,29 @@ def visible_to_jemrec():
     return seen
 
 
-# The messengers of 1.12, read from their APKs and never installed for real
-# (ARCHITECTURE, Messenger calls): package -> its name in Settings.
+# The messengers of 1.12 and 1.17, read from their code and never installed for
+# real (ARCHITECTURE, Messenger apps read from their code): package -> its name
+# in Settings.
 NEW_MESSENGERS = {"com.imo.android.imoim": "imo", "com.imo.android.imoimhd": "imo HD",
                   "com.imo.android.imoimlite": "imo Lite", "com.facebook.orca": "Messenger",
                   "com.google.android.apps.googlevoice": "Google Voice", "us.zoom.videomeetings": "Zoom",
-                  "com.tencent.mm": "WeChat"}
+                  "com.tencent.mm": "WeChat", "org.jitsi.meet": "Jitsi Meet",
+                  "com.microsoft.teams": "Microsoft Teams"}
 IMO = "com.imo.android.imoim"
+# The ones a stand-in call is made as: package -> its tag in a file's name.
+CALLED_AS = {IMO: "imo", "org.jitsi.meet": "jitsi", "com.microsoft.teams": "teams"}
 
 
 def new_messengers():
     """1.12: imo, its HD and Lite builds, Messenger, Google Voice, Zoom and
-    WeChat; and Telegram from telegram.org and Telegram Beta (issue #93: no
+    WeChat; 1.17: Jitsi Meet and Microsoft Teams; and Telegram from telegram.org and Telegram Beta (issue #93: no
     <queries> named telegram.org's build, so Android hid it from JemRec, and
     it was called not installed). Stand-ins of each package name are visible
     to JemRec (the manifest's <queries>); from Android 14, Settings'
     Messenger calls lists each by its name - Telegram's two by the names
     that tell them from the Play Store's - Zoom with its line on why a
-    recording may fail. Then,
-    as imo: a stand-in call is recorded and tagged imo; one played as media
+    recording may fail. Then a stand-in call as imo, as Jitsi Meet and as
+    Teams is recorded, each with its tag; and, as imo, one played as media
     (imo on a Bluetooth route) and one that never sets the audio mode (Zoom
     with Original sound) are not recorded, and Copy a report says why - the
     call not taken, and which part of the rule it missed (NotTaken).
@@ -5737,13 +5757,14 @@ def new_messengers():
     workdir = tempfile.mkdtemp(prefix="jemrec-new-messengers-")
     calls = sdk >= 34
     try:
-        adb("install", "-r", "-g", standin_apk(workdir, IMO), check=True, timeout=SLOW_ADB_S)
-        installed.append(IMO)
+        for package in CALLED_AS:
+            adb("install", "-r", "-g", standin_apk(workdir, package), check=True, timeout=SLOW_ADB_S)
+            installed.append(package)
         # In the order Settings lists them (VoipApps.KNOWN: Telegram's builds
         # before 1.12's): scroll_to only scrolls down.
         listed = {**TELEGRAM_BUILDS, **NEW_MESSENGERS}
         for package in listed:
-            if package != IMO:
+            if package not in CALLED_AS:
                 adb("install", "-r", stub_apk(package, workdir), check=True, timeout=SLOW_ADB_S)
                 installed.append(package)
         missing = set(listed) - visible_to_jemrec()
@@ -5751,24 +5772,26 @@ def new_messengers():
         if not calls:
             return "visible to JemRec; messenger calls need Android 14, so Settings lists none here"
         open_settings_row("Messenger calls", "Record calls in", "Messenger calls")
+        # A node's whole text, as Settings draws it (VoipApps' note for Zoom).
+        zoom_line = "May not be recorded with Original sound for musicians on"
         for name in listed.values():
             scroll_to(name)
             assert on_screen(name), f"{name} not listed"
-        # A node's whole text, as Settings draws it (VoipApps' note for Zoom).
-        zoom_line = "May not be recorded with Original sound for musicians on"
-        scroll_to(zoom_line)
-        assert on_screen(zoom_line), "Zoom's line not under its switch"
+            if name == "Zoom":
+                scroll_to(zoom_line)
+                assert on_screen(zoom_line), "Zoom's line not under its switch"
         said = "visible to JemRec, listed by name, Zoom's line shown"
 
-        set_prefs(voip_apps={IMO})
+        set_prefs(voip_apps=set(CALLED_AS))
         start_recorder()
-        sh("logcat -c")
-        sh(f"am start -n {IMO}/{STANDIN_CALL} --ei seconds 20")
-        wait_log(rf"voip: call in {IMO}(?! ended)", 20, "the stand-in's call taken as imo's")
-        wait_log(rf"voip: call in {IMO} ended", 40, "the stand-in's call to end")
-        _, _, name = saved()
-        assert re.search(r"_imo(?:_|\.| \()", name), f"saved as {name}, not tagged imo"
-        said += f"; a call recorded as {name}"
+        for package, tag in CALLED_AS.items():
+            sh("logcat -c")
+            sh(f"am start -n {package}/{STANDIN_CALL} --ei seconds 20")
+            wait_log(rf"voip: call in {package}(?! ended)", 20, f"the stand-in's call taken as {listed[package]}'s")
+            wait_log(rf"voip: call in {package} ended", 40, f"the stand-in's call as {listed[package]} to end")
+            _, _, name = saved()
+            assert re.search(rf"_{tag}(?:_|\.| \()", name), f"saved as {name}, not tagged {tag}"
+            said += f"; a call recorded as {name}"
 
         for media in (True, False):
             what = "a call played as media" if media else "a call that never set the mode"
@@ -5798,7 +5821,8 @@ def new_messengers():
     except Exception as e:
         raise RuntimeError(f"{e}\n{what_happened()}") from e
     finally:
-        quietly(sh, f"am force-stop {IMO}")
+        for package in CALLED_AS:
+            quietly(sh, f"am force-stop {package}")
         if calls:
             quietly(set_prefs, voip_apps=None)
         for package in installed:
@@ -6043,6 +6067,150 @@ def framework_noticed(said):
     return m.group(1)
 
 
+def _taking_a_message():
+    """The answering machine on, and a caller's message being taken: the
+    recorder's pid, the recordings before the call, and when it rang (the
+    device's clock, ms)."""
+    set_prefs(answer_longest_s=120)
+    answering_on()
+    past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
+    files_before = set(sh(f"ls {RECORDINGS}/").split())
+    rung_at = int(sh("date +%s%3N").strip())
+    sh("logcat -c")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"answer: greeting played", 30, "the greeting to play")
+    time.sleep(2)
+    assert mute_left(), "no mute marker while the machine takes the message"
+    return daemon_pid(), files_before, rung_at
+
+
+def _framework_stopped_under(pid, down=None, up=None):
+    """Android's framework stopped for 25 s under the recorder [pid] as it
+    takes a message, then a fresh recorder in its place, answering. [down]
+    is done with the framework gone; [up] as soon as it is asked to start,
+    before Android is waited for, its failure printed and not raised."""
+    back = False
+    su("stop")
+    try:
+        wait_for(lambda: sh("service check settings").strip().endswith(": not found"), 30,
+                 "the settings service gone")
+        # Long enough for the machine's mute watch to look and throw -
+        # once: it is scheduled again only after a look that returned -
+        # and for the steps to wait on Android's services.
+        time.sleep(25)
+        assert daemon_pid() == pid, \
+            "the recorder ended while Android's framework was down, before a fresh one was started"
+        if down:
+            down()
+    finally:
+        su("start")
+
+        if up:
+            quietly(up)
+
+        def came_back():
+            _after_restart("the framework stopped during a message")
+            return True
+
+        back = bool(quietly(came_back))
+        if not back:
+            boot_after_check("Android not back as the checks expect it after the framework's stop")
+    assert back, "Android not back as the checks expect it after the framework's stop"
+    wait_for(lambda: (p := daemon_pid()) and p != pid and p, 60,
+             "a fresh recorder in place of the one that lived through the restart")
+    wait_for(recorder_answers, 30, "the fresh recorder answering")
+
+
+def framework_restart_own_call():
+    """A call the user places as Android comes back from a restart, with a
+    message handed to the fresh recorder, is left alone, with its microphone
+    (1.17). Android's framework is stopped under a message, as in
+    framework_restart_message, and the caller goes while it is down, so the
+    only call there is the one placed - as soon as Android will place it,
+    inside the 15 s the fresh recorder waits for the message's call. To the
+    call states the two are the same off-hook: until 1.17 the recorder muted
+    the microphone and hung the user's call up. Telecom's list of calls says
+    it is being placed (Checks.usersCall). A call off-hook only past the 15 s
+    - it was connecting for 5.8 s on the 16 AVD, 2026-12-10 - is not taken
+    for the message's, and has its microphone all the same. Then the call is
+    answered, talked over and hung up as any."""
+    placed = []
+
+    def fresh():
+        return sh("cat /data/local/tmp/jemrec-capture.out")
+
+    def caller_goes():
+        adb("emu", "gsm", "cancel", STRANGER_IN)
+
+    def place_a_call():
+        # Once the fresh recorder waits for the message's call: the emulator
+        # answers a placed call by itself 2 s after it dials (the 12 and 16
+        # AVDs, 2026-12-10), and one up before the recorder's first look
+        # reads as the message's (ARCHITECTURE, "Left"). Once the phone
+        # process, started afresh too, has service - before that the call
+        # fails, "Cellular network not available". And again only with no
+        # call in Telecom's list: a second one over one still connecting ends
+        # it on Android 12, and leaves an error dialog on 16.
+        end = time.monotonic() + 60
+        while time.monotonic() < end:
+            registry = sh("dumpsys telephony.registry")
+            if "mCallState=2" in registry:
+                placed.append(True)
+                return
+            # "mCalls:", then a line for each ("[Call id=TC@3, state=...").
+            listed = sh("dumpsys telecom").partition("mCalls:")[2].lstrip()
+            if ("answer: the recorder before this one was taking a message" in fresh() and voice_in_service(registry)
+                    and not listed.startswith("[Call id=")):
+                sh(f"am start -a android.intent.action.CALL -d tel:{STRANGER_OUT} 2>&1")
+                # In the list half a second after its start on the 16 AVD.
+                time.sleep(2)
+            time.sleep(0.3)
+        raise RuntimeError("no call could be placed within 60 s of Android's start")
+
+    try:
+        pid, _, _ = _taking_a_message()
+        _framework_stopped_under(pid, down=caller_goes, up=place_a_call)
+        assert placed, "no call was placed as Android came back"
+        assert "answer: the recorder before this one was taking a message" in fresh(), \
+            "no message handed to the fresh recorder: this check no longer makes the case"
+        taken = wait_for(lambda: re.search(r"answer: (the message's call is up; muting again and hanging it up"
+                                           r"|no call up within \d+ s of the start)", fresh()), 30,
+                         "the fresh recorder to settle the message").group(1).startswith("the message's")
+        if taken:
+            wait_for(lambda: "answer: a call of the user's own is in front; nothing hung up, the microphone given back"
+                     in fresh(), 15, "the fresh recorder to leave the call the user placed alone")
+        wait_for(mute_given_back, 5, "the fresh recorder to give back the microphone")
+        wait_for(mic_unmuted, 5, "the microphone unmuted on the call the user placed")
+        # Past the half second between asks, some of them.
+        time.sleep(3)
+        assert not phone_idle(), "the call the user placed was hung up"
+        adb("emu", "gsm", "accept", STRANGER_OUT)
+        time.sleep(5)
+        assert not phone_idle(), "the call the user placed ended as it was answered"
+        assert mic_unmuted(), "the microphone muted on the call the user placed"
+        text = fresh()
+        assert "answer: the message's call hung up" not in text, "the fresh recorder hung a call up"
+        hang_up()
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}") from e
+    finally:
+        quietly(end_any_call)
+        quietly(no_call_left)
+        quietly(set_prefs, answer_longest_s=None)
+        _allowed_again_or_boot("the framework's stop during a message")
+        start_recorder_after()
+    # In Telecom's list only past the 15 s, the call had nothing to be told
+    # apart from, and all the above held before 1.17 too: no pass.
+    assert taken or "answer: the call up is the user's own; the microphone given back" in text, \
+        "the call was in Telecom's list only past the fresh recorder's 15 s: this run says nothing of it"
+    asks = re.search(r"answer: Telecom's list of calls could not be read", text)
+    how = ("taken for the message's by the call states, left alone by Telecom's list"
+           + (" (not read at the first ask)" if asks else "")) if taken else \
+        "off-hook only past the 15 s, and so never taken for the message's, seen as the user's in Telecom's list"
+    return f"a call placed as Android came back, {how}, its microphone given back; answered, and up until it was " \
+           "hung up here"
+
+
 def framework_restart_message():
     """Android's framework stopped for 25 s while the answering machine
     takes a message (1.16.1's review round 2 and its fixes' review). The
@@ -6073,43 +6241,9 @@ def framework_restart_message():
     longest message 120 s, so that what the recorder meets is the
     framework's end, not the machine's own limit (60 s by default)."""
     threw = "framework: the main thread threw with Android's framework ended, and runs on"
-    back = False
     try:
-        set_prefs(answer_longest_s=120)
-        answering_on()
-        past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
-        files_before = set(sh(f"ls {RECORDINGS}/").split())
-        rung_at = int(sh("date +%s%3N").strip())
-        sh("logcat -c")
-        adb("emu", "gsm", "call", STRANGER_IN)
-        wait_log(r"answer: greeting played", 30, "the greeting to play")
-        time.sleep(2)
-        assert mute_left(), "no mute marker while the machine takes the message"
-        pid = daemon_pid()
-        su("stop")
-        try:
-            wait_for(lambda: sh("service check settings").strip().endswith(": not found"), 30,
-                     "the settings service gone")
-            # Long enough for the machine's mute watch to look and throw -
-            # once: it is scheduled again only after a look that returned -
-            # and for the steps to wait on Android's services.
-            time.sleep(25)
-            assert daemon_pid() == pid, \
-                "the recorder ended while Android's framework was down, before a fresh one was started"
-        finally:
-            su("start")
-
-            def came_back():
-                _after_restart("the framework stopped during a message")
-                return True
-
-            back = bool(quietly(came_back))
-            if not back:
-                boot_after_check("Android not back as the checks expect it after the framework's stop")
-        assert back, "Android not back as the checks expect it after the framework's stop"
-        wait_for(lambda: (p := daemon_pid()) and p != pid and p, 60,
-                 "a fresh recorder in place of the one that lived through the restart")
-        wait_for(recorder_answers, 30, "the fresh recorder answering")
+        pid, files_before, rung_at = _taking_a_message()
+        _framework_stopped_under(pid)
         # The old recorder's lines in the log its successor's start moved
         # aside (framework_restart_reads).
         said = sh("cat /data/local/tmp/jemrec-capture.out.1")
@@ -6152,7 +6286,7 @@ def framework_restart_message():
         if kept:
             hung = wait_for(lambda: re.search(
                 r"answer: (the message's call hung up"
-                r"|Telecom found no call to hang up; the microphone stays muted until the call ends)",
+                r"|Telecom found no call to hang up, or its list could not be read)",
                 sh("cat /data/local/tmp/jemrec-capture.out")), 40,
                 "the fresh recorder to hang the message's call up, or to find no call in Telecom").group(1)
             missed = hung.startswith("Telecom found no call")
@@ -9694,7 +9828,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
-          framework_restart_message,
+          framework_restart_message, framework_restart_own_call,
           wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
           refused_grant,
@@ -9765,12 +9899,13 @@ TAGS = {
     "call": ("ringing", "ringing_gap", "unanswered", "incoming", "after_call_status", "rules", "succession", "caller_id",
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
-             "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message"),
+             "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
+             "framework_restart_own_call"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules",
                "answer_during_voip", "mute_after_app_call",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
-               "side_capture", "framework_restart_message"),
+               "side_capture", "framework_restart_message", "framework_restart_own_call"),
     "messenger": ("answer_during_voip", "mute_after_app_call", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
                   "app_call_not_listed", "messenger_recorder_lost", "new_messengers"),
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
@@ -9779,8 +9914,10 @@ TAGS = {
     "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off", "off_just_left",
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
-               "message_recorder_lost", "framework_restart_reads", "framework_restart_message"),
-    "debugging": ("allow_this_wifi", "framework_restart_reads", "framework_restart_message", "wireless_between_starts", "mdns_silent", "usb_mode", "usb_default_lock",
+               "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
+               "framework_restart_own_call"),
+    "debugging": ("allow_this_wifi", "framework_restart_reads", "framework_restart_message",
+                  "framework_restart_own_call", "wireless_between_starts", "mdns_silent", "usb_mode", "usb_default_lock",
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
                   "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
@@ -9947,7 +10084,8 @@ FILE_TAGS = [
     # restarts (1.16.1) - the mode and the messenger apps among them.
     (_S + "Launch.java", ("core", "call", "messenger", "revive")),
     # What a recorder does after Android's framework restarts (1.16.1):
-    # framework_restart_reads' and framework_restart_message's tags.
+    # framework_restart_reads', framework_restart_message's and
+    # framework_restart_own_call's tags.
     *[(_S + f + ".java", ("revive", "debugging", "call", "answer")) for f in ("FrameworkRestart", "FrameworkWatch")],
     *[(_S + f + ".java", ("answer",)) for f in ("AnswerEffects", "AnswerMachine", "AnswerSettings", "AnswerTest",
                                                  "Answering", "Greeting", "GreetingPlayer", "Forwarding",

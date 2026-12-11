@@ -69,7 +69,7 @@ import java.util.Set;
  *
  * WHEN IS IT A CALL: the audio mode at MODE_IN_COMMUNICATION, which every VoIP
  * app sets and TelephonyCallback reports for none of them but those whose
- * calls go through Telecom, Meet's (above) - AND an app on the list both
+ * calls go through Telecom, as Meet's (above) - AND an app on the list both
  * playing voice-call audio and capturing at once. Mode alone also comes from
  * a voice message played at the ear; capturing is what a call has and a
  * message does not. Its end is the mode leaving, confirmed after a moment,

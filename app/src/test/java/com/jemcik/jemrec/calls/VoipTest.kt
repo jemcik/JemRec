@@ -206,6 +206,8 @@ class VoipTest {
                 "whatsapp", "telegram", "signal", "viber", "meet", "voip",
                 // 1.12
                 "imo", "messenger", "gvoice", "zoom", "wechat",
+                // 1.17
+                "jitsi", "teams",
             ),
             VoipApps.TAGS,
         )
@@ -240,19 +242,51 @@ class VoipTest {
     /** The sentences that say which apps there are name every one, once. */
     @Test fun theAppsByName() {
         assertEquals(
-            "WhatsApp, Telegram, Signal, Viber, Google Meet, imo, Messenger, Google Voice, Zoom and WeChat",
+            "WhatsApp, Telegram, Signal, Viber, Google Meet, imo, Messenger, Google Voice, Zoom, WeChat, " +
+                "Jitsi Meet and Microsoft Teams",
             VoipApps.names("and"),
         )
         assertEquals(VoipApps.TAGS.size - 1, VoipApps.names("or").split(", ", " or ").size)
     }
 
-    /** The apps of 1.12, each found by its package, named and tagged. */
+    /** Jitsi Meet's call notification names nobody, in any language; Teams'
+     *  title is the person or the meeting, whatever it names, and its text
+     *  never (1.17). Any other app: the title, or the text where the title
+     *  names the app. */
+    @Test fun whereACallNotificationNamesTheCaller() {
+        fun caller(pkg: String, title: String?, text: String?, person: String? = null) =
+            VoipCallNotes.callerIn(VoipApps.byPackage(pkg), person, title, text)
+
+        val jitsi = "org.jitsi.meet"
+        assertNull(caller(jitsi, "Ongoing meeting", "You are currently in a meeting. Tap to return to it."))
+        assertNull(caller(jitsi, "Текущая встреча", "Нажмите, чтобы вернуться к встрече."))
+        val teams = "com.microsoft.teams"
+        val back = "Tap to return to the call"
+        assertEquals("Priya Raman", caller(teams, "Priya Raman", back))
+        assertEquals("Microsoft Teams Meeting", caller(teams, "Microsoft Teams Meeting", "Tap to return to the meeting"))
+        assertEquals("Priya Raman", caller(teams, null, back, person = "Priya Raman"))
+        assertNull(caller(teams, " ", back))
+        assertNull(caller(teams, null, back))
+        // The app's own name alone is the app talking about itself.
+        assertNull(caller(teams, "Teams", "Syncing"))
+        assertNull(caller(teams, "Microsoft Teams", "Syncing"))
+        // As before 1.17: Telegram's title names the app, its text the caller.
+        val telegram = "org.telegram.messenger"
+        assertEquals("Priya Raman", caller(telegram, "Ongoing Telegram call", "Priya Raman"))
+        assertEquals("Priya Raman", caller(viber, "Priya Raman", "Ongoing call"))
+        assertEquals("Priya Raman", caller("com.example.unknown", "Priya Raman", null))
+        assertNull(caller(telegram, "Telegram", "Telegram"))
+    }
+
+    /** The apps of 1.12 and 1.17, each found by its package, named and tagged. */
     @Test fun theNewAppsAreKnown() {
         mapOf(
             "com.facebook.orca" to ("Messenger" to "messenger"),
             "com.google.android.apps.googlevoice" to ("Google Voice" to "gvoice"),
             "us.zoom.videomeetings" to ("Zoom" to "zoom"),
             "com.tencent.mm" to ("WeChat" to "wechat"),
+            "org.jitsi.meet" to ("Jitsi Meet" to "jitsi"),
+            "com.microsoft.teams" to ("Microsoft Teams" to "teams"),
         ).forEach { (pkg, named) ->
             val app = VoipApps.forRecfile("jemrec_rec_1_voip-$pkg.dat")!!
             assertEquals(pkg, named, app.label to app.tag)

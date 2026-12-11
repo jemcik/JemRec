@@ -53,7 +53,24 @@ object VoipApps {
         /** Why a recording may fail, under the app's switch in Settings -
          *  only where the app's own code shows a reason (1.12). */
         val note: String? = null,
+        /** Where its call notification says who the call is with. */
+        val callerIn: CallerIn = CallerIn.TITLE_OR_TEXT,
     )
+
+    /** Where a messenger's call notification names the caller
+     *  (VoipCallNotes.callerIn). */
+    enum class CallerIn {
+        /** The person Android's call style names, else the title, or the
+         *  text where the title names the app. */
+        TITLE_OR_TEXT,
+
+        /** That person, else the title, also where it has the app's name
+         *  in it, but not that name alone. Never the text. */
+        TITLE,
+
+        /** Nowhere: it says only that there is a call. */
+        NOWHERE,
+    }
 
     /**
      * Telegram comes three ways (issue #93): from the Play Store; from
@@ -76,6 +93,14 @@ object VoipApps {
      * notification calling any of them "imo" is the app talking, and are told
      * apart in Settings, as Telegram's are. imo HD (com.imo.android.imoimhd),
      * on imo's own download page, is the same build as imo by its APK.
+     *
+     * Jitsi Meet (#172) and Microsoft Teams (#163) came in 1.17, read from
+     * Jitsi's source and Teams' APK on 2026-12-10 and, as 1.12's, not
+     * installed here: both fit the rule. Jitsi's notification is titled
+     * "Ongoing meeting" or "Joining meeting", in English or Russian, and
+     * names nobody. Teams' is titled with the person or the meeting, over
+     * "Tap to return to the call"; a meeting's own name can have the app's
+     * in it ("Microsoft Teams Meeting"), and is the one to keep.
      */
     val KNOWN = listOf(
         App("com.whatsapp", "WhatsApp", "whatsapp"),
@@ -95,6 +120,8 @@ object VoipApps {
         App("com.google.android.apps.googlevoice", "Google Voice", "gvoice"),
         App("us.zoom.videomeetings", "Zoom", "zoom", note = ZOOM_ORIGINAL_SOUND),
         App("com.tencent.mm", "WeChat", "wechat", note = WECHAT_SHARED_SOUND),
+        App("org.jitsi.meet", "Jitsi Meet", "jitsi", callerIn = CallerIn.NOWHERE),
+        App("com.microsoft.teams", "Microsoft Teams", "teams", callerIn = CallerIn.TITLE),
     )
 
     /*
@@ -146,8 +173,8 @@ object VoipApps {
 
     /**
      * Which way a messenger call went, where the recorder could tell: an
-     * app's call through Android's call service - Google Meet's - rings
-     * there first or not, and the recorder puts it in the file's name,
+     * app's call through Android's call service - Google Meet's, Jitsi
+     * Meet's, Microsoft Teams' - rings there first or not, and the recorder puts it in the file's name,
      * jemrec_rec_<ms>_in_voip-<pkg>.dat. Null where only the app's
      * notification can say - every other messenger.
      */
@@ -157,7 +184,8 @@ object VoipApps {
     fun labelForTag(tag: String?): String? = (KNOWN + OTHER).firstOrNull { it.tag == tag }?.label
 
     /** Every app on the list, each once and in the list's order, joined with
-     *  [last] before the final one: "WhatsApp, Telegram, ... and WeChat".
+     *  [last] before the final one: "WhatsApp, Telegram, ... and Microsoft
+     *  Teams".
      *  For a sentence about which apps there are, so a new app cannot be
      *  left out of it - two were, until 1.12. */
     fun names(last: String): String {

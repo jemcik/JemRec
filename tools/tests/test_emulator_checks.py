@@ -1595,9 +1595,9 @@ class AllowedAgainAfterRestart(unittest.TestCase):
         self.assertEqual(len(boots), 1)
         self.assertIn("not given again after a restart", boots[0])
 
-    def test_both_framework_restart_checks_allow_it_again_in_their_cleanup(self):
+    def test_every_framework_restart_check_allows_it_again_in_its_cleanup(self):
         import inspect
-        for check in (ec.framework_restart_reads, ec.framework_restart_message):
+        for check in (ec.framework_restart_reads, ec.framework_restart_message, ec.framework_restart_own_call):
             self.assertIn("_allowed_again_or_boot(", inspect.getsource(check), check.__name__)
         self.assertIn("_allow_again_after_restart(", inspect.getsource(ec._give_keys_back))
 
