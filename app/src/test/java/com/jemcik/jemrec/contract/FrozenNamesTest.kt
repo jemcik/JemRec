@@ -151,6 +151,9 @@ class FrozenNamesTest {
             ".ui.PairingService",
             ".ui.RecorderTile",
             ".recordings.RecordingsFileProvider",
+            // A library's own, named to take WorkManager's start out of it
+            // (WorkAfterUnlock).
+            "androidx.startup.InitializationProvider",
         )
 
         val DEBUG_COMPONENTS = setOf(

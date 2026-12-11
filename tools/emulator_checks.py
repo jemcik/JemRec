@@ -370,30 +370,55 @@ says when a full run is due.
 
 Exit status: 0 if no check failed.
 """
+# Everything the script loads is loaded here, as it starts (the tests hold it
+# to that): a run takes hours, and Homebrew may replace Python under it. On
+# 2026-12-11 it did, and with the old version's files gone a check failed at
+# its import on two AVDs, and the run at the one its last line needed.
 import argparse
+import ast
 import atexit
+import base64
 import collections
 import contextlib
 import datetime
 import fcntl
 import fnmatch
+import glob
 import gzip
 import hashlib
 import html
+import json
+import math
 import os
+import queue
 import random
 import re
 import shlex
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import traceback
+import zipfile
 from xml.etree import ElementTree
+
+# And what Python's own modules would load only once used: strptime, a zip's
+# file names, a traceback printed (read off a run with python -X importtime).
+import _strptime  # noqa: F401
+import difflib  # noqa: F401
+import encodings.cp437  # noqa: F401
+import tokenize  # noqa: F401
+import unicodedata  # noqa: F401
+try:
+    import _colorize  # noqa: F401 - Python 3.13 and later
+    import _suggestions  # noqa: F401 - the same
+except ImportError:
+    pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = "com.jemcik.jemrec"
@@ -1573,9 +1598,6 @@ def answering_on(seconds=3):
     answering machine on after five seconds, and both given to the recorder
     through the app."""
     no_call_left()
-    import math
-    import struct
-    import tempfile
     rate = 48000
     frames = [int(6000 * math.sin(2 * math.pi * (440 if i < rate * seconds / 2 else 660) * i / rate))
               for i in range(rate * seconds)]
@@ -5667,7 +5689,6 @@ def stub_apk(package, into, application=None, permissions=(), dex=None):
                     "--min-sdk-version", "31", "--target-sdk-version", "36", "-o", unaligned],
                    check=True, capture_output=True, timeout=120)
     if dex:
-        import zipfile
         with zipfile.ZipFile(unaligned, "a", zipfile.ZIP_DEFLATED) as apk:
             apk.write(dex, "classes.dex")
     for command in (
@@ -6209,6 +6230,159 @@ def framework_restart_own_call():
         "off-hook only past the 15 s, and so never taken for the message's, seen as the user's in Telecom's list"
     return f"a call placed as Android came back, {how}, its microphone given back; answered, and up until it was " \
            "hung up here"
+
+
+def unlocking_start():
+    """JemRec started while Android is still unlocking, as its framework
+    comes back after a restart with a call up.
+
+    Android lets JemRec start from RUNNING_UNLOCKING on; WorkManager, since
+    2.12.0, works only from RUNNING_UNLOCKED, and ended the process that had
+    begun it before: until 1.17.2, every JemRec started in between - by the
+    recorder's wake, Telecom's bind for the call, the Quick Settings tile.
+    Now its work is kept until the unlock (WorkAfterUnlock). The moment
+    lasts 62 to 1,079 ms, and a start fell into it twice in some 70 unlocks,
+    so it is held here: Android unlocks by asking storaged, among others,
+    and waits for it (StorageManagerService.onUnlockUser), so storaged is
+    paused while the framework is down and let go on after. Under 60 s, past
+    which Android's watchdog ends system_server (the 16 AVD, 2026-12-11, in
+    a probe that held it 85 s).
+
+    In the moment: started - by any of the three, which is said - JemRec
+    stays up, through a call that ends in it, whose recording is saved then
+    and there or - on the 13 AVD, whose MediaStore has no volume by then
+    (2026-12-11) - after, which is said too. After it: the jobs JobScheduler
+    lost with the framework are back, no crash, and the call's parts
+    saved."""
+    tile = f"{PKG}/.ui.RecorderTile"
+
+    def user_state():
+        return sh("cmd activity get-started-user-state 0").strip()
+
+    def jobs():
+        """The ids of JemRec's jobs JobScheduler holds: WorkManager gives a
+        work the one it had when it puts it back."""
+        return set(re.findall(r"JOB \S+/(\d+): .*com\.jemcik\.jemrec/androidx\.work\.impl\.background\.systemjob",
+                              sh(f"dumpsys jobscheduler {PKG}")))
+
+    def settled():
+        """Those that stay: one-time runs, as an open's own, come and go."""
+        seen = jobs()
+        time.sleep(3)
+        return seen if seen and seen == jobs() else None
+
+    def app_pid():
+        return sh(f"pidof {PKG}").strip()
+
+    def started_by(pid):
+        """What Android says it started JemRec's process [pid] for."""
+        found = re.search(rf"am_proc_start: \[0,{pid},\d+,{re.escape(PKG)},[^,]*,\{{?([^}}\]]*)",
+                          adb("logcat", "-d", "-b", "events"))
+        return found.group(1).rpartition("/")[2] if found else "unread"
+
+    def storaged(signal):
+        su(f"kill -{signal} $(pidof storaged)")
+
+    start_recorder()
+    # An open arms the heartbeat and the USB debugging watch.
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    sh("input keyevent KEYCODE_HOME")
+    before = wait_for(settled, 60, "JemRec's jobs in JobScheduler, and no one-time run among them")
+    crashes = app_crashes()
+
+    def crashed():
+        return sorted((app_crashes() or set()) - (crashes or set()))
+
+    back = False
+    sh("logcat -c")
+    files_before = set(sh(f"ls {RECORDINGS}/").split())
+    try:
+        sh(f"cmd statusbar add-tile {tile}")
+        adb("emu", "gsm", "call", CONTACT)
+        wait_log(r"callwatch: ringing", 15, f"{CONTACT} to ring")
+        time.sleep(1)
+        answer_ring(f"the call from {CONTACT}")
+        wait_log(r"off-hook \(", 15, f"the call from {CONTACT} to be answered")
+        time.sleep(4)
+        pid = daemon_pid()
+        su("stop")
+        wait_for(lambda: sh("service check settings").strip().endswith(": not found"), 30,
+                 "the settings service gone")
+        time.sleep(3)
+        try:
+            storaged("STOP")
+            su("start")
+            # UNLOCKED: not held, so not the case this is for.
+            state = wait_for(lambda: (s := user_state()) in ("RUNNING_UNLOCKING", "RUNNING_UNLOCKED") and s, 120,
+                             "Android unlocking", step=0.2)
+            assert state == "RUNNING_UNLOCKING", "Android unlocked with storaged paused: this check no longer makes the case"
+            held_at = time.monotonic()
+            started = wait_for(app_pid, 25, "JemRec started while Android was unlocking", step=0.1)
+            wait_log(r"work: the phone is not unlocked yet; kept until it is", 5,
+                     "JemRec to keep WorkManager's work - started, it crashed or never asked")
+            by = started_by(started)
+            left = before & jobs()
+            assert not left, f"JobScheduler still has JemRec's jobs {sorted(left)}: this check no longer makes the case"
+            # The call ends in the moment too, with the radio's call kept
+            # through the restart; and its save begins, or fails, by then.
+            looked = time.monotonic()
+            while not (kept := not phone_idle()) and time.monotonic() - looked < 10:
+                time.sleep(0.5)
+            adb("emu", "gsm", "cancel", CONTACT)
+            # 5 s and more: so far apart the tile's two crashes came.
+            while time.monotonic() - held_at < 35 and not crashed() \
+                    and not (kept and "monitor: recording handled" in log()):
+                time.sleep(1)
+            time.sleep(5)
+            saved_then = len(re.findall(r"save: wrote \d+ packets", log()))
+            assert not crashed(), f"JemRec crashed while Android was unlocking: {crashed()}"
+            assert app_pid() == started, f"JemRec's process {started} ended while Android was unlocking: {app_pid()}"
+            assert user_state() == "RUNNING_UNLOCKING", "Android unlocked before it was let"
+        finally:
+            storaged("CONT")
+        wait_for(lambda: user_state() == "RUNNING_UNLOCKED", 30, "Android unlocked")
+        wait_log(r"work: the phone is unlocked; what was kept is done now", 15, "JemRec to see the unlock")
+        wait_for(lambda: before <= jobs(), 60, f"JemRec's jobs back ({', '.join(sorted(before))})")
+        # A crash, not whether the process is still there: the 12 AVD ends it
+        # 2 to 3 s after the unlock, one cached process too many ("empty #17").
+        time.sleep(5)
+        assert not crashed(), f"JemRec crashed as Android unlocked: {crashed()}"
+        back = True
+    finally:
+        if not back:
+            quietly(su, "start")
+        quietly(end_any_call)
+
+        def came_back():
+            _after_restart("the framework stopped, its unlock held")
+            return True
+
+        here = quietly(came_back)
+        # Once SystemUI is back to take it: a cold boot would keep the tile.
+        quietly(sh, f"cmd statusbar remove-tile {tile}")
+        if not here or not back:
+            boot_after_check("Android not back as the checks expect it after its unlock was held")
+    try:
+        wait_for(lambda: (p := daemon_pid()) and p != pid and p, 60,
+                 "a fresh recorder in place of the one that lived through the restart")
+        wait_for(recorder_answers, 30, "the fresh recorder answering")
+        closed = re.search(r"framework: closed (jemrec_rec_\S+) for the app to collect",
+                           sh("cat /data/local/tmp/jemrec-capture.out.1"))
+        assert closed, "the old recorder's log has no recording closed as the framework ended"
+        text = sh("cat /data/local/tmp/jemrec-capture.out")
+        parts_collected(closed.group(1), text, "the call's parts to be saved")
+        saved_now = sorted(set(sh(f"ls {RECORDINGS}/").split()) - files_before)
+        own = f"{file_stamp(closed.group(1))}_in_"
+        assert any(name.startswith(own) for name in saved_now), \
+            f"the call's part before the stop not saved as {own}...: {', '.join(saved_now) or 'none'}"
+    finally:
+        _allowed_again_or_boot("the framework's stop under a call")
+        start_recorder_after()
+    return (f"started while unlocking for {by}, and up through it; "
+            f"its {len(before)} jobs, gone from JobScheduler then, back after; "
+            + (f"the call ended in the moment, {saved_then} of its parts saved in it"
+               if kept else "the radio did not keep the call")
+            + f": {', '.join(saved_now)}")
 
 
 def framework_restart_message():
@@ -7431,7 +7605,6 @@ def muxer_paged_recording(packets=100):
     marked the stream's end - for the pass over older recordings to mend.
     Its audio packets are 20 ms CELT frames (TOC 0xF8) of nothing: the pass
     reads only their TOC."""
-    import struct
 
     def crc(page):
         c = 0
@@ -7468,7 +7641,6 @@ def opus_valid():
     install may write - not empty - so too. Saved with the muxer's, libopusfile
     would refuse them (read in its source), and Android's own decoder cut 6.5
     ms out 13.5 ms in (OggPages)."""
-    import base64
     sh("logcat -c")
     dial(CONTACT, ring_s=2, talk_s=5)
     _, _, name = saved()
@@ -9828,7 +10000,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
-          framework_restart_message, framework_restart_own_call,
+          framework_restart_message, framework_restart_own_call, unlocking_start,
           wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
           refused_grant,
@@ -9900,7 +10072,7 @@ TAGS = {
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
-             "framework_restart_own_call"),
+             "framework_restart_own_call", "unlocking_start"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules",
                "answer_during_voip", "mute_after_app_call",
@@ -9915,7 +10087,7 @@ TAGS = {
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
-               "framework_restart_own_call"),
+               "framework_restart_own_call", "unlocking_start"),
     "debugging": ("allow_this_wifi", "framework_restart_reads", "framework_restart_message",
                   "framework_restart_own_call", "wireless_between_starts", "mdns_silent", "usb_mode", "usb_default_lock",
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
@@ -10460,7 +10632,6 @@ def _defined(source):
     nothing up by name at run time - no globals(), eval or getattr of a
     check or helper - and the tests keep it so; what it reads beyond its
     own code is in INPUT_FILES."""
-    import ast
     tree = ast.parse(source)
     nodes = {}
     for node in tree.body:
@@ -10501,7 +10672,6 @@ def _unplaced(source):
     """The top-level statements of a version of this script that no name
     of _defined holds - tuple or attribute assignments, an if, a call - each
     without its docstrings."""
-    import ast
     out = []
     for node in ast.parse(source).body:
         if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom)):
@@ -10518,7 +10688,6 @@ def _unplaced(source):
 
 def _checks_in(source):
     """The names CHECKS lists in a version of this script."""
-    import ast
     for node in ast.parse(source).body:
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "CHECKS" for t in node.targets):
             return [n.id for n in ast.walk(node.value) if isinstance(n, ast.Name)]
@@ -10665,7 +10834,6 @@ def watch_for_dialogs(every=5):
     of its own: a dialog that comes up in the middle of a check holds its
     screen until the check gives up, and before each check is too late for
     that one. It was the user who saw it, twice, on 2026-11-17."""
-    import threading
 
     def watch():
         while True:
@@ -10886,8 +11054,6 @@ def packed(raw, entry):
     compression, and for one stored as it is, whether its data starts where
     zipalign puts it (LIBRARY_ALIGNMENT for a native library, ALIGNMENT for
     the rest)."""
-    import struct
-    import zipfile
     if entry.compress_type != zipfile.ZIP_STORED:
         return f"{entry.compress_type}"
     raw.seek(entry.header_offset)
@@ -10904,7 +11070,6 @@ def apk_key(path):
     from a block outside them), so it is left out too. emulator.wtf reuses
     a result where "the app and test apks are byte-for-byte the same"
     (changelog, 2023-01-20): this is that, less the commit AGP writes in."""
-    import zipfile
     digest = hashlib.sha256()
     with zipfile.ZipFile(path) as apk, open(path, "rb") as raw:
         for entry in sorted(apk.infolist(), key=lambda e: e.filename):
@@ -11140,8 +11305,6 @@ def why_emulator_ended(wait=15):
     thread waiting for that voice lock in qemu's own callback, and every
     other thread for qemu's lock - until the emulator's hang detector ended
     it (GenerateDumpAndDie)."""
-    import glob
-    import json
 
     def report():
         for path in sorted(glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/qemu-system-*.ips")),
@@ -12328,7 +12491,6 @@ def check_avds(runs, apk, wipe=False, idle=(), last=True, table=None):
     if not runs:
         last_lines()
         return 0
-    import queue
     names = [name for name, _, _ in runs]
     passed = {name: passed_on for name, passed_on, _ in runs}
     parts = {name: part for name, _, part in runs}

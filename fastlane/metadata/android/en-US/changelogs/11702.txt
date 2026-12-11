@@ -1,0 +1,1 @@
+1.17.2: JemRec no longer crashes when it is started just after Android's system restarts without the phone restarting. Recordings were not affected.
