@@ -2162,7 +2162,7 @@ def answer_rules():
         past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
         sh("logcat -c")
         adb("emu", "gsm", "call", STRANGER_IN)
-        wait_log(r"answering machine - not answering: whose calls to keep", 15, "the decision not to answer")
+        wait_log(r"answering machine - not answering: whose calls to record", 15, "the decision not to answer")
         time.sleep(8)
         assert "answer: answering" not in log(), "it answered"
         adb("emu", "gsm", "cancel", STRANGER_IN)

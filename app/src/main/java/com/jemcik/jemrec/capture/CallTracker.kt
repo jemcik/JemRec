@@ -88,7 +88,7 @@ class CallTracker : InCallService() {
         // to withdraw the permission yet: off means off, nothing is kept.
         if (!CallTracking.enabled(this)) return
         changed(call)
-        // Whose calls to keep, asked once for both: the contacts lookup is
+        // Whose calls to record, asked once for both: the contacts lookup is
         // the costly part of each, and the two must judge the caller alike.
         val number = PhoneNumbers.of(call.details.handle)
         val keeps = lazy { CallRules.verdict(applicationContext, number) }
@@ -283,7 +283,7 @@ class CallTracker : InCallService() {
     )
 
     /**
-     * Whose calls to keep, before recording: a call the rules leave out is
+     * Whose calls to record, before recording: a call the rules leave out is
      * known while it still rings (or as it is dialled), so the daemon is told
      * not to record it at all. Only for a call on its own - with another one
      * already up, the recording is shared and the saver splits it instead -

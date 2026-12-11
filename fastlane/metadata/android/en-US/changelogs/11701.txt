@@ -1,0 +1,1 @@
+1.17.1: clearer names in Settings. Whose calls to keep is now Whose calls to record: it can leave calls out of recording, and has nothing to do with auto-delete. Record every call is now Automatic recording. Copy a report says whether your settings leave any calls out.

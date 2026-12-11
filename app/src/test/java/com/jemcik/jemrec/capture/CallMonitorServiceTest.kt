@@ -2614,7 +2614,7 @@ class CallMonitorServiceTest {
             awaitLog("monitor: recording handled")
             assertEquals("Taking a message", ongoing().title())
             assertEquals(listOf("Talk to them", "Hang up"), ongoing().buttons())
-            // Taken over, in Record every call.
+            // Taken over, in Automatic recording.
             wake("MESSAGE_TAKEN", incoming = true)
             assertEquals("Recording call", ongoing().title())
         } finally {

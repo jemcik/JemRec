@@ -244,9 +244,10 @@ recorded from then on; recordings already made keep theirs.
 
 ## Choosing when to record
 
-**Record every call**, in Settings, decides this.
+**Automatic recording**, in Settings, decides this.
 
-- **On**, the default: every call is recorded and you are not asked.
+- **On**, the default: every call is recorded, but for any that **Whose calls
+  to record** leaves out, and you are not asked.
 - **Off**: when a call starts a notification appears with **Record** and **Not
   now**, and the phone vibrates, twice, shortly - unless that notification's
   vibration is off in Android's settings. Nothing is captured until you tap
@@ -264,7 +265,7 @@ recording this call**, has **Record** - open it out in the shade, if it is
 folded. From Android 14 you can swipe that one away too, on an unlocked phone,
 and Record with it.
 
-**Record button over calls**, under Record every call while that is off, is a
+**Record button over calls**, under Automatic recording while that is off, is a
 button on the call's screen, on a locked phone too, that stays until you answer
 it or the call ends: **Record**, or the cross for Not now. Drag it up or down
 to where it is not in the way; it is there at the next call. Tapped, it says
@@ -289,7 +290,7 @@ Android tells JemRec when each phone call is answered and when it ends, and so:
 - A recording starts when the call is answered. An outgoing call's ringing is
   not in it, and a call nobody answered is not saved at all.
 - With call waiting, each call gets its own recording.
-- Whose calls to keep decides before anything is recorded.
+- Whose calls to record decides before anything is recorded.
 
 Tracking reads this: it never answers or holds a call, and shows no screen of
 its own during one, and ends one only for the answering machine - its call, if
@@ -301,20 +302,27 @@ answering machine, below, when you switch it on. Turned off, JemRec records
 from the moment the phone goes off-hook, as it did before 0.14, and the
 answering machine, which needs it, answers nothing.
 
-## Whose calls to keep
+## Whose calls to record
 
-**Whose calls to keep**, in Settings, narrows down which calls are kept. **Your
-contacts**: all of them, all but some, only some, or none — for the last three
-you pick the contacts. **Other numbers**, a switch of its own: numbers not in
-your contacts, and hidden ones. Until you change either, every call is kept.
+**Whose calls to record**, in Settings, can leave some people's calls out.
+**Your contacts**: all of them, all but some, only some, or none — for **All
+but** and **Only** you pick the contacts. **Everyone else**, a switch: numbers
+not in your contacts, and hidden ones. Until you change either, every call is
+recorded.
 
 With exact call tracking, JemRec knows who a call is with while it still rings,
 and a call your choice leaves out is not recorded at all. Without it, who a
-call was with is only known once it has ended, from the call log: every call is
-recorded, and one your choice leaves out is deleted the moment it ends, before
-it is saved anywhere. Either way, if JemRec cannot tell who it was, the
-recording is kept. In ask-first mode, a call you tap Record on is always kept.
-The Calls tab marks a call that was left out.
+call was with is only known once it has ended, from the call log: a call your
+choice leaves out is recorded all the same, and deleted the moment it ends,
+before it is saved anywhere. Either way, if looking up who it was fails, the
+recording is kept. The Calls tab says **Left out by your settings** beside a
+call left out: there is no recording of it to get back.
+
+With Automatic recording off, JemRec asks about each call, whoever it is with,
+and your choice here decides only whom the answering machine answers.
+
+This is not what keeps a recording from auto-delete: for that, tap the bookmark
+on it.
 
 It needs permission to read the call log and your contacts, to tell who a call
 was with; its screen asks for it if you have not given it.
@@ -380,8 +388,8 @@ is heard on your side as well. JemRec never takes the microphone from the call:
 if Android ever silences the app's own, JemRec lets go of its own at once.
 
 These are not phone calls, so their recordings are in Recordings, marked with
-the app's icon, and not in the Calls tab. Whose calls to keep does not apply to
-them — the app's switch is the rule.
+the app's icon, and not in the Calls tab. Whose calls to record does not apply
+to them — the app's switch is the rule.
 
 **Google Meet** puts its calls in the phone's call log, through Android's own
 call service, and up to JemRec 0.21 they were taken for phone calls: every Meet
@@ -439,12 +447,12 @@ hear what you said and then a beep, nothing else.
   or has been silent for 30 seconds, and your phone is in it until then - a
   caller somewhere noisy may never count as silent.
 
-**Who it answers** is not a setting of its own: it answers only the callers
-JemRec records, so **Whose calls to keep** applies to both. It never answers
-while you are on another call - a phone call, a messenger call or a meeting -
-while roaming, or while recording is off, and a caller JemRec cannot identify
-is left to ring. It needs Exact call tracking: turning tracking off with the
-machine on asks first, then turns both off.
+**Who it answers** is not a setting of its own: a caller that **Whose calls to
+record** leaves out is not answered. It never answers while you are on another
+call - a phone call, a messenger call or a meeting - while roaming, or while
+recording is off, and a caller JemRec cannot identify is left to ring. It needs
+Exact call tracking: turning tracking off with the machine on asks first, then
+turns both off.
 
 **After you call an emergency number** it stands down for a day, so an
 emergency service calling you back - from any number - rings until you can pick
@@ -620,15 +628,15 @@ The **Calls** tab, beside Recordings, is your phone's call log, under the same
 day headings. A call that was recorded has the ▶ beside its length and plays on
 a tap; one the answering machine took says **Message**. A call that was not
 says why, where JemRec knows: **In Recently deleted**, **Recording deleted**,
-**Left out by your rules**, **Too short**, **Recorded, not saved yet** (still
-on the recorder, collected when it can be - and right after a call, for the
-seconds until it is saved), **Recording was off**, **Ask first, not recorded**,
-**Hung up during the greeting**, **You hung up at the greeting**, **Answering
-machine test**. **Not recorded**, in red, means recording was on and automatic
-and nothing was saved, or that no call audio came through in a call you
-recorded — run the self-test. **Recording was off** is also said for a call
-that ended with recording switched off. **Greeting could not play**, in red
-too, means the answering machine answered and hung up without taking a
+**Left out by your settings**, **Too short**, **Recorded, not saved yet**
+(still on the recorder, collected when it can be - and right after a call, for
+the seconds until it is saved), **Recording was off**, **Ask first, not
+recorded**, **Hung up during the greeting**, **You hung up at the greeting**,
+**Answering machine test**. **Not recorded**, in red, means recording was on
+and automatic and nothing was saved, or that no call audio came through in a
+call you recorded — run the self-test. **Recording was off** is also said for a
+call that ended with recording switched off. **Greeting could not play**, in
+red too, means the answering machine answered and hung up without taking a
 message - the greeting would not play, or your microphone would not mute — run
 its test call. JemRec remembers deleted and left-out calls for a week, so it
 says this only for the last week. **No recording** is an older call, or one
@@ -938,7 +946,7 @@ problem opens JemRec where the problem is shown; its button does the fix:
 | The caller's name, **Recorded** | After every recorded call, silently, with Play, Share and Delete. Can be switched off in Settings. A call the recorder was started again in says it was recorded in parts, and how long went unrecorded between them. |
 | **Call recorded, but silent** | The file has the right length and no sound in it. On a phone call, usually Wi-Fi calling or a phone that does not hand calls over at all; with **Phone calls in mono** off, it says that switch may bring the sound back: on some phones it did. Run the self-test, or copy a report for GitHub (Settings → Diagnostics). It names who the call was with, the call's time beside it, and stays when the next call's everyday notification comes; a newer silent call's warning takes its place. Also for a recording saved long after its call, the recorder down for a while. A recording under ten seconds is never called silent: its first seconds often hold no voice yet. |
 | **JemRec is not recording calls** | The recorder has been down for two minutes. The notification says why: it needs a few seconds of Wi-Fi, or this Wi-Fi is not allowed for Wireless debugging (with **Allow this Wi-Fi**), or it cannot connect (with **Pair again**), or it could not start. During a call it comes silently, not as a sound in your ear, and once the call is over it comes again with its sound - unless you swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once JemRec is switched off. |
-| **A call was not recorded** | An answered call in your call log has no recording. Only in Record every call mode, and only with call log access. Tapped, the Calls tab shows the calls not recorded; **Self-test** checks the recorder. |
+| **A call was not recorded** | An answered call in your call log has no recording. Only with Automatic recording on, and only with call log access. Tapped, the Calls tab shows the calls not recorded; **Self-test** checks the recorder. |
 | **Part of a call not saved** | The recorder was started again during a call, so the call was recorded in two parts, and one of them could not be saved; the notification says why. The other part is saved, and JemRec keeps trying the one left for a week; the notification goes once it is saved. |
 | **Call not recorded** | A call was recorded but could not be saved, or no call audio came through - or the answering machine answered and could not play your greeting, so it hung up. The notification says which; for the greeting, run the answering machine's test call. One that could not be saved is tried again, and the notification goes once it is. |
 | **Not recording this call**, during a call | Ask first: the call's own notification, until you tap **Record** on it, on the prompt or on the button over the call. It stays there after Not now. |
@@ -967,10 +975,10 @@ everything still works, with the time as each recording's headline.
 
 **Recording**
 
-- **Record every call** — record everything, or be asked each time.
-- **Record button over calls** — while Record every call is off: a button on
+- **Automatic recording** — record without asking, or be asked each time.
+- **Record button over calls** — while Automatic recording is off: a button on
   the call's screen to be asked with; see Choosing when to record.
-- **Whose calls to keep** — your contacts (all, all but some, only some, or
+- **Whose calls to record** — your contacts (all, all but some, only some, or
   none) and numbers not in your contacts. Needs Show who called.
 - **Answering machine** — off until you turn it on; see The answering machine.
 - **Messenger calls** — a switch for each supported messenger installed, Google
@@ -1059,10 +1067,10 @@ everything still works, with the time as each recording's headline.
   asks for, and Copy a report which way the last call was recorded.
 - **Diagnostics** — whether the recorder is running, a self-test that proves a
   call would be recorded, a way to start the recorder by hand, and **Copy a
-  report**: this phone and how its last call was recorded — which way, how loud
-  each side came out, what was playing — and, if the last call in a messenger
-  you switched on was not recorded, why, with no numbers or names in it. It is
-  what a bug report wants.
+  report**: this phone, whether your settings leave any calls out, and how its
+  last call was recorded — which way, how loud each side came out, what was
+  playing — and, if the last call in a messenger you switched on was not
+  recorded, why, with no numbers or names in it. It is what a bug report wants.
 - **Start fresh** — hands back the permissions you allowed (Android 13 and
   later; on 12 Android lets no app do that, and says where to), turns Wireless
   debugging off, forgets the pairing and stops the recorder, so setup runs

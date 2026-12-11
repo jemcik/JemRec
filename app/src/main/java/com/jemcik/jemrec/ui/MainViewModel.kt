@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 
 /**
  * The app's one view model, for every screen: the state they draw (UiState),
@@ -222,7 +223,8 @@ class MainViewModel @JvmOverloads constructor(
     fun copyCallReport() {
         val app = getApplication<Application>()
         actions.run(Action.COPY_REPORT) {
-            val text = LastCallReport.text(app, appVersion(app), CaptureDaemon.callReport(app))
+            val recorder = CaptureDaemon.callReport(app)
+            val text = withContext(Dispatchers.IO) { LastCallReport.text(app, appVersion(app), recorder) }
             reportToClipboard(app, "JemRec call report", text)
         }
     }

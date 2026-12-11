@@ -125,7 +125,7 @@ internal fun LookPreview(vm: MainViewModel, modifier: Modifier = Modifier) {
 }
 
 /**
- * The preview's home screen: recording every call, the answering machine
+ * The preview's home screen: recording automatically, the answering machine
  * and WhatsApp on, and five calls with the screenshots' people, who do not
  * exist - three today, one yesterday and one before, by the preview's own
  * clock, 18:00 on a fixed day, so it reads the same on any day and at any

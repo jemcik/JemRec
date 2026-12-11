@@ -141,7 +141,7 @@ final class Wire {
     static final int COMMAND_APP_CALLS = 'a';
 
     /**
-     * The rules on whose calls to keep said no to a phone call while it was
+     * The rules on whose calls to record said no to a phone call while it was
      * still ringing or being dialled (the app's CallTracker knows the number
      * by then): do not record it. A recording that started a moment ago for
      * it - dialling takes the phone off-hook at once - is stopped and deleted.

@@ -25,8 +25,8 @@ import com.jemcik.jemrec.Prefs
  *     is enough.
  *   - a REPORTED call: the call log's own date for a call the missed-call
  *     check has already told the user about, so it is never told twice.
- *   - a SKIPPED call: one the user's rules on whose calls to keep left out
- *     (see CallRules). Recorded, and deleted before it was saved, so it is
+ *   - a SKIPPED call: one the user's rules on whose calls to record left out
+ *     (see CallRules). Not recorded, or deleted before it was saved, so it is
  *     not a missed call - and the Calls tab can say why it has nothing.
  *   - the answering machine's: a call whose caller hung up during the
  *     greeting, one the user hung up during it, one whose greeting could
@@ -142,7 +142,7 @@ internal object CallLedger {
     fun noteSwitchedOff(context: Context, startMillis: Long, incoming: Boolean, seconds: Int = 0, callAt: Long = -1) =
         add(context, encodeRecording(Recorded(startMillis, incoming, seconds, callAt), kind = "o"))
 
-    /** A call the rules left out: recorded, and deleted unsaved. */
+    /** A call the rules left out: not recorded, or deleted unsaved. */
     fun noteSkipped(context: Context, startMillis: Long, incoming: Boolean, seconds: Int, callAt: Long = -1) =
         add(context, encodeRecording(Recorded(startMillis, incoming, seconds, callAt), kind = "s"))
 

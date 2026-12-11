@@ -141,12 +141,12 @@ class CallButtonScreenTest : ScreenTest() {
         compose.onAllNodesWithText("Record button over calls").assertCountEquals(0)
     }
 
-    /** Its permission is held until it is switched off: in Record every call
+    /** Its permission is held until it is switched off: in Automatic recording
      *  too there is a switch to do it with. */
-    @Test fun onItIsThereInRecordEveryCallToo() {
+    @Test fun onItIsThereInAutomaticRecordingToo() {
         settings(Fixtures.ready().copy(screen = Screen.SETTINGS, callButton = true, overlayAllowed = false))
         switch.assertIsOn()
-        compose.onNodeWithText("Only while Record every call is off").assertIsDisplayed()
+        compose.onNodeWithText("Only while Automatic recording is off").assertIsDisplayed()
         compose.onAllNodesWithText("Not shown", substring = true).assertCountEquals(0)
         snap("settings-record-button-in-automatic")
     }

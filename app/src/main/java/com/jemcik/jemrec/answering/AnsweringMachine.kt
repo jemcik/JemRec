@@ -183,7 +183,7 @@ object AnsweringMachine {
         /** Other calls Telecom has besides this one: call waiting. */
         val otherCalls: Int,
         val roaming: Boolean,
-        /** The rules on whose calls to keep would keep this caller: true,
+        /** The rules on whose calls to record would keep this caller: true,
          *  false, or null when the caller could not be identified. */
         val rulesKeep: Boolean?,
         /** Do Not Disturb would silence this call. */
@@ -224,7 +224,7 @@ object AnsweringMachine {
         r.roaming -> Decision.No("roaming")
         !r.simAllowed -> Decision.No("not a SIM it answers on")
         r.rulesKeep == null -> Decision.No("the caller could not be identified")
-        !r.rulesKeep -> Decision.No("whose calls to keep leaves this caller out")
+        !r.rulesKeep -> Decision.No("whose calls to record leaves this caller out")
         r.dndSilences && r.dndShort -> Decision.Answer(minOf(DND_DELAY, r.delay))
         else -> Decision.Answer(r.delay)
     }

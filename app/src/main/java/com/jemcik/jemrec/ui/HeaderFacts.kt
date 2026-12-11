@@ -243,7 +243,7 @@ internal fun headerSpeech(state: UiState, marks: Marks): String {
         RecorderStatus.STARTING -> "Starting."
         // Nothing read: nothing said of the settings either.
         RecorderStatus.CHECKING -> return "Checking."
-        RecorderStatus.READY -> if (marks.automatic) "Ready to record. Records every call." else "Ready to record. Asks before each call."
+        RecorderStatus.READY -> if (marks.automatic) "Ready to record. Records automatically." else "Ready to record. Asks before each call."
         RecorderStatus.CANNOT -> when (instruction(state)) {
             Instruction.ALLOW_WIFI -> "Cannot record. Android has not allowed this Wi-Fi."
             Instruction.PAIR_AGAIN -> "Cannot record. Wireless debugging turns JemRec away; pair again."

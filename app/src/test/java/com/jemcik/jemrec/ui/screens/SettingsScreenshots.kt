@@ -176,7 +176,7 @@ class SettingsScreenshots : ScreenTest() {
 
     @Config(qualifiers = "+night")
     @Test fun whoseCallsAllButNobody() {
-        // "Every call is kept", and the hint to add someone - not "except
+        // "Every call is recorded", and the hint to add someone - not "except
         // calls with 0 contacts".
         settings(Fixtures.ready().copy(screen = Screen.WHOSE_CALLS, ruleContacts = Contacts.ALL_BUT))
         snap("whose-calls-all-but-nobody-dark")
@@ -196,6 +196,20 @@ class SettingsScreenshots : ScreenTest() {
     @Test fun whoseCallsKeepingNothing() {
         settings(Fixtures.ready().copy(screen = Screen.WHOSE_CALLS, ruleContacts = Contacts.NONE, ruleOtherNumbers = false))
         snap("whose-calls-nothing-kept")
+    }
+
+    /** In Ask first the rules are the answering machine's alone, and the
+     *  screen says so; what would record nothing is no alarm there. */
+    @Test fun whoseCallsInAskFirst() {
+        settings(
+            Fixtures.ready().copy(
+                screen = Screen.WHOSE_CALLS,
+                automatic = false,
+                ruleContacts = Contacts.ONLY,
+                ruleOtherNumbers = false,
+            ),
+        )
+        snap("whose-calls-ask-first")
     }
 
     @Test fun whoseCallsWithoutPermission() {
@@ -391,7 +405,7 @@ class SettingsScreenshots : ScreenTest() {
                 log = "[17:46:08] PASS - a call would be recorded\n\n" +
                     "recorder:  answering on 127.0.0.1:28472\n" +
                     "codec:     opus\n" +
-                    "mode:      every call\n" +
+                    "mode:      automatic\n" +
                     "tracking:  on",
             ),
         )

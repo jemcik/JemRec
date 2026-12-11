@@ -208,7 +208,7 @@ private fun MemoMarks(c: MemoColors, marks: Marks, modifier: Modifier = Modifier
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     MemoMark(mark, c)
-                    MemoSmall(if (marks.automatic) "Every call" else "Asks each call", c.idle)
+                    MemoSmall(if (marks.automatic) "Automatic" else "Asks each call", c.idle)
                 }
                 mark.lit -> MemoMark(
                     mark,

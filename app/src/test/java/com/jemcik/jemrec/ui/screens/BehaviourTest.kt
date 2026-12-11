@@ -152,7 +152,7 @@ class BehaviourTest : ScreenTest() {
         // Each row, and the title its screen opens with. Recently deleted is
         // drawn by a different branch of the scaffold from the others.
         for ((row, title) in listOf(
-            "Whose calls to keep" to Screen.WHOSE_CALLS,
+            "Whose calls to record" to Screen.WHOSE_CALLS,
             "Messenger calls" to Screen.MESSENGER_CALLS,
             "Recently deleted" to Screen.TRASH,
             "Diagnostics" to Screen.DIAGNOSTICS,
@@ -255,7 +255,7 @@ class BehaviourTest : ScreenTest() {
         back()
         // Where it was left: the row tapped still in view, not the top.
         compose.onNodeWithText("Recently deleted").assertIsDisplayed()
-        compose.onNodeWithText("Record every call").assertIsNotDisplayed()
+        compose.onNodeWithText("Automatic recording").assertIsNotDisplayed()
     }
 
     @Test fun aSelfTestResultThatLandsElsewhereIsNotSavedUp() {
@@ -815,12 +815,12 @@ class BehaviourTest : ScreenTest() {
     private fun oneSwitch(look: Look) {
         show(look = LookChoice(look)) {
             var on by remember { mutableStateOf(true) }
-            SwitchRow("Record every call", on, { on = it }, summary = "Every call, without asking")
+            SwitchRow("Automatic recording", on, { on = it }, summary = "Without asking")
         }
         compose.onAllNodes(isToggleable()).assertCountEquals(1)
         compose.onAllNodesWithText("ON").assertCountEquals(0)
-        compose.onNodeWithText("Record every call").assertIsOn().performClick()
-        compose.onNodeWithText("Record every call").assertIsOff()
+        compose.onNodeWithText("Automatic recording").assertIsOn().performClick()
+        compose.onNodeWithText("Automatic recording").assertIsOff()
         compose.onAllNodesWithText("OFF").assertCountEquals(0)
     }
 
@@ -949,7 +949,7 @@ class BehaviourTest : ScreenTest() {
                 compose.onAllNodes(androidx.compose.ui.test.hasTestTag("markface-$setting-lit") and shown, useUnmergedTree = true)
                     .assertCountEquals(0)
             }
-            compose.onAllNodes(androidx.compose.ui.test.hasText("Every call") and shown, useUnmergedTree = true)
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Automatic") and shown, useUnmergedTree = true)
                 .assertCountEquals(0)
         } finally {
             held.countDown()
@@ -1012,7 +1012,7 @@ class BehaviourTest : ScreenTest() {
         assertEquals(listOf("AUTO", "ANS", "DEL 90D"), shown.filter { it.lit }.map { it.label })
         for (mark in shown) compose.onNodeWithTag(markTag(mark), useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("ANS").assertCountEquals(0)
-        compose.onNodeWithText("Record every call").performClick()
+        compose.onNodeWithText("Automatic recording").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("mark-ASK-lit", useUnmergedTree = true).assertExists()
         compose.onAllNodesWithTag("mark-AUTO-lit", useUnmergedTree = true).assertCountEquals(0)
@@ -1031,16 +1031,16 @@ class BehaviourTest : ScreenTest() {
     private fun barKeepsStill(look: Look) {
         var busy by mutableStateOf(false)
         var backs = 0
-        show(look = LookChoice(look)) { SettingsBar("Whose calls to keep", busy) { backs++ } }
+        show(look = LookChoice(look)) { SettingsBar("Whose calls to record", busy) { backs++ } }
         val bar = compose.onNodeWithTag(SETTINGS_BAR).getBoundsInRoot()
-        val name = compose.onNodeWithText("Whose calls to keep")
+        val name = compose.onNodeWithText("Whose calls to record")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             .getBoundsInRoot()
-        compose.onAllNodesWithText("WHOSE CALLS TO KEEP").assertCountEquals(0)
+        compose.onAllNodesWithText("WHOSE CALLS TO RECORD").assertCountEquals(0)
         compose.runOnUiThread { busy = true }
         compose.waitForIdle()
         assertEquals("$look", bar, compose.onNodeWithTag(SETTINGS_BAR).getBoundsInRoot())
-        assertEquals("$look", name, compose.onNodeWithText("Whose calls to keep").getBoundsInRoot())
+        assertEquals("$look", name, compose.onNodeWithText("Whose calls to record").getBoundsInRoot())
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, backs)
     }
@@ -1616,13 +1616,13 @@ class BehaviourTest : ScreenTest() {
 
     /** Memo's state and marks are heard as the sentence the other two looks
      *  say (headerSpeech), and only it: merged, its drawn words and the
-     *  marks' own names were read, "Every call" and "Answering machine on";
+     *  marks' own names were read, "Every call" (now "Automatic") and "Answering machine on";
      *  and its title, merged but left a node of its own, was said again after
      *  the sentence - "... Messenger calls is on. Ready to record." (TalkBack
      *  on the Honor, 2026-11-20). */
     @Test fun memosHeaderIsOneSentenceToAScreenReader() {
         val vm = homeIn(Look.MEMO)
-        val header = compose.onNodeWithContentDescription("Ready to record. Records every call.", substring = true)
+        val header = compose.onNodeWithContentDescription("Ready to record. Records automatically.", substring = true)
             .fetchSemanticsNode()
         assertEquals(
             listOf(headerSpeech(vm.state.value, marks(vm.state.value, answering = false))),
@@ -1683,7 +1683,7 @@ class BehaviourTest : ScreenTest() {
         // "AUTO ANS MSG DEL 90D" means nothing read out; the LCD is heard as
         // what it says.
         homeIn(Look.DECK)
-        compose.onNodeWithContentDescription("Ready to record. Records every call.", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Ready to record. Records automatically.", substring = true).assertExists()
         compose.onAllNodesWithText("DEL 90D").assertCountEquals(0)
     }
 

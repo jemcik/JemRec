@@ -507,7 +507,7 @@ object SelfTest {
 
     /** In the app's own words for the modes - see MainScreen. */
     private fun modeName(mode: Int): String = when (mode) {
-        CaptureDaemon.MODE_AUTOMATIC -> "every call"
+        CaptureDaemon.MODE_AUTOMATIC -> "automatic"
         CaptureDaemon.MODE_ON_DEMAND -> "asks first"
         else -> "off"
     }

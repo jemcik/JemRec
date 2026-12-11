@@ -58,7 +58,7 @@ class NotificationHealthTest {
         // Off is off, not turned down.
         manager.getNotificationChannel(RecordPrompt.CHANNEL_ID).importance = NotificationManager.IMPORTANCE_NONE
         assertEquals(NotificationHealth.Off.ASK_FIRST, notice())
-        // Recording every call, there is no question to miss.
+        // Recording automatically, there is no question to miss.
         manager.getNotificationChannel(RecordPrompt.CHANNEL_ID).importance = NotificationManager.IMPORTANCE_LOW
         RecordingMode.set(app, RecordingMode.AUTOMATIC)
         assertNull(notice())
@@ -128,7 +128,7 @@ class NotificationHealthTest {
         assertNull(notice())
     }
 
-    /** All off, put away in Record every call: nothing below it comes up
+    /** All off, put away in Automatic recording: nothing below it comes up
      *  in its place - the problems channel off with it is the same cost
      *  (review round 10). */
     @Test fun allOffPutAwayBringsNothingBelowIt() {
@@ -214,7 +214,7 @@ class NotificationHealthTest {
 
     /** With Ask first's button over calls working, the question's
      *  notification off, quiet or brief leaves no call unasked: not said, and
-     *  all of them off can be put away as in Record every call. */
+     *  all of them off can be put away as in Automatic recording. */
     @Test fun withItsButtonOverCallsAskFirstNeedsNoNotification() {
         RecordingMode.set(app, RecordingMode.ON_DEMAND)
         CallButton.setEnabled(app, true)

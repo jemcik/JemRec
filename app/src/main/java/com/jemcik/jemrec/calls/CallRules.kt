@@ -10,7 +10,9 @@ import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
 
 /**
- * Whose calls to keep: all of them unless the user narrows it down.
+ * Whose calls to record: all of them unless the user narrows it down. "Whose
+ * calls to keep" until 1.17.1: a mark on a recording is to keep it from
+ * auto-delete, and this was taken for the same (issue #186).
  *
  * Two questions, asked separately because they are separate: which of your
  * CONTACTS ([Contacts]: all, all but some, only some, none), and whether
@@ -69,8 +71,25 @@ object CallRules {
      *  without asking the call log first, exactly as before these existed. */
     fun active(context: Context): Boolean = contacts(context) != Contacts.ALL || !otherNumbers(context)
 
+    /** How many calls rules so set let through. */
+    internal enum class Lets { ALL, SOME, NONE }
+
+    /** What rules so set come to, with [chosen] contacts in their list: "all
+     *  but" nobody lets all through, "only" nobody no contact. For what
+     *  Settings and Copy a report say of them. Pure; held to [keeps] by
+     *  CallRulesContactsTest. */
+    internal fun lets(contacts: Contacts, otherNumbers: Boolean, chosen: Int): Lets {
+        val everyContact = contacts == Contacts.ALL || (contacts == Contacts.ALL_BUT && chosen == 0)
+        val noContact = contacts == Contacts.NONE || (contacts == Contacts.ONLY && chosen == 0)
+        return when {
+            everyContact && otherNumbers -> Lets.ALL
+            noContact && !otherNumbers -> Lets.NONE
+            else -> Lets.SOME
+        }
+    }
+
     /**
-     * Whose calls to keep, for [number], while its call rings or is dialled
+     * Whose calls to record, for [number], while its call rings or is dialled
      * (CallTracker): true if kept - or no rules - false if left out, null
      * when it cannot be told: no call log or contacts, or the lookup failed.
      */

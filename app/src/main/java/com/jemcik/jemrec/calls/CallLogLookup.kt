@@ -136,7 +136,7 @@ object CallLogLookup {
         val name: String?,
         val photo: Uri?,
         val starred: Boolean,
-        /** The contact's id, for the rules on whose calls to keep (CallRules). */
+        /** The contact's id, for the rules on whose calls to record (CallRules). */
         val id: Long? = null,
         /** The lookup itself failed, so "not in the contacts" is not known -
          *  which the rules must not take for a stranger. */
@@ -305,7 +305,7 @@ object CallLogLookup {
                         val first = cursor.getLong(3)
                         // Every contact with the number, not the first the
                         // provider happens to return: the rules on whose calls
-                        // to keep may name any of them.
+                        // to record may name any of them.
                         val ids = mutableListOf(first)
                         while (cursor.moveToNext()) ids += cursor.getLong(3)
                         Contact(name, photo, starred, first, ids = ids.distinct())

@@ -115,7 +115,7 @@ internal object AfterSave {
             // recording is being kept, and this is not a failure to report.
             Kind.GONE -> Row({ "monitor: $it was collected already" })
             Kind.BUSY -> Row({ "monitor: $it is being saved by the reconcile" })
-            // Left out by the user's rules on whose calls to keep, dropped
+            // Left out by the user's rules on whose calls to record, dropped
             // as recorded with recording switched off, or the answering
             // machine's test call: the saver's own line before this one says
             // which.

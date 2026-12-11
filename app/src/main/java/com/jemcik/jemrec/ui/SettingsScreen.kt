@@ -79,7 +79,7 @@ private enum class SettingsDialog { FOLDER, FILE_NAMES, QUALITY, OLD, SHORT, TRA
  * settings list (source.android.com/docs/core/settings/settings-guidelines):
  * four groups, every row its name and what it is set to, a switch where on and
  * off is the whole question, and anything longer one tap away - a dialog for a
- * choice, a screen of its own (Whose calls to keep, Messenger calls,
+ * choice, a screen of its own (Whose calls to record, Messenger calls,
  * Diagnostics) where the explanation is worth keeping, in a footer there.
  *
  * Configuration only. Deleting recordings briefly lived here and should not
@@ -267,9 +267,9 @@ fun SettingsScreen(
         SettingsGroup("Recording") {
             row {
                 SwitchRow(
-                    title = "Record every call",
+                    title = "Automatic recording",
                     summary = if (state.automatic) {
-                        "Every call, without asking"
+                        "Without asking"
                     } else {
                         "Asks with a notification as a call starts. Its first seconds are lost"
                     },
@@ -281,7 +281,7 @@ fun SettingsScreen(
             // Ask first's, under what turns it on (CallButton). With Android's
             // permission gone it reads on, and says it is not shown: off puts
             // the words away, and on again asks for it. On, it is here in
-            // Record every call too: its permission is, until it is off.
+            // Automatic recording too: its permission is, until it is off.
             if (!state.automatic || state.callButton) {
                 val refused = state.callButton && !state.automatic && state.overlayAllowed == false
                 row {
@@ -289,7 +289,7 @@ fun SettingsScreen(
                         title = "Record button over calls",
                         summary = when {
                             !state.callButton -> "Asks with a button on the call screen instead of a pop-up"
-                            state.automatic -> "Only while Record every call is off"
+                            state.automatic -> "Only while Automatic recording is off"
                             refused -> "Not shown: needs Display over other apps. Switch off and on to allow it"
                             else -> "Stays on the call screen until you answer it or the call ends"
                         },
@@ -307,7 +307,7 @@ fun SettingsScreen(
             row {
                 val rules = rulesSummary(state)
                 SettingsRow(
-                    title = "Whose calls to keep",
+                    title = "Whose calls to record",
                     summary = rules.text,
                     summaryColor = if (rules.nothing) {
                         MaterialTheme.colorScheme.error
@@ -764,8 +764,8 @@ internal fun fileNamesProblem(state: UiState): String? = when {
 }
 
 /** The rules in a few words, for the row, or as a sentence for the top of
- *  their screen; [nothing] when no call would be kept. Tested, with the others
- *  below, in SettingsSummaryTest. */
+ *  their screen; [nothing] when no call would be recorded. Tested, with the
+ *  others below, in SettingsSummaryTest. */
 internal class RulesSummary(val text: String, val nothing: Boolean = false)
 
 /**
@@ -773,25 +773,35 @@ internal class RulesSummary(val text: String, val nothing: Boolean = false)
  * the two cannot disagree - they were two copies of this, and a fix to one
  * (all but nobody read "except calls with 0 contacts") had to be made twice.
  */
-private enum class RulesCase { EVERY, CONTACTS, ALL_BUT, CONTACTS_BUT, STRANGERS, SOME_AND_STRANGERS, SOME, NOTHING }
+private enum class RulesCase { ASKS, EVERY, CONTACTS, ALL_BUT, CONTACTS_BUT, STRANGERS, SOME_AND_STRANGERS, SOME, NOTHING }
 
 private fun rulesCase(state: UiState): RulesCase {
+    // Ask first asks about every call, whoever it is with (CallRules.applies):
+    // none of what follows is true of it, "no call" least of all.
+    if (!state.automatic) return RulesCase.ASKS
+    // They cannot apply without knowing who called.
+    if (!state.canReadCallLog || !state.canReadContacts) return RulesCase.EVERY
     val n = state.ruleChosen.size
     val other = state.ruleOtherNumbers
+    when (CallRules.lets(state.ruleContacts, other, n)) {
+        CallRules.Lets.ALL -> return RulesCase.EVERY
+        CallRules.Lets.NONE -> return RulesCase.NOTHING
+        CallRules.Lets.SOME -> Unit
+    }
     return when (state.ruleContacts) {
         // All but nobody - until someone is added - is all, and is said so.
-        CallRules.Contacts.ALL -> if (other) RulesCase.EVERY else RulesCase.CONTACTS
+        CallRules.Contacts.ALL -> RulesCase.CONTACTS
         CallRules.Contacts.ALL_BUT -> when {
-            n == 0 -> if (other) RulesCase.EVERY else RulesCase.CONTACTS
+            n == 0 -> RulesCase.CONTACTS
             other -> RulesCase.ALL_BUT
             else -> RulesCase.CONTACTS_BUT
         }
         CallRules.Contacts.ONLY -> when {
-            n == 0 -> if (other) RulesCase.STRANGERS else RulesCase.NOTHING
+            n == 0 -> RulesCase.STRANGERS
             other -> RulesCase.SOME_AND_STRANGERS
             else -> RulesCase.SOME
         }
-        CallRules.Contacts.NONE -> if (other) RulesCase.STRANGERS else RulesCase.NOTHING
+        CallRules.Contacts.NONE -> RulesCase.STRANGERS
     }
 }
 
@@ -799,9 +809,9 @@ private fun people(state: UiState): String =
     state.ruleChosen.size.let { if (it == 1) "1 contact" else "$it contacts" }
 
 internal fun rulesSummary(state: UiState): RulesSummary {
-    if (!state.canReadCallLog || !state.canReadContacts) return RulesSummary("Every call")
     val people = people(state)
     return when (rulesCase(state)) {
+        RulesCase.ASKS -> RulesSummary("Not used for recording while Automatic recording is off")
         RulesCase.EVERY -> RulesSummary("Every call")
         RulesCase.CONTACTS -> RulesSummary("Your contacts, not other numbers")
         RulesCase.ALL_BUT -> RulesSummary("Everyone but $people")
@@ -809,7 +819,7 @@ internal fun rulesSummary(state: UiState): RulesSummary {
         RulesCase.STRANGERS -> RulesSummary("Only numbers not in your contacts")
         RulesCase.SOME_AND_STRANGERS -> RulesSummary("$people, and numbers not in your contacts")
         RulesCase.SOME -> RulesSummary("Only $people")
-        RulesCase.NOTHING -> RulesSummary("No call will be kept", nothing = true)
+        RulesCase.NOTHING -> RulesSummary("No call will be recorded", nothing = true)
     }
 }
 
@@ -817,17 +827,73 @@ internal fun rulesSummary(state: UiState): RulesSummary {
 internal fun rulesSentence(state: UiState): RulesSummary {
     val people = people(state)
     return when (rulesCase(state)) {
-        RulesCase.EVERY -> RulesSummary("Every call is kept.")
-        RulesCase.CONTACTS -> RulesSummary("Calls with your contacts are kept. Other numbers are not.")
-        RulesCase.ALL_BUT -> RulesSummary("Every call is kept, except calls with $people.")
+        RulesCase.ASKS -> RulesSummary(
+            "JemRec asks about each call, so for now this decides only whom the answering machine " +
+                "answers, if it is on.",
+        )
+        RulesCase.EVERY -> RulesSummary("Every call is recorded.")
+        RulesCase.CONTACTS -> RulesSummary("Calls with your contacts are recorded. Other numbers are not.")
+        RulesCase.ALL_BUT -> RulesSummary("Every call is recorded, except calls with $people.")
         RulesCase.CONTACTS_BUT ->
-            RulesSummary("Calls with your contacts are kept, except $people. Other numbers are not.")
-        RulesCase.STRANGERS -> RulesSummary("Only calls with numbers not in your contacts are kept.")
+            RulesSummary("Calls with your contacts are recorded, except $people. Other numbers are not.")
+        RulesCase.STRANGERS -> RulesSummary("Only calls with numbers not in your contacts are recorded.")
         RulesCase.SOME_AND_STRANGERS ->
-            RulesSummary("Calls with $people, and with numbers not in your contacts, are kept.")
-        RulesCase.SOME -> RulesSummary("Only calls with $people are kept.")
-        RulesCase.NOTHING -> RulesSummary("As set, no call will be kept.", nothing = true)
+            RulesSummary("Calls with $people, and with numbers not in your contacts, are recorded.")
+        RulesCase.SOME -> RulesSummary("Only calls with $people are recorded.")
+        RulesCase.NOTHING -> RulesSummary("As set, no call will be recorded.", nothing = true)
     }
+}
+
+/** What is asked for, or said, over the chosen contacts. In Ask first, what
+ *  the list still decides: whom the answering machine answers. */
+internal fun rulesListLine(state: UiState): String {
+    val leaveOut = state.ruleContacts == CallRules.Contacts.ALL_BUT
+    return when {
+        !state.automatic -> when {
+            state.ruleChosen.isEmpty() && leaveOut -> "Add the contacts the answering machine should not answer."
+            state.ruleChosen.isEmpty() -> "Add the contacts the answering machine should answer."
+            leaveOut -> "The answering machine should not answer these contacts"
+            else -> "The answering machine should answer these contacts"
+        }
+        state.ruleChosen.isEmpty() && leaveOut -> "Add the contacts whose calls to leave out."
+        state.ruleChosen.isEmpty() -> "Add the contacts whose calls to record."
+        leaveOut -> "Calls with these contacts are not recorded"
+        else -> "Calls with these contacts are recorded"
+    }
+}
+
+/**
+ * How it is done, at the foot of the rules' screen: not recorded at all with
+ * exact call tracking, which names the caller as the phone rings, and deleted
+ * at the call's end without it. One footer said the second of both from 0.14,
+ * when tracking came, to 1.17.
+ */
+internal fun rulesFooter(state: UiState): String = when {
+    !state.automatic -> "With Automatic recording on, this also decides which calls are recorded."
+    state.callTracking ->
+        "JemRec looks up who a call is with as it rings, and one left out here leaves no recording. " +
+            "If the lookup fails, the call is recorded."
+    else ->
+        "Who a call was with is only known once it ends, from the call log. So one left out here is " +
+            "recorded all the same, and deleted as it ends, before it is saved. If the call log has no " +
+            "entry for it, or another call came during it, the recording stays."
+}
+
+/** What the rules' screen says without the call log and the contacts, over
+ *  the button that asks for them. With a choice made before they were taken
+ *  back, the answering machine answers nobody: it cannot tell who is calling
+ *  (AnsweringMachine.decide). */
+internal fun rulesWithoutPermission(state: UiState): String {
+    val needs = if (state.automatic) {
+        "No call is left out. To leave some out - record only your contacts' calls, say, or " +
+            "everyone's but a few people's - JemRec needs to read your call log and contacts, to " +
+            "tell who a call was with."
+    } else {
+        rulesSentence(state).text + " For that, JemRec needs to read your call log and contacts, to " +
+            "tell who is calling."
+    }
+    val chosenBefore = state.ruleContacts != CallRules.Contacts.ALL || !state.ruleOtherNumbers
+    return if (chosenBefore) "$needs Until it can, the answering machine answers nobody." else needs
 }
 
 /**
@@ -1053,7 +1119,7 @@ private fun FileNamesDialog(
 }
 
 /**
- * Whose calls to keep (see CallRules): which contacts, and other numbers.
+ * Whose calls to record (see CallRules): which contacts, and other numbers.
  *
  * Both questions need to know who a call was with, which only the call log
  * and the contacts can say - so without them the screen says what it would do
@@ -1072,9 +1138,7 @@ fun WhoseCallsScreen(
     Column(modifier) {
         if (!state.canReadCallLog || !state.canReadContacts) {
             Text(
-                "Every call is kept. To leave some out - keep only your contacts' " +
-                    "calls, say, or everyone's but a few people's - JemRec needs to read " +
-                    "your call log and contacts, to tell who a call was with.",
+                rulesWithoutPermission(state),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -1109,14 +1173,8 @@ fun WhoseCallsScreen(
         )
 
         if (state.ruleContacts == CallRules.Contacts.ALL_BUT || state.ruleContacts == CallRules.Contacts.ONLY) {
-            val leaveOut = state.ruleContacts == CallRules.Contacts.ALL_BUT
             Text(
-                when {
-                    state.ruleChosen.isEmpty() && leaveOut -> "Add the contacts whose calls to leave out."
-                    state.ruleChosen.isEmpty() -> "Add the contacts whose calls to keep."
-                    leaveOut -> "Calls with these contacts are not kept"
-                    else -> "Calls with these contacts are kept"
-                },
+                rulesListLine(state),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
@@ -1160,15 +1218,7 @@ fun WhoseCallsScreen(
             }
         }
 
-        SettingsFooter(
-            "Who a call was with is only known once it ends, from the call log. So " +
-                "every call is recorded, and one left out here is deleted as it " +
-                "ends, before it is saved. If the call log does not say who it was, " +
-                "the recording is kept." +
-                if (state.automatic) "" else {
-                    " In ask-first mode, a call you tap Record on is always kept."
-                },
-        )
+        SettingsFooter(rulesFooter(state))
     }
 }
 
@@ -1238,7 +1288,7 @@ fun MessengerCallsScreen(state: UiState, vm: MainViewModel, modifier: Modifier =
             "Both sides are recorded, the way phone calls are. Each app is off until " +
                 "you turn it on. An app can refuse to let its calls be recorded, and " +
                 "Android honours that. Their recordings are in Recordings, marked with " +
-                "the app's icon; Whose calls to keep does not apply to them - the switch for " +
+                "the app's icon; Whose calls to record does not apply to them - the switch for " +
                 "each app is the rule.",
             "These are not phone calls, so JemRec does not look them up in the call " +
                 "log; only the app's own call notification says who it was. Reading it " +

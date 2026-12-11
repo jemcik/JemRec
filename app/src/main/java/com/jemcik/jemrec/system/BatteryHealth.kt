@@ -66,8 +66,8 @@ object BatteryHealth {
 
     /** What it costs, in the card's and the notification's words. With
      *  exact call tracking off Android refuses every call's wake (measured,
-     *  above): in Ask first no call can be asked about, in Record every call
-     *  every call is saved only once JemRec is opened. With it on, a phone
+     *  above): in Ask first no call can be asked about, recording
+     *  automatically every call is saved only once JemRec is opened. With it on, a phone
      *  call goes through and a messenger call outside Telecom most likely
      *  does not (inferred); one through Telecom binds the tracker since
      *  1.13.5, not measured either way - "some". */

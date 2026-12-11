@@ -139,7 +139,7 @@ class BatteryHealthTest {
 
     /** What it says follows the mode and call tracking: with tracking off
      *  Android refuses every call's wake - in Ask first none is asked about,
-     *  in Record every call each is saved only once JemRec opens; with it on,
+     *  in Automatic recording each is saved only once JemRec opens; with it on,
      *  some (a messenger's). The cost said in each, not only the clause all
      *  share: "some" said for tracking off passed (review, 2026-11-18). */
     @Test fun itsWordsFollowTheModeAndTracking() {
