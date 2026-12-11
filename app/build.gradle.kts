@@ -318,7 +318,7 @@ dependencies {
     // connected through it on the Honor from a fresh setup.
     implementation("org.conscrypt:conscrypt-android:2.10.0")
 
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     // Play and Share glyphs for the recordings list. The -core set, not
     // -extended: extended is thousands of vectors for the two we use.
@@ -377,7 +377,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
-    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // WorkManager's test driver, for the keep-alive's and the USB watch's
     // doWork and for what each trigger enqueues: an in-process WorkManager
