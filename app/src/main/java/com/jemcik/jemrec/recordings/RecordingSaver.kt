@@ -293,7 +293,7 @@ object RecordingSaver {
 
         // A messenger call: not in the phone's call log, so none of what
         // follows applies - not the caller lookup, not the rules on whose
-        // calls to keep (the app's own switch is the rule), not the phone
+        // calls to record (the app's own switch is the rule), not the phone
         // calls the missed-call check reads. Saved before, though, as a
         // phone call can be: its own entries in the ledger say so.
         val messenger = file.messenger?.let(VoipApps::forPackage)
@@ -372,7 +372,7 @@ object RecordingSaver {
         if (lost != null) Log.i(TAG, "save: $recfile - a message whose recorder was lost; saved whole as one")
 
         // Who it was with - asked only when something needs to know: the
-        // rules on whose calls to keep, or a file name with the caller in it.
+        // rules on whose calls to record, or a file name with the caller in it.
         // With neither, which is the default, this is skipped entirely and a
         // call is saved exactly as it always was.
         val format = FileNames.format(context)
@@ -1454,7 +1454,7 @@ object RecordingSaver {
             // A file the call's service holds itself - its call just over,
             // the end's wake (an am, up to 10 s) on its way: its end saves it,
             // the call log waited for. Taken here, it was read once, before
-            // Telecom wrote the entry - the rules on whose calls to keep and
+            // Telecom wrote the entry - the rules on whose calls to record and
             // the caller's name went unapplied (review round 28; read, not
             // produced).
             // And a message's file, not named till its end: one begun about

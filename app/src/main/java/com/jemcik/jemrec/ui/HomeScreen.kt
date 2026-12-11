@@ -440,8 +440,8 @@ fun HomeScreen(
                 // This read "Nothing yet. Recording starts by itself when a
                 // call does" - a sentence about how the recorder works rather
                 // than about the list, in the one place a person is looking for
-                // their recordings. It was also not true: with "Record every
-                // call" off nothing starts by itself, the app asks first. The
+                // their recordings. It was also not true: with Automatic
+                // recording off nothing starts by itself, the app asks first. The
                 // header already says which mode is on, so this says the one
                 // thing the header cannot: there is nothing here.
                 Column(

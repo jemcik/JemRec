@@ -1258,8 +1258,8 @@ class CallMonitorService : Service() {
         }
     }
 
-    /** The message is the user's call now: recorded on, in Record every
-     *  call. In Ask first the recorder stopped at the takeover, and its
+    /** The message is the user's call now: recorded on, with Automatic
+     *  recording. In Ask first the recorder stopped at the takeover, and its
      *  prompt (CALL_STARTED) asks about the rest. */
     private fun messageTaken() {
         messageCall = null
@@ -1718,8 +1718,8 @@ class CallMonitorService : Service() {
          *  greeting is playing; [EXTRA_TEST] for a diagnostics test call. */
         const val ACTION_MESSAGE_STARTED = "com.jemcik.jemrec.MESSAGE_STARTED"
         /** Sent by the daemon when the user took over a message - unmuting on
-         *  the call screen, Talk to them, a second call answered - in Record
-         *  every call. */
+         *  the call screen, Talk to them, a second call answered - with
+         *  Automatic recording on. */
         const val ACTION_MESSAGE_TAKEN = "com.jemcik.jemrec.MESSAGE_TAKEN"
 
         /** Sent by the daemon when the call's recording stopped mid-call

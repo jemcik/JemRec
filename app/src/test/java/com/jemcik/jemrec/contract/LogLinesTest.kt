@@ -447,8 +447,8 @@ class LogLinesTest {
                     "Shell.read(Shell.CMD, \"settings\", \"get\", \"global\", name)",
                     "CMD = \"/system/bin/cmd\"", "readGlobal(\"adb_enabled\")", "failure = \"exit \" + ran.exit",
                 ),
-                "answering machine - not answering: whose calls to keep" to
-                    listOf(machineSays, "Decision.No(\"whose calls to keep leaves this caller out\")"),
+                "answering machine - not answering: whose calls to record" to
+                    listOf(machineSays, "Decision.No(\"whose calls to record leaves this caller out\")"),
                 "not answering: paused after an emergency call" to
                     listOf(machineSays, "Decision.No(\"paused after an emergency call\")"),
                 "another app's call through Telecom is off-hook" to

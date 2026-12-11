@@ -1816,9 +1816,10 @@ SETUP = [
           "keep theirs."),
 
     ("h2", "Choosing when to record"),
-    ("p", "**Record every call**, in Settings, decides this."),
+    ("p", "**Automatic recording**, in Settings, decides this."),
     ("ul", [
-        "**On**, the default: every call is recorded and you are not asked.",
+        "**On**, the default: every call is recorded, but for any that **Whose "
+        "calls to record** leaves out, and you are not asked.",
         "**Off**: when a call starts a notification appears with **Record** and "
         "**Not now**, and the phone vibrates, twice, shortly - unless that "
         "notification's vibration is off in Android's settings. Nothing is captured until you tap Record, so the opening "
@@ -1835,7 +1836,7 @@ SETUP = [
           "**Not recording this call**, has **Record** - open it out in the "
           "shade, if it is folded. From Android 14 you can swipe that one away "
           "too, on an unlocked phone, and Record with it."),
-    ("p", "**Record button over calls**, under Record every call while that is "
+    ("p", "**Record button over calls**, under Automatic recording while that is "
           "off, is a button on the call's screen, on a locked phone too, that "
           "stays until you answer it or the call ends: **Record**, or the cross "
           "for Not now. Drag it up or down to where it is not in the way; it is "
@@ -1864,7 +1865,7 @@ SETUP = [
         "A recording starts when the call is answered. An outgoing call's "
         "ringing is not in it, and a call nobody answered is not saved at all.",
         "With call waiting, each call gets its own recording.",
-        "Whose calls to keep decides before anything is recorded.",
+        "Whose calls to record decides before anything is recorded.",
     ]),
     ("p", "Tracking reads this: it never answers or holds a call, and shows no "
           "screen of its own during one, and ends one only for the answering "
@@ -1878,20 +1879,25 @@ SETUP = [
           "off-hook, as it did before 0.14, and the answering machine, which "
           "needs it, answers nothing."),
 
-    ("h2", "Whose calls to keep"),
-    ("p", "**Whose calls to keep**, in Settings, narrows down which calls are "
-          "kept. **Your contacts**: all of them, all but some, only some, or "
-          "none — for the last three you pick the contacts. **Other numbers**, a "
-          "switch of its own: numbers not in your contacts, and hidden ones. "
-          "Until you change either, every call is kept."),
+    ("h2", "Whose calls to record"),
+    ("p", "**Whose calls to record**, in Settings, can leave some people's "
+          "calls out. **Your contacts**: all of them, all but some, only some, or "
+          "none — for **All but** and **Only** you pick the contacts. **Everyone "
+          "else**, a switch: numbers not in your contacts, and hidden ones. "
+          "Until you change either, every call is recorded."),
     ("p", "With exact call tracking, JemRec knows who a call is with while it "
           "still rings, and a call your choice leaves out is not recorded at "
           "all. Without it, who a call was with is only known once it has ended, "
-          "from the call log: every call is recorded, and one your choice leaves "
-          "out is deleted the moment it ends, before it is saved anywhere. "
-          "Either way, if JemRec cannot tell who it was, the recording is kept. In ask-first "
-          "mode, a call you tap Record on is always kept. The Calls tab marks a "
-          "call that was left out."),
+          "from the call log: a call your choice leaves out is recorded all the "
+          "same, and deleted the moment it ends, before it is saved anywhere. "
+          "Either way, if looking up who it was fails, the recording is kept. "
+          "The Calls tab says **Left out by your settings** beside a call left "
+          "out: there is no recording of it to get back."),
+    ("p", "With Automatic recording off, JemRec asks about each call, whoever it "
+          "is with, and your choice here decides only whom the answering machine "
+          "answers."),
+    ("p", "This is not what keeps a recording from auto-delete: for that, tap "
+          "the bookmark on it."),
     ("p", "It needs permission to read the call log and your contacts, to tell "
           "who a call was with; its screen asks for it if you have not given it."),
 
@@ -1958,7 +1964,7 @@ SETUP = [
           "the app's own, JemRec lets go of its own at once."),
     ("p", "These are not phone calls, so their recordings are in Recordings, "
           "marked with the app's icon, and not in the Calls tab. Whose calls to "
-          "keep does not apply to them — the app's switch is the rule."),
+          "record does not apply to them — the app's switch is the rule."),
     ("p", "**Google Meet** puts its calls in the phone's call log, through "
           "Android's own call service, and up to JemRec 0.21 they were taken for "
           "phone calls: every Meet call and meeting was recorded, with no switch "
@@ -2014,8 +2020,8 @@ SETUP = [
         "is in it until then - a caller somewhere noisy may never count as "
         "silent.",
     ]),
-    ("p", "**Who it answers** is not a setting of its own: it answers only the "
-          "callers JemRec records, so **Whose calls to keep** applies to both. "
+    ("p", "**Who it answers** is not a setting of its own: a caller that "
+          "**Whose calls to record** leaves out is not answered. "
           "It never answers while you are on another call - a phone call, a "
           "messenger call or a meeting - while roaming, or while recording is "
           "off, and a caller JemRec cannot identify is left to ring. It needs Exact call tracking: "
@@ -2197,7 +2203,7 @@ SETUP = [
           "that was recorded has the ▶ beside its length and plays on a tap; one "
           "the answering machine took says **Message**. A call "
           "that was not says why, where JemRec knows: **In Recently deleted**, "
-          "**Recording deleted**, **Left out by your rules**, **Too short**, "
+          "**Recording deleted**, **Left out by your settings**, **Too short**, "
           "**Recorded, not saved yet** (still on the recorder, collected when it "
           "can be - and right after a call, for the seconds until it is saved), "
           "**Recording was off**, **Ask first, not recorded**, **Hung up during "
@@ -2556,7 +2562,7 @@ SETUP = [
          "swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once "
          "JemRec is switched off."],
         ["**A call was not recorded**", "An answered call in your call log has no "
-         "recording. Only in Record every call mode, and only with call log "
+         "recording. Only with Automatic recording on, and only with call log "
          "access. Tapped, the Calls tab shows the calls not recorded; "
          "**Self-test** checks the recorder."],
         ["**Part of a call not saved**", "The recorder was started again during a "
@@ -2655,11 +2661,11 @@ SETUP = [
           "works, with the time as each recording's headline."),
     ("p", "**Recording**"),
     ("ul", [
-        "**Record every call** — record everything, or be asked each time.",
-        "**Record button over calls** — while Record every call is off: a "
+        "**Automatic recording** — record without asking, or be asked each time.",
+        "**Record button over calls** — while Automatic recording is off: a "
         "button on the call's screen to be asked with; see Choosing when to "
         "record.",
-        "**Whose calls to keep** — your contacts (all, all but some, only some, "
+        "**Whose calls to record** — your contacts (all, all but some, only some, "
         "or none) and numbers not in your contacts. Needs Show who called.",
         "**Answering machine** — off until you turn it on; see The answering "
         "machine.",
@@ -2757,8 +2763,8 @@ SETUP = [
         "which way the last call was recorded.",
         "**Diagnostics** — whether the recorder is running, a self-test that "
         "proves a call would be recorded, a way to start the recorder by "
-        "hand, and **Copy a report**: this phone and how its last call was "
-        "recorded — which way, how loud each side came out, what was playing "
+        "hand, and **Copy a report**: this phone, whether your settings leave "
+        "any calls out, and how its last call was recorded — which way, how loud each side came out, what was playing "
         "— and, if the last call in a messenger you switched on was not "
         "recorded, why, with no numbers or names in it. It is what a bug report "
         "wants.",
@@ -3240,7 +3246,7 @@ ICONS = {
         "M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"),
     "cloud": (  # cloud_off
         "M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"),
-    "person": (  # person, as on Settings' Whose calls to keep
+    "person": (  # person, as on Settings' Whose calls to record
         "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"),
     "missed": (  # call_missed
         "M19.59 7L12 14.59 6.41 9H11V7H3v8h2v-4.59l7 7 9-9z"),
@@ -3528,7 +3534,7 @@ WHY = [
      "went by unrecorded &mdash; each gets a notification, so you do not find "
      "out on the day you need the call."),
     ("rules", "Your rules",
-     "Record every call or be asked first, keep only some people&rsquo;s calls, "
+     "Record every call or be asked first, record only some people&rsquo;s calls, "
      "and let old or very short recordings clear themselves away."),
     ("open", "Free, open and verifiable",
      "Apache-2.0, and F-Droid rebuilds every release from this source and "
@@ -3568,8 +3574,8 @@ SCREENS = [
 # (title, text, section of the manual); FEATURE_ROWS sets them beside pictures.
 FEATURES = [
     ("Record every call, or be asked",
-     "Automatic mode records every call; ask-first records nothing until you "
-     "tap Record &mdash; in a notification, or on a button over the call&rsquo;s "
+     "Automatic mode records every call you have not left out; ask-first records "
+     "nothing until you tap Record &mdash; in a notification, or on a button over the call&rsquo;s "
      "screen that stays until you answer it or the call ends. About 12&nbsp;MB "
      "an hour, or smaller or larger in Settings "
      "&rarr; Saving &rarr; Quality. A Quick Settings tile turns recording on "
@@ -3579,10 +3585,10 @@ FEATURES = [
      "Exact call tracking cuts the ringing, skips calls nobody answered, and "
      "splits call waiting into one recording per call.",
      "exact-call-tracking"),
-    ("Keep only the calls you want",
+    ("Record only the calls you want",
      "All your contacts, all but some, only some, or none &mdash; and other "
      "numbers on their own switch.",
-     "whose-calls-to-keep"),
+     "whose-calls-to-record"),
     ("Messenger calls",
      "WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both "
      "sides, each switched on separately, with the caller&rsquo;s name from "
@@ -3622,8 +3628,8 @@ FEATURES = [
     ("Answering machine",
      "Off until you switch it on. Answers a phone call you have not taken after 5 to "
      "30 seconds &mdash; after two rings when Do Not Disturb would silence the "
-     "caller &mdash; plays the greeting you recorded and keeps the message, by "
-     "the same rules as recording. Take the call or hang up from its "
+     "caller &mdash; plays the greeting you recorded and keeps the message; a "
+     "caller you left out of recording, it does not answer. Take the call or hang up from its "
      "notification while they speak. Unless you do, a call it took is a "
      "missed call in your phone&rsquo;s call log, and when a caller hangs up "
      "during the greeting without a word, you get a missed-call notification. "
@@ -3657,8 +3663,8 @@ PRIVACY_POINTS = [
      "Settings opens GitHub in your browser when you tap it; JemRec itself asks "
      "no server anything."),
     ("person", "Calls and contacts only if you allow them",
-     "To name callers, keep calls by who they were with, and notice a call that "
-     "went unrecorded. Everything works without them."),
+     "To name callers, record or leave out calls by who they are with, and notice "
+     "a call that went unrecorded. Everything works without them."),
     ("missed", "Your call log is changed in one way only",
      "A call the answering machine took, unless you took it over or hung up, is "
      "marked missed, as it would be had the phone rung out. The recorder does "
@@ -3992,7 +3998,7 @@ def _tour() -> str:
 # What you can do, a row each: the picture, then the FEATURES beside it.
 FEATURE_ROWS = [
     (lambda: timeline("tracking"),
-     ["Record every call, or be asked", "Start at the answer", "Keep only the calls you want"]),
+     ["Record every call, or be asked", "Start at the answer", "Record only the calls you want"]),
     (lambda: crop("calls", "The Calls tab: calls that were missed, not answered, or "
                            "hung up during the greeting"),
      ["See every call", "Messenger calls"]),
@@ -4377,7 +4383,7 @@ HOW_BODY = f"""
   {timeline("tracking")}
 
   <h3>Only the calls you want</h3>
-  <p>Keep every call, only your contacts&rsquo;, only strangers&rsquo;, or
+  <p>Record every call, only your contacts&rsquo;, only strangers&rsquo;, or
      everyone&rsquo;s but a few people&rsquo;s. Name files by date, or with the
      caller or their number in them &mdash; and on an Honor, the way
      Honor&rsquo;s own Phone app looks for them, so its call history gets a
@@ -4444,7 +4450,7 @@ HOW_BODY = f"""
     <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>A reboot kills the recorder; this is what arms the job that rebuilds it.</td></tr>
     <tr><td><code>READ_MEDIA_AUDIO</code></td><td>To list recordings made before a reinstall. Refusing it only hides those.</td></tr>
     <tr><td><code>READ_EXTERNAL_STORAGE</code></td><td>Android 12 only, which has no <code>READ_MEDIA_AUDIO</code>: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those.</td></tr>
-    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to keep or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded.</td></tr>
+    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded.</td></tr>
     <tr><td><code>MANAGE_ONGOING_CALLS</code></td><td>For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine&rsquo;s call if the recorder is lost mid-message. The machine&rsquo;s answering is the recorder&rsquo;s, as the shell. Android also shows it other apps&rsquo; calls that go through its call service, as WhatsApp&rsquo;s and Meet&rsquo;s do; from Android 14 it counts them for the recorder, to know whether one holds the phone&rsquo;s audio, and keeps nothing of them.</td></tr>
     <tr><td><code>USE_FULL_SCREEN_INTENT</code></td><td>Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks.</td></tr>
     <tr><td><code>SYSTEM_ALERT_WINDOW</code></td><td>For Ask first's <em>Record button over calls</em>, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (<em>Display over other apps</em>); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed.</td></tr>
@@ -4593,7 +4599,7 @@ PRIVACY_DATA = [
      "deletes it."),
     ("Contact names and photos", "read where they are", "not copied, unless you choose", "only if you allow it",
      "Read from the phone&rsquo;s own call log and contacts, only if you allow "
-     "it, to label a recording, to show the Calls tab, to keep or leave out a "
+     "it, to label a recording, to show the Calls tab, to record or leave out a "
      "call by who it was with, and to notice a call that was not recorded. Names "
      "and numbers are not copied or stored; the lookup happens each time it is "
      "needed. Two choices change that, and only when you make them: a file name "
@@ -4601,7 +4607,7 @@ PRIVACY_DATA = [
      "recording&rsquo;s file name, and so in the app&rsquo;s private storage, "
      "where JemRec keeps what it knows of a recording by its file name (which "
      "ones are marked to keep, say); and the contacts "
-     "you pick under Whose calls to keep are stored there as your contacts "
+     "you pick under Whose calls to record are stored there as your contacts "
      "app&rsquo;s own links to them. Exact call tracking, below, keeps numbers "
      "too."),
     ("Call tracking", "the app&rsquo;s private storage", "the last 40 phone calls", "while Exact call tracking is on",
@@ -4628,7 +4634,7 @@ PRIVACY_DATA = [
     ("Call times", "the app&rsquo;s private storage", "mostly 7 days", "every call",
      "When each recorded call started, which way it went and how long it lasted, "
      "the time of any call the app told you was not recorded, of any call your "
-     "choice of whose calls to keep left out, and of any call whose caller hung "
+     "choice of whose calls to record left out, and of any call whose caller hung "
      "up during your greeting, and of the answering machine&rsquo;s test calls. "
      "No names, no numbers. Kept in the app&rsquo;s private storage for seven "
      "days, so the missed-call check never reports a call twice or takes a "
@@ -4668,7 +4674,7 @@ PRIVACY_DATA = [
     ("Settings", "the app&rsquo;s private storage", "until you uninstall", "always",
      "The app&rsquo;s own private storage: whether recording is on, whether to "
      "ask before each call, whether to show each call when it ends, where to "
-     "save, how to name files, whose calls to keep, which messengers&rsquo; "
+     "save, how to name files, whose calls to record, which messengers&rsquo; "
      "calls to record, the auto-delete rules, the answering machine&rsquo;s, "
      "what turning JemRec off switches off besides, whether Start without "
      "Wi-Fi is on and the number of its debugging port, the recordings&rsquo; "

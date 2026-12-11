@@ -1,11 +1,12 @@
 package com.jemcik.jemrec.calls
 
 import com.jemcik.jemrec.calls.CallRules.Contacts
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Whose calls to keep, for a number that can belong to several contacts, or
+/** Whose calls to record, for a number that can belong to several contacts, or
  *  to none, and when the chosen contacts could not be read. */
 class CallRulesContactsTest {
 
@@ -29,6 +30,23 @@ class CallRulesContactsTest {
     @Test fun aNumberInNoContactIsOtherNumbers() {
         assertTrue(CallRules.keeps(Contacts.ONLY, true, emptyList(), setOf(x)))
         assertFalse(CallRules.keeps(Contacts.ONLY, false, emptyList(), setOf(x)))
+    }
+
+    /** What Settings and Copy a report say the rules come to is what the rules
+     *  do: asked of a number in no contact, of each chosen contact and of
+     *  one not chosen. "None" read as "every call" would be issue #186 again. */
+    @Test fun whatTheyComeToIsWhatTheyDo() {
+        for (contacts in Contacts.entries) for (others in listOf(true, false)) for (n in 0..2) {
+            val chosen = (1L..n).toSet()
+            val kept = (listOf(emptyList<Long>(), listOf(99L)) + chosen.map { listOf(it) })
+                .map { CallRules.keeps(contacts, others, it, chosen) }
+            val lets = when {
+                kept.all { it } -> CallRules.Lets.ALL
+                kept.none { it } -> CallRules.Lets.NONE
+                else -> CallRules.Lets.SOME
+            }
+            assertEquals("$contacts, others $others, $n chosen", lets, CallRules.lets(contacts, others, n))
+        }
     }
 
     @Test fun allAndNoneNeedNoChosenContacts() {

@@ -128,7 +128,7 @@ private fun statusWords(call: CallHistory.Call): String = when (call.status) {
     Status.TEST_CALL -> "Answering machine test"
     Status.IN_TRASH -> "In Recently deleted"
     Status.DELETED -> "Recording deleted"
-    Status.SKIPPED -> "Left out by your rules"
+    Status.SKIPPED -> "Left out by your settings"
     Status.TOO_SHORT -> "Too short"
     Status.PENDING -> "Recorded, not saved yet"
     Status.RECORDING_OFF -> "Recording was off"

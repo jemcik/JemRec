@@ -185,7 +185,7 @@ internal object SavePlan {
     /** The settings that bear on it. */
     class Settings(
         val format: FileNames.Format,
-        /** Whether the rules on whose calls to keep get a say in this one. */
+        /** Whether the rules on whose calls to record get a say in this one. */
         val ruled: Boolean,
         /** Whether the rules keep a call with these contacts (none: a number
          *  in no contact). */

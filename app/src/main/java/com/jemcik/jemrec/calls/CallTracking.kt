@@ -24,7 +24,7 @@ import kotlin.math.abs
  *   - Call waiting: one recording of two calls is saved as one per call.
  *   - Who it was, exactly and at once, without waiting for the call log -
  *     but only with the call-log permission, the same consent as before.
- *   - Whose calls to keep can leave a call out before it is recorded.
+ *   - Whose calls to record can leave a call out before it is recorded.
  *   - The end of a call reaches the app directly, a second way to save it.
  *
  * A SWITCH, ON UNLESS TURNED OFF. The permission would let an app see every

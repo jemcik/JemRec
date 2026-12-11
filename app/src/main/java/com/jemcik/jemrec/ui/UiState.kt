@@ -171,7 +171,8 @@ data class UiState(
     val systemOptimizationSwitch: Boolean = false,
     val folder: String = "",
     val usingDefaultFolder: Boolean = true,
-    /** True when every call is recorded without asking. */
+    /** True when calls are recorded without asking: all, but for those that
+     *  Whose calls to record leaves out. */
     val automatic: Boolean = true,
     /** Ask first's button over calls, switched on (CallButton.enabled). */
     val callButton: Boolean = false,
@@ -271,7 +272,7 @@ data class UiState(
     /** Auto-delete's two rules, 0 for off. See Retention. */
     val autoDeleteAfterDays: Int = 0,
     val autoDeleteShorterThan: Int = 0,
-    /** Whose calls to keep - see CallRules - and the contacts chosen for it. */
+    /** Whose calls to record - see CallRules - and the contacts chosen for it. */
     val ruleContacts: CallRules.Contacts = CallRules.Contacts.ALL,
     val ruleOtherNumbers: Boolean = true,
     val ruleChosen: List<CallRules.Chosen> = emptyList(),

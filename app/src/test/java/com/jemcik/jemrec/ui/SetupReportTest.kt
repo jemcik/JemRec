@@ -61,7 +61,7 @@ class SetupReportTest {
     @Test fun itsPhoneLineIsTheCallReportsToo() {
         val callReport = com.jemcik.jemrec.capture.LastCallReport.text(
             "1.9", "motorola motorola edge 50 neo", "Android 15 (API 35), build V1UI35H.11-27-5",
-            emptyList(), tracking = false, answering = false, monoCalls = false, recorder = null,
+            automatic = true, whoseCalls = "every call", messengerApps = emptyList(), tracking = false, answering = false, monoCalls = false, recorder = null,
         )
         assertEquals(callReport.lines()[1], report(emptyList()).lines()[1])
     }

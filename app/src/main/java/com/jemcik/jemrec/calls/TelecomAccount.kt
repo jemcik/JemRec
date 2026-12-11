@@ -47,7 +47,7 @@ internal object TelecomAccount {
     /**
      * Whether the call [id], ringing or dialled, is left out before it is
      * recorded: only one on its own ([callsUp]), with no other call ended in
-     * the last [RECENT_END_MS] ([tracked]), in Record every call
+     * the last [RECENT_END_MS] ([tracked]), recording automatically
      * ([automatic]), and with the rules saying no ([keeps]: null is "cannot
      * tell", which keeps it). Each asked only when the one before let it
      * through: the last is a contacts lookup.

@@ -21,7 +21,7 @@ import com.jemcik.jemrec.recordings.Recording
  *   - the recording is in Recently deleted (Trash);
  *   - it was recorded and then deleted - known for a week, from the ledger
  *     the missed-call check keeps (CallLedger);
- *   - the user's rules on whose calls to keep left it out (CallRules) -
+ *   - the user's rules on whose calls to record left it out (CallRules) -
  *     known for a week, from the same ledger;
  *   - it was too short to count (the missed-call check's own threshold);
  *   - recording was off, or in ask-first mode, at the time (CoverageHistory);

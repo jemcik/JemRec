@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 /**
  * Ask first's Record button over the call's screen: off until switched on in
- * Settings, under Record every call.
+ * Settings, under Automatic recording.
  *
  * WHAT IT IS FOR. The question is a notification (RecordPrompt), and how long
  * a notification stays in front is the phone's: until it is answered on stock

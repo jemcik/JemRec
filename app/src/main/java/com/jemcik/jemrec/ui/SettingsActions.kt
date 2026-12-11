@@ -156,7 +156,7 @@ internal class SettingsActions(
     }
 
     /**
-     * Switch between recording every call and being asked each time.
+     * Switch between recording automatically and being asked each time.
      *
      * Written straight through rather than deferred, because the very next call
      * could arrive seconds from now and it must use the setting the user just
@@ -293,7 +293,7 @@ internal class SettingsActions(
         reading.now()
     }
 
-    /** Whose calls to keep. Applied to calls from now on; see CallRules. */
+    /** Whose calls to record. Applied to calls from now on; see CallRules. */
     fun setRuleContacts(contacts: CallRules.Contacts) {
         CallRules.setContacts(app, contacts)
         state.update { it.copy(ruleContacts = contacts) }

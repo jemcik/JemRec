@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3598 JVM tests, no device needed - 2881 for the app, 705 for the daemon and
+3607 JVM tests, no device needed - 2890 for the app, 705 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -128,7 +128,7 @@ misread name is a recording dated wrong).
 **The screens are tested too**, on the JVM, under Robolectric: the real
 composables drawn from a state the test sets up - recording, switched off,
 unable to record, playing, selecting, empty, a permission missing, a rule
-that keeps nothing, a phone too old for messenger calls, the dialogs - in
+that records nothing, a phone too old for messenger calls, the dialogs - in
 light and dark, and at twice the text size. Each is compared with a PNG in
 `app/src/test/screenshots`; a screen that comes out different fails the
 build, and `app/build/outputs/roborazzi` then holds the reference, what was

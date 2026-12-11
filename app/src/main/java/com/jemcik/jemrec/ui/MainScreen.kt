@@ -509,7 +509,7 @@ internal fun AppHeader(state: UiState, vm: MainViewModel, panel: (@Composable ()
     }
     SettingsBar(
         title = when (state.screen) {
-            Screen.WHOSE_CALLS -> "Whose calls to keep"
+            Screen.WHOSE_CALLS -> "Whose calls to record"
             Screen.MESSENGER_CALLS -> "Messenger calls"
             Screen.DIAGNOSTICS -> "Diagnostics"
             Screen.ANSWERING_MACHINE -> "Answering machine"

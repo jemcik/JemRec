@@ -236,8 +236,7 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
 
         SettingsGroup(
             "When it answers",
-            note = "It answers only the callers JemRec records: Whose calls to keep, in " +
-                "Settings, applies here too.",
+            note = "Which callers it answers is set by Whose calls to record, in Settings.",
         ) {
             row {
                 SettingsRow(
