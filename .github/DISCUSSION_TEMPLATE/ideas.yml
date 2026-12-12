@@ -1,19 +1,24 @@
 # The form a new post in Ideas shows. GitHub ties it to the category by the
 # file name, the category's slug, and reads it from the default branch only
 # (docs.github.com, "Creating discussion category forms", read 2026-11-28).
-# Shizuku was asked for three times in four weeks (#78, #124, #153); the box
-# below has to be ticked before a post can go up.
+# Shizuku was asked for three times in four weeks (#78, #124, #153), and a
+# messenger's fork twice in a month (#96 Forkgram, #201 Molly, a Signal fork
+# posted after the Shizuku box alone was ticked); both boxes below have to be
+# ticked before a post can go up.
 body:
   - type: markdown
     attributes:
       value: |
         **Not planned: Shizuku.** JemRec gets its rights from the phone's own Wireless debugging, with no second app, by design - why: [discussion #155](https://github.com/jemcik/JemRec/discussions/155).
+        **Not planned: forks of a messenger** (Molly, Forkgram and the like). *Messenger calls* has only each app's own builds - why: [discussion #96](https://github.com/jemcik/JemRec/discussions/96).
         If your idea is already in Ideas, upvote it instead.
   - type: checkboxes
     attributes:
       label: Before you post
       options:
         - label: My idea is not about Shizuku.
+          required: true
+        - label: My idea is not about a fork of a messenger.
           required: true
   - type: textarea
     attributes:

@@ -15,8 +15,11 @@ Wireless debugging and starts a recorder that runs as the shell user
 - Screen tests compare against `app/src/test/screenshots`. After a meant change:
   `./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true`,
   then look at every PNG that changed.
-- Emulator checks, every change: `python3 tools/emulator_checks.py
-  --changed`. A change with no platform tag runs the core checks and those
+- Emulator checks, every change that reaches the APK or a check: `python3
+  tools/emulator_checks.py --changed`. Docs, the site, README, the store's
+  texts, `.github`, unit tests or a tool no check reads reach neither: the
+  script says "nothing to run" and builds nothing, so don't start it for
+  them (2026-12-12). A change with no platform tag runs the core checks and those
   tagged for its files on the Android 12 and 17 AVDs. One with a platform tag
   (the call path, platform code: the tags it names) runs its checks on 12 and
   16, and the core checks with its version-specific ones on 13, 14, 15 and

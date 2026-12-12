@@ -3741,6 +3741,17 @@ FAQ = [
      "your side is recorded until the phone restarts. If a call in an app you "
      "switched on is not recorded, <em>Copy a report</em> in Diagnostics says "
      "why &mdash; paste it into an issue on GitHub."),
+    ("Does it record Molly, Forkgram or another fork of a messenger?",
+     "No. <em>Messenger calls</em> has only each app&rsquo;s own builds, from "
+     "the people who make it, and no forks or other unofficial builds. "
+     "Telegram alone has many forks, and each would need an entry of its own "
+     "in JemRec. A fork can also change, in any release, what JemRec relies "
+     "on: the call notification it reads the caller&rsquo;s name from, and "
+     "whether the app lets its call audio be recorded. The apps&rsquo; own "
+     "builds are recognised outside the Play Store too: Signal&rsquo;s APK from "
+     "signal.org, Telegram&rsquo;s from telegram.org. More in "
+     "<a href=\"https://github.com/jemcik/JemRec/discussions/96\">discussion "
+     "#96</a>."),
     ("Will callers hear my greeting?",
      "On the two phones we have tried it on, yes, and on a user&rsquo;s Redmi "
      "Note&nbsp;10T with <em>Phone calls in mono</em> on. No app can play sound into a "

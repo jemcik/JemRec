@@ -284,8 +284,18 @@ its checks are done. Which checks, and on which AVDs, follows what changed:
     python3 tools/emulator_checks.py --changed
 
 That is the ten core checks (`CORE`) and every check tagged for a file the
-branch changed against main (`TAGS`, by `FILE_TAGS`). It prints each file,
-its tags, and what each AVD runs.
+branch changed against main (`TAGS`, by `FILE_TAGS`) - or nothing, where no
+file reaches the APK or a check. It prints each file, its tags, and what
+each AVD runs.
+
+- **Nothing:** for a file that reaches neither the APK nor a check - the
+  docs and the site, README and the other notes, the store's texts, GitHub's
+  forms and workflows, the tools no check reads, the unit tests and their
+  lint rules. A branch of only those runs nothing: `--changed` says so and
+  stops before it builds. On 2026-12-12 an Ideas form and an FAQ entry
+  booted the Android 12 AVD for four core checks of an APK they had not
+  changed. The licence texts in the app's assets are in the APK, and take
+  the core.
 
 - **A change with no platform tag** (save, screens): its checks on the
   Android 12 and 17 AVDs, the oldest and the newest.
@@ -313,7 +323,8 @@ its tags, and what each AVD runs.
   its retry, the runner and its tries, the boot and its flags, the faults'
   readers and repairs, the log keeper, the verdict) and every top-level
   line no name holds, so a change to either takes every check. A change to
-  `main`, the tags, the quarantine or the summary takes none (`NOT_ENV`
+  `main`, the tags, the quarantine or the summary takes none, and not the
+  core either (`NOT_ENV`
   says why for each name; the tests hold every name `main` and the runners
   use to one side or the other). Until 2026-12-09 an attribute counted as
   a use: `adb`'s `subprocess.run` reached the runner's `run`, every one of
@@ -446,8 +457,9 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 295 tests cover the picks it would have made for releases on main (1.10
-on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), 1.16.1's
+Those 299 tests cover the picks it would have made for releases on main (1.10
+on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
+for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
 own helpers, a top-level line or the stand-ins' files it reaches and by no
 other change, the APK's key by its entries and how they are packed alone,

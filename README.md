@@ -424,6 +424,22 @@ why - paste it into an issue on GitHub.
 </details>
 
 <details>
+<summary><b>Does it record Molly, Forkgram or another fork of a messenger?</b></summary>
+
+<br>
+
+No. *Messenger calls* has only each app's own builds, from the people who make
+it, and no forks or other unofficial builds. Telegram alone has many forks,
+and each would need an entry of its own in JemRec. A fork can also change, in
+any release, what JemRec relies on: the call notification it reads the
+caller's name from, and whether the app lets its call audio be recorded. The
+apps' own builds are recognised outside the Play Store too: Signal's APK from
+signal.org, Telegram's from telegram.org. More in
+[discussion #96](https://github.com/jemcik/JemRec/discussions/96).
+
+</details>
+
+<details>
 <summary><b>Will callers hear my greeting?</b></summary>
 
 <br>

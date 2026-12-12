@@ -143,7 +143,7 @@ class Tags(unittest.TestCase):
         files = git("ls-files").split()
         self.assertEqual([f for f in files if ec.tags_of(f) is None], [])
 
-    def test_the_adb_client_takes_every_check_and_its_papers_the_core(self):
+    def test_the_adb_client_takes_every_check_and_its_papers_none(self):
         # Its code is the transport every check starts through (1.14); its
         # tests, lint rules, hashes, notes and licences reach no phone.
         for f in ("libadb/src/main/java/io/github/muntashirakon/adb/AdbConnection.java",
@@ -151,7 +151,57 @@ class Tags(unittest.TestCase):
             self.assertEqual(ec.tags_of(f), ("full",), f)
         for f in ("libadb/src/test/java/io/github/muntashirakon/adb/OpenTest.java", "libadb/lint.xml",
                   "libadb/UPSTREAM.sha256", "libadb/COPYING", "libadb/LICENSES/MIT", "libadb/PATCHES.md"):
+            self.assertEqual(ec.tags_of(f), (), f)
+
+    def test_what_reaches_neither_the_apk_nor_a_check_takes_nothing(self):
+        # 2026-12-12: an Ideas form and an FAQ entry booted the Android 12
+        # AVD for four core checks of an APK they had not changed.
+        for f in ("README.md", "CLAUDE.md", "docs/index.html", "docs/DEVELOPMENT.md", "docs/jemrec.css",
+                  "fastlane/metadata/android/en-US/changelogs/1.txt", ".github/DISCUSSION_TEMPLATE/ideas.yml",
+                  ".github/workflows/build.yml", ".gitignore", "LICENSE", "tools/build_site.py", "tools/shoot.py",
+                  "tools/hooks/jemrec_guard.py", "tools/tests/test_emulator_checks.py",
+                  "app/src/test/java/com/jemcik/jemrec/ui/screens/SettingsScreenTest.kt",
+                  "app/pure-tests/build.gradle.kts", "shellserver/tests/build.gradle.kts",
+                  "shellserver/lint/build.gradle.kts", "app/lint.xml", "shellprobe/README.md"):
+            self.assertEqual(ec.tags_of(f), (), f)
+        names, platform, why = ec.pick(["README.md", "docs/index.html", "tools/build_site.py",
+                                        ".github/DISCUSSION_TEMPLATE/ideas.yml"])
+        self.assertEqual((names, platform), ([], False))
+        self.assertEqual(len(why), 4, why)
+
+    def test_the_licence_texts_the_app_ships_take_the_core(self):
+        # In the APK, though no check reads them: mapped before *.md and
+        # *LICENSE*, which take nothing.
+        files = git("ls-files", "app/src/main/assets/licenses").split()
+        self.assertGreater(len(files), 3)
+        for f in files:
             self.assertEqual(ec.tags_of(f), ("core",), f)
+
+    def test_a_doc_beside_an_app_file_takes_what_the_app_file_takes(self):
+        settings = "app/src/main/java/com/jemcik/jemrec/ui/SettingsScreen.kt"
+        both, _, _ = ec.pick(["README.md", settings])
+        alone, _, _ = ec.pick([settings])
+        self.assertEqual(both, alone)
+        self.assertTrue(set(ec.CORE) <= set(both))
+
+    def test_a_change_to_this_script_that_reaches_no_check_takes_nothing(self):
+        self.assertEqual(ec.pick([ec.SCRIPT], script=set())[0], [])
+        names, _, _ = ec.pick([ec.SCRIPT], script={"ringing"})
+        self.assertEqual(set(names), set(ec.CORE) | {"ringing"})
+
+    def test_nothing_to_run_stops_before_the_build(self):
+        # --serial with no emulator behind it: a run that went on would be
+        # refused there (only_an_emulator), not build or boot anything.
+        with tempfile.TemporaryDirectory() as tmp:
+            listed = os.path.join(tmp, "files")
+            with open(listed, "w") as out:
+                out.write("README.md\ndocs/index.html\n")
+            said = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "emulator_checks.py"),
+                                   "--files", listed, "--serial", "not-an-emulator"],
+                                  capture_output=True, text=True, cwd=ROOT, timeout=60)
+        self.assertEqual(said.returncode, 0, said.stdout + said.stderr)
+        self.assertIn("nothing to run: no change reaches the APK or a check", said.stdout)
+        self.assertNotIn("building", said.stdout)
 
     def test_greeting_moves_is_quarantined_on_17_alone(self):
         self.assertEqual([k for k in ec.QUARANTINE if k[0] == "greeting_moves"], [("greeting_moves", "37")])
@@ -253,11 +303,6 @@ class Picks(unittest.TestCase):
     def test_a_property_beside_the_version_is(self):
         diff = "+++ b/gradle.properties\n-jemrecVersionCode=11301\n+jemrecVersionCode=11302\n+org.gradle.jvmargs=-Xmx4g\n"
         self.assertFalse(ec.version_only_change(diff))
-
-    def test_docs_alone_take_the_core(self):
-        names, four, _ = ec.pick(["README.md", "docs/DEVELOPMENT.md", "fastlane/metadata/android/en-US/changelogs/1.txt"])
-        self.assertEqual(set(names), set(ec.CORE))
-        self.assertFalse(four)
 
     def test_an_unmapped_file_takes_every_check(self):
         names, four, why = ec.pick(["somewhere/new.thing"])

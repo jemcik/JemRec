@@ -9,7 +9,10 @@
                                      [--only a,b] [--no-retry] [--no-skip]
 
 --changed takes the core checks (CORE) and those tagged for the files changed
-since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs; for
+since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs - and
+nothing for a file that reaches neither the APK nor a check (the docs, the
+site, the store's texts, GitHub's forms, the unit tests): a change of those
+alone runs nothing, and --changed says so before it builds; for
 a platform tag (PLATFORM_TAGS), all of them on 12 and 16 and the core and
 version-specific ones (VERSIONED) on 13, 14, 15 and 17; a build file, or a
 file no pattern maps, takes every check that way, and an SDK change every
@@ -10189,8 +10192,9 @@ COVERED_BY = {
 }
 
 # A changed file's tags, by the first pattern it matches (fnmatch: * crosses
-# folders). ("core",): the core checks alone, as for docs and tests;
-# ("full",): every check, in depth and breadth - what the build, R8 or the
+# folders). (): no check, for a file that reaches neither the APK nor a
+# check, as docs and tests; ("core",): the core checks alone; ("full",):
+# every check, in depth and breadth - what the build, R8 or the
 # manifest change reaches every check. A file no pattern matches is taken as
 # full too, and tools/tests holds every tracked file to a pattern: the
 # daemon's and the debug build's by name, so a new one is mapped when it
@@ -10200,9 +10204,10 @@ _A = "app/src/main/java/com/jemcik/jemrec/"
 _D = "app/src/debug/java/com/jemcik/jemrec/diag/"
 _S = "shellserver/src/com/jemcik/jemrec/shell/"
 FILE_TAGS = [
-    # The tests' own modules, their build files too: no APK is made from them.
-    ("app/src/test/*", ("core",)), ("app/pure-tests/*", ("core",)), ("shellserver/tests/*", ("core",)),
-    ("shellserver/lint/*", ("core",)), ("tools/tests/*", ("core",)), ("libadb/src/test/*", ("core",)),
+    # The tests' own modules, their build files too: no APK is made from them,
+    # and no check reads them.
+    ("app/src/test/*", ()), ("app/pure-tests/*", ()), ("shellserver/tests/*", ()),
+    ("shellserver/lint/*", ()), ("tools/tests/*", ()), ("libadb/src/test/*", ()),
     # The build, R8, the manifests. And this script: the checks whose own
     # code a change reaches (script_checks), or every one.
     ("*AndroidManifest.xml", ("full",)),
@@ -10211,18 +10216,25 @@ FILE_TAGS = [
     ("gradlew*", ("full",)),
     ("gradle.properties", ("full",)),  # but a version bump alone: changed_files
     ("app/proguard-rules.pro", ("full",)),
-    ("app/lint.xml", ("core",)),
+    ("app/lint.xml", ()),
     ("shellserver/build.sh", ("full",)),
     ("tools/emulator_checks.py", ("full",)),
     # The ADB client, built from source since 1.14 (libadb/PATCHES.md): a
     # library every check starts the recorder through. Its lint rules, the
     # tag's hashes and the licence texts run on no phone.
     ("libadb/src/main/*", ("full",)),
-    ("libadb/lint.xml", ("core",)), ("libadb/UPSTREAM.sha256", ("core",)), ("libadb/COPYING", ("core",)),
-    # What no check runs: the core checks alone.
-    ("tools/*", ("core",)), ("docs/*", ("core",)), ("fastlane/*", ("core",)), (".gitignore", ("core",)),
-    (".github/*", ("core",)), ("*.md", ("core",)), ("*LICENSE*", ("core",)), ("shellprobe/*", ("core",)),
+    ("libadb/lint.xml", ()), ("libadb/UPSTREAM.sha256", ()), ("libadb/COPYING", ()),
+    # The licence texts the app shows, from its assets: in the APK, though
+    # no check reads them. Before *.md and *LICENSE* below.
     ("app/src/main/assets/licenses/*", ("core",)),
+    # What reaches neither the APK nor a check, and so runs none: the docs
+    # and the site, the notes, the store's texts and pictures, GitHub's
+    # forms and workflows, the tools no check reads (this script is mapped
+    # above; it imports none of them). On 2026-12-12 an Ideas form and an
+    # FAQ entry booted the Android 12 AVD for four core checks of an APK
+    # they had not changed.
+    ("tools/*", ()), ("docs/*", ()), ("fastlane/*", ()), (".gitignore", ()),
+    (".github/*", ()), ("*.md", ()), ("*LICENSE*", ()), ("shellprobe/*", ()),
     # The probes the messenger checks build their stand-in calls from.
     ("shellserver/probe/*", ("messenger", "call")),
     # The daemon. Its protocol files are held both ways by their own unit
@@ -10424,25 +10436,32 @@ def pick(files, version_only=(), script=None):
     build file or a file no pattern maps.
     [version_only]: files whose one change is the version (gradle.properties
     at a release), which take nothing beyond the core. [script]: the checks
-    a change to this script reaches (script_checks), None for all."""
-    names, platform, why, full = set(CORE), False, [], []
+    a change to this script reaches (script_checks), None for all. The core
+    comes with any check taken; a file that reaches neither the APK nor a
+    check (no tags), or a change to this script that reaches no check,
+    takes nothing - and files of only those, no check at all."""
+    names, platform, why, full = set(), False, [], []
     for path in files:
         if path == SCRIPT and script is not None:
             # Its checks, on the AVDs the app's files ask for - but a
             # version-specific one (VERSIONED) in depth and breadth: its own
             # code takes another path by version, as the 14 and 15 job line
             # did (wifi_back, 2026-11-30; review round 1 of 1.13.3).
-            names.update(script)
+            if script:
+                names.update(CORE, script)
             versioned = sorted(set(script) & set(VERSIONED))
             platform = platform or bool(versioned)
-            why.append(f"{path}: its checks {', '.join(sorted(script)) or '(none: words alone)'}"
+            why.append(f"{path}: " + (f"its checks {', '.join(sorted(script))}" if script else "reaches no check")
                        + (f"; by version: {', '.join(versioned)}" if versioned else ""))
             continue
         tags = ("core",) if path in version_only else tags_of(path)
         if tags is None or "full" in tags:
             full.append(f"{path}: {'no pattern maps it' if tags is None else 'reaches every check'}")
             continue
-        names.update(*(TAGS[tag] for tag in tags if tag != "core"))
+        if not tags:
+            why.append(f"{path}: reaches neither the APK nor a check")
+            continue
+        names.update(CORE, *(TAGS[tag] for tag in tags if tag != "core"))
         platform = platform or any(tag in PLATFORM_TAGS for tag in tags)
         why.append(f"{path}: {', '.join(tags)}")
     if full:
@@ -12948,7 +12967,8 @@ def main():
     which.add_argument("--changed", nargs="?", const="origin/main", metavar="BASE",
                        help="the core checks and those tagged for the files changed since BASE (origin/main): "
                             "on the Android 12 and 17 AVDs; for a platform tag, all on 12 and 16 and the core "
-                            "and version-specific ones on 13, 14, 15 and 17; for an SDK change, all on all six")
+                            "and version-specific ones on 13, 14, 15 and 17; for an SDK change, all on all six; "
+                            "none for files that reach neither the APK nor a check")
     which.add_argument("--files", metavar="LIST",
                        help="as --changed, for the files listed in LIST, one a line - with no diff to read, so no SDK "
                             "change is seen, and a change to this script takes all its checks")
@@ -12986,6 +13006,13 @@ def main():
             if every:
                 names, platform = [c.__name__ for c in CHECKS], True
                 why = ["compileSdk, targetSdk or minSdk changed: every check, on all six"] + why
+        if not names:
+            # Nothing to build, install or boot for: the APK and the checks
+            # are those the last runs had.
+            print("nothing to run: no change reaches the APK or a check")
+            for reason in why:
+                print(f"     {reason}")
+            sys.exit(0)
         keep = uncovered(script) if args.changed else set()
         if keep:
             why.append(f"{', '.join(sorted(keep))}: run in their own right, their coverers changed")
