@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3620 JVM tests, no device needed - 2903 for the app, 705 for the daemon and
+3626 JVM tests, no device needed - 2909 for the app, 705 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -868,8 +868,8 @@ voice-call audio with the screen's lock held and the audio mode left normal,
 back on the loudspeaker and playing on when lowered, moved to the earpiece
 while a call holds it back with JemRec off the screen and the phone raised,
 and playing on there after the call, the player's earpiece
-button moving it too, and with Earpiece in Settings a recording opening there
-- and each move opening the recording again where the sound was, raised,
+button moving it too, and with Earpiece in Settings a recording opening there -
+and each move opening the recording again where the sound was, raised,
 lowered, or paused, moved and played on: where it aimed, from its own log
 line, within 50 ms of the session's place at that moment, and its place
 across the move, against the device's clock, no more than 100 ms ahead - a

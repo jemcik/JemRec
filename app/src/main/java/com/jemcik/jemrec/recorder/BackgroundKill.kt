@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
@@ -47,6 +48,11 @@ object BackgroundKill {
      *  keeps - 16 on the Honor - so this process's own cold start is among
      *  them however many warm starts came after it. */
     private const val START_RECORDS = 64
+
+    /** Reads of Android's records ([readRetried]): how many, and the pause
+     *  between two. */
+    internal const val READ_TRIES = 3
+    internal const val READ_PAUSE_MS = 200L
 
     /** Before anything was ever warned, how old a kill the daemon's wake may
      *  report. The daemon looks every minute and wakes at once, so a kill it
@@ -247,11 +253,12 @@ object BackgroundKill {
      * app updates were not. False before Android 15, where the gap stays (see
      * ARCHITECTURE, "Stopped in the background").
      */
-    private fun startedStopped(context: Context): Boolean {
+    @VisibleForTesting
+    internal fun startedStopped(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
         val am = context.getSystemService(ActivityManager::class.java) ?: return false
-        return runCatching {
-            val starts = am.getHistoricalProcessStartReasons(START_RECORDS).map {
+        return readRetried("start records") {
+            am.getHistoricalProcessStartReasons(START_RECORDS).map {
                 Start(
                     pid = it.pid,
                     processStart = it.startType != ApplicationStartInfo.START_TYPE_WARM &&
@@ -260,6 +267,7 @@ object BackgroundKill {
                     launchedNs = it.startupTimestamps[ApplicationStartInfo.START_TIMESTAMP_LAUNCH],
                 )
             }
+        }.mapCatching { starts ->
             ownStartWasStopped(
                 starts,
                 Process.myPid(),
@@ -267,9 +275,65 @@ object BackgroundKill {
                 startedElapsedNs = Process.getStartElapsedRealtime() * 1_000_000L,
             )
         }.getOrElse {
-            Log.w(TAG, "backgroundkill: could not read start records", it)
+            // A failed read logged its own trace (readRetried); a failure in
+            // the step after it, plain arithmetic, shows here by its class and message.
+            Log.w(TAG, "backgroundkill: could not read start records: $it")
             false
         }
+    }
+
+    /**
+     * [read] - one of Android's record reads, [what] it reads - and, when it
+     * throws, again after [READ_PAUSE_MS], up to [READ_TRIES] reads; the last
+     * failure if none worked, or if the thread is interrupted in a pause.
+     * Every failed read is logged, so a read put right by the next one still
+     * shows. [pause] and [failed] are there for the tests.
+     *
+     * Android 15 and later hand out their live start records, not copies
+     * (AppStartInfoTracker.getStartInfo), and write the reply after letting
+     * go of their lock, while the newest is still being stamped: a timestamp
+     * put between ApplicationStartInfo.writeToParcel's count and the end of
+     * its loop writes one pair more than the count says, and with more than
+     * one record kept the reader, lost, throws (AOSP android15-release to
+     * main, read 2026-12-12). JemRec reads at its own start, the record being
+     * stamped. Seen once in a day of checks on the 16 emulator (2026-12-11):
+     * "could not read start records", a NullPointerException at
+     * BaseParceledListSlice.java:102, just after a Force stop - the start
+     * this read is for - so that start's "started stopped" went unread.
+     * Android's own reader, given JemRec's real records written so on that
+     * emulator, threw just that in all ten cases tried. The window is one
+     * record's write, so a read 200 ms later is very likely whole. The exit
+     * records are handed out live too, but of what Android changes in them
+     * later (AppExitInfoTracker, and NativeTombstoneManager.collectTombstones,
+     * which only ever sets a tombstone binder), each number and the
+     * description is written from a single read, and only clearing the trace
+     * binder mid-write (AppExitInfoTracker's destroyLocked) can make a read
+     * throw: ApplicationExitInfo.writeToParcel checks it, then reads it again.
+     */
+    internal fun <T> readRetried(
+        what: String,
+        pause: (Long) -> Unit = Thread::sleep,
+        failed: (Int, Throwable) -> Unit = { attempt, e ->
+            Log.w(TAG, "backgroundkill: reading $what failed, read $attempt of $READ_TRIES", e)
+        },
+        read: () -> T,
+    ): Result<T> {
+        var failure: Throwable? = null
+        for (attempt in 1..READ_TRIES) {
+            if (attempt > 1) {
+                try {
+                    pause(READ_PAUSE_MS)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
+            }
+            runCatching(read).fold(onSuccess = { return Result.success(it) }, onFailure = {
+                failure = it
+                failed(attempt, it)
+            })
+        }
+        return Result.failure(checkNotNull(failure))
     }
 
     /** When JemRec was last installed or updated; null if it cannot be read. */
@@ -278,14 +342,16 @@ object BackgroundKill {
     }.getOrNull()
 
     /** This process's recent exits, as plain [Exit]s. Empty if unavailable. */
-    private fun recentExits(context: Context): List<Exit> {
+    @VisibleForTesting
+    internal fun recentExits(context: Context): List<Exit> {
         val am = context.getSystemService(ActivityManager::class.java) ?: return emptyList()
         // max=0 means "all it keeps" (up to the platform cap); pid=0, any pid.
-        return runCatching {
+        return readRetried("exit reasons") {
             am.getHistoricalProcessExitReasons(context.packageName, 0, 0)
                 .map { Exit(it.reason, it.timestamp, it.importance) }
         }.getOrElse {
-            Log.w(TAG, "backgroundkill: could not read exit reasons", it)
+            // Each failed read logged its own trace (readRetried).
+            Log.w(TAG, "backgroundkill: could not read exit reasons: $it")
             emptyList()
         }
     }

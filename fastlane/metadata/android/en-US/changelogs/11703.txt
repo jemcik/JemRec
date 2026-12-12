@@ -1,0 +1,1 @@
+1.17.3: On Android 15 and newer, the warning "JemRec was stopped in the background" is now much less likely to be missed when JemRec starts again.

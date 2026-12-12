@@ -7,6 +7,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** What Android's reader throws when a start record was written while being
+ *  stamped: the 16 emulator's line, 2026-12-11 (BaseParceledListSlice.java:102). */
+private const val GARBLED = "Attempt to invoke interface method 'boolean android.os.IBinder.transact(int, " +
+    "android.os.Parcel, android.os.Parcel, int)' on a null object reference"
+
 /**
  * The background-kill decision, off the phone. The rule: the newest exit that
  * was a system kill (REASON_OTHER or REASON_FREEZER) while JemRec was working,
@@ -260,5 +265,71 @@ class BackgroundKillTest {
 
     private companion object {
         const val SLEPT = 4_428.0
+    }
+
+    // Android's record reads (readRetried).
+
+    /** A read that throws [failures] times, then gives [value]; counts reads,
+     *  pauses and the failures it was told of. The nth failure says which. */
+    private class Reads<T>(private var failures: Int, private val value: T) {
+        var reads = 0
+        val pauses = mutableListOf<Long>()
+        val told = mutableListOf<Pair<Int, String?>>()
+        fun pause(ms: Long) { pauses += ms }
+        fun failed(attempt: Int, e: Throwable) { told += attempt to e.message }
+        fun read(): T {
+            reads++
+            if (failures-- > 0) throw NullPointerException("$GARBLED (read $reads)")
+            return value
+        }
+        fun retried() = BackgroundKill.readRetried("records", ::pause, ::failed, ::read)
+    }
+
+    @Test fun aReadThatWorksIsReadOnceWithNoPause() {
+        val reads = Reads(failures = 0, value = "records")
+        assertEquals("records", reads.retried().getOrNull())
+        assertEquals(1, reads.reads)
+        assertEquals(emptyList<Long>(), reads.pauses)
+        assertEquals(emptyList<Pair<Int, String?>>(), reads.told)
+    }
+
+    @Test fun aGarbledReadIsReadAgainAfterAPause() {
+        val reads = Reads(failures = 1, value = "records")
+        assertEquals("records", reads.retried().getOrNull())
+        assertEquals(2, reads.reads)
+        assertEquals(listOf(BackgroundKill.READ_PAUSE_MS), reads.pauses)
+        // The failure put right is still told, so a log shows it.
+        assertEquals(listOf(1 to "$GARBLED (read 1)"), reads.told)
+        // Twice running, the third read gives it.
+        val twice = Reads(failures = 2, value = "records")
+        assertEquals("records", twice.retried().getOrNull())
+        assertEquals(3, twice.reads)
+        assertEquals(listOf(1, 2), twice.told.map { it.first })
+    }
+
+    @Test fun readsThatAllFailGiveTheLastFailure() {
+        val reads = Reads(failures = Int.MAX_VALUE, value = "records")
+        val result = reads.retried()
+        assertTrue(result.exceptionOrNull() is NullPointerException)
+        assertEquals("$GARBLED (read ${BackgroundKill.READ_TRIES})", result.exceptionOrNull()?.message)
+        assertEquals(BackgroundKill.READ_TRIES, reads.reads)
+        assertEquals(List(BackgroundKill.READ_TRIES - 1) { BackgroundKill.READ_PAUSE_MS }, reads.pauses)
+        assertEquals((1..BackgroundKill.READ_TRIES).toList(), reads.told.map { it.first })
+    }
+
+    @Test fun aPauseInterruptedEndsTheReadsWithTheLastFailure() {
+        var reads = 0
+        val result = BackgroundKill.readRetried(
+            "records",
+            pause = { throw InterruptedException() },
+            failed = { _, _ -> },
+        ) { reads++; throw NullPointerException(GARBLED) }
+        // Read (and cleared) first, so a failed assert below leaves no
+        // interrupt behind for the next test on this thread.
+        val interrupted = Thread.interrupted()
+        assertEquals(GARBLED, result.exceptionOrNull()?.message)
+        assertEquals(1, reads)
+        // The interrupt is kept for whoever runs the thread.
+        assertTrue(interrupted)
     }
 }

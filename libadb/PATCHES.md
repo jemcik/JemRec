@@ -149,8 +149,8 @@ declarations, and its `vendor` option is for Bundler and Go modules only
 (GitHub's Dependabot options reference, read 2026-12-05). Instead, once a week
 `.github/workflows/libadb-upstream.yml` runs `tools/libadb_upstream.py`,
 which fails when upstream has a tag past both the one vendored and the
-newest one looked at, or its master has moved past the commit last looked at
-- a merge of one of the pull requests above moves it. All three are in
+newest one looked at, or its master has moved past the commit last looked at -
+a merge of one of the pull requests above moves it. All three are in
 `UPSTREAM.sha256`'s header. Then: rebase (below), or, having looked and taken
 nothing, move the "looked at" lines to that tag and master's commit, and say
 why in the commit. The record holds one tag looked at: a tag this cannot
