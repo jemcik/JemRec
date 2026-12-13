@@ -34,6 +34,7 @@ this one is - or to check that it does what it says.
   [messenger calls](#messenger-calls) ·
   [messenger apps read from their code](#messenger-apps-read-from-their-code) ·
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
+  [your side's level](#your-sides-level) ·
   [phone calls in mono](#phone-calls-in-mono) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
@@ -3004,8 +3005,11 @@ the other.
   each with which app it came from - deleted when Show who called is turned
   off - and, once a recording is saved, its caller by the recording's file
   name (`name_callers`, with its other marks: the newest 2000).
-- **Speakerphone.** Your side is the plain microphone, without the call app's
-  echo cancellation, so on speakerphone the other person is on your side too.
+- **Speakerphone.** Your side is the microphone, without the call app's echo
+  cancellation, so on speakerphone the other person is on your side too. That
+  part of it is never raised ([your side's level](#your-sides-level)).
+- **A quiet side raised.** Where the phone gives your side quietly, the
+  recorder raises it (1.18, [your side's level](#your-sides-level)).
 
 Tested on an Honor (MagicOS 11, Android 17) with Viber, Telegram and WhatsApp,
 both directions: both sides recorded, the caller named, and the other person
@@ -3180,8 +3184,9 @@ when it ends - once no capture reads through it: each claims it as it starts
 disarmed under its new capture, and record that stretch silent on Wi-Fi
 Calling - read from the code). You are on the left channel and the other person on the right,
 as the call capture has them; on speakerphone the other person is on your side
-too, as with messenger calls. The answering machine works on such calls as
-well (above, in its own section).
+too, and your side is raised where it comes quiet, as with messenger calls
+([your side's level](#your-sides-level)). The answering machine works on such
+calls as well (above, in its own section).
 
 **The mode is followed to the end of the call** (0.24). Up to 0.23 it was
 read that once, and a call whose mode changed afterwards stayed where the first
@@ -3397,6 +3402,169 @@ Not known yet: which other phones carry Wi-Fi Calling this way.
 Only a phone call goes this way: a call Telecom holds as the phone's own.
 Google Meet's calls are in "communication" mode too, and up to 0.21 they were
 recorded through here as phone calls (next).
+
+## Your side's level
+
+In a messenger call, and in a phone call that plays through the mixer, your
+side is the microphone as the recorder opens it (`MediaRecorder.AudioSource.MIC`),
+and how loud it comes is the phone's choice. The call app's own capture is
+`VOICE_COMMUNICATION`, which Android documents as one that "will for instance
+take advantage of echo cancellation or automatic gain control if available"
+(developer.android.com, `MediaRecorder.AudioSource`): the other person hears
+your voice levelled, and the copy of their side comes levelled by their phone
+and the app. Up to 1.17 the recorder put your side in the file as it came.
+
+On a POCO F1 (custom ROM, Android 15,
+[#198](https://github.com/jemcik/JemRec/issues/198)) the owner's voice was hard
+to hear in WhatsApp, Telegram and Messenger calls, the other person loud: its
+report had your side at -30.3 dB over a WhatsApp call on the speaker (3
+seconds in, its one look), their side at -22.6 dB. The Honor did the opposite: counting in a WhatsApp
+call (2026-12-12), its owner's voice came in at -23.1 dBFS at the ear and
+-20.1 on the speaker - louder there, not quieter. What decides it is the
+phone's audio path, not the distance to the mouth. Custom ROMs for the POCO
+F1 build on LineageOS's Qualcomm driver for its chip (the reporter's ROM is
+not named; `android_hardware_qcom_audio`, lineage-23.2-caf-sdm845, d5ad5c1,
+`platform_get_input_snd_device`, read 2026-12-12): while a call holds
+communication mode every capture, the recorder's too, goes to the call's
+microphones, on the speaker the "back mic", with the level the ROM tunes it
+to - read from the code, not measured on the phone.
+
+So since 1.18 the recorder levels your side before the file is written
+(`MicLevel`), every 20 ms block:
+
+- **Your voice** is a block 10 dB over your side's noise floor and over -60
+  dBFS. The floor is the quietest block of the last 5 seconds, as noise
+  trackers take it ("minimum statistics", Martin, 2001): speech has pauses,
+  and their quiet is the noise. The blocks while the other person talks are
+  left out, so it follows a noisier room within 5 seconds of their silence,
+  not sooner: on the speaker the room's echo fills the gaps between your
+  words, and a 2-second window took that for the noise rising in every
+  sentence, the gain dropping with it (a review's simulation, 2026-12-12).
+  WebRTC takes its noise floor over 5 seconds, never under 2: "A too small
+  value may cause noise level overestimation" (`noise_level_estimator.cc`).
+- **Your level** is your voice's mean power over the last 3 seconds of it, a
+  sliding window: the short-term loudness of loudness meters (EBU Tech 3341:
+  3 seconds, rectangular), here over your speech alone. A running mean keeps
+  a loud stretch too long: on the Honor (2026-12-12) a whisper at -40 to -55
+  dBFS after a normal "hello" at -20 was raised by +3.1 dB at most over the
+  15 seconds of it. A mean in dB, which WebRTC takes
+  (`speech_level_estimator_impl.cc`), sits under a voice's RMS without a
+  speech detector to leave out its soft edges and breaths: it raised speech
+  the Honor gives at -23 dBFS by +2 to +9 dB (a review's simulation). In the
+  window, a voice dropping from -20 to -45 dBFS is raised by +14.6 dB 6
+  seconds on (simulated). On the Honor (2026-12-13) a whisper after counting
+  aloud was raised by +9 dB about 8 seconds in and reached the +18 dB cap
+  about 13 seconds in: its words were short, and only speech fills the
+  window. No block counts as more than 10 dB over the level: a cough or a
+  knock is no measure of your voice. Nothing is raised before half a second
+  of it, and in that half second no block counts as more than 10 dB over its
+  median one, so the thump of the phone set down as the call goes to the
+  speaker is no measure either. Counted whole, a cough held a voice at -40
+  dBFS at +3.7 dB for 3 seconds of speech and a thump at +4.8 dB 4 seconds
+  on, against about +15.7 (simulated). WebRTC takes its level only from
+  blocks its speech detector is sure of (`agc2_common.h`); with no detector
+  here, the median stands in.
+- **A known limit: your voice back from a whisper.** After a whisper long
+  enough to be raised, your normal voice is raised too, the cap holding the
+  level back: its first second comes out at -9.5 to -14 dBFS, its peaks held
+  at -1 dBFS by the limiter, and the gain is under 1 dB 2.6 to 4.8 seconds
+  on, the voice left as recorded within 3 to 7 seconds (simulated: the more
+  its syllables differ, the longer). In its first 0.3 seconds such a voice
+  cannot be told from a cough. Counting louder blocks whole once they
+  outweighed the rest for 0.3 seconds was tried: it barely helped speech
+  whose syllables differ by 20-30 dB, and it let a fit of coughs through (a
+  review's simulation, 2026-12-12). WebRTC takes the same cost: its gain
+  falls at most 6 dB a second, its limiter holds the peaks, and its
+  saturation protector follows peaks over about 9 seconds
+  (`saturation_protector.cc`). On the Honor (2026-12-13; the gain worked
+  back from the file, its mean +9.3 dB against the call report's +9.2)
+  numbers counted aloud after quiet sounds were raised by up to +7 dB, the
+  loudest held at -1 dBFS peaks by the limiter, and the gain was still +1 dB
+  6 seconds on: the level moves only while you speak, so the pauses between
+  words stretch the time.
+- **The gain** brings your level to -25 dBFS: never down, at most +18 dB, and
+  never so far that the noise between your words comes out over -50 dBFS. It
+  rises by at most 6 dB a second as your level asks, and falls by up to 60.
+- **While the other person talks** - their side over -50 dBFS - the gain is
+  back at 0 dB within 2.5 ms: their voice can reach your microphone in the
+  same 20 ms as their copy. After they stop it stays there for 0.4 s, or
+  0.1 s if your microphone has gone quiet since, and comes back over 0.2 s.
+  On the speaker their voice comes into your microphone and the room echoes
+  it; without the call app's echo cancellation the recorder cannot take it
+  out, and while it lasts your microphone is not quiet: this way it is never
+  raised as yours. Where none of it comes in, a reply as quick as most - a
+  tenth of a second after them (Stivers et al., PNAS 106(26), 2009, face to
+  face) - is raised from near its start, where a fixed 0.4 s left its first
+  half second as it came. Some phones bring it in at the ear too: CallVault,
+  recording the same way, found a OnePlus's as loud as their copy, 60-76 ms
+  after it (`EchoAligner.kt`, bcfab70, 2026-12-12); the hold lasts there as
+  on the speaker, if their voice comes within 0.1 s of their copy. On the
+  Honor's speaker (2026-12-13, WhatsApp's ringing tone, which comes in their
+  copy) the sound reached the microphone 10-20 ms after their copy and was
+  40 dB down 30-96 ms after it stopped; the gain stayed at 0 dB until
+  0.2-0.4 s after, and none of it was raised. One that comes later, as
+  through a car kit, can bring a pause between their last words after their
+  copy has stopped; that quiet is taken for yours, and their last word is
+  raised by a few dB (up to +2.4 at 0.13 s late, in a review's simulation).
+  Asking for the quiet at 0.1 s itself instead held a reply begun sooner -
+  about half of them - until its first pause or 0.4 s. Their side as the
+  recorder reads it can come after their voice reaches your microphone: the
+  microphone paces the reads, and their copy may wait up to 200 ms behind
+  it. So what of it has come and waits counts too, and a reply is raised
+  that much later - their side is that much later in the file too. While you
+  both talk, yours is not raised: telling your voice from theirs in your
+  microphone takes an estimate of the echo, as echo cancellers make.
+- **No raised sample goes past -1 dBFS**: a loud sound gets less gain, brought
+  down by the first sample that would pass it, and the cut gives way at 50 dB
+  a second, as WebRTC's limiter's does (1 dB each 20 ms,
+  `fixed_digital_level_estimator.cc`). The gain moves sample by sample, so a
+  change does not click.
+
+A voice that comes in at -25 dBFS or louder is left sample for sample as it
+was: the Honor's, 2 dB louder than that at the ear, is not touched. Nor is a
+microphone that hears only its own noise: a steady noise never comes out
+over -50 dBFS, so the app's check of a call's two sides still finds a dead
+side dead. A noise that rises, as on walking out into a street, can come out
+over it until the floor follows, within 5 seconds of the other person's
+silence; one that swings by more
+than 10 dB between your words is not told from a voice by its level.
+The figures follow WebRTC's own gain control (AGC2's adaptive digital
+controller: at most 6 dB a second up or down, its noise kept under -50
+dBFS, a limiter after it; `api/audio/audio_processing.h`, read 2026-12-12),
+which works after echo cancellation. Here the gain falls faster, so a noise
+that rose is not raised over -50 dBFS for long; going back to 0 dB while
+the other person talks stands in for the echo cancellation.
+ShizuCallRecorder levels both sides of a call toward -22.3 dBFS by up to
++18 dB and turns a side down while the other talks
+(`PcmVadDuckingProcessor`, its #132, 2026-10-20), holding that 400 ms after
+they stop unless the side it turned down speaks; CallVault takes the
+microphone as it comes, and its #86 (a Pixel, open) reports your voice much
+quieter than the other person's and asks for a balance at playback or for
+levelling; BCR declined a microphone gain setting (its #410).
+
+- **Not in a call the answering machine answered.** You are not in it, and the
+  machine reads that side as the phone gives it: its sounds and the test
+  call's tone.
+- **Learnt again** when the call moves to the speaker, the earpiece or a
+  headset (looked at five times a second): your voice comes through another
+  microphone, at another level, and the gain goes back to 0 dB over a block.
+  Started again when the microphone is opened again or the capture made
+  anew.
+- **An app whose side never comes** (one that refuses the copy): with nothing
+  to tell when they talk, their voice coming into your microphone is raised
+  with yours. Copy a report says so.
+- **Recordings from before 1.18** are as they were recorded.
+
+*Copy a report* says how much your side was raised - "raised by up to +12.0
+dB, +8.0 dB on average while you spoke; your voice came in at -36.0 dB" - and
+the device the call was heard through each time it changed: up to 1.17 the
+one look 3 seconds in said "earpiece" for a call put on the speaker after it.
+
+`MicLevelTest` holds each rule, and each was broken by hand once to see a test
+fail. The emulators have no sound (`-no-audio`), so `quiet_side` feeds the
+recorder's microphone a voice at -40 dBFS through an audio policy's injector
+(`MicFeedProbe`), in a phone call moved to the mixer: raised with the other
+side silent, as it came with their tone playing.
 
 ## Phone calls in mono
 
@@ -5753,6 +5921,10 @@ question and four days):
   each way, with digital silence (every sample zero) said as such, and one
   signal in both channels too (1.13);
 - the audio mode as it changed, and what the recorder did about it;
+- in a call through the mixer, how much your side was raised and how loud your
+  voice came in ([your side's level](#your-sides-level)), and the device the
+  call was heard through each time it changed - the earpiece, the speaker, a
+  headset - looked at five times a second, six notes at most (1.18);
 - what was playing and capturing three seconds in, and three seconds after
   each change of way: which app or system uid, for what (voice call, media...),
   whether it lets the system capture it, by what kind of player, to or from

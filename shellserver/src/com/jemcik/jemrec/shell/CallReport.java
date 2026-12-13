@@ -54,6 +54,11 @@ final class CallReport {
             this.right = right;
         }
 
+        /** Through the mixer: the copy and the microphone (Voip.Capture). */
+        boolean mixer() {
+            return this == PHONE_MIXER || this == MESSENGER;
+        }
+
         /** The call capture's route for [form]. */
         static Route callCapture(CallForm form) {
             return form == CallForm.MONO ? CALL_CAPTURE_MONO : CALL_CAPTURE;
@@ -63,6 +68,10 @@ final class CallReport {
     /** A few looks around are plenty; a long call must not grow this. */
     static final int MAX_SCENES = 4;
     static final int MAX_NOTES = 20;
+    /** Notes of where the call is heard, at most: past them a change is
+     *  counted. A Bluetooth link dropping again and again would take the
+     *  room the failures' notes need (review, 2026-12-12). */
+    static final int MAX_ROUTE_NOTES = 6;
     /** Routes listed: a capture that reads once and dies, tried again every
      *  10 s, made one each try - ~360 an hour, unbounded (review round 10). */
     static final int MAX_SEGMENTS = 20;
@@ -117,6 +126,13 @@ final class CallReport {
     private @Nullable String lastNote;
     private int lastNoteRepeats;
     private long endMs = -1;
+    /** The user's side raised where it came quiet, if it was (MicLevel). */
+    private @Nullable MicLevel level;
+    /** Where the call was last heard, as heardThrough was told. */
+    private int heard = NOT_ASKED;
+    /** heardThrough's notes so far, and the changes past MAX_ROUTE_NOTES. */
+    private int routeNotes;
+    private int routeChangesLeftOut;
 
     /** [call]: what kind of call, in words - "a phone call, incoming".
      *  [quality]: the rate it is recorded at, in words - "32 kbps" (Quality).
@@ -171,6 +187,27 @@ final class CallReport {
             notes.add(time(at()) + "  " + what);
         } else {
             notesLeftOut++;
+        }
+    }
+
+    /** The recording's leveller of the user's side, for its line. */
+    synchronized void levelled(MicLevel level) {
+        this.level = level;
+    }
+
+    /** Where the call is heard now ([type], an AudioDeviceInfo type, -1 for
+     *  none): a note when it changes. Looked at five times a second (Voip.Capture),
+     *  so a switch to the speaker and back is said with its time. */
+    synchronized void heardThrough(int type) {
+        if (type == heard) {
+            return;
+        }
+        heard = type;
+        if (routeNotes < MAX_ROUTE_NOTES) {
+            routeNotes++;
+            note("heard through " + device(type));
+        } else {
+            routeChangesLeftOut++;
         }
     }
 
@@ -277,6 +314,9 @@ final class CallReport {
         if (segmentsLeftOut > 0) {
             s.append("         and ").append(segmentsLeftOut).append(" more ways after these, not listed\n");
         }
+        if (level != null && throughMixer()) {
+            s.append(yourSide(level));
+        }
         if (!scenes.isEmpty()) {
             s.append("What was playing and capturing:\n");
             for (String scene : scenes) {
@@ -291,8 +331,51 @@ final class CallReport {
             if (notesLeftOut > 0) {
                 s.append("         and ").append(notesLeftOut).append(" more\n");
             }
+            if (routeChangesLeftOut > 0) {
+                s.append("         and where it was heard changed ").append(routeChangesLeftOut)
+                        .append(" times more\n");
+            }
         }
         return s.toString().trim();
+    }
+
+    /** Whether any of the recording came through the mixer, where the user's
+     *  side is the microphone and may have been raised. */
+    private boolean throughMixer() {
+        if (overflow != null && overflow.route.mixer()) {
+            return true;
+        }
+        for (Segment seg : segments) {
+            if (seg.route.mixer()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How the user's side was raised (MicLevel), in a line; the levels
+     *  above are as recorded, after it. */
+    static String yourSide(MicLevel level) {
+        // One look: a call still on goes on changing it.
+        synchronized (level) {
+            if (level.blocks() == 0) {
+                return ""; // the microphone gave nothing to raise: the lines above say why
+            }
+            // Each part whole, for LogLinesTest to hold quiet_side's reads to.
+            StringBuilder s = new StringBuilder(level.maxGainDb() <= 0 ? "Your side: not raised"
+                    : String.format(Locale.US, "Your side: raised by up to +%.1f dB, +%.1f dB on average while you spoke",
+                            level.maxGainDb(), level.speechGainDb()));
+            if (level.speechBlocks() == 0) {
+                s.append("; no voice of yours heard with the other side quiet\n");
+            } else {
+                s.append(String.format(Locale.US, "; your voice came in at %.1f dB\n", level.speechInDb()));
+            }
+            if (level.maxGainDb() > 0 && !level.theirsSounded()) {
+                s.append("         nothing came from the other side, so the raise could not stand aside for"
+                        + " their voice: any of it your microphone heard, as on speaker, was raised with yours\n");
+            }
+            return s.toString();
+        }
     }
 
     /** One channel of a stretch, as a level: digital silence said as such. */
