@@ -35,6 +35,7 @@ this one is - or to check that it does what it says.
   [messenger apps read from their code](#messenger-apps-read-from-their-code) ·
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
   [your side's level](#your-sides-level) ·
+  [the other side's level](#the-other-sides-level) ·
   [phone calls in mono](#phone-calls-in-mono) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
@@ -3009,7 +3010,9 @@ the other.
   cancellation, so on speakerphone the other person is on your side too. That
   part of it is never raised ([your side's level](#your-sides-level)).
 - **A quiet side raised.** Where the phone gives your side quietly, the
-  recorder raises it (1.18, [your side's level](#your-sides-level)).
+  recorder raises it (1.18, [your side's level](#your-sides-level)), and
+  brings the other side down to meet it where theirs is much louder (1.18.1,
+  [the other side's level](#the-other-sides-level)).
 
 Tested on an Honor (MagicOS 11, Android 17) with Viber, Telegram and WhatsApp,
 both directions: both sides recorded, the caller named, and the other person
@@ -3184,8 +3187,10 @@ when it ends - once no capture reads through it: each claims it as it starts
 disarmed under its new capture, and record that stretch silent on Wi-Fi
 Calling - read from the code). You are on the left channel and the other person on the right,
 as the call capture has them; on speakerphone the other person is on your side
-too, and your side is raised where it comes quiet, as with messenger calls
-([your side's level](#your-sides-level)). The answering machine works on such
+too, and your side is raised where it comes quiet, the other side brought
+down toward it where much louder, as with messenger calls
+([your side's level](#your-sides-level),
+[the other side's level](#the-other-sides-level)). The answering machine works on such
 calls as well (above, in its own section).
 
 **The mode is followed to the end of the call** (0.24). Up to 0.23 it was
@@ -3556,15 +3561,157 @@ levelling; BCR declined a microphone gain setting (its #410).
 - **Recordings from before 1.18** are as they were recorded.
 
 *Copy a report* says how much your side was raised - "raised by up to +12.0
-dB, +8.0 dB on average while you spoke; your voice came in at -36.0 dB" - and
-the device the call was heard through each time it changed: up to 1.17 the
-one look 3 seconds in said "earpiece" for a call put on the speaker after it.
+dB, +8.0 dB on average while you spoke; your voice came in at -36.0 dB, heard
+alone for 41.2 s" - and the device the call was heard through each time it
+changed: up to 1.17 the one look 3 seconds in said "earpiece" for a call put
+on the speaker after it. How long your voice was heard alone says whether
+there was much of it to measure: a copy of their side that is never quiet
+leaves little.
 
 `MicLevelTest` holds each rule, and each was broken by hand once to see a test
 fail. The emulators have no sound (`-no-audio`), so `quiet_side` feeds the
 recorder's microphone a voice at -40 dBFS through an audio policy's injector
 (`MicFeedProbe`), in a phone call moved to the mixer: raised with the other
 side silent, as it came with their tone playing.
+
+## The other side's level
+
+1.18 raised your side to -25 dBFS, and the reporter of
+[#198](https://github.com/jemcik/JemRec/issues/198) answered that it was
+still low (2026-12-13): an outgoing Messenger call on the POCO's speaker,
+your side raised by +6.0 dB on average and +15.4 at most, your voice in at
+-28.9 dB, while their side read -17.9 dB over the whole call. So your speech
+came out at about -23 (inferred: the average raise added to the level it came
+in at), and their speech was louder than -17.9 with the call's pauses left
+out, and its ringing counts in that -17.9 too, at a level the report does not
+give (inferred: the report gives the whole call's level). The +18 dB cap was
+never reached: the target held the raise (inferred: +6.0 on average puts
+speech near it; the +15.4 at most may have been the noise rule's). The Honor's own messenger calls come in loud too: 35 of them had
+your side at a median of -18.6 dBFS and theirs at -17.4 (1.2's measures,
+2026-11-16). Where the other side comes that loud, your side raised to -25
+sits 5 to 10 dB under it (inferred, from one phone's medians and one report).
+
+Raising yours further runs into its peaks. WebRTC's gain control aims a
+voice's level 5 dB under full scale less a margin for its peaks, a margin it
+keeps between 12 and 25 dB (`headroom_db` in its adaptive digital
+controller; `kMinMarginDb` and `kMaxMarginDb` in its saturation protector).
+A voice raised to -18 dBFS whose peaks sit more than 17 dB over its level
+would have them pass -1 dBFS, where the limiter cuts them, and would pump
+(inferred).
+Bringing their side down cannot clip. So since 1.18.1 the recorder does that
+(`MicLevel.balance`), every 20 ms block of a call through the mixer, phone
+calls and messenger calls alike:
+
+- **Each side's level** is its mean power over its last 10 seconds of
+  sound. Yours as your level counts it: your speech with their side quiet,
+  past its first half second. Theirs: each block over -50 dBFS as the file
+  gets it - the mean of the copy's two channels - its first half second
+  with no block counted over 10 dB above its median, then none over 10 dB
+  above their level, so a click as the copy opens is not their level, and a
+  shout counts as 10 dB over it: a second of one at -2 dBFS moved a 2.7 dB
+  cut to 7.1 (simulated, review, 2026-12-13). Ten seconds, not your level's three: this is a balance between two
+  people, not a gain riding each phrase: their turns two at -16 dBFS, then
+  two at -22, move the cut by a quarter of a dB, where a 3 s window moves it
+  by 6.5 (`MicLevelBalanceTest`, simulated).
+  Plain power, as for yours, not a loudness weighted for the ear (ITU-R
+  BS.1770's K-weighting): the two sides come through different paths, the
+  raw microphone and the call app's own processing, so a rumble on a
+  speakerphone counts in yours though it does not make your voice louder.
+  Any sound of their side counts, a ringing tone before the answer too.
+- **Where they are brought** is the louder of your level and -25 dBFS, the
+  level your side is raised to: never under it, so a voice too quiet for
+  +18 dB to reach -25 does not make the whole call quiet. The same where
+  your raise is held back by your noise (raised noise is kept under -50
+  dBFS): their side still comes to -25, and yours stays under it.
+- **How far:** up to 3 dB over that, their side is left as it came. From 3
+  to 6 dB over, the cut grows twice as fast as the gap, so it never jumps;
+  from 6 dB over, it is the whole gap; never more than 10 dB, the
+  reporter's gap of 7 to 10 (inferred from the report). It does not ask
+  whether your side was raised: on the Honor, your voice at the ear at
+  -23.1 dBFS, as the counting gave it, against a copy at -17.4 would be
+  brought down about 5 dB (inferred from those two figures).
+  ShizuCallRecorder brings a side down by up to 8 dB as it levels it, and
+  7 dB more while the other side talks.
+- **How fast:** at most 6 dB a second, as WebRTC's gain moves, sample by
+  sample across each block. So at a call's start their side fades down
+  over a second or two once both sides are known: in the reporter's call,
+  simulated, 9.4 dB over 1.6 s. It holds where it is until 1.5 s of
+  your speech is heard (your level's half-second warm-up, then a second)
+  and a second of theirs. When your level is learnt anew - the call moved
+  to the speaker, the earpiece or a headset, or the microphone opened again
+  - it holds where it is until 1.5 s of your speech is heard again. With
+  the microphone dropped and no capture made anew, it follows their level
+  against your last. It is applied on every read, with your microphone or
+  without, so their side never jumps as the microphone is dropped or opened
+  again. At 0 dB their side is not touched, sample for sample; zeros stay
+  zeros.
+- **Their level is kept** when the call moves between the earpiece and the
+  speaker; yours is learnt again. AOSP gives an output to a remote submix
+  for a policy's mix fixed volume (`SwAudioOutputDescriptor::isFixedVolume`,
+  "unit gain if rerouting to external policy", `AudioOutputDescriptor.cpp`,
+  frameworks/av main, read in the code 2026-12-13), so their copy should not
+  follow the call's volume. On the Honor (Android 17, a WhatsApp call at
+  the ear, 2026-12-13) three steps of the call's volume down did not lower
+  their copy, while their voice through the earpiece into your microphone
+  fell about 2 dB. On the emulators a
+  messenger stand-in's copy of a tone reads the same on 14 to 17; on 17 a
+  phone call's copy of the same tone reads 2 to 3 dB louder, with sound at
+  full scale in it that the tone does not have, its peaks at 0.0 dB (the
+  emulator checks' logs, 2026-11-20 to 12-12): something added, not a gain.
+- **A phone call moving between the call capture and the mixer** is
+  balanced only on the mixer, as your side is raised only there (1.18): on
+  the call capture both sides come as the modem's path gives them, already
+  at other levels, so each move steps both (inferred).
+- **A copy never quiet** - their noise over -50 dBFS throughout - leaves
+  your voice never heard alone: nothing is learnt of it, and their side is
+  left as it came. *Copy a report* says "no voice of yours heard with the
+  other side quiet".
+- **Recordings from before 1.18.1** are as they were recorded.
+
+By these rules the reporter's call, simulated with your voice at -29 dBFS and
+theirs at -15, comes out with both sides at about -25, and a call at the
+Honor's two medians is left as it came (`MicLevelBalanceTest`). The costs:
+
+- Where your microphone is quiet, the whole file is quieter: both sides at
+  about -25 dBFS, near where broadcast puts a programme (-23 LUFS in EBU
+  R128, roughly: another scale), and about 7 dB under the -18 LUFS asked of
+  speech streamed online (AES TD1008, read through a web search).
+- A sound of theirs much quieter than their voice holds their level low for
+  about half a minute: after 20 s of a ringing tone at -40 dBFS, their voice
+  at -15 was brought down 6.1 of its 9.3 dB 20 s after the answer, and 9.2
+  dB 36 s after (simulated). Each block of their voice counts no more than
+  10 dB over their level, which the ring set low, and 10 s of their sound
+  is about 28 s of a call in turns.
+- On the speaker their voice comes into your microphone too, and that is
+  not brought down: where it comes in loud, it can end near their copy
+  brought down, or over it. On the Honor's speaker (a WhatsApp call,
+  2026-12-13) it came into your side about 4 dB over their copy brought
+  down, where at the ear it stayed about 6 dB under; for the POCO it is
+  inferred from its report (your side -24.0 dB over the whole call, its
+  peak at 0.0). *Copy a report* gives your
+  microphone's level while they spoke, your voice over theirs and your
+  noise in it too: an upper bound for how loud.
+
+Others: Auphonic's multitrack leveller brings every speaker to a similar
+loudness, knowing who talks in which track (its own description, read
+through a web search, 2026-12-13); ShizuCallRecorder brings both sides to
+-22.3 dBFS block by block, up and down (`PcmVadDuckingProcessor`), which here
+would change both sides on every phone, balanced ones too, and ride each
+word; CallVault's #86 asks for a slider, or levelling, that would touch only
+playback or a processed copy, leaving the recording as it was; here the cut
+is in the only file, as the raise is, and a balance at playback a shared file
+would not keep.
+
+*Copy a report* says "Their side: brought down by up to 10.0 dB to meet
+yours, 7.7 dB on average while they spoke; their voice came in at -15.0 dB,
+your microphone at -24.1 dB while they spoke", or "not brought down". Their
+voice's figure counts every sound of their side, a ringing tone too; your
+microphone's, every block while they spoke, your voice over theirs too.
+`MicLevelBalanceTest` holds each rule, each broken by hand once to see a test
+fail. `quiet_side` plays the stand-in call's tone, at -15 dBFS, after a few
+seconds of the fed voice alone, and the report must say their side was
+brought down by the gap; then the tone from the start, and the file's right
+channel must come brought down by that cut.
 
 ## Phone calls in mono
 
@@ -5921,8 +6068,12 @@ question and four days):
   each way, with digital silence (every sample zero) said as such, and one
   signal in both channels too (1.13);
 - the audio mode as it changed, and what the recorder did about it;
-- in a call through the mixer, how much your side was raised and how loud your
-  voice came in ([your side's level](#your-sides-level)), and the device the
+- in a call through the mixer, how much your side was raised, how loud your
+  voice came in and for how long it was heard alone
+  ([your side's level](#your-sides-level)), how much the other side was
+  brought down, how loud theirs came in and how loud your microphone was
+  while they spoke (1.18.1,
+  [the other side's level](#the-other-sides-level)), and the device the
   call was heard through each time it changed - the earpiece, the speaker, a
   headset - looked at five times a second, six notes at most (1.18);
 - what was playing and capturing three seconds in, and three seconds after

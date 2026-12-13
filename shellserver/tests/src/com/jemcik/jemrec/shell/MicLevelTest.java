@@ -35,12 +35,12 @@ public class MicLevelTest {
     private static final double OPEN_S = 0.2;
 
     /** A sample of [dbfs] RMS. */
-    private static double amplitude(double dbfs) {
+    static double amplitude(double dbfs) {
         return 32768 * Math.pow(10, dbfs / 20);
     }
 
     /** Noise at [dbfs] RMS, the same for the same [seed]. */
-    private static double[] noise(int n, double dbfs, long seed) {
+    static double[] noise(int n, double dbfs, long seed) {
         java.util.Random r = new java.util.Random(seed);
         double a = amplitude(dbfs);
         double[] x = new double[n];
@@ -51,7 +51,7 @@ public class MicLevelTest {
     }
 
     /** Whether sample [i] is inside a burst of the voice. */
-    private static boolean on(int i) {
+    static boolean on(int i) {
         return i % (RATE * 4 / 10) < RATE / 4;
     }
 
@@ -59,7 +59,7 @@ public class MicLevelTest {
      * [seconds] of the voice at [voiceDbfs] RMS inside its bursts, over noise
      * at [noiseDbfs]. Each burst fades in and out over 20 ms.
      */
-    private static double[] voice(double seconds, double voiceDbfs, double noiseDbfs, long seed) {
+    static double[] voice(double seconds, double voiceDbfs, double noiseDbfs, long seed) {
         int n = (int) (RATE * seconds);
         double[] x = noise(n, noiseDbfs, seed);
         // Five harmonics of equal weight: their sum's RMS is sqrt(5/2) of one's peak.
@@ -81,7 +81,7 @@ public class MicLevelTest {
         return x;
     }
 
-    private static short[] pcm(double[] x) {
+    static short[] pcm(double[] x) {
         short[] s = new short[x.length];
         for (int i = 0; i < x.length; i++) {
             s[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(x[i])));
@@ -90,7 +90,7 @@ public class MicLevelTest {
     }
 
     /** [mono] as the copy gives it: the same in both channels. */
-    private static short[] stereo(short[] mono) {
+    static short[] stereo(short[] mono) {
         short[] s = new short[mono.length * 2];
         for (int i = 0; i < mono.length; i++) {
             s[2 * i] = mono[i];

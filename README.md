@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3663-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3686-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -369,7 +369,9 @@ is heard on your side too: your side is the microphone, without the call app's
 echo cancellation. Where the phone gives your side quietly, as a POCO F1 did
 ([#198](https://github.com/jemcik/JemRec/issues/198)), JemRec raises it, by up
 to 18 dB - never while the other person talks, so their voice on your side is
-not raised with it. *Copy a report* says by how much.
+not raised with it - and where the other person is much louder than your
+voice, raised or not, brings them down toward it, by up to 10 dB, never under
+the level a quiet voice is raised to. *Copy a report* says by how much.
 
 A phone call that comes out with only your voice may come out whole with
 Settings → Troubleshooting → *Phone calls in mono* switched on: then JemRec
@@ -779,7 +781,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3663 tests, screenshots of the screens included
+    ./gradlew test              # 3686 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

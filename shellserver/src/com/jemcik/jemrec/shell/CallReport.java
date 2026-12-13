@@ -316,6 +316,7 @@ final class CallReport {
         }
         if (level != null && throughMixer()) {
             s.append(yourSide(level));
+            s.append(theirSide(level));
         }
         if (!scenes.isEmpty()) {
             s.append("What was playing and capturing:\n");
@@ -368,13 +369,37 @@ final class CallReport {
             if (level.speechBlocks() == 0) {
                 s.append("; no voice of yours heard with the other side quiet\n");
             } else {
-                s.append(String.format(Locale.US, "; your voice came in at %.1f dB\n", level.speechInDb()));
+                // How long it was heard alone, too: a copy of their side that
+                // is never quiet leaves little of your voice to raise.
+                s.append(String.format(Locale.US, "; your voice came in at %.1f dB, heard alone for %.1f s\n",
+                        level.speechInDb(), level.speechSeconds()));
             }
             if (level.maxGainDb() > 0 && !level.theirsSounded()) {
                 s.append("         nothing came from the other side, so the raise could not stand aside for"
                         + " their voice: any of it your microphone heard, as on speaker, was raised with yours\n");
             }
             return s.toString();
+        }
+    }
+
+    /** How the other side was brought down to meet yours (MicLevel.balance),
+     *  in a line; none if their side never sounded. */
+    static String theirSide(MicLevel level) {
+        synchronized (level) {
+            if (level.theirBlocks() == 0) {
+                return "";
+            }
+            // Each part whole, for LogLinesTest to hold quiet_side's reads to.
+            return (level.maxCutDb() <= 0 ? "Their side: not brought down"
+                    : String.format(Locale.US, "Their side: brought down by up to %.1f dB to meet yours, %.1f dB on average while they spoke",
+                            level.maxCutDb(), level.theirCutDb()))
+                    + String.format(Locale.US, "; their voice came in at %.1f dB", level.theirsInDb())
+                    // On the speaker, their voice comes into your microphone
+                    // too, and is not brought down: this says how loud.
+                    + (level.micWhileTheyTalkDb() <= -120 ? ""
+                            : String.format(Locale.US, ", your microphone at %.1f dB while they spoke",
+                                    level.micWhileTheyTalkDb()))
+                    + "\n";
         }
     }
 
