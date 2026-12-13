@@ -2445,6 +2445,92 @@ def mode_switch():
     return f"{recorded}; call capture, mixer, call capture, the copy's tone at {copy.group(1)} dB"
 
 
+MIC_FEED_LOG = "/data/local/tmp/micfeed.txt"
+# The voice fed to the recorder's microphone in quiet_side: quiet, as issue
+# #198's POCO F1 gave its owner's (the Honor gives -23 dBFS at the ear).
+QUIET_VOICE_DBFS = -40
+
+
+def quiet_side():
+    """The user's side raised where it comes quiet (MicLevel, 1.18), in a
+    phone call moved to the mixer as mode_switch moves it. The emulators
+    run with -no-audio, so their microphone hears nothing: a voice at -40
+    dBFS is fed to every MIC capture - the recorder's side, and not the
+    stand-in call's - through an audio policy's injector (MicFeedProbe),
+    put in before the recorder opens its microphone. The stand-in moves the
+    call to the mixer twice: silent, where the side must be raised; then
+    playing its tone, the other side talking, where it must come as fed.
+    Before Android 14 the shell may not copy a call's audio, and no call
+    goes through the mixer."""
+    if int(sh("getprop ro.build.version.sdk").strip()) < 34:
+        return "no copy of a call's audio before Android 14: no call through the mixer to raise a side in"
+    voice_path = r"recording: the call's voice path \(audio mode 2"
+    to_mixer = r"recording: the call plays through the mixer now \(audio mode 3\)"
+    back = r"recording: the call is back on the modem's voice path \(audio mode 2\)"
+    rings, answers, paths = count(r"callwatch: ringing"), count(r"off-hook \("), count(voice_path)
+    try:
+        prepare_fake_call()
+        sh(f"rm -f {MIC_FEED_LOG}")
+        # Fed for longer than the waits below can take, all of them at their cap.
+        sh("CLASSPATH=/data/local/tmp/voip-probe.jar setsid nohup app_process / "
+           f"com.jemcik.jemrec.probe.MicFeedProbe {QUIET_VOICE_DBFS} 180 < /dev/null > {MIC_FEED_LOG} 2>&1 &")
+        wait_for(lambda: "fed: ok" in sh(f"cat {MIC_FEED_LOG}"), 15, "the voice fed to the microphone")
+        adb("emu", "gsm", "call", CONTACT)
+        wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
+        time.sleep(2)
+        answer_ring(f"the call from {CONTACT}")
+        wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
+        wait_more(voice_path, paths, 10, "the call to start on its voice path")
+        for tone, seconds in ((False, 10), (True, 6)):
+            # Counted first: the second pass must not take the first's lines.
+            mixers, backs = count(to_mixer), count(back)
+            # The call settled on its voice path, as mode_switch lets it.
+            time.sleep(2)
+            fake_call_up(tone=tone)
+            wait_more(to_mixer, mixers, 10, "the switch to the mixer")
+            time.sleep(seconds)
+            fake_call_down()
+            wait_more(back, backs, 10, "the switch back to the call capture")
+        time.sleep(2)
+        adb("emu", "gsm", "cancel", CONTACT)
+        recorded = exact("_in_TestKept")
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}\nthe feed: {sh(f'cat {MIC_FEED_LOG}')[-600:]}") from e
+    finally:
+        # Its own adb shell: a pkill on one line with the launch would match it.
+        quietly(sh, "pkill -f '[M]icFeedProbe'")
+        quietly(fake_call_down)
+        adb("emu", "gsm", "cancel", CONTACT)
+        try:
+            wait_for(phone_idle, 10, "")
+        except TimeoutError:
+            print("     (the call would not end after quiet_side)")
+    report = diag("callreport")
+    stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
+    assert stretches == ["the call capture", "the mixer", "the call capture", "the mixer", "the call capture"], \
+        f"stretches {stretches}:\n{report}"
+    # Your side's level in each stretch on the mixer: the line after the
+    # stretch's own (diag's answer comes as logcat lines, each prefixed).
+    lines = report.splitlines()
+    lefts = [float(m.group(1)) for i, line in enumerate(lines[:-1]) if "the mixer: " in line
+             for m in [re.search(r"left \(you, the microphone\) (-[\d.]+) dB", lines[i + 1])] if m]
+    assert len(lefts) == 2, f"no level of your side in each stretch on the mixer (the feed did not reach it?):\n{report}"
+    # Each part as the report writes it whole (LogLinesTest).
+    side = re.search(r"Your side: raised by up to \+([\d.]+) dB, \+([\d.]+) dB on average while you spoke", report)
+    voice = re.search(r"your voice came in at (-[\d.]+) dB", report)
+    assert side and voice, f"your side not raised:\n{report}"
+    most, came = float(side.group(1)), float(voice.group(1))
+    # The voice reached the microphone at the level it was fed, about: the
+    # level the report measures is the bursts' with their fades.
+    assert abs(came - QUIET_VOICE_DBFS) <= 3, f"your voice came in at {came} dB, fed at {QUIET_VOICE_DBFS}:\n{report}"
+    assert 10 <= most <= 18, f"raised by up to {most} dB:\n{report}"
+    # Raised with the other side silent; as it came with their tone playing.
+    assert lefts[0] >= lefts[1] + 6, f"your side's stretches on the mixer at {lefts}:\n{report}"
+    assert "nothing came from the other side" not in report, f"the tone was not heard as the other side:\n{report}"
+    return (f"{recorded}; your side fed at {QUIET_VOICE_DBFS} dBFS came in at {came} dB, raised by up to +{most} dB: "
+            f"{lefts[0]} dB on the mixer with the other side silent, {lefts[1]} dB with their tone")
+
+
 def app_call_in_front():
     """Another app's call through Telecom placed over a phone call being
     recorded, as a Google Meet call taken with the phone call on hold: its
@@ -9996,8 +10082,8 @@ def self_test():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
           answer_during_voip, mute_after_app_call,
-          answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, app_call_in_front,
-          app_call_ringing, app_call_not_listed,
+          answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, quiet_side,
+          app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
@@ -10075,14 +10161,14 @@ TAGS = {
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
-             "framework_restart_own_call", "unlocking_start"),
+             "framework_restart_own_call", "unlocking_start", "quiet_side"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules",
                "answer_during_voip", "mute_after_app_call",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture", "framework_restart_message", "framework_restart_own_call"),
     "messenger": ("answer_during_voip", "mute_after_app_call", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
-                  "app_call_not_listed", "messenger_recorder_lost", "new_messengers"),
+                  "app_call_not_listed", "messenger_recorder_lost", "new_messengers", "quiet_side"),
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
@@ -10127,7 +10213,7 @@ BREADTH_SDKS = tuple(sdk for sdk in SDKS if sdk not in DEPTH_SDKS)
 # differ are in VERSIONED_UNREAD, with why. In breadth, a platform change
 # runs those of its checks named here, beside the core.
 VERSIONED = {
-    "greeting_moves": (33, 34), "mode_switch": (34,), "app_call_in_front": (34,), "app_call_ringing": (34, 35),
+    "greeting_moves": (33, 34), "mode_switch": (34,), "quiet_side": (34,), "app_call_in_front": (34,), "app_call_ringing": (34, 35),
     "app_call_not_listed": (35,),
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
@@ -10280,6 +10366,8 @@ FILE_TAGS = [
     # answering machine ask whether an app's call is in front (1.13.5).
     (_S + "AppCallPicture.java", ("call", "answer", "messenger")),
     *[(_S + f + ".java", ("messenger", "call")) for f in ("Voip", "PolicyUse", "NotTaken", "Reports")],
+    # The user's side levelled, in the capture through the mixer (1.18).
+    (_S + "MicLevel.java", ("messenger", "call")),
     *[(_S + f + ".java", ("revive",)) for f in ("CableWatch", "KillWatch", "RestartLoop", "RestartPolicy",
                                                  "Restarting", "Wakes", "Shield", "Custodian")],
     *[(_S + f + ".java", ("debugging", "revive")) for f in ("DebuggingOff", "WirelessOff", "PairingTimeout",

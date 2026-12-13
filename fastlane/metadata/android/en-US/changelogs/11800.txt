@@ -1,0 +1,1 @@
+1.18: In messenger calls, and phone calls that go through the mixer, your own voice is raised where the phone records it quietly, by up to 18 dB, never while the other person talks. Copy a report says by how much, and when the call moved between the earpiece and the speaker.

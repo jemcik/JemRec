@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3626 JVM tests, no device needed - 2909 for the app, 705 for the daemon and
+3663 JVM tests, no device needed - 2909 for the app, 742 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -815,7 +815,13 @@ in the middle (the stand-in call from `shellserver/probe` takes the mode and
 plays a tone): recorded through the mixer from then, the tone in its copy, and
 through the call capture again once the mode is back, saved exactly, and
 Diagnostics' *Copy a report* saying each way (before Android 14, kept on the
-call capture); and the stand-in app call placed over a phone call being
+call capture); the same call moved to the mixer twice with a voice at -40 dBFS
+fed to the recorder's microphone - the emulators run with `-no-audio`, so an
+audio policy's injector matched to the MIC source feeds it
+(`shellserver/probe`'s `MicFeedProbe`) - your side raised with the stand-in
+silent and left as fed while its tone plays, Copy a report saying by how much
+and the voice's level as it came in (`quiet_side`, Android 14 and later;
+1.18); and the stand-in app call placed over a phone call being
 recorded, as a Meet call taken with the phone call on hold, keeping that phone
 call on the call capture; the stand-in app's call ringing over a phone call put
 on the mixer mid-call leaving it there, Telecom's yes for the ringing app

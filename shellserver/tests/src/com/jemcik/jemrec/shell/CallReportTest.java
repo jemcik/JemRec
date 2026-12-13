@@ -304,4 +304,136 @@ public class CallReportTest {
         assertTrue(text, text.contains("audio mode 2, the copy not armed, heard through no device Android named\n"));
         assertTrue(text, text.contains("audio mode 2, the copy not armed\n"));
     }
+
+    @Test
+    public void whereTheCallIsHeardIsNotedEachTimeItChanges() {
+        CallReport r = report();
+        r.route(CallReport.Route.MESSENGER, -1);
+        now += 1000;
+        r.heardThrough(1);
+        now += 1000;
+        r.heardThrough(1);
+        now += 73_600;
+        r.heardThrough(2);
+        now += 14_400;
+        r.heardThrough(1);
+        now += 1000;
+        r.heardThrough(-1);
+        String text = r.text();
+        assertTrue(text, text.contains("Along the way:\n"
+                + "    1.0 s  heard through earpiece\n"
+                + "   75.6 s  heard through speaker\n"
+                + "   90.0 s  heard through earpiece\n"
+                + "   91.0 s  heard through no device Android named"));
+    }
+
+    /** [seconds] of 20 ms blocks into [level]: a square wave at [voiceRms]
+     *  for ten blocks, then five of a faint hiss at RMS 3 (-80.8 dBFS); the
+     *  other side all zeros, or at RMS 3277 (-20 dBFS) if [theyTalk]. */
+    private static void speak(MicLevel level, double seconds, int voiceRms, boolean theyTalk) {
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        if (theyTalk) {
+            Arrays.fill(theirs, (short) 3277);
+        }
+        for (int b = 0; b < seconds * 50; b++) {
+            int amplitude = b % 15 < 10 ? voiceRms : 3;
+            for (int i = 0; i < mine.length; i++) {
+                mine[i] = (short) (i % 2 == 0 ? amplitude : -amplitude);
+            }
+            level.level(mine, theirs, 960, -120);
+        }
+    }
+
+    @Test
+    public void yourSideRaisedSaysByHowMuchAndHowItCameIn() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false); // -40 dBFS
+        String text = r.text();
+        assertTrue(text, text.matches("(?s).*\nYour side: raised by up to \\+1[0-8]\\.\\d dB, \\+\\d+\\.\\d dB on average"
+                + " while you spoke; your voice came in at -40\\.0 dB(\n.*)?"));
+        // The other side all zeros: their voice could not be told from yours.
+        assertTrue(text, text.contains("         nothing came from the other side, so the raise could not stand"
+                + " aside for their voice: any of it your microphone heard, as on speaker, was raised with yours"));
+    }
+
+    @Test
+    public void yourSideRaisedWithTheOtherSideHeardSaysNothingOfThem() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.PHONE_MIXER, 3);
+        speak(level, 1, 328, true);
+        speak(level, 8, 328, false);
+        String text = r.text();
+        assertTrue(text, text.contains("Your side: raised by up to +"));
+        assertFalse(text, text.contains("nothing came from the other side"));
+    }
+
+    @Test
+    public void yourSideAsLoudAsTheTargetIsNotRaised() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 3277, false); // -20 dBFS
+        assertTrue(r.text(), r.text().contains("\nYour side: not raised; your voice came in at -20.0 dB"));
+        assertFalse(r.text(), r.text().contains("nothing came from the other side"));
+    }
+
+    @Test
+    public void yourSideNeverHeardSaysSo() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 4, 3, false); // a faint hiss, no voice
+        assertTrue(r.text(), r.text().contains(
+                "\nYour side: not raised; no voice of yours heard with the other side quiet"));
+    }
+
+    @Test
+    public void aMicrophoneThatGaveNothingSaysNothingOfYourSide() {
+        // Given back to the call app from the start, or never opened: the
+        // report's other lines say so, and there was nothing to raise.
+        CallReport r = report();
+        r.levelled(new MicLevel(48_000));
+        r.route(CallReport.Route.MESSENGER, -1);
+        assertFalse(r.text(), r.text().contains("Your side"));
+    }
+
+    @Test
+    public void whereTheCallIsHeardTakesSixNotesAtMost() {
+        // A Bluetooth link dropping again and again: the failures' notes
+        // keep their room.
+        CallReport r = report();
+        for (int i = 0; i < 10; i++) {
+            now += 1000;
+            r.heardThrough(i % 2 == 0 ? 7 : 2); // a Bluetooth headset, the speaker
+        }
+        now += 1000;
+        r.note("the microphone's record failed (read -6): opened again");
+        String text = r.text();
+        assertEquals(text, 6, text.split("heard through", -1).length - 1);
+        assertTrue(text, text.contains("  the microphone's record failed (read -6): opened again\n"
+                + "         and where it was heard changed 4 times more"));
+    }
+
+    @Test
+    public void aCallCaptureAloneSaysNothingOfYourSide() {
+        // The microphone is not in it: the call capture has both sides.
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.CALL_CAPTURE, -1);
+        speak(level, 8, 328, false);
+        assertFalse(r.text(), r.text().contains("Your side"));
+        // And none for a call the answering machine answered: no leveller.
+        CallReport machine = report();
+        machine.route(CallReport.Route.PHONE_MIXER, 3);
+        assertFalse(machine.text(), machine.text().contains("Your side"));
+    }
 }

@@ -190,10 +190,11 @@ final class Voip {
 
     /** A capture for the call that just started, or null if not armed;
      *  [withMic] false for one made anew where the guard had given the
-     *  microphone back to the call app (micKept). */
-    static @Nullable AudioCapture newCapture(boolean withMic) {
+     *  microphone back to the call app (micKept). [level]: the recording's
+     *  leveller of the user's side (MicLevel), null for none. */
+    static @Nullable AudioCapture newCapture(boolean withMic, @Nullable MicLevel level) {
         Policy p = POLICY.armed();
-        return p == null ? null : new Capture(p, false, true, withMic);
+        return p == null ? null : new Capture(p, false, true, withMic, level);
     }
 
     /**
@@ -255,9 +256,11 @@ final class Voip {
      * phoneCallInMixer): the messenger capture, the copy armed for this call
      * if no messenger app has armed it, and disarmed when the recording ends
      * with none on the list (recordingEnded). Null when Android refuses the
-     * copy; the call is then recorded as any other.
+     * copy; the call is then recorded as any other. [level]: the recording's
+     * leveller of the user's side, or null for a call the answering machine
+     * answered (RecordingSession).
      */
-    static synchronized @Nullable AudioCapture newPhoneCapture(boolean withMic) {
+    static synchronized @Nullable AudioCapture newPhoneCapture(boolean withMic, @Nullable MicLevel level) {
         Policy p;
         try {
             p = POLICY.arm();
@@ -265,7 +268,7 @@ final class Voip {
             Ln.e("voip: could not copy the phone call's audio", t);
             return null;
         }
-        return new Capture(p, true, true, withMic);
+        return new Capture(p, true, true, withMic, level);
     }
 
     // --- the audio policy --------------------------------------------------------
@@ -758,13 +761,45 @@ final class Voip {
         /** Reads between two looks for the phone call's own microphone
          *  silenced: about a second (phoneGuard). */
         private static final int GUARD_READS = 50;
+        /** Reads between two looks at where the call is heard: 0.2 s, so a
+         *  voice the earpiece gives loud is not raised as the speaker's was
+         *  for long (MicLevel.relearn). Two binder calls each, made on
+         *  ROUTES, never on the reader's thread: AOSP's AudioDeviceBroker
+         *  keeps getCommunicationDevice waiting while a route is being set,
+         *  up to 3 s (SET_COMMUNICATION_DEVICE_TIMEOUT_MS, Android 15 and
+         *  16; its device lock on 12-14), and getMode waits on setMode -
+         *  just as the call moves to the speaker. A read held that long
+         *  loses all but 200 ms of their side, and past 2 s yours (review,
+         *  2026-12-12, from the code). The once-a-second checks ask the
+         *  recording list, which takes no route lock. */
+        private static final int ROUTE_READS = 10;
+        /** One thread for every capture's look at the route: one at a
+         *  time, each capture with at most one waiting (looking). */
+        private static final java.util.concurrent.Executor ROUTES =
+                java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                    Thread thread = new Thread(r, "jemrec-route");
+                    thread.setDaemon(true);
+                    return thread;
+                });
 
         private final Policy policy;
         /** A phone call's recording, not a messenger call's (newPhoneCapture). */
         private final boolean phone;
         private int reads;
-        /** For phoneGuard: looked up once, at start. */
+        /** For phoneGuard and noteRoute: looked up once, at start. */
         private @Nullable AudioManager audio;
+        /** Where the call was heard at noteRoute's last look: an
+         *  AudioDeviceInfo type, -1 for none; NOT_ASKED before the first.
+         *  Volatile: set at start, read and set on ROUTES. */
+        private volatile int route = CallReport.NOT_ASKED;
+        /** A look at the route asked for and not yet over. */
+        private final java.util.concurrent.atomic.AtomicBoolean looking =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        /** The user's side raised where it comes quiet (MicLevel); null for
+         *  a probe's capture and a call the answering machine answered. One
+         *  for the whole recording, so its report covers every capture made
+         *  anew; each starts it again, the microphone being opened anew. */
+        private final @Nullable MicLevel level;
         private @Nullable AudioRecord far;
         private volatile @Nullable AudioRecord near;
         private @Nullable Pump farPump;
@@ -789,14 +824,16 @@ final class Voip {
         volatile boolean micDropped;
 
         Capture(Policy policy, boolean phone) {
-            this(policy, phone, false, true);
+            this(policy, phone, false, true, null);
         }
 
-        private Capture(Policy policy, boolean phone, boolean handedOut, boolean withMic) {
+        private Capture(Policy policy, boolean phone, boolean handedOut, boolean withMic,
+                        @Nullable MicLevel level) {
             this.policy = policy;
             this.phone = phone;
             this.handedOut = handedOut;
             this.withMic = withMic;
+            this.level = level;
         }
 
         boolean hasMic() {
@@ -856,9 +893,11 @@ final class Voip {
                     Ln.w("voip: no microphone, recording the other side only: " + t);
                 }
             }
-            if (phone) {
-                audio = (AudioManager) FakeContext.get().getSystemService(Context.AUDIO_SERVICE);
+            audio = (AudioManager) FakeContext.get().getSystemService(Context.AUDIO_SERVICE);
+            if (level != null) {
+                level.reset();
             }
+            route = CallReport.NOT_ASKED;
             running = true;
             // The monotonic clock, as every other capture stamps with
             // (AudioRecordReader, AudioEncoder.fixTimestamp) and the app
@@ -953,6 +992,10 @@ final class Voip {
                     return;
                 }
                 Ln.i("voip: the microphone opened again");
+                // Its level may be another: learnt again, from 0 dB.
+                if (level != null) {
+                    level.reset();
+                }
                 if (report != null) {
                     report.note("the microphone's record failed (read " + failed + "): opened again");
                 }
@@ -1033,18 +1076,77 @@ final class Voip {
             }
             fp.dropBeyond(MAX_AHEAD * 2);
             fp.take(theirs, FRAMES * 2, false);
+            if (fromMic && level != null) {
+                level.level(mine, theirs, FRAMES, fp.loudestWaiting(FRAMES * 2));
+            }
             Checks.stereo(mine, theirs, FRAMES, out);
             int bytes = FRAMES * AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE;
             long pts = startUs + framesOut * 1_000_000L / SAMPLE_RATE;
             framesOut += FRAMES;
             info.set(0, bytes, pts, 0);
-            if (++reads % GUARD_READS == 0) {
+            if (++reads % ROUTE_READS == 0 && looking.compareAndSet(false, true)) {
+                ROUTES.execute(() -> {
+                    try {
+                        noteRoute();
+                    } finally {
+                        looking.set(false);
+                    }
+                });
+            }
+            if (reads % GUARD_READS == 0) {
                 noteIfSilenced();
                 if (phone) {
                     phoneGuard();
                 }
             }
             return bytes;
+        }
+
+        /**
+         * Where the call is heard - the earpiece, the speaker, a headset -
+         * into the call's report each time it changes: the user's side comes
+         * through another microphone with each, at another level (MicLevel).
+         * Issue #198's report had the route only from its one look, 3 s in
+         * (Reports.lookSoon); the switch to speaker went unsaid. The level
+         * is learnt again with each change.
+         *
+         * Only while a call is on: as it ends, the call app lets the device
+         * go before the capture stops, and Android names its default, the
+         * earpiece, which the call was not heard through (review,
+         * 2026-12-12).
+         */
+        private void noteRoute() {
+            AudioManager am = audio;
+            // A probe's capture records no call: the last call's report is not its.
+            // A look asked for as the capture stopped finds it stopped.
+            if (!handedOut || am == null || !running) {
+                return;
+            }
+            int type;
+            try {
+                int mode = am.getMode();
+                if (mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
+                    return;
+                }
+                android.media.AudioDeviceInfo device = am.getCommunicationDevice();
+                type = device == null ? -1 : device.getType();
+            } catch (Throwable t) {
+                return; // unable to ask: nothing to say, as the scene says it
+            }
+            // Asked again after the calls, which can wait 3 s: a capture
+            // stopped meanwhile, and one made anew with the same level, is
+            // not this look's (review, 2026-12-12).
+            if (!running) {
+                return;
+            }
+            if (level != null && route != CallReport.NOT_ASKED && type != route) {
+                level.relearn();
+            }
+            route = type;
+            CallReport report = Reports.lastReport;
+            if (report != null) {
+                report.heardThrough(type);
+            }
         }
 
         /**
@@ -1216,6 +1318,12 @@ final class Voip {
                 dst[i] = 0;
             }
             return true;
+        }
+
+        /** The loudest [chunk] samples waiting, back to back from the
+         *  oldest, as dBFS (MicLevel.db); -120 if none. */
+        synchronized double loudestWaiting(int chunk) {
+            return MicLevel.loudest(ring, head, size, chunk);
         }
 
         /** Keep at most [max] samples waiting: the rest is the past. */

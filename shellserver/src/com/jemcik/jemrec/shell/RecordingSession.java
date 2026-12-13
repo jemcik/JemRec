@@ -47,7 +47,7 @@ final class RecordingSession {
      *  mixer (PhoneCapture); with [from], where the call stood, one made
      *  anew for the same call (CallPath). */
     private static PhoneCapture phoneCapture(CallReport report, @Nullable CallPath from,
-                                             AtomicReference<CallForm> form) {
+                                             AtomicReference<CallForm> form, @Nullable MicLevel level) {
         return new PhoneCapture(new PhoneCapture.Call() {
             @Override
             public AudioCapture voice() {
@@ -56,7 +56,7 @@ final class RecordingSession {
 
             @Override
             public @Nullable AudioCapture mixer(boolean withMic) {
-                return Voip.newPhoneCapture(withMic);
+                return Voip.newPhoneCapture(withMic, level);
             }
 
             @Override
@@ -187,6 +187,14 @@ final class RecordingSession {
         AtomicReference<CallForm> form = new AtomicReference<>(asked);
         CallReport report = new CallReport(Checks.callInWords(incoming, app, appIncoming, answered),
                 Quality.words(bitRate), SystemClock::elapsedRealtime);
+        // The user's side raised where it comes quiet, in a call through the
+        // mixer (MicLevel). Not in one the machine answered: the user is not
+        // in it, and the machine reads that side as the phone gives it - its
+        // sounds (Answering.ownSideSounds) and the test call's tone.
+        MicLevel level = answered ? null : new MicLevel(AudioConfig.SAMPLE_RATE);
+        if (level != null) {
+            report.levelled(level);
+        }
         // The recording stopped mid-call, or back: told to the app, whose
         // call notification says it during the call, and to the answering
         // machine, which hangs up on a message it can no longer keep - its
@@ -228,7 +236,8 @@ final class RecordingSession {
                 Wakes.wake(Wakes.ACTION_RECORDING_BACK, incoming, name, app);
             }
         };
-        AudioCapture first = app != null ? Voip.newCapture(true) : phoneCapture(report, null, form);
+        AudioCapture first = app != null ? Voip.newCapture(true, level)
+                : phoneCapture(report, null, form, level);
         if (first == null) {
             throw new IllegalStateException("messenger calls are not armed");
         }
@@ -240,8 +249,9 @@ final class RecordingSession {
         // the guard left it, a phone call where its mode's decisions put it
         // (CallPath).
         Restarting inner = new Restarting(first, failed -> app != null
-                ? Voip.newCapture(Voip.micKept(failed))
-                : phoneCapture(report, failed instanceof PhoneCapture ? ((PhoneCapture) failed).path() : null, form),
+                ? Voip.newCapture(Voip.micKept(failed), level)
+                : phoneCapture(report, failed instanceof PhoneCapture ? ((PhoneCapture) failed).path() : null, form,
+                        level),
                 report, told);
         AudioCapture capture = new LevelTap(inner, (pcm, frames, atMs) -> {
             report.chunk(pcm, frames, AudioConfig.CHANNELS);
