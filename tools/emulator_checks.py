@@ -2239,14 +2239,15 @@ def prepare_fake_call():
         adb("push", PROBE_JAR, "/data/local/tmp/voip-probe.jar", check=True, timeout=SLOW_ADB_S)
 
 
-def fake_call_up(tone=False):
+def fake_call_up(tone=False, tone_after=0):
     """A stand-in for a messenger call, run as the shell: the audio mode at
-    MODE_IN_COMMUNICATION, call audio playing - silence, or a tone - the
-    microphone open."""
+    MODE_IN_COMMUNICATION, call audio playing - silence, or a tone, from
+    tone_after seconds on if given - the microphone open."""
     prepare_fake_call()
     sh(f"rm -f {FAKE_CALL_LOG}")
+    sound = (" tone" + (f" {tone_after}" if tone_after else "")) if tone else ""
     sh("CLASSPATH=/data/local/tmp/voip-probe.jar setsid nohup app_process / "
-       f"com.jemcik.jemrec.probe.FakeCallProbe 60{' tone' if tone else ''} < /dev/null > {FAKE_CALL_LOG} 2>&1 &")
+       f"com.jemcik.jemrec.probe.FakeCallProbe 60{sound} < /dev/null > {FAKE_CALL_LOG} 2>&1 &")
     wait_for(lambda: "mode=3" in sh(f"cat {FAKE_CALL_LOG}"), 15, "the stand-in call's audio mode")
 
 
@@ -2458,8 +2459,13 @@ def quiet_side():
     dBFS is fed to every MIC capture - the recorder's side, and not the
     stand-in call's - through an audio policy's injector (MicFeedProbe),
     put in before the recorder opens its microphone. The stand-in moves the
-    call to the mixer twice: silent, where the side must be raised; then
-    playing its tone, the other side talking, where it must come as fed.
+    call to the mixer three times: silent, where the side must be raised;
+    silent for a few seconds, then its tone: the other side, played at -15
+    dBFS (its copy reads about -13 on the 17 image), louder than yours
+    raised to -25, must be brought down to meet it
+    (1.18.1); and playing its tone from the start, the other side talking,
+    where yours must come as fed, and theirs stays brought down: your level
+    learnt anew with the capture, the cut holds until yours is heard again.
     Before Android 14 the shell may not copy a call's audio, and no call
     goes through the mixer."""
     if int(sh("getprop ro.build.version.sdk").strip()) < 34:
@@ -2471,9 +2477,10 @@ def quiet_side():
     try:
         prepare_fake_call()
         sh(f"rm -f {MIC_FEED_LOG}")
-        # Fed for longer than the waits below can take, all of them at their cap.
+        # Fed for longer than the waits below can take, all of them at their
+        # cap: 42 s to the call's voice path, then three passes of 43 to 51 s.
         sh("CLASSPATH=/data/local/tmp/voip-probe.jar setsid nohup app_process / "
-           f"com.jemcik.jemrec.probe.MicFeedProbe {QUIET_VOICE_DBFS} 180 < /dev/null > {MIC_FEED_LOG} 2>&1 &")
+           f"com.jemcik.jemrec.probe.MicFeedProbe {QUIET_VOICE_DBFS} 240 < /dev/null > {MIC_FEED_LOG} 2>&1 &")
         wait_for(lambda: "fed: ok" in sh(f"cat {MIC_FEED_LOG}"), 15, "the voice fed to the microphone")
         adb("emu", "gsm", "call", CONTACT)
         wait_more(r"callwatch: ringing", rings, 15, f"{CONTACT} to ring")
@@ -2481,12 +2488,21 @@ def quiet_side():
         answer_ring(f"the call from {CONTACT}")
         wait_more(r"off-hook \(", answers, 15, f"the call from {CONTACT} to be answered")
         wait_more(voice_path, paths, 10, "the call to start on its voice path")
-        for tone, seconds in ((False, 10), (True, 6)):
-            # Counted first: the second pass must not take the first's lines.
+        # The second: the tone 8 s after the stand-in starts, your voice heard
+        # alone on the mixer before it (1.5 s of it at least: the warm-up, and
+        # the second the balance waits for). Simulated with the tone at 6 s,
+        # a switch to the mixer 3.5 s after the start left too little of it
+        # (review, 2026-12-13); the AVDs switch within about a second. Before
+        # the tone from the start: their level is kept from one stretch to
+        # the next, so after it the cut would start before the tone, over the
+        # stand-in's silence, and a stretch with no tone at all would pass
+        # (review, 2026-12-13).
+        for tone, after, seconds in ((False, 0, 10), (True, 8, 14), (True, 0, 6)):
+            # Counted first: a pass must not take the one before's lines.
             mixers, backs = count(to_mixer), count(back)
             # The call settled on its voice path, as mode_switch lets it.
             time.sleep(2)
-            fake_call_up(tone=tone)
+            fake_call_up(tone=tone, tone_after=after)
             wait_more(to_mixer, mixers, 10, "the switch to the mixer")
             time.sleep(seconds)
             fake_call_down()
@@ -2507,14 +2523,16 @@ def quiet_side():
             print("     (the call would not end after quiet_side)")
     report = diag("callreport")
     stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
-    assert stretches == ["the call capture", "the mixer", "the call capture", "the mixer", "the call capture"], \
-        f"stretches {stretches}:\n{report}"
+    assert stretches == ["the call capture", "the mixer", "the call capture", "the mixer", "the call capture",
+                         "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
     # Your side's level in each stretch on the mixer: the line after the
     # stretch's own (diag's answer comes as logcat lines, each prefixed).
     lines = report.splitlines()
     lefts = [float(m.group(1)) for i, line in enumerate(lines[:-1]) if "the mixer: " in line
              for m in [re.search(r"left \(you, the microphone\) (-[\d.]+) dB", lines[i + 1])] if m]
-    assert len(lefts) == 2, f"no level of your side in each stretch on the mixer (the feed did not reach it?):\n{report}"
+    assert len(lefts) == 3, f"no level of your side in each stretch on the mixer (the feed did not reach it?):\n{report}"
+    rights = [float(m.group(1)) if m else None for i, line in enumerate(lines[:-1]) if "the mixer: " in line
+              for m in [re.search(r"right \(the other side, the copy\) (-[\d.]+) dB", lines[i + 1])]]
     # Each part as the report writes it whole (LogLinesTest).
     side = re.search(r"Your side: raised by up to \+([\d.]+) dB, \+([\d.]+) dB on average while you spoke", report)
     voice = re.search(r"your voice came in at (-[\d.]+) dB", report)
@@ -2525,10 +2543,30 @@ def quiet_side():
     assert abs(came - QUIET_VOICE_DBFS) <= 3, f"your voice came in at {came} dB, fed at {QUIET_VOICE_DBFS}:\n{report}"
     assert 10 <= most <= 18, f"raised by up to {most} dB:\n{report}"
     # Raised with the other side silent; as it came with their tone playing.
-    assert lefts[0] >= lefts[1] + 6, f"your side's stretches on the mixer at {lefts}:\n{report}"
+    assert lefts[0] >= lefts[2] + 6, f"your side's stretches on the mixer at {lefts}:\n{report}"
     assert "nothing came from the other side" not in report, f"the tone was not heard as the other side:\n{report}"
+    # Their tone brought down to meet your side, raised to -25 dBFS: by the
+    # gap (all of it from 6 dB), 10 dB at most (MicLevel.cutFor).
+    theirs = re.search(r"Their side: brought down by up to ([\d.]+) dB to meet yours", report)
+    theirs_in = re.search(r"their voice came in at (-[\d.]+) dB", report)
+    assert theirs and theirs_in, f"their side not brought down:\n{report}"
+    cut, loud = float(theirs.group(1)), float(theirs_in.group(1))
+    assert loud + 25 >= 6, f"their tone came in at {loud} dB, under the 6 dB a whole cut needs:\n{report}"
+    assert abs(cut - min(10, loud + 25)) <= 1.5, f"their side at {loud} dB brought down by {cut} dB:\n{report}"
+    # In the file: the third stretch, their tone throughout, held brought
+    # down by the cut. Read from the recording's own levels, not the
+    # report's sum: a cut said and not applied fails here.
+    assert len(rights) == 3 and rights[2] is not None, f"no level of their side on the third mixer stretch:\n{report}"
+    # Under it a little, never over: the zeros at the stretch's ends, before
+    # the copy carries the tone and after the stand-in goes, pull its level
+    # down (simulated: 0.2 to 1.1 dB under). A cut ramped up again from 0
+    # comes 0.3 to 2.1 dB over, by how late the tone starts in the stretch:
+    # over 0.5 up to 0.4 s late (review, simulated, 2026-12-13).
+    assert -2.5 <= rights[2] - (loud - cut) <= 0.5, \
+        f"their tone at {rights[2]} dB in the file's third mixer stretch, in at {loud} and cut {cut}:\n{report}"
     return (f"{recorded}; your side fed at {QUIET_VOICE_DBFS} dBFS came in at {came} dB, raised by up to +{most} dB: "
-            f"{lefts[0]} dB on the mixer with the other side silent, {lefts[1]} dB with their tone")
+            f"{lefts[0]} dB on the mixer with the other side silent, {lefts[2]} dB with their tone; "
+            f"their tone in at {loud} dB, brought down by up to {cut} dB, {rights[2]} dB in the file")
 
 
 def app_call_in_front():

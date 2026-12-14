@@ -1076,8 +1076,13 @@ final class Voip {
             }
             fp.dropBeyond(MAX_AHEAD * 2);
             fp.take(theirs, FRAMES * 2, false);
-            if (fromMic && level != null) {
-                level.level(mine, theirs, FRAMES, fp.loudestWaiting(FRAMES * 2));
+            if (level != null) {
+                if (fromMic) {
+                    level.level(mine, theirs, FRAMES, fp.loudestWaiting(FRAMES * 2));
+                }
+                // Every read, with the microphone or without: their side
+                // never jumps as it is dropped or opened again.
+                level.balance(theirs, FRAMES);
             }
             Checks.stereo(mine, theirs, FRAMES, out);
             int bytes = FRAMES * AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE;

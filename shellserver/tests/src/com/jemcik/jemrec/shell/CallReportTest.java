@@ -354,7 +354,9 @@ public class CallReportTest {
         speak(level, 8, 328, false); // -40 dBFS
         String text = r.text();
         assertTrue(text, text.matches("(?s).*\nYour side: raised by up to \\+1[0-8]\\.\\d dB, \\+\\d+\\.\\d dB on average"
-                + " while you spoke; your voice came in at -40\\.0 dB(\n.*)?"));
+                + " while you spoke; your voice came in at -40\\.0 dB, heard alone for \\d+\\.\\d s(\n.*)?"));
+        // Their side never sounded: nothing to say of it.
+        assertFalse(text, text.contains("Their side"));
         // The other side all zeros: their voice could not be told from yours.
         assertTrue(text, text.contains("         nothing came from the other side, so the raise could not stand"
                 + " aside for their voice: any of it your microphone heard, as on speaker, was raised with yours"));
@@ -382,6 +384,66 @@ public class CallReportTest {
         speak(level, 8, 3277, false); // -20 dBFS
         assertTrue(r.text(), r.text().contains("\nYour side: not raised; your voice came in at -20.0 dB"));
         assertFalse(r.text(), r.text().contains("nothing came from the other side"));
+    }
+
+    /** [seconds] of the other side talking, a square wave at [theirRms] in
+     *  both channels, into [level] as Voip.Capture gives it: your side a
+     *  faint hiss, levelled, then theirs balanced. */
+    private static void answer(MicLevel level, double seconds, int theirRms) {
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        for (int b = 0; b < seconds * 50; b++) {
+            for (int i = 0; i < mine.length; i++) {
+                mine[i] = (short) (i % 2 == 0 ? 3 : -3);
+                theirs[2 * i] = theirs[2 * i + 1] = (short) (i % 2 == 0 ? theirRms : -theirRms);
+            }
+            level.level(mine, theirs, 960, -120);
+            level.balance(theirs, 960);
+        }
+    }
+
+    @Test
+    public void theirSideBroughtDownSaysByHowMuch() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false); // you at -40 dBFS, raised to -25
+        answer(level, 8, 5827); // them at -15 dBFS: 10 dB over -25
+        String text = r.text();
+        assertTrue(text, text.matches("(?s).*\nYour side: raised by up to \\+1[0-8]\\.\\d dB.*\n"
+                + "Their side: brought down by up to 10\\.0 dB to meet yours, \\d\\.\\d dB on average while they spoke;"
+                + " their voice came in at -15\\.0 dB, your microphone at -80\\.8 dB while they spoke(\n.*)?"));
+    }
+
+    @Test
+    public void theirSideAsLoudAsYoursIsNotBroughtDown() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 3277, false); // you at -20 dBFS
+        answer(level, 8, 4125); // them at -18 dBFS
+        assertTrue(r.text(), r.text().contains("\nTheir side: not brought down; their voice came in at -18.0 dB,"
+                + " your microphone at -80.8 dB while they spoke"));
+    }
+
+    @Test
+    public void theirSideWithNoMicrophoneSaysNothingOfIt() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        short[] theirs = new short[1920];
+        for (int b = 0; b < 400; b++) {
+            for (int i = 0; i < 960; i++) {
+                theirs[2 * i] = theirs[2 * i + 1] = (short) (i % 2 == 0 ? 4125 : -4125);
+            }
+            level.balance(theirs, 960); // the microphone dropped: only their side read
+        }
+        String text = r.text();
+        assertTrue(text, text.contains("\nTheir side: not brought down; their voice came in at -18.0 dB"));
+        assertFalse(text, text.contains("your microphone"));
     }
 
     @Test

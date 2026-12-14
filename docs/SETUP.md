@@ -385,9 +385,12 @@ An app can refuse to let its calls be recorded, and Android honours that;
 JemRec does not try to get round it. Your side comes from the microphone
 without the call app's echo cancellation, so on speakerphone the other person
 is heard on your side as well. Where the phone gives your side quietly, JemRec
-raises it, by up to 18 dB, but never while the other person talks; **Copy a
-report** says by how much. JemRec never takes the microphone from the call: if
-Android ever silences the app's own, JemRec lets go of its own at once.
+raises it, by up to 18 dB, but never while the other person talks, and where
+the other person is much louder than your voice, raised or not, brings them
+down toward it, by up to 10 dB, never under the level a quiet voice is raised
+to; **Copy a report** says by how much. JemRec never takes the microphone from
+the call: if Android ever silences the app's own, JemRec lets go of its own at
+once.
 
 These are not phone calls, so their recordings are in Recordings, marked with
 the app's icon, and not in the Calls tab. Whose calls to record does not apply
@@ -1070,10 +1073,11 @@ everything still works, with the time as each recording's headline.
 - **Diagnostics** — whether the recorder is running, a self-test that proves a
   call would be recorded, a way to start the recorder by hand, and **Copy a
   report**: this phone, whether your settings leave any calls out, and how its
-  last call was recorded — which way, how loud each side came out and how much
-  your side was raised, where the call was heard, what was playing — and, if
-  the last call in a messenger you switched on was not recorded, why, with no
-  numbers or names in it. It is what a bug report wants.
+  last call was recorded — which way, how loud each side came out, how much
+  your side was raised and the other brought down, where the call was heard,
+  what was playing — and, if the last call in a messenger you switched on was
+  not recorded, why, with no numbers or names in it. It is what a bug report
+  wants.
 - **Start fresh** — hands back the permissions you allowed (Android 13 and
   later; on 12 Android lets no app do that, and says where to), turns Wireless
   debugging off, forgets the pairing and stops the recorder, so setup runs

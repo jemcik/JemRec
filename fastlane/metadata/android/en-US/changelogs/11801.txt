@@ -1,0 +1,1 @@
+1.18.1: In messenger calls, and phone calls that go through the mixer, where the other person is much louder than your voice, raised or not, they are brought down toward it, by up to 10 dB, never under the level a quiet voice is raised to. Copy a report says by how much, how loud your microphone was while they spoke, and how long your voice was heard on its own.
