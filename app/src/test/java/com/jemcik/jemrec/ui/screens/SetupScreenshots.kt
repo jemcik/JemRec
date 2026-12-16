@@ -173,17 +173,14 @@ class SetupScreenshots : ScreenTest() {
         snap("setup-pairing-lost")
     }
 
+    /** On every phone the user may say they are on, and copy a report: no
+     *  Android version tells which phones keep it from apps (#208). The
+     *  card no longer reads whether this phone is known to. */
     @Test fun developerOptionsStep() {
         step(Fixtures.ready().copy(step = SetupStep.NEEDS_DEVELOPER_OPTIONS))
-        compose.onAllNodes(hasText("They are on already")).assertCountEquals(0)
-        snap("setup-developer-options")
-    }
-
-    /** On a phone that hides whether they are on: the user may say so. */
-    @Test fun developerOptionsStepWhereThePhoneHidesThem() {
-        step(Fixtures.ready().copy(step = SetupStep.NEEDS_DEVELOPER_OPTIONS, developerOptionsHidden = true))
         compose.onNodeWithText("They are on already").performScrollTo().assertIsDisplayed()
-        snap("setup-developer-options-hidden")
+        compose.onNodeWithText("Copy a report").performScrollTo().assertIsDisplayed()
+        snap("setup-developer-options")
     }
 
     // Finish connecting, in its three branches: a switch off, both on with

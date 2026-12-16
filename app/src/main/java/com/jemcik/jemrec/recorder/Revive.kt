@@ -658,7 +658,8 @@ object Revive {
      * recorded while adbd and the daemon kept their PIDs across the outage.
      * Idempotent; needs WRITE_SECURE_SETTINGS, granted once at setup.
      *
-     * Where Android 17 hides the setting, it is written every time, since
+     * Where the phone may hide the setting (UNKNOWN, GlobalSettings.mayHide),
+     * it is written every time, since
      * there is no telling whether it drifted. That costs nothing: on the 37.2
      * emulator, writing the 1 that was already there left adbd's PID as it
      * was, and so the daemon too. Logged only when the setting was known to

@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3811 JVM tests, no device needed - 2909 for the app, 890 for the daemon and
+3828 JVM tests, no device needed - 2926 for the app, 890 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1003,7 +1003,16 @@ debugging off, as JemRec leaves it, on does not switch it on; set to Turn all
 debugging off, the recorder switches Wireless and USB debugging off and goes,
 adbd with it, and on - sent by the debug build after a delay, since adb is
 gone - puts it all back and starts the recorder, switching Wireless debugging
-on for the start and the recorder off after it. Then an Off from the background, JemRec 20 s off the
+on for the start and the recorder off after it. The same once more with the
+debug build acting as a phone that keeps USB debugging and Developer options
+from apps, and the user's word given that they are on, so the app reads both
+as unknown, as on Android 17's Pixels: Off waits for the recorder to go
+(`debugging_off_hidden`, 1.18.3). And setup's reading of them (#208): hidden
+with no word, Developer options read off before 17 and unknown from 17; with
+the word they read on and USB debugging unknown; with the hide off the
+readings are exact again, and a 2 reads on (`developer_options_read`; that the
+word stops counting once they read anything but 0 is a unit test's). Then an
+Off from the background, JemRec 20 s off the
 screen: the app's process lives, where the call service asking for the
 foreground, which Android refuses there, took it on all four AVDs
 (2026-11-05). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
@@ -1067,7 +1076,9 @@ or realme does until *Disable system optimization* is on (issues #61, #64;
 the debug build answers with #64's refusal, as an emulator grants): told that
 switch, and not set up; with the ADB session dropped, told so rather than
 sent to a switch; Try again, without the fake, grants for real, read back
-from the package's own record. Then notification access for the app's
+from the package's own record, and setup's end drops a "They are on already"
+given before it, as the AVD reads Developer options on (1.18.3). Then
+notification access for the app's
 listener, taken away, and granted again by the recorder with the app's ADB
 session closed, as Settings' Show who called and Hide the debugging
 notification ask for it (the debug op grantlistener), and in Android's list;

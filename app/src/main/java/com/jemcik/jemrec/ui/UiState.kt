@@ -82,7 +82,8 @@ data class UiState(
     /**
      * Whether USB debugging is on. On this phone Wireless debugging only stays
      * on when this is, so setup asks for it first - see Setup.usbDebugging.
-     * UNKNOWN where Android 17 hides it; the cards then mention it instead of
+     * UNKNOWN where the phone may hide it (GlobalSettings.mayHide); the cards
+     * then mention it instead of
      * waiting for it. Defaults ON so a not-yet-read state never accuses.
      */
     val usbDebugging: GlobalSettings.Reading = GlobalSettings.Reading.ON,

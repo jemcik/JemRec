@@ -5,6 +5,7 @@ import com.jemcik.jemrec.adb.AdbdCheck
 import com.jemcik.jemrec.adb.AdbdFinder
 import com.jemcik.jemrec.adb.LoopbackProbe
 import com.jemcik.jemrec.setup.SetupStep
+import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,18 +30,28 @@ class SetupReportTest {
         classic = listOf(AdbTransport.ClassicTry(5_555, "ConnectException: failed to connect to /127.0.0.1 (port 5555): ECONNREFUSED")),
     )
 
-    private fun report(attempts: List<AdbTransport.Attempt>, finishFailed: String? = null) = SetupReport.text(
+    private val allOn = SetupReport.Read("1", "1", "1", AdbdState.State.RUNNING, markedHiding = false)
+
+    private fun report(
+        attempts: List<AdbTransport.Attempt>,
+        finishFailed: String? = null,
+        step: SetupStep = SetupStep.NEEDS_CONNECTION,
+        usb: GlobalSettings.Reading = GlobalSettings.Reading.ON,
+        wireless: Boolean = true,
+        read: SetupReport.Read = allOn,
+    ) = SetupReport.text(
         appVersion = "1.9",
         phone = "motorola motorola edge 50 neo",
         android = "Android 15 (API 35), build V1UI35H.11-27-5",
-        step = SetupStep.NEEDS_CONNECTION,
+        step = step,
         paired = true,
-        usb = GlobalSettings.Reading.ON,
-        wireless = true,
+        usb = usb,
+        wireless = wireless,
         onWifi = true,
         finishFailed = finishFailed,
         attempts = attempts,
         nowMs = 1_012_000,
+        read = read,
     )
 
     @Test fun aPhoneStuckOnFinishConnecting() {
@@ -50,6 +61,7 @@ class SetupReportTest {
             Phone: motorola motorola edge 50 neo, Android 15 (API 35), build V1UI35H.11-27-5
             Step: NEEDS_CONNECTION, paired
             Switches: USB debugging on, Wireless debugging on; Wi-Fi on
+            Read: development_settings_enabled=1, adb_enabled=1, adb_wifi_enabled=1; adbd running; marked as hiding Developer options: no
             Connects, newest first:
             - 12 s ago: NOT_FOUND; mDNS gave 36467 (closed); probe: 28232 ports in 1219 ms, adbd not among them, 1 other listener; port 5555: ConnectException: failed to connect to /127.0.0.1 (port 5555): ECONNREFUSED
             """.trimIndent(),
@@ -68,8 +80,34 @@ class SetupReportTest {
 
     @Test fun beforeAnyConnectAndAfterAFailedLastStep() {
         val text = report(emptyList(), finishFailed = "Android would not let JemRec change debugging settings.")
-        assertEquals("Last step failed: Android would not let JemRec change debugging settings.", text.lines()[4])
+        assertEquals("Last step failed: Android would not let JemRec change debugging settings.", text.lines()[5])
         assertEquals("Connects: none yet", text.lines().last())
+    }
+
+    /** #208: a phone held on the Developer options card - the settings as
+     *  JemRec is given them, unset ones said so, and the mark: never set
+     *  while that card shows, as a marked phone's 0 counts as on there. */
+    @Test fun aPhoneHeldOnTheDeveloperOptionsCard() {
+        val text = report(
+            emptyList(),
+            step = SetupStep.NEEDS_DEVELOPER_OPTIONS,
+            usb = GlobalSettings.Reading.UNKNOWN,
+            wireless = false,
+            read = SetupReport.Read("0", "0", null, AdbdState.State.RUNNING, markedHiding = false),
+        )
+        // An UNKNOWN is said as such: the cause may be Android 17, a ROM, a
+        // module, or a wrong tap (review round 1).
+        assertEquals("Switches: USB debugging cannot tell, Wireless debugging off; Wi-Fi on", text.lines()[3])
+        assertEquals(
+            "Read: development_settings_enabled=0, adb_enabled=0, adb_wifi_enabled=unset; adbd running; " +
+                "marked as hiding Developer options: no",
+            text.lines()[4],
+        )
+        assertEquals(
+            "Read: development_settings_enabled=2, adb_enabled=1, adb_wifi_enabled=0; adbd stopped; " +
+                "marked as hiding Developer options: yes",
+            SetupReport.Read("2", "1", "0", AdbdState.State.STOPPED, markedHiding = true).line(),
+        )
     }
 
     /** No address, no network name: the loopback's, and ports, only. */
