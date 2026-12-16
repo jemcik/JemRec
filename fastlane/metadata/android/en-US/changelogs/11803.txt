@@ -1,0 +1,1 @@
+1.18.3: Setup no longer stops at "Turn on Developer options" on a phone that does not tell apps they are on: tap They are on already, now on every Android version. That card can copy a report too. After pairing, JemRec tries to connect as soon as Wireless debugging is on, also where it cannot see USB debugging.

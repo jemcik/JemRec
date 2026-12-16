@@ -6,6 +6,8 @@ import com.jemcik.jemrec.capture.TestPhone
 import com.jemcik.jemrec.capture.TestPhone.DEV
 import com.jemcik.jemrec.capture.TestPhone.USB
 import com.jemcik.jemrec.capture.TestPhone.WIFI
+import com.jemcik.jemrec.setup.Setup
+import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,6 +55,17 @@ class DebugSwitchesOffRecorderTest {
     @After fun gone() {
         helpers.forEach { it.join(12_000) }
         recorder.close()
+        GlobalSettings.actAsHidden = false
+        Prefs.of(context).edit().remove(GlobalSettings.KEY_USER_SAYS_ON).commit()
+    }
+
+    /** A phone that hides USB debugging and Developer options from apps
+     *  before Android 17, whose user has said Developer options are on
+     *  (#208): both read UNKNOWN, as on an Android 17 Pixel. */
+    private fun hidesThem() {
+        GlobalSettings.actAsHidden = true
+        Setup.confirmDeveloperOptions(context)
+        assertEquals(GlobalSettings.Reading.UNKNOWN, GlobalSettings.read(context, USB))
     }
 
     private fun pending() = Prefs.of(context).getBoolean("debug_off_pending", false)
@@ -234,6 +247,51 @@ class DebugSwitchesOffRecorderTest {
         assertFalse(recorder.isOpen)
         assertEquals(listOf(1, 1, 1), listOf(get(USB), get(WIFI), get(DEV)))
         assertTrue(DebugSwitchesOff.switchedOff(context).isEmpty())
+    }
+
+    /** Where USB debugging may be hidden, whether the recorder's writes
+     *  landed cannot be read: the app waits for the recorder to go, then
+     *  writes them itself, and nothing is left pending. Before the user's
+     *  word made it UNKNOWN on such a phone, its hidden 0 read as off at
+     *  once, and the off was called done with the recorder still up. */
+    @Test fun offNowWherePhoneHidesUsbDebuggingWaitsForTheRecorderToGo() = runBlocking {
+        hidesThem()
+        recorder.replies["O"] = "OFF NOW"
+        // The recorder goes once the app has asked whether it is still
+        // there; it writes nothing the app could see.
+        recorder.stall = { key ->
+            if (key == "O") {
+                helpers += thread(isDaemon = true) {
+                    val deadline = System.nanoTime() + 10_000_000_000L
+                    while (recorder.heard.none { it.key == "P" }) {
+                        if (System.nanoTime() > deadline) return@thread
+                        Thread.sleep(10)
+                    }
+                    recorder.close()
+                }
+            }
+        }
+
+        DebugSwitchesOff.switchOff(context)
+
+        assertEquals("O" to listOf<Byte>(1), heard().first())
+        assertTrue(heard().toString(), heard().size > 1 && heard().drop(1).all { it.first == "P" })
+        assertFalse(pending())
+        assertEquals(listOf(0, 0, 0), listOf(get(DEV), get(WIFI), get(USB)))
+    }
+
+    /** And an off the recorder is to finish after a call is left to it:
+     *  not asked again and not called done, as on Android 17. */
+    @Test fun anOffLeftUndoneWherePhoneHidesUsbDebuggingIsLeftAlone() = runBlocking {
+        hidesThem()
+        recorder.replies["O"] = "OFF AFTER CALL"
+        DebugSwitchesOff.switchOff(context)
+        assertTrue(pending())
+
+        DebugSwitchesOff.finishOffLeftUndone(context)
+
+        assertEquals(1, recorder.heard.count { it.key == "O" })
+        assertTrue(pending())
     }
 
     @Test fun anOffLeftUndoneWaitsWhileTheRecorderAnswers() = runBlocking {

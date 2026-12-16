@@ -445,6 +445,18 @@ class ReviveSequenceTest {
         assertEquals(listOf("adb_enabled=1", "probe"), phone.did)
     }
 
+    /** Where USB debugging may be hidden - Android 17, or a phone whose user
+     *  said Developer options are on while they read 0 (#208) - it is
+     *  written on at every revive: there is no telling whether it drifted. */
+    @Test fun setUpTheShieldIsWrittenWhereUsbDebuggingMayBeHidden() = runTest {
+        val phone = FakePhone().apply {
+            usb = com.jemcik.jemrec.system.GlobalSettings.Reading.UNKNOWN
+            recorder = DaemonClient.Answer(2, "1a2b3c4d")
+        }
+        assertTrue(revive(phone).first)
+        assertEquals(listOf("adb_enabled=1", "probe"), phone.did)
+    }
+
     /** 1.14: a note of JemRec's port standing where adbd's property names
      *  none - the restart that would set it never took - is forgotten at
      *  the revive's first step, under its lock and before anything it does

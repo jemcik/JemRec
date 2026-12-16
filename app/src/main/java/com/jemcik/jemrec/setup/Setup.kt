@@ -149,7 +149,6 @@ object Setup {
     private const val TAG = "JemRec"
     private const val KEY_COMPLETE = "setup_complete"
     private const val KEY_PAIRED = "setup_paired"
-    private const val KEY_DEV_OPTIONS_CONFIRMED = "setup_dev_options_confirmed"
     private const val KEY_BACKGROUND_ASKED = "setup_background_asked"
     private const val PERMISSION = android.Manifest.permission.WRITE_SECURE_SETTINGS
 
@@ -159,35 +158,53 @@ object Setup {
     /**
      * Whether the Wireless debugging screen exists to send anyone to.
      *
-     * Where Android 17 hides the setting (see GlobalSettings), the app cannot
-     * see Developer options go on, and the step that asks for them would
-     * never end. Two ways out of it: Wireless debugging is still readable and
-     * cannot be on without Developer options, and the user can say they are
-     * on already (see [confirmDeveloperOptions]).
+     * Where a phone hides the setting (see GlobalSettings), the app cannot see
+     * Developer options go on, and the step that asks for them would never
+     * end - #208's OnePlus 9R on Android 14 stayed on it while its user says
+     * they were on, cause not known. Two ways out of it: Wireless debugging,
+     * still readable, is switched on in Settings only from inside Developer
+     * options (a tool can keep it on with them off, Shizuku-Next's Disable
+     * Developer options; a wrong ON costs only the pairing card's "Not
+     * there?" line), and the user can say they are on already, on any
+     * Android version (see [confirmDeveloperOptions]). Their word makes a 0
+     * UNKNOWN (GlobalSettings.mayHide), and an UNKNOWN they vouch for is ON.
      */
-    fun developerOptions(context: Context): GlobalSettings.Reading {
-        if (wirelessDebuggingOn(context)) return GlobalSettings.Reading.ON
-        val read = GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED)
-        return if (read == GlobalSettings.Reading.UNKNOWN &&
-            Prefs.of(context).getBoolean(KEY_DEV_OPTIONS_CONFIRMED, false)
-        ) GlobalSettings.Reading.ON else read
+    fun developerOptions(context: Context): GlobalSettings.Reading =
+        developerOptions(
+            wirelessDebuggingOn(context),
+            GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED),
+            GlobalSettings.userSaysOn(context),
+        )
+
+    /** Pure: [developerOptions] from what was read. */
+    internal fun developerOptions(
+        wirelessDebuggingOn: Boolean,
+        read: GlobalSettings.Reading,
+        userSaysOn: Boolean,
+    ): GlobalSettings.Reading = when {
+        wirelessDebuggingOn -> GlobalSettings.Reading.ON
+        read == GlobalSettings.Reading.UNKNOWN && userSaysOn -> GlobalSettings.Reading.ON
+        else -> read
     }
 
     fun developerOptionsOn(context: Context): Boolean =
         developerOptions(context) == GlobalSettings.Reading.ON
 
     /** The phone will not say whether Developer options are on, whatever the
-     *  user has told us - so the cards keep a way back for a wrong answer. */
+     *  user has told us - so the pairing card keeps a way back for a wrong
+     *  answer. */
     fun developerOptionsHidden(context: Context): Boolean =
         !wirelessDebuggingOn(context) &&
             GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED) ==
             GlobalSettings.Reading.UNKNOWN
 
     /** The user's word that Developer options are on, for a phone that will
-     *  not say. Taken from the Developer options card; dropped by reset(). */
+     *  not say. Taken from the Developer options card, on any Android
+     *  version; replaced at setup's end by what the phone showed
+     *  (GlobalSettings.noteAtSetupEnd), dropped by reset(). */
     fun confirmDeveloperOptions(context: Context) {
         Log.i(TAG, "setup: Developer options are on, the user says")
-        Prefs.of(context).edit { putBoolean(KEY_DEV_OPTIONS_CONFIRMED, true) }
+        Prefs.of(context).edit { putBoolean(GlobalSettings.KEY_USER_SAYS_ON, true) }
     }
 
     /**
@@ -376,14 +393,16 @@ object Setup {
      * do not hold reliably on this phone, in either order. So the steps no
      * longer prescribe one - both on, any order - and the real fix is
      * PairingService: after the code it watches both switches, says which is
-     * off, and connects the moment both are on. The reason for the auto-off
+     * off, and connected the moment both were on - since 1.18.3 it tries
+     * whenever Wireless debugging is on, a failed try going round, for a
+     * phone that hides this one (#208's plan). The reason for the auto-off
      * was found on 2026-10-26 with the log enlarged: the Honor's own Settings
      * app writes adb_enabled=0 each time the Developer options screen is
      * shown without a cable - opened, come back to, or unlocked onto (see
      * UsbDebuggingWatch).
      *
-     * UNKNOWN where Android 17 hides it (see GlobalSettings). Nothing may wait
-     * on it then: it would wait for ever.
+     * UNKNOWN where the phone may hide it (GlobalSettings.mayHide). Nothing
+     * may wait on it then: it would wait for ever.
      */
     fun usbDebugging(context: Context): GlobalSettings.Reading =
         GlobalSettings.read(context, GlobalSettings.ADB_ENABLED)
@@ -682,6 +701,14 @@ object Setup {
             }
         }
 
+        // Whether this phone hides Developer options, read just after setup's
+        // connect and before finish writes any debugging switch (the
+        // shield, below) - the one moment a 0 can only be hidden
+        // (GlobalSettings.noteAtSetupEnd). Here, not at the end: a finish
+        // cut short after the recorder starts is completed by the next open
+        // (decide's markComplete), with no note (review of round 2's fixes).
+        GlobalSettings.noteAtSetupEnd(context)
+
         // Granted the same way and at the same moment as the permission above,
         // over the ADB shell rather than through a Settings switch a side-loaded
         // app cannot reach - but only if the user said yes to hiding the
@@ -879,7 +906,7 @@ object Setup {
         Prefs.of(context).edit {
             remove(KEY_COMPLETE)
             remove(KEY_PAIRED)
-            remove(KEY_DEV_OPTIONS_CONFIRMED)
+            remove(GlobalSettings.KEY_USER_SAYS_ON)
             remove(KEY_BACKGROUND_ASKED)
         }
 

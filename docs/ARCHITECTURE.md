@@ -56,6 +56,7 @@ this one is - or to check that it does what it says.
   [the last call's report](#the-last-calls-report) ·
   [a notification's last words](#a-notifications-last-words)
 - The phone: [permissions](#what-it-does-not-ask-for) ·
+  [reading the debugging switches](#reading-the-debugging-switches) ·
   [when the phone refuses the grant](#when-the-phone-refuses-the-grant) ·
   [what stays switched on](#what-stays-switched-on) ·
   [keeping the pairing](#keeping-the-pairing) ·
@@ -7004,6 +7005,99 @@ otherwise pull them in; the third it pulls in, `READ_EXTERNAL_STORAGE`, is
 declared instead, capped at Android 12, for the row above. One more that cannot be removed and means nothing:
 `com.jemcik.jemrec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX
 defines for this app alone when it registers a receiver as not-exported.
+
+## Reading the debugging switches
+
+Setup reads three settings like any app: `development_settings_enabled`
+(Developer options), `adb_enabled` (USB debugging) and `adb_wifi_enabled`
+(Wireless debugging). On is what Android calls on: AOSP's Settings counts
+Developer options on for any value but 0 (`DevelopmentSettingsEnabler`,
+`!= 0`), and AdbService the two debugging switches for any value above 0
+(`> 0`). Both write only 0 and 1 (the android14 and android17 sources, read
+2026-12-16).
+
+Some phones do not tell apps. Android 17 marked the first two
+`@Readable(redactedValue = "0")`. Pixels from the September 2026 update read
+both as 0 whatever the switches say, while the 37.2 emulator image and the
+Honor still read the truth. Maybe not only 17:
+
+- CallVault's code says Android 16 custom ROMs backport it. It names none,
+  and LineageOS 23.2's own framework does not.
+- On LineageOS (Android 16 QPR2) a Shizuku fork read USB debugging off while
+  adb read it on; the reporter suspects the ROM (thedjchi/Shizuku #204).
+- Xposed modules hide all three, and adbd's state, from the apps they are
+  given (IAmNotADeveloper, ImNotADeveloper).
+- A OnePlus 9R on Android 14 stayed on setup's Developer options card while
+  its user says they were on (#208). Why is not known: really off, hidden
+  from apps, or a value other than 0 and 1, which JemRec read as off before
+  1.18.3.
+
+So a 0 from either of the two is *cannot tell* (UNKNOWN) where the phone may
+hide them:
+
+- from Android 17;
+- during setup, once the user has said on the Developer options card that
+  they are on while they read 0. *They are on already* is there on every
+  Android version since 1.18.3;
+- after setup, where Developer options read 0 at its end.
+
+Setup's end follows its connect over ADB, before it writes any debugging
+switch, and adbd runs only with USB or Wireless debugging on. AOSP's Settings switches both off when Developer
+options go off (`DevelopmentSettingsDashboardFragment.disableDeveloperOptions`).
+So a 0 there is hidden, or a tool that wrote 0 and kept debugging on
+(Shizuku-Next's *Disable Developer options*), taken the same. That reading
+replaces the user's word:
+
+- a phone that showed them on loses a word given wrongly, before the seven
+  taps;
+- a hiding phone whose user went to Wireless debugging first, and never saw
+  the card, is marked all the same.
+
+Either way the mark counts only while Developer options read 0, and it is
+kept until Start fresh or the next setup's end. Only setup's end notes it:
+after setup JemRec switches debugging on itself (the revive, the shield), so a
+0 with debugging up no longer means hidden. An install set up before 1.18.3,
+on a phone that hides them before Android 17, is marked only at its next
+setup (Start fresh, or pairing again); until then a 0 reads off, as in
+1.18.2. On a phone marked as hiding, whenever they read 0
+(*Hide Developer options*, *Turn all debugging off*, the user's own off), the
+readers take an UNKNOWN as on Android 17:
+
+- the pairing card asks for USB debugging without saying it is off;
+- the revive writes the shield every time;
+- *Turn all debugging off* waits for the recorder to go, rather than reading
+  whether its writes landed;
+- Start without Wi-Fi takes adbd as off and skips its port probe.
+
+Wireless debugging was left readable by Android 17 so far (QPR3 may change
+that: see [Wireless debugging, only to
+start](#wireless-debugging-only-to-start)), and its being on counts Developer
+options on by itself. Settings shows it only inside Developer options. A tool
+can keep it on with them off, but a wrong ON costs only the pairing card's
+*Not there?* line. Since 1.18.3 the pairing notification tries a connect
+whenever it reads on, whatever USB debugging reads, as opening JemRec does.
+Where USB debugging really is off, the try fails and the wait goes round. Or
+it lands, and the end of setup turns USB debugging on itself.
+
+Not taken: CallVault counts USB debugging on, or adbd running, as proof that
+Developer options are on. Neither is a proof:
+
+- JemRec's own *Hide Developer options* keeps USB debugging on with them off
+  (measured on the Honor, 2026-10-26: [Off, and debugging with
+  it](#off-and-debugging-with-it)).
+- Shizuku-Next's *Disable Developer options* does the same.
+
+The Developer options card has *Copy a report* since 1.18.3, tapped before
+*They are on already*, which moves setup on. The report gives the three
+settings as JemRec is given them, adbd's state and the mark (the user's word
+in this setup, or an earlier setup's end, which pairing again keeps), which
+help tell the causes apart:
+
+- turned off in Settings reads 0 for all three (Developer options unset if
+  never turned on), with adbd stopped;
+- a phone that hides them may read 0 while adbd runs (a module can report
+  adbd stopped too);
+- a value Settings never writes shows as itself.
 
 ## When the phone refuses the grant
 

@@ -1678,11 +1678,13 @@ SETUP = [
         "Enter your PIN or pattern if asked.",
     ]),
     ("p", "You should see *You are now a developer*."),
-    ("p", "JemRec moves on by itself once it sees them on. Some phones on "
-          "Android 17, Pixels from the September 2026 update among them, no "
-          "longer tell apps whether Developer options are on, so JemRec cannot "
-          "see it. There the card has a **They are on already** button: tap it "
-          "once they are."),
+    ("p", "JemRec moves on by itself once it sees them on. Some phones do not "
+          "tell apps whether Developer options are on (Pixels on Android 17 "
+          "from the September 2026 update among them), so JemRec cannot see "
+          "it. If yours are on and the card is still there, tap **They are on "
+          "already**. If they turn out to be off, the next step says how to "
+          "turn them on. Not sure? Tap **Copy a report** on the card first, "
+          "and paste it into an issue."),
 
     ("h2", "Step 3 — Turn on both debugging switches"),
     ("p", "**Be on Wi-Fi before you start this.** Wireless debugging only stays "

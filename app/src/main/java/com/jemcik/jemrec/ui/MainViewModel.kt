@@ -229,11 +229,16 @@ class MainViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Copy a report, on setup's cards that can fail (SetupReport). Read
-     *  from memory and the screen's state: nothing to wait for. */
+    /** Copy a report, on setup's cards that can fail and on the Developer
+     *  options card (SetupReport). Read from memory and the screen's state,
+     *  and adbd's state, which runs getprop: off the main thread. */
     fun copySetupReport() {
         val app = getApplication<Application>()
-        reportToClipboard(app, "JemRec setup report", SetupReport.text(app, appVersion(app), _state.value))
+        val state = _state.value
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) { SetupReport.text(app, appVersion(app), state) }
+            reportToClipboard(app, "JemRec setup report", text)
+        }
     }
 
     /** Diagnostics scrolled to the self-test's result; not again on returning. */

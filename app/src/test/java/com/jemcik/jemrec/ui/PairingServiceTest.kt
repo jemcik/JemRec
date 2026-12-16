@@ -265,6 +265,45 @@ class PairingServiceTest {
         assertTrue("ended at ${testScheduler.currentTime} ms", testScheduler.currentTime <= PairingService.WAIT_MS + PairingService.POLL_MS)
     }
 
+    /** Wireless debugging on is enough for a try, with USB debugging read
+     *  off: a phone that hides it before Android 17 reads it off for the
+     *  whole wait, and its user was told to turn on a switch that was on
+     *  (#208's plan). Still asked for, in the card's words. */
+    @Test fun wirelessDebuggingOnIsTriedWithUsbDebuggingReadOff() = runTest {
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 0)
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_WIFI_ENABLED, 1)
+        val service = Robolectric.buildService(PairingService::class.java).create().get()
+        var tries = 0
+        val connected = withTimeout(PairingService.WAIT_MS + 10_000) {
+            service.waitAndConnect(app, runStart = 0, now = { testScheduler.currentTime }) {
+                tries++
+                true
+            }
+        }
+        assertTrue(connected)
+        assertEquals(1, tries)
+        val card = app.getSystemService(NotificationManager::class.java).activeNotifications
+            .single { it.id == PairingNotification.NOTIFICATION_ID }.notification
+        val words = card.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        assertTrue(words, words.startsWith("Paired! USB debugging") && words.endsWith("Connecting meanwhile…"))
+    }
+
+    /** Nor without Wireless debugging: nothing to reach, no try. */
+    @Test fun noTryWhileWirelessDebuggingIsOff() = runTest {
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_WIFI_ENABLED, 0)
+        val service = Robolectric.buildService(PairingService::class.java).create().get()
+        var tries = 0
+        val connected = withTimeout(PairingService.WAIT_MS + 10_000) {
+            service.waitAndConnect(app, runStart = 0, now = { testScheduler.currentTime }) {
+                tries++
+                true
+            }
+        }
+        assertFalse(connected)
+        assertEquals(0, tries)
+    }
+
     /** The deadline counts from the run's start, not from the wait's: a run
      *  begun 100 s before the wait - the dialog's look and the pairing - has
      *  50 s of it left (1.14's review of round 2's fixes, nit 2; 1.14's

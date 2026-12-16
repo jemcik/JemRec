@@ -430,23 +430,32 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
             Button(onClick = { haptics.tap(); Setup.openAboutPhone(context) }) {
                 Text("About phone")
             }
-            // Android 17 on some phones will not tell apps whether
-            // Developer options are on, so "it notices on its own"
-            // cannot happen until Wireless debugging is on as well.
-            // The user knows; let them say so. If they are wrong, the
-            // next card's first step is opening Developer options,
-            // and that is where they find out.
-            if (state.developerOptionsHidden) {
-                Text(
-                    "This phone does not tell JemRec whether Developer " +
-                        "options are on. If they are, carry on.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // Some phones will not tell apps whether Developer options
+            // are on - Android 17 on Pixels; #208's OnePlus 9R on Android
+            // 14 stayed here while its user says they were on, cause not
+            // known - so "it notices on its
+            // own" cannot happen until Wireless debugging is on as well.
+            // The user knows; let them say so, on every phone, since no
+            // Android version tells which phones those are. If they are
+            // wrong, the next card's first step is opening Developer
+            // options, and that is where they find out. A report too:
+            // this is the card such a phone stops on, and #208 came with
+            // none.
+            Text(
+                "Some phones do not tell JemRec when Developer options are " +
+                    "on. If yours are on and this card is still here, carry on.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 TextButton(
                     onClick = { haptics.tap(); vm.confirmDeveloperOptions() },
                     enabled = !state.busy,
                 ) { Text("They are on already") }
+                CopySetupReport(vm)
             }
         }
     }
@@ -731,9 +740,11 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
 /**
  * Copy a report, on the setup cards that say something went wrong - Finish
  * connecting, and Almost done's failure: a user stuck in setup could reach
- * no report at all until 1.9 (#140, whose report came empty). Not on the
- * pairing card, every user's busiest, whose failures the notification says.
- * One composable, so the cards say it the same way.
+ * no report at all until 1.9 (#140, whose report came empty). And on the
+ * Developer options card, where a phone that will not say they are on
+ * holds a user (#208, whose report came empty too). Not on the pairing
+ * card, every user's busiest, whose failures the notification says. One
+ * composable, so the cards say it the same way.
  */
 @Composable
 private fun CopySetupReport(vm: MainViewModel) {
@@ -825,7 +836,7 @@ private fun developerOptionsStep(skin: DeviceSkin, mayBeOff: Boolean = false): S
  * mayLookOn: on the reconnect card the phone can SHOW a switch on that is not
  * (measured on this Honor), so the step says to flip it off and on.
  *
- * Where Android 17 hides USB debugging from the app (UNKNOWN), the step asks
+ * Where the phone may hide USB debugging from the app (UNKNOWN), the step asks
  * for it without claiming to know which way it is.
  */
 private fun debuggingSwitchesStep(

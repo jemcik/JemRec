@@ -1020,6 +1020,12 @@ def set_up(apk):
     # out, as on 2026-10-26; early_end's file filling the storage; a look
     # other than Memo, whose words the checks read (review, 2026-11-18).
     set_prefs(off_mode=None, look="MEMO", light_dark="PHONE")
+    # And developer_options_read's and debugging_off_hidden's: the debug hide
+    # (kept across starts, in the diag preferences) and the word, which left
+    # on would have every later check read both settings as 0 (1.18.3's
+    # review round 1).
+    diag("hidesettings", "--ez", "on", "false")
+    set_prefs(setup_dev_options_confirmed=None)
     su("rm -f /data/local/tmp/jemrec-fill")
     allow_wifi()
     start_recorder()
@@ -5768,6 +5774,76 @@ def debugging_off():
             "on for the start and off after")
 
 
+def _concluded():
+    """What the app concludes of the switches setup decides by (the diag
+    'settings' op): {"usb": ..., "devOptions": ..., "word": ...}."""
+    said = diag("settings").split("app concludes:", 1)[1]
+    return dict(re.findall(r"\b(usb|devOptions|word)=(\w+)", said))
+
+
+def developer_options_read():
+    """#208: Developer options as setup reads them where a phone keeps them
+    from apps - a OnePlus 9R on Android 14 stayed on the Developer options
+    card while its user says they were on, cause not known. The debug hide
+    (hidesettings) has JemRec read USB debugging and Developer options as 0,
+    as such a phone does. Without the user's word, Developer options read
+    off before Android 17 and cannot be told from 17; with it ("They are on
+    already", on any Android version) they are on, and USB debugging cannot
+    be told. With the hide off the readings are exact again (that the word
+    stops counting once Developer options read anything but 0 is
+    GlobalSettingsReadTest's: here both read 1, on either way), and 2, which
+    Settings never writes, is on as Settings reads it (`!= 0`). Wireless
+    debugging off for it, which would count them on by itself."""
+    api = int(sh("getprop ro.build.version.sdk").strip())
+    wireless_before = global_setting("adb_wifi_enabled")
+    try:
+        sh("settings put global adb_wifi_enabled 0")
+        diag("hidesettings", "--ez", "on", "true")
+        set_prefs(setup_dev_options_confirmed=None)
+        hidden = "UNKNOWN" if api >= 37 else "OFF"
+        seen = _concluded()
+        assert seen == {"usb": hidden, "devOptions": hidden, "word": "false"}, seen
+        set_prefs(setup_dev_options_confirmed=True)
+        seen = _concluded()
+        assert seen == {"usb": "UNKNOWN", "devOptions": "ON", "word": "true"}, seen
+        # The phone tells the truth after all: the word stops counting.
+        diag("hidesettings", "--ez", "on", "false")
+        seen = _concluded()
+        assert seen == {"usb": "ON", "devOptions": "ON", "word": "true"}, seen
+        set_prefs(setup_dev_options_confirmed=None)
+        sh("settings put global development_settings_enabled 2")
+        seen = _concluded()
+        assert seen["devOptions"] == "ON", seen
+    finally:
+        quietly(diag, "hidesettings", "--ez", "on", "false")
+        quietly(set_prefs, setup_dev_options_confirmed=None)
+        quietly(sh, "settings put global development_settings_enabled 1")
+        if wireless_before == "1":
+            quietly(sh, "settings put global adb_wifi_enabled 1")
+    return (f"hidden: Developer options {hidden} with no word, on with it and USB debugging UNKNOWN; "
+            "exact again with the hide off; a 2 read on")
+
+
+def debugging_off_hidden():
+    """debugging_off on a phone that keeps USB debugging and Developer
+    options from apps (#208's plan): the debug hide on and the word given,
+    so the app reads both UNKNOWN on every Android version - the paths made
+    for Android 17's Pixels, which no AVD takes otherwise with the switches
+    on, as their images tell the truth. Off then waits for the recorder to
+    go, as it cannot read whether its writes landed, and writes them itself;
+    On puts all of it back."""
+    try:
+        diag("hidesettings", "--ez", "on", "true")
+        set_prefs(setup_dev_options_confirmed=True)
+        seen = _concluded()
+        assert seen["usb"] == "UNKNOWN", seen
+        said = debugging_off()
+    finally:
+        quietly(diag, "hidesettings", "--ez", "on", "false")
+        quietly(set_prefs, setup_dev_options_confirmed=None)
+    return said + "; with both hidden from the app and the user's word given"
+
+
 def _quietly(attempt):
     """[attempt]'s answer, or False where it timed out: for a step tried again."""
     try:
@@ -6080,11 +6156,19 @@ def refused_grant():
         lost = diag("finish")
         assert "lost its connection" in lost and "Disable system optimization" not in lost, lost
         connect_app()
+        # And setup's end notes what Developer options read (1.18.3): on,
+        # and the AVD tells the truth, so a word given before it is dropped.
+        # On set here: an emulator's adbd runs whatever they read.
+        sh("settings put global development_settings_enabled 1")
+        set_prefs(setup_dev_options_confirmed=True)
         again = diag("finish")
         assert "finished" in again, again
         assert "setup: grant -> GRANTED" in log(), "the grant not read back as granted"
         assert held(), "Try again finished without the permission granted"
+        seen = _concluded()
+        assert seen["word"] == "false", f"setup's end kept a word the phone disproves: {seen}"
     finally:
+        quietly(set_prefs, setup_dev_options_confirmed=None)
         # Put back whatever happened: without the permission the app cannot
         # switch debugging back on, and start-without-wifi, after this, turns
         # all of it off (an Android 12 AVD stayed locked out that way, see
@@ -6094,7 +6178,7 @@ def refused_grant():
         sh(f"am force-stop {PKG}")
         start_recorder_after()
     return ("refused: told Disable system optimization, not set up; no session: told so; "
-            "Try again: granted, read back")
+            "Try again: granted, read back, and a word Developer options disprove dropped")
 
 
 PAIRING_TIMEOUT = "adb_allowed_connection_time"
@@ -10599,7 +10683,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
-          debugging_off, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
+          debugging_off, debugging_off_hidden, developer_options_read, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
           framework_restart_message, framework_restart_own_call, unlocking_start,
           wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
@@ -10684,7 +10768,8 @@ TAGS = {
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
-    "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off", "off_just_left",
+    "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off",
+               "debugging_off_hidden", "off_just_left",
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
@@ -10694,7 +10779,7 @@ TAGS = {
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
                   "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
-                  "hide_developer_options"),
+                  "hide_developer_options", "debugging_off_hidden", "developer_options_read"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
@@ -10732,7 +10817,7 @@ VERSIONED = {
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
     "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
-    "greeting_hangup": (33,), "call_back": (34, 35),
+    "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a

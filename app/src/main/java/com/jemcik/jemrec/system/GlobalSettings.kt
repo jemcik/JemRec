@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import androidx.core.content.edit
+import com.jemcik.jemrec.Prefs
 
 /**
  * The Settings.Global switches this app lives by, read and written in one
@@ -23,20 +25,39 @@ import android.util.Log
  * shell (so the daemon) still read the truth. A 0 from either, on SDK 37 or
  * later, is therefore not "off" but "cannot tell" - see [read]. A 1 is still
  * the truth, and adb_wifi_enabled was left alone, so [isOn] stays right for it.
+ *
+ * NOT ONLY ON ANDROID 17, maybe. CallVault's notes say Android 16 custom
+ * ROMs backport the hiding and that it is not CTS-enforced, naming none
+ * (LineageOS 23.2's own framework does not); a Shizuku fork's user on
+ * LineageOS (Android 16 QPR2) had the app read USB debugging off while adb
+ * read it on, and suspects the ROM (thedjchi/Shizuku #204); Xposed modules
+ * hide all three from the apps they are given (IAmNotADeveloper,
+ * ImNotADeveloper). And #208's OnePlus 9R on Android 14 stayed on setup's
+ * Developer options card while its user says they were on, cause not known.
+ * The SDK cannot tell such a phone, but two things can: the user's word on
+ * that card, during setup, and setup's end, where Developer options read 0
+ * with debugging up can only be hidden (or a tool's write) - see
+ * [KEY_USER_SAYS_ON] and [mayHide].
+ *
+ * ON IS WHAT ANDROID CALLS ON. AOSP's Settings counts Developer options on for
+ * any value but 0 (DevelopmentSettingsEnabler, `!= 0`), AdbService the two
+ * debugging switches for any above 0 (`> 0`), android14 and android17
+ * sources read 2026-12-16; both write only 0 and 1. Unset is 0 here, as on a
+ * user build (an eng build defaults Developer options to 1).
  */
 object GlobalSettings {
 
     private const val TAG = "JemRec"
 
     /** USB debugging. On this phone also the daemon's off-Wi-Fi shield: see
-     *  Revive.armShield. Hidden from apps on some Android 17 builds. */
+     *  Revive.armShield. Hidden from apps on some phones: see [mayHide]. */
     const val ADB_ENABLED = "adb_enabled"
 
     /** Wireless debugging: the bootstrap door, needed only to start the daemon. */
     const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
 
     /** Whether Developer options - and so the Wireless debugging screen - exist.
-     *  Hidden from apps on some Android 17 builds. */
+     *  Hidden from apps on some phones: see [mayHide]. */
     const val DEVELOPMENT_SETTINGS_ENABLED = "development_settings_enabled"
 
     /** How long Android keeps a debugging pairing, in milliseconds; 0 for
@@ -50,11 +71,22 @@ object GlobalSettings {
      *  see: what it is where nobody set it, a week. */
     const val DEFAULT_PAIRING_TIMEOUT_MS = 604_800_000L
 
-    /** The settings Android 17 may report as 0 to this app whatever they are. */
+    /** The settings a phone may report as 0 to this app whatever they are:
+     *  Android 17's redaction, and the modules that copy it. */
     private val HIDEABLE = setOf(ADB_ENABLED, DEVELOPMENT_SETTINGS_ENABLED)
 
     /** The first SDK whose builds may hide them. */
     const val HIDDEN_FROM_SDK = 37
+
+    /**
+     * Whether this phone may hide the two from the app. During setup, the
+     * user's word on the Developer options card that they are on ("They are
+     * on already"); from setup's end, what the phone showed then
+     * ([noteAtSetupEnd]), which overwrites the word. The name is from when
+     * only Android 17 had the button, kept so an install keeps its answer.
+     * Dropped by Start fresh (Setup.reset).
+     */
+    internal const val KEY_USER_SAYS_ON = "setup_dev_options_confirmed"
 
     /** What the app can learn about a switch. */
     enum class Reading { ON, OFF, UNKNOWN }
@@ -70,16 +102,75 @@ object GlobalSettings {
     internal fun isOn(context: Context, name: String): Boolean = read(context, name) == Reading.ON
 
     /** ON, OFF, or UNKNOWN where this phone may be hiding the answer. */
-    internal fun read(context: Context, name: String): Reading {
-        val value = if (actAsHidden && name in HIDEABLE) 0
-        else Settings.Global.getInt(context.contentResolver, name, 0)
-        return classify(name, value, Build.VERSION.SDK_INT)
+    internal fun read(context: Context, name: String): Reading = classify(name, value(context, name)) {
+        mayHide(Build.VERSION.SDK_INT, userSaysOn(context), value(context, DEVELOPMENT_SETTINGS_ENABLED))
     }
 
-    internal fun classify(name: String, value: Int, sdk: Int): Reading = when {
-        value == 1 -> Reading.ON
-        sdk >= HIDDEN_FROM_SDK && name in HIDEABLE -> Reading.UNKNOWN
+    /** The setting as this app is given it, null where unset or not read:
+     *  for setup's report, which shows a value Settings never writes as
+     *  itself. */
+    internal fun raw(context: Context, name: String): String? =
+        if (actAsHidden && name in HIDEABLE) "0"
+        else runCatching { Settings.Global.getString(context.contentResolver, name) }.getOrNull()
+
+    /** The setting as this app is given it, 0 where unset. */
+    private fun value(context: Context, name: String): Int =
+        if (actAsHidden && name in HIDEABLE) 0
+        else Settings.Global.getInt(context.contentResolver, name, 0)
+
+    /** [KEY_USER_SAYS_ON]: the user's word during setup, the phone's own
+     *  showing after. False where there are no preferences, as in the JVM
+     *  tests. */
+    internal fun userSaysOn(context: Context): Boolean =
+        runCatching { Prefs.of(context).getBoolean(KEY_USER_SAYS_ON, false) }.getOrDefault(false)
+
+    /**
+     * [mayHide] is asked only for a hideable setting that is not on: every
+     * other answer needs no preferences read.
+     */
+    internal fun classify(name: String, value: Int, mayHide: () -> Boolean): Reading = when {
+        onAsAndroidReads(name, value) -> Reading.ON
+        name in HIDEABLE && mayHide() -> Reading.UNKNOWN
         else -> Reading.OFF
+    }
+
+    /** Settings' `!= 0` for Developer options, AdbService's `> 0` for the
+     *  debugging switches. */
+    internal fun onAsAndroidReads(name: String, value: Int): Boolean =
+        if (name == DEVELOPMENT_SETTINGS_ENABLED) value != 0 else value > 0
+
+    /**
+     * Whether a 0 from the two hideable settings may be a hidden on: from
+     * Android 17, or where [KEY_USER_SAYS_ON] is set while Developer options
+     * read 0. Only while they read 0: a word given wrongly - before the seven
+     * taps - stops counting while they read anything else, and setup's end
+     * drops it ([noteAtSetupEnd]). Kept, it counts again whenever they read 0
+     * (Hide Developer options, Turn all debugging off, the user's own off),
+     * and the readers take the Android 17 paths.
+     */
+    internal fun mayHide(sdk: Int, userSaysOn: Boolean, developerOptions: Int): Boolean =
+        sdk >= HIDDEN_FROM_SDK || (userSaysOn && developerOptions == 0)
+
+    /**
+     * At setup's end (Setup.finish), which follows setup's connect over ADB,
+     * so adbd was up moments before, and comes before finish writes any
+     * debugging switch: whether Developer options read 0 now. adbd
+     * runs only with USB or Wireless debugging on,
+     * and AOSP's Settings switches both off when Developer options go off
+     * (DevelopmentSettingsDashboardFragment.disableDeveloperOptions, android14
+     * and android17), so a 0 here is hidden - or a tool that wrote 0 and kept
+     * debugging on (Shizuku-Next's Disable Developer options), taken the same.
+     * It overwrites the user's word: a phone that showed them on loses a word
+     * given wrongly, which JemRec's own 0 would otherwise bring back after
+     * setup; one that hides them is marked though its user went to Wireless
+     * debugging first and never saw the card (#208's plan, review round 1).
+     * Only here: after setup JemRec switches debugging on itself (the revive,
+     * the shield), so a 0 with debugging up no longer means hidden - and an
+     * install set up before 1.18.3 is marked only at its next setup.
+     */
+    internal fun noteAtSetupEnd(context: Context) {
+        val hides = value(context, DEVELOPMENT_SETTINGS_ENABLED) == 0
+        Prefs.of(context).edit { putBoolean(KEY_USER_SAYS_ON, hides) }
     }
 
     /** This boot's number (Settings.Global.BOOT_COUNT), -1 where it cannot

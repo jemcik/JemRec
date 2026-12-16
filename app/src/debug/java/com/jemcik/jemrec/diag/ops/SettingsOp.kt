@@ -37,6 +37,7 @@ internal object SettingsOp : DiagOp {
         val concluded = "app concludes: usb=${com.jemcik.jemrec.setup.Setup.usbDebugging(appContext)}" +
             " wireless=${com.jemcik.jemrec.setup.Setup.wirelessDebuggingOn(appContext)}" +
             " devOptions=${com.jemcik.jemrec.setup.Setup.developerOptions(appContext)}" +
+            " word=${com.jemcik.jemrec.system.GlobalSettings.userSaysOn(appContext)}" +
             " actAsHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsHidden}"
         report(appContext, "settings", listOfNotNull(about, wrote, reads, concluded).joinToString("\n"))
     }

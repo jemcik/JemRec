@@ -202,8 +202,9 @@ object DebugSwitchesOff {
         // Only what is on now goes in the record, so On puts back no more
         // than was taken: Wireless debugging is already off away from Wi-Fi,
         // and switching it on for nothing has Android ask about the network.
-        // A switch Android 17 hides from apps (UNKNOWN) counts as on. USB
-        // debugging always goes in: it is what says the recorder is gone.
+        // A switch the phone may hide from apps (UNKNOWN,
+        // GlobalSettings.mayHide) counts as on. USB debugging always goes
+        // in: it is what says the recorder is gone.
         // A Wireless debugging JemRec switched on goes off and is not
         // recorded (toRecord): JemRec switches it on, and off, itself.
         val switching = mode(context).switchesOff().filter {
@@ -237,9 +238,9 @@ object DebugSwitchesOff {
                     true
                 } == true
                 if (GlobalSettings.read(context, GlobalSettings.ADB_ENABLED) == GlobalSettings.Reading.UNKNOWN) {
-                    // Hidden from the app (Android 17), so whether the writes
-                    // landed cannot be read, and finishOffLeftUndone leaves it
-                    // alone. This off is the app's own, a moment old: once the
+                    // Hidden from the app (GlobalSettings.mayHide), so
+                    // whether the writes landed cannot be read, and
+                    // finishOffLeftUndone leaves it alone. This off is the app's own, a moment old: once the
                     // recorder is gone the app writes them too, which changes
                     // nothing where they landed.
                     if (gone) {
@@ -310,8 +311,8 @@ object DebugSwitchesOff {
      * before the recorder answered (switchOff). Only that off: USB debugging
      * the user switched on themselves while JemRec is off is theirs, and the
      * note is dropped the first time USB debugging is seen off - the
-     * recorder finished. Left alone where Android hides the setting from the
-     * app (UNKNOWN). A recorder that answers, asked the confirmed way (one
+     * recorder finished. Left alone where the phone may hide the setting from
+     * the app (UNKNOWN, GlobalSettings.mayHide). A recorder that answers, asked the confirmed way (one
      * missed ping is not a dead recorder), may be waiting on a call, or may
      * never have been told: it is asked again, and goes as it answers - now,
      * or after its call. A second go changes nothing for one already waiting
