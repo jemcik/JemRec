@@ -22,7 +22,7 @@ import java.lang.reflect.Method;
  * nothing. NOT shipped.
  *
  *   CLASSPATH=/data/local/tmp/voip-probe.jar app_process / \
- *       com.jemcik.jemrec.probe.MicFeedProbe <dBFS> <seconds>
+ *       com.jemcik.jemrec.probe.MicFeedProbe <dBFS> <seconds> [leak <dB> | echo <dB> <ms>]
  *
  * Every capture from the MIC source - the recorder's own side of a call
  * through the mixer (Voip.Capture.mic); the stand-in call's capture is
@@ -33,12 +33,28 @@ import java.lang.reflect.Method;
  * capture preset, which Android routes a capture to as it opens - so this is
  * registered before the recorder opens its microphone.
  *
+ * With "leak", while LEAK_FLAG exists: FakeCallProbe's "sway leak" sound,
+ * its voice of five harmonics of 220 Hz, <dB> under its -15 and -21 dBFS by
+ * the same clock, added to yours: the other side's voice coming back into
+ * the microphone on the speaker, rising and falling with their copy
+ * (speaker_leak, 1.18.2). Each 20 ms block looks at the flag and the clock
+ * as it is written; "fed: leak on" and "fed: leak off" say when it changed.
+ *
+ * With "echo", while LEAK_FLAG exists: FakeCallProbe's "speech" talker,
+ * <dB> under its -15 dBFS, <ms> after the stand-in plays it (before, if
+ * negative), by the start the flag holds: their voice back in your
+ * microphone at the earpiece, late (ear_echo, 1.18.2). From then on by its
+ * own count of what it wrote, so one lag holds through the call: only the
+ * two ways' latencies move it, and they stay. "fed: echo on" says when it
+ * started.
+ *
  * Prints "fed: ok" once the policy is in and the voice playing, then a line a
  * second; ends after <seconds>, the policy with it.
  */
 public final class MicFeedProbe {
 
     private static final int RATE = 48000;
+    static final String LEAK_FLAG = "/data/local/tmp/micfeed-leak";
 
     private MicFeedProbe() {
     }
@@ -46,6 +62,10 @@ public final class MicFeedProbe {
     public static void main(String[] args) throws Exception {
         double dbfs = Double.parseDouble(args[0]);
         int seconds = Integer.parseInt(args[1]);
+        double leakDb = args.length > 3 && args[2].equals("leak") ? Double.parseDouble(args[3]) : Double.NaN;
+        double echoDb = args.length > 4 && args[2].equals("echo") ? Double.parseDouble(args[3]) : Double.NaN;
+        long echoMs = Double.isNaN(echoDb) ? 0 : Long.parseLong(args[4]);
+        java.io.File flag = new java.io.File(LEAK_FLAG);
         // Before ANY mention of Workarounds - see VoipProbe.
         Looper.prepare();
         Field mainLooper = Looper.class.getDeclaredField("sMainLooper");
@@ -104,19 +124,80 @@ public final class MicFeedProbe {
             track = (AudioTrack) policyClass.getMethod("createAudioTrackSource", mixClass).invoke(policy, mix);
             track.play();
             short[] voice = voice(dbfs);
-            System.out.println("fed: ok, " + dbfs + " dBFS in the bursts, for " + seconds + " s");
+            // FakeCallProbe's talker made now, in every mode, not at the first
+            // block that reaches that class - the echo's, or the leak's
+            // FakeCallProbe.voice(): making it there took 79 ms with the JIT
+            // and 432 ms without on the Mac (reviews, 2026-12-15), a stall
+            // in the feed just as the echo's place was fixed from the clock,
+            // or the leak began.
+            float[] talker = FakeCallProbe.SPEECH;
+            short[] mixed = new short[RATE / 50];
+            long played = 0;
+            System.out.println("fed: ok, " + dbfs + " dBFS in the bursts, for " + seconds + " s"
+                    + (Double.isNaN(leakDb) ? "" : ", their tone " + leakDb + " dB under while " + LEAK_FLAG + " exists")
+                    + (Double.isNaN(echoDb) ? "" : ", their talker " + echoDb + " dB under and " + echoMs
+                            + " ms after it while " + LEAK_FLAG + " exists"));
             long end = SystemClock.elapsedRealtime() + seconds * 1000L;
             long nextSay = SystemClock.elapsedRealtime() + 1000;
             int at = 0;
             int block = RATE / 50;
+            boolean leaking = false;
+            // Where in FakeCallProbe.SPEECH the echo is, at 48 kHz: three
+            // of ours to each of its samples. Long.MIN_VALUE: not started.
+            long echoAt = Long.MIN_VALUE;
             while (SystemClock.elapsedRealtime() < end) {
                 int n = Math.min(block, voice.length - at);
-                int wrote = track.write(voice, at, n);
+                short[] out = voice;
+                int from = at;
+                boolean leakNow = !Double.isNaN(leakDb) && flag.exists();
+                if (leakNow != leaking) {
+                    leaking = leakNow;
+                    System.out.println("fed: leak " + (leaking ? "on" : "off"));
+                }
+                boolean echoNow = !Double.isNaN(echoDb) && flag.exists();
+                if (echoNow && echoAt == Long.MIN_VALUE) {
+                    long soundFrom = startOf(flag);
+                    echoAt = (SystemClock.elapsedRealtime() - soundFrom - echoMs) * RATE / 1000;
+                    System.out.println("fed: echo on, " + echoMs + " ms after their talker, at its sample "
+                            + echoAt / 3);
+                } else if (!echoNow && echoAt != Long.MIN_VALUE) {
+                    echoAt = Long.MIN_VALUE;
+                    System.out.println("fed: echo off");
+                }
+                if (echoNow) {
+                    double rms = Math.pow(10, (-15 - echoDb) / 20) * 32768;
+                    for (int i = 0; i < n; i++) {
+                        long k = echoAt + i;
+                        double v = voice[at + i];
+                        if (k >= 0) {
+                            // Between its samples, by a straight line.
+                            int j = (int) (k / 3 % talker.length);
+                            double frac = k % 3 / 3.0;
+                            v += rms * Math.sqrt(2) * (talker[j] * (1 - frac) + talker[(j + 1) % talker.length] * frac);
+                        }
+                        mixed[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v)));
+                    }
+                    echoAt += n;
+                    out = mixed;
+                    from = 0;
+                } else if (leakNow) {
+                    // Their voice by the stand-in's clock, its phase running on.
+                    long now = SystemClock.elapsedRealtime();
+                    double rms = Math.pow(10, (-15 - leakDb - (now / 2000 % 2 == 1 ? 6 : 0)) / 20) * 32768;
+                    for (int i = 0; i < n; i++) {
+                        double v = voice[at + i] + rms * Math.sqrt(2) * FakeCallProbe.voice(played + i, RATE);
+                        mixed[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v)));
+                    }
+                    out = mixed;
+                    from = 0;
+                }
+                int wrote = track.write(out, from, n);
                 if (wrote < 0) {
                     System.out.println("fed: write " + wrote + ", stopping");
                     break;
                 }
                 at = (at + wrote) % voice.length;
+                played += wrote;
                 if (SystemClock.elapsedRealtime() >= nextSay) {
                     System.out.println("fed: playing");
                     nextSay += 1000;
@@ -133,6 +214,18 @@ public final class MicFeedProbe {
             System.out.println("fed: done");
         }
         System.exit(0);
+    }
+
+    /** The elapsedRealtime FakeCallProbe's talker started at, as the flag
+     *  holds it; now if it holds none. */
+    private static long startOf(java.io.File flag) {
+        try {
+            return Long.parseLong(new String(java.nio.file.Files.readAllBytes(flag.toPath()),
+                    java.nio.charset.StandardCharsets.US_ASCII).trim());
+        } catch (java.io.IOException | NumberFormatException e) {
+            System.out.println("fed: no start in " + flag + " (" + e + ")");
+            return SystemClock.elapsedRealtime();
+        }
     }
 
     /** Four seconds of the voice, looped: ten bursts. */

@@ -88,6 +88,13 @@ final class CallReport {
      */
     static final double ONE_SIGNAL_SHARE = 0.99;
 
+    /** Whether [sound] frames with sound on either channel, [same] of them
+     *  the same sample in both, are one signal copied twice: the report's
+     *  rule, and CallSides' as the call goes. */
+    static boolean oneSignal(long sound, long same) {
+        return sound > 0 && same >= ONE_SIGNAL_SHARE * sound;
+    }
+
     /** One stretch recorded one way, with its levels. */
     private static final class Segment {
         final long atMs;
@@ -128,6 +135,8 @@ final class CallReport {
     private long endMs = -1;
     /** The user's side raised where it came quiet, if it was (MicLevel). */
     private @Nullable MicLevel level;
+    /** The recording's raise as a whole, for its line. */
+    private @Nullable Loudness loudness;
     /** Where the call was last heard, as heardThrough was told. */
     private int heard = NOT_ASKED;
     /** heardThrough's notes so far, and the changes past MAX_ROUTE_NOTES. */
@@ -162,6 +171,13 @@ final class CallReport {
         }
     }
 
+    /** The way the recording comes now, null before any: Louder measures
+     *  again from a move. */
+    synchronized @Nullable Route way() {
+        Segment seg = current();
+        return seg == null ? null : seg.route;
+    }
+
     /** The route the recording comes now: listed, or past the list. */
     private @Nullable Segment current() {
         if (overflow != null) {
@@ -193,6 +209,11 @@ final class CallReport {
     /** The recording's leveller of the user's side, for its line. */
     synchronized void levelled(MicLevel level) {
         this.level = level;
+    }
+
+    /** The recording's raise as a whole (Loudness), for its line. */
+    synchronized void raised(Loudness loudness) {
+        this.loudness = loudness;
     }
 
     /** Where the call is heard now ([type], an AudioDeviceInfo type, -1 for
@@ -304,7 +325,7 @@ final class CallReport {
             } else {
                 s.append(seg.route.left).append(' ').append(level(seg, 0)).append("; ")
                         .append(seg.route.right).append(' ').append(level(seg, 1)).append('\n');
-                if (seg.sound > 0 && seg.sameSound >= ONE_SIGNAL_SHARE * seg.sound) {
+                if (oneSignal(seg.sound, seg.sameSound)) {
                     s.append(String.format(Locale.US,
                             "         one signal in both channels: the same sample in each, %d%% of the sound\n",
                             seg.sameSound * 100 / seg.sound));
@@ -314,9 +335,16 @@ final class CallReport {
         if (segmentsLeftOut > 0) {
             s.append("         and ").append(segmentsLeftOut).append(" more ways after these, not listed\n");
         }
-        if (level != null && throughMixer()) {
+        // Through the mixer, or on the call capture with the two sides
+        // apart (CallSides): its blocks say it was fed.
+        if (level != null && (throughMixer() || level.blocks() > 0)) {
             s.append(yourSide(level));
             s.append(theirSide(level));
+            s.append(theirVoiceInYours(level));
+            s.append(lineUp(level.lineUp()));
+        }
+        if (loudness != null) {
+            s.append(louder(loudness));
         }
         if (!scenes.isEmpty()) {
             s.append("What was playing and capturing:\n");
@@ -393,14 +421,162 @@ final class CallReport {
             return (level.maxCutDb() <= 0 ? "Their side: not brought down"
                     : String.format(Locale.US, "Their side: brought down by up to %.1f dB to meet yours, %.1f dB on average while they spoke",
                             level.maxCutDb(), level.theirCutDb()))
+                    // Why it stopped short of yours, where it did.
+                    + (level.cutAtMost() ? String.format(Locale.US, ", %.0f dB at most", MicLevel.MAX_CUT_DB) : "")
+                    + (level.cutAtFloor() ? String.format(Locale.US, ", never under %.0f dB for a voice of yours"
+                            + " the raise could not bring up", MicLevel.THEIRS_FLOOR_DBFS) : "")
                     + String.format(Locale.US, "; their voice came in at %.1f dB", level.theirsInDb())
-                    // On the speaker, their voice comes into your microphone
-                    // too, and is not brought down: this says how loud.
+                    // How loud your microphone came while they spoke: their
+                    // voice on the speaker, or yours over theirs.
                     + (level.micWhileTheyTalkDb() <= -120 ? ""
                             : String.format(Locale.US, ", your microphone at %.1f dB while they spoke",
                                     level.micWhileTheyTalkDb()))
                     + "\n";
         }
+    }
+
+    /** How the recording was raised as a whole (Loudness), in a line; the
+     *  levels above are before it. */
+    static String louder(Loudness loudness) {
+        synchronized (loudness) {
+            if (loudness.frames() == 0) {
+                return "";
+            }
+            double came = loudness.cameLufs();
+            // Each part whole, for LogLinesTest to hold loud_enough's reads to.
+            String in = Double.isNaN(came) ? "no sound to measure"
+                    : String.format(Locale.US, "it came in at %.1f LUFS", came);
+            if (loudness.maxGainDb() <= 0) {
+                String why = Double.isNaN(came) ? ""
+                        : came >= Loudness.TARGET_LUFS - 0.05 ? ", loud enough"
+                        : loudness.heardSeconds() < Loudness.HEARD_S ? ", too little sound to measure"
+                        // Under the target and heard long enough: its noise
+                        // held it, already at QUIET_LUFS or over.
+                        : ", its noise too loud to raise";
+                return "Made louder: no; " + in + why + "\n";
+            }
+            // At the end the raise, not what the limiter takes off a peak.
+            return String.format(Locale.US, "Made louder: by up to +%.1f dB as a whole, +%.1f dB at the end",
+                    loudness.maxGainDb(), Math.max(0, loudness.gainNowDb()))
+                    + "; " + in
+                    + String.format(Locale.US, ", saved at %.1f LUFS", loudness.savedLufs())
+                    // The last half-minute, or since the last move: where the
+                    // raise stands now.
+                    + (Double.isNaN(loudness.latelyLufs()) ? ""
+                            : String.format(Locale.US, ", the last %.0f s at %.1f LUFS",
+                                    loudness.latelySeconds(), loudness.latelyLufs()))
+                    + (loudness.limitedShare() <= 0 ? ""
+                            : String.format(Locale.US, "; peaks held under -2 dBTP in %.1f%% of it",
+                                    100 * loudness.limitedShare()))
+                    + "\n";
+        }
+    }
+
+    /** How their voice coming back into your microphone, as on the
+     *  speaker, was brought down (MicLevel.level), in a line; none if it was
+     *  never learnt: under a second of their talk. After a route change the
+     *  coupling is learnt anew: until it is, what was brought down before
+     *  is said without it. */
+    static String theirVoiceInYours(MicLevel level) {
+        synchronized (level) {
+            double coupling = level.couplingDb();
+            if (level.blocks() == 0 || (Double.isNaN(coupling) && level.maxDuckDb() <= 0 && level.overSeconds() <= 0)) {
+                return "";
+            }
+            // Each part whole, for LogLinesTest to hold speaker_leak's reads
+            // to.
+            return (level.maxDuckDb() <= 0 ? "Their voice in your microphone: not brought down"
+                    : String.format(Locale.US, "Their voice in your microphone: brought down by up to %.1f dB,"
+                            + " %.1f dB on average while they spoke", level.maxDuckDb(), level.duckDb()))
+                    // Against their copy's loudest of each 150 ms, as the
+                    // coupling is learnt. Your voice over theirs is in it
+                    // too: whether it rose and fell with them says which it
+                    // was.
+                    + (Double.isNaN(coupling) ? ""
+                            : String.format(Locale.US,
+                                    "; your microphone %.1f dB %s the loudest of their side while they spoke",
+                                    Math.abs(coupling), coupling <= 0 ? "under" : "over"))
+                    + (Double.isNaN(level.followsR()) ? ""
+                            : String.format(Locale.US, ", rising and falling with it at r %.2f (theirs from %.2f)",
+                                    level.followsR(), MicLevel.FOLLOWS_R))
+                    + String.format(Locale.US, "; you heard over them for %.1f s\n", level.overSeconds());
+        }
+    }
+
+    /** Whether their side was lined up with their voice in your microphone
+     *  (EchoLineUp), in a line; none if no search ran: their side never
+     *  sounded for 2 s. */
+    static String lineUp(EchoLineUp up) {
+        String failure = up.failure();
+        if (up.searched() == 0 && failure == null) {
+            return "";
+        }
+        double ms = up.appliedMs();
+        double to = up.targetMs();
+        // Each part whole, for LogLinesTest to hold ear_echo's reads to.
+        StringBuilder s = new StringBuilder("Lined up: ");
+        if (ms != 0 && to == ms) {
+            s.append(String.format(Locale.US, "%s side %.1f ms later, onto their voice in your microphone",
+                    ms > 0 ? "their" : "your", Math.abs(ms)));
+            if (up.upsideDown()) {
+                s.append(" (upside down)");
+            }
+        } else if (ms != 0) {
+            // Mid-move, or a move waiting for quiet: where it is and where to.
+            s.append(String.format(Locale.US, "%s side %.1f ms later", ms > 0 ? "their" : "your", Math.abs(ms)));
+            if (up.upsideDown()) {
+                s.append(" (upside down)");
+            }
+            s.append(", going to ");
+            s.append(to == 0 ? "none" : String.format(Locale.US, "%s side %.1f ms later",
+                    to > 0 ? "their" : "your", Math.abs(to)));
+            s.append(", waiting for a quiet moment");
+        } else if (to != 0) {
+            s.append(String.format(Locale.US, "nothing %s, %s side to go %.1f ms later, waiting for a quiet moment",
+                    up.moves() > 0 ? "now" : "yet", to > 0 ? "their" : "your", Math.abs(to)));
+        } else if (up.moves() > 0) {
+            s.append("nothing now, the two as captured since the last change of route or capture");
+        } else if (up.settles() > 0) {
+            s.append("nothing, a lag found and settled on, then dropped by a change of route or capture"
+                    + " before a quiet moment");
+        } else if (up.found() > 0) {
+            s.append("nothing, their voice found in your microphone 20 ms or more from their side,"
+                    + " but not at one lag in " + EchoLineUp.AGREE + " of " + EchoLineUp.OF + " searches");
+        } else if (up.searched() == 0) {
+            s.append("nothing");
+        } else {
+            s.append("nothing, their voice not found in your microphone 20 ms or more from their side");
+        }
+        if (up.firstMovedS() >= 0) {
+            s.append(String.format(Locale.US, ", first %.1f s into the mixer's capture", up.firstMovedS()));
+        }
+        if (up.moves() > 1) {
+            s.append(String.format(Locale.US, ", moved %d times", up.moves()));
+        }
+        if (up.forced() > 0) {
+            s.append(String.format(Locale.US, ", %d of them after 10 s with no quiet moment", up.forced()));
+        }
+        if (up.searched() > 0) {
+            s.append(String.format(Locale.US, "; found in %d of %d searches", up.found(), up.searched()));
+        }
+        // Steady, the last where it was lined up: in the file within that of
+        // their side (speaker_leak's ear call).
+        if (!Double.isNaN(up.lastFoundMs())) {
+            s.append(String.format(Locale.US, ", the last at %.1f ms", up.lastFoundMs()));
+        }
+        // Where nothing was moved, what the last search saw: a copy within
+        // 20 ms over the rest is one voice with theirs (as on the speaker),
+        // a weak peak far off is no echo found.
+        LagSearch.Estimate last = up.lastSearch();
+        if (ms == 0 && last != null) {
+            s.append(String.format(Locale.US, "; the last search's best %.1f ms off at %.2f, %.1f times the rest,"
+                    + " the closest copy %.1f ms off at %.2f", last.fine * 1000.0 / LagSearch.RATE, last.peak,
+                    last.prominence, last.nearLag * 1000.0 / LagSearch.RATE, last.near));
+        }
+        if (failure != null) {
+            s.append("; the search failed, none made after it: ").append(failure);
+        }
+        return s.append('\n').toString();
     }
 
     /** One channel of a stretch, as a level: digital silence said as such. */

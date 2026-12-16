@@ -127,7 +127,7 @@ final class Commands {
                 CallForm form = CallForm.current;
                 Ln.i("session: live capture, source=" + RecordingSession.AUDIO_SOURCE + " in " + form.wire
                         + " codec=" + codec);
-                AudioCapture capture = new CallCapture(new java.util.concurrent.atomic.AtomicReference<>(form), null);
+                AudioCapture capture = new CallCapture(new java.util.concurrent.atomic.AtomicReference<>(form), null, null);
                 capture.checkCompatibility();
                 pfd = ParcelFileDescriptor.fromSocket(client);
                 if (side.ended()) {

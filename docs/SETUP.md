@@ -242,6 +242,22 @@ sounded the same at 32 kbps as at 128, through its speakers and through
 earbuds; at 24 kbps the messenger call sounded mono. A choice is for calls
 recorded from then on; recordings already made keep theirs.
 
+## How loud recordings are
+
+A call that comes in quiet is made louder as it is recorded, toward the
+loudness recommended for speech (-18 LUFS), by up to 15 dB. It is measured over
+the last half-minute, so a loud hello does not hold the rest back, and it is
+never raised so far that its peaks pass just under full scale, also with both
+sides in both ears; it holds back where the noise under it would pass a faint
+hiss. A call that comes in loud enough throughout is left as it is; one loud
+only in places has its quieter stretches raised. **Copy a report** says by how
+much.
+
+In a phone call the phone records with the two sides apart, as the Honor does,
+your voice is raised where it comes quiet and the other person brought toward
+it, as in a messenger call; where both channels carry one mix, as on a Pixel by
+one report, there is nothing to even out.
+
 ## Choosing when to record
 
 **Automatic recording**, in Settings, decides this.
@@ -385,11 +401,18 @@ An app can refuse to let its calls be recorded, and Android honours that;
 JemRec does not try to get round it. Your side comes from the microphone
 without the call app's echo cancellation, so on speakerphone the other person
 is heard on your side as well. Where the phone gives your side quietly, JemRec
-raises it, by up to 18 dB, but never while the other person talks, and where
-the other person is much louder than your voice, raised or not, brings them
-down toward it, by up to 10 dB, never under the level a quiet voice is raised
-to; **Copy a report** says by how much. JemRec never takes the microphone from
-the call: if Android ever silences the app's own, JemRec lets go of its own at
+raises it, by up to 18 dB, also where you talk over the other person, wherever
+your voice can be told from theirs. Where the other person is much louder than
+your voice, raised or not, it brings them down toward it, by up to 18 dB, never
+more than 6 dB under the level a quiet voice is raised to. On speakerphone, the
+other person's voice coming back into your microphone within about a sixth of a
+second of their side, as on the phones measured, is brought down well under
+their own side once they have talked a few seconds; much later than that it is
+left about as it came. Where it comes back late enough to be heard as an echo,
+as at the earpiece of the phone measured, their side is moved to land on it
+once they have talked for up to about 15 seconds, so they are heard once.
+**Copy a report** says by how much. JemRec never takes the microphone from the
+call: if Android ever silences the app's own, JemRec lets go of its own at
 once.
 
 These are not phone calls, so their recordings are in Recordings, marked with
@@ -1074,10 +1097,10 @@ everything still works, with the time as each recording's headline.
   call would be recorded, a way to start the recorder by hand, and **Copy a
   report**: this phone, whether your settings leave any calls out, and how its
   last call was recorded — which way, how loud each side came out, how much
-  your side was raised and the other brought down, where the call was heard,
-  what was playing — and, if the last call in a messenger you switched on was
-  not recorded, why, with no numbers or names in it. It is what a bug report
-  wants.
+  each side was raised or brought down and the whole made louder, where the
+  call was heard, what was playing — and, if the last call in a messenger you
+  switched on was not recorded, why, with no numbers or names in it. It is what
+  a bug report wants.
 - **Start fresh** — hands back the permissions you allowed (Android 13 and
   later; on 12 Android lets no app do that, and says where to), turns Wireless
   debugging off, forgets the pairing and stops the recorder, so setup runs

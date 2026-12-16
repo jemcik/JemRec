@@ -89,7 +89,10 @@ class LogLinesTest {
          *  logcat, the revive log, the recorder's log, the call report, the
          *  debug receiver's answers, and the app's own notifications as
          *  `dumpsys notification` shows them (review rounds 25, 26), and any
-         *  variable a `diag(...)` answer is kept in (matched(); round 27).
+         *  variable a `diag(...)` answer is kept in (matched(); round 27); a
+         *  report by any name (`talk_report`, kept from a check's own call)
+         *  and its lines (`lines[i + 1]`), which went unread (review,
+         *  2026-12-14).
          *  Not read: the app's preferences file and a recording's tags as the
          *  checks read them (keys and tags in their own XML and Ogg framing),
          *  the app's own text in uiautomator dumps, mixed with Android's, nor
@@ -98,7 +101,8 @@ class LogLinesTest {
          *  of dumpsys, content queries) is Android's own text. */
         const val OURS = """(?:log\(\)|notes\b(?:\(\))?|sh\("dumpsys notification[^"]*"\)|""" +
             """revive_since\(|revive_log\(|sh\(daemon_log\)|capture_log\(\)|fresh\(\)|""" +
-            """sh\("cat /data/local/tmp/jemrec-capture|(?:log_text|text|since|seen|said|report|after|line|l)\b)"""
+            """sh\("cat /data/local/tmp/jemrec-capture|""" +
+            """(?:log_text|text|since|seen|said|(?:\w+_)?report|after|lines?|l)\b(?:\[[^\]\n]*\])?)"""
 
         /** The literal text of every match on our own lines: each literal run
          *  of a regex, and for `"..." in`, the text before any f-string field.
