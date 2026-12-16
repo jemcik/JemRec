@@ -11,7 +11,7 @@ import org.junit.Test;
  * Your side's level against what the plan asks of it (tmp/issue-198/PLAN.md):
  * a quiet voice raised toward the target, a loud one left sample for sample,
  * nothing raised while the other side talks, the noise kept down, no sample
- * pushed past -1 dBFS, the gain rising no faster than 6 dB a second.
+ * pushed past -2 dBFS (-1 to 1.18.1), the gain rising no faster than 6 dB a second.
  *
  * The voice here is speech-like, not speech: bursts of a 180 Hz voice with its
  * harmonics, 250 ms on and 150 ms off, over steady noise. The level only looks
@@ -29,8 +29,8 @@ public class MicLevelTest {
     private static final double MAX_GAIN = 18;
     private static final double NOISE_OUT_MAX = -50;
     private static final double RISE_PER_S = 6;
-    /** -1 dBFS as a whole sample: 32768 * 10^(-1/20) = 29204.6. */
-    private static final int LIMIT = 29204;
+    /** -2 dBFS as a whole sample: 32768 * 10^(-2/20) = 26028.5. */
+    private static final int LIMIT = 26028;
     private static final double HOLD_S = 0.4;
     private static final double OPEN_S = 0.2;
 
@@ -185,9 +185,9 @@ public class MicLevelTest {
     }
 
     @Test
-    public void theirVoiceLeakingInIsNeverTakenForYoursNorRaised() {
-        // On speaker their voice comes back into your microphone, 25 dB down,
-        // 60 ms after their copy: the speaker plays it after the mixer gave it.
+    public void theirVoiceLeakingInIsNeverTakenForYoursAndStaysUnderTheirs() {
+        // Their voice comes back into your microphone 25 dB under their copy,
+        // 60 ms after it: the speaker plays it after the mixer gave it.
         double[] theirVoice = voice(10, -20, -90, 5);
         double[] leak = noise(theirVoice.length, -80, 6);
         int lag = RATE * 6 / 100;
@@ -209,20 +209,20 @@ public class MicLevelTest {
         double learned = level.gainDb();
         assertTrue(learned > 10);
 
-        // They talk again: back to 0 dB within the first block of theirs.
+        // They talk again: within the first block of theirs, your raise down
+        // to what keeps their voice in your microphone 14 dB under their
+        // side (their side not brought down here): 25 - 14 = 11 dB, the
+        // coupling as learnt up to 1.8 dB low (their copy taken at its
+        // loudest of 150 ms): 12.8 dB at most (2026-12-14). Never the raise
+        // your voice has, which would take theirs for yours.
         long heard = level.speechBlocks();
         double[] gains = new double[leakIn.length / BLOCK];
-        short[] again = run(level, leakIn, theirs, gains);
-        assertEquals(0, gains[0], 0);
-        // Their voice in your microphone untouched, past their first block.
-        // In their pauses, once it has gone quiet for long enough, your
-        // noise may be raised (under -50 dBFS); their next word is heard
-        // in the copy before it reaches your microphone.
-        for (int i = BLOCK; i < again.length; i++) {
-            if (i >= lag && on(i - lag)) {
-                assertEquals("sample " + i, leakIn[i], again[i]);
-            }
+        run(level, leakIn, theirs, gains);
+        assertTrue("your raise " + learned, learned > 14.5);
+        for (int b = 0; b < gains.length; b++) {
+            assertTrue("block " + b + ": " + gains[b], gains[b] <= 13.5);
         }
+        assertTrue("kept " + gains[gains.length - 1], gains[gains.length - 1] > 10);
         assertEquals(heard, level.speechBlocks());
         // The report still has the most it was raised by.
         assertTrue(level.maxGainDb() >= learned);
@@ -286,6 +286,11 @@ public class MicLevelTest {
         // The 2 s after the zeros, between the bursts.
         assertTrue("noise out at " + dbfs(out, 9.2, 11.2, false),
                 dbfs(out, 9.2, 11.2, false) <= NOISE_OUT_MAX);
+        // Nor the noise's mean: the noise comes out as before them, 0.5 dB
+        // louder; learnt from the zeros, 4.8 dB louder (2026-12-14).
+        double earlier = dbfs(out, 2, 8, false);
+        assertTrue("noise out at " + dbfs(out, 9.2, 11.2, false) + " after, " + earlier + " before",
+                dbfs(out, 9.2, 11.2, false) <= earlier + 2);
     }
 
     @Test
@@ -319,9 +324,9 @@ public class MicLevelTest {
     }
 
     @Test
-    public void noRaisedSampleGoesPastMinus1dBFS() {
+    public void noRaisedSampleGoesPastMinus2dBFS() {
         double[] x = voice(10, -40, -80, 10);
-        // A knock at 8 s: 5 ms peaking at -6 dBFS, under -1 dBFS as it came.
+        // A knock at 8 s: 5 ms peaking at -6 dBFS, under -2 dBFS as it came.
         for (int i = 8 * RATE; i < 8 * RATE + RATE / 200; i++) {
             x[i] = amplitude(-6) * Math.sin(2 * Math.PI * 1000 * i / RATE);
         }
@@ -543,9 +548,12 @@ public class MicLevelTest {
         run(level, pcm(voice(8, -40, -80, 25)), silence(2 * 8 * RATE));
         double learned = level.gainDb();
         assertTrue(learned > 10);
-        // They talk for 2 s, 60 ms between their words. At the ear none of
-        // it comes into your microphone; you answer 0.1 s after they stop.
-        double[] talk = theirWords(7, 0.06);
+        // They talk for 0.84 s, 60 ms between their words: under the second
+        // the coupling needs, so your raise is not yet kept while they talk
+        // (that is atTheEarYourRaiseHoldsThroughTheirTalk, MicLevelLeakTest).
+        // At the ear none of it comes into your microphone; you answer 0.1 s
+        // after they stop.
+        double[] talk = theirWords(3, 0.06);
         double[] mine = then(noise(talk.length + RATE / 10, -80, 26), voice(2, -40, -80, 27));
         short[] theirs = stereo(pcm(java.util.Arrays.copyOf(talk, mine.length)));
         double[] gains = new double[mine.length / BLOCK];
@@ -566,7 +574,7 @@ public class MicLevelTest {
     }
 
     @Test
-    public void onSpeakerAReplyInsideTheirEchoWaitsForTheWholeHold() {
+    public void onSpeakerAReplyInsideTheirEchoIsRaisedOnceHeardOverIt() {
         MicLevel level = new MicLevel(RATE);
         run(level, pcm(voice(8, -40, -80, 28)), silence(2 * 8 * RATE));
         double learned = level.gainDb();
@@ -593,23 +601,26 @@ public class MicLevelTest {
         short[] in = pcm(mine);
         short[] theirs = stereo(pcm(java.util.Arrays.copyOf(talk, mine.length)));
         double[] gains = new double[mine.length / BLOCK];
-        short[] out = run(level, in, theirs, gains);
-        // Their voice in your microphone untouched, past their first block.
-        for (int i = BLOCK + lag; i < talk.length + lag; i++) {
-            if (talk[i - lag] != 0) {
-                assertEquals("sample " + i, in[i], out[i]);
-            }
-        }
-        // Nor anything after while your reply, begun in their echo, keeps
-        // your microphone from going quiet: its first pause, 0.35 s after
-        // they stopped, ends the hold. A hold of 0.1 s would have raised it
-        // from 0.1 s.
+        run(level, in, theirs, gains);
+        // Their voice in your microphone never raised as yours, past their
+        // first block: at most to 14 dB under their copy (25 less the 14 of
+        // LEAK_UNDER_DB), the coupling learnt up to 1.5 dB low. Nor their
+        // echo after they stop, before your reply.
         int stopped = talk.length;
-        for (int i = stopped; i < stopped + (int) (0.34 * RATE); i++) {
-            assertEquals("sample " + i, in[i], out[i]);
+        for (int b = 1; b < (stopped + RATE / 10) / BLOCK; b++) {
+            assertTrue("block " + b + ": " + gains[b], gains[b] <= 12.5);
         }
-        // Then your reply is.
-        assertTrue(gains[(stopped + RATE) / BLOCK] >= learned - 3);
+        // Your reply, begun in their echo 0.1 s after they stopped, stands
+        // over what their copy of the last 150 ms, then falling 60 dB a
+        // second, leaves in your microphone: raised once heard so for two
+        // blocks, 0.24 s on (2026-12-14), and the hold over, so its pauses
+        // stay raised. 1.18: its first pause, 0.35 s on, ended the hold,
+        // the raise back 0.2 s after.
+        int b = stopped / BLOCK;
+        assertTrue("gain 0.3 s on " + gains[b + 15], gains[b + 15] >= learned - 3);
+        for (int k = 15; k < 40; k++) {
+            assertTrue("gain " + k * 0.02 + " s on " + gains[b + k], gains[b + k] >= learned - 3);
+        }
     }
 
     @Test
@@ -645,12 +656,13 @@ public class MicLevelTest {
             ahead[b] = MicLevel.db(Math.sqrt(most));
         }
         short[] in = pcm(mine);
-        short[] out = run(level, in, stereo(pcm(seen)), null, ahead);
-        // Their voice in your microphone untouched.
-        for (int i = lag; i < talk.length + lag; i++) {
-            if (talk[i - lag] != 0) {
-                assertEquals("sample " + i, in[i], out[i]);
-            }
+        double[] gains = new double[mine.length / BLOCK];
+        run(level, in, stereo(pcm(seen)), gains, ahead);
+        // Their voice in your microphone never raised as yours: from its
+        // first block, at most to 14 dB under their copy (25 less the 14 of
+        // LEAK_UNDER_DB), the coupling learnt up to 1.5 dB low.
+        for (int b = lag / BLOCK; b < (talk.length + lag) / BLOCK; b++) {
+            assertTrue("block " + b + ": " + gains[b], gains[b] <= 12.5);
         }
     }
 
@@ -736,10 +748,12 @@ public class MicLevelTest {
     }
 
     @Test
-    public void yourVoiceBackFromAWhisperIsHeldUnderTheLimitAndLeftWithin3Seconds() {
+    public void yourVoiceBackFromAWhisperIsLeftAsItCameWithinHalfASecond() {
         // A normal voice, a whisper long enough to be raised, then the
-        // normal voice again: a known limit, raised for a while (+10.7 dB a
-        // second on, simulated), never past -1 dBFS, and under 1 dB 3 s on.
+        // normal voice again. 1.18 raised it for a while (+10.7 dB a second
+        // on, simulated), held at the limiter's ceiling, under 1 dB 3 s on.
+        // Now never more than 3 dB over what your last half second of
+        // speech asks, which a voice at -20 asks nothing of.
         double[] x = then(then(voice(4, -20, -80, 43), voice(10, -45, -80, 44)), voice(5, -20, -80, 45));
         short[] in = pcm(x);
         double[] gains = new double[in.length / BLOCK];
@@ -749,8 +763,144 @@ public class MicLevelTest {
         for (int i = back * BLOCK; i < out.length; i++) {
             assertTrue("sample " + i + " " + out[i], Math.abs(out[i]) <= MicLevel.LIMIT);
         }
-        double atThree = gains[back + 3 * RATE / BLOCK];
-        assertTrue("3 s back " + atThree, atThree <= 1);
+        // That half second still holds the whisper as the voice comes: +12.9
+        // dB by its first block's end, +2.2 at 0.14 s, 0.2 at 0.22 s, none
+        // from 0.24 s (2026-12-14).
+        double soon = gains[back + 7];
+        assertTrue("0.16 s back " + soon, soon <= 3);
+        for (int b = back + RATE / 2 / BLOCK; b < gains.length; b++) {
+            assertEquals("block " + (b - back) + " back", 0, gains[b], 0);
+        }
+    }
+
+    @Test
+    public void aBlocksSpreadTellsAToneFromAVoice() {
+        // A ringing or dial tone, single, dual or modulated: a tone, in
+        // every block of a second but its first, loud or quiet - the first
+        // holds the low-pass's start, 0.53 for 350 and 440 Hz. At -40 dBFS
+        // and under, the samples' rounding widened every one past
+        // TONE_SPREAD before the low-pass (review, 2026-12-14); at -60, 400
+        // Hz modulated still reads up to 0.30.
+        for (double dbfs : new double[] {-20, -40, -50}) {
+            for (double[] tone : new double[][] {{425}, {440, 480}, {400, 450}, {350, 440}, {375, 400, 425}}) {
+                MicLevel.Shape shape = new MicLevel.Shape(RATE);
+                short[] x = pcm(sines(RATE, tone, dbfs));
+                shape.measure(java.util.Arrays.copyOfRange(x, 0, BLOCK), 1, BLOCK);
+                for (int b = 1; b < 50; b++) {
+                    shape.measure(java.util.Arrays.copyOfRange(x, b * BLOCK, (b + 1) * BLOCK), 1, BLOCK);
+                    assertTrue(java.util.Arrays.toString(tone) + " at " + dbfs + ", block " + b + ": " + shape.spread(),
+                            shape.spread() < MicLevel.TONE_SPREAD);
+                }
+            }
+        }
+        // The tests' voice: five harmonics of 180 Hz, spread 0.65 (0.66
+        // before the low-pass).
+        MicLevel.Shape shape = new MicLevel.Shape(RATE);
+        short[] voice = pcm(voice(1, -20, -200, 60));
+        shape.measure(java.util.Arrays.copyOfRange(voice, 0, RATE / 10), 1, RATE / 10);
+        shape.measure(java.util.Arrays.copyOfRange(voice, RATE / 10, RATE / 10 + BLOCK), 1, BLOCK);
+        assertEquals(0.65, shape.spread(), 0.06);
+        // A stereo copy is measured as the file's mix takes it: the mean of
+        // its pair, here a tone in one channel and its negative in the
+        // other, silence.
+        MicLevel.Shape mix = new MicLevel.Shape(RATE);
+        short[] two = stereo(pcm(sines(BLOCK, new double[] {425}, -20)));
+        for (int i = 1; i < two.length; i += 2) {
+            two[i] = (short) -two[i];
+        }
+        mix.measure(two, 2, BLOCK);
+        assertTrue(Double.isNaN(mix.spread()));
+    }
+
+    @Test
+    public void aRumbleHasLittleOfItsPowerOverRumbleHz() {
+        // Under 80 Hz, with hiss 40 dB under it: under RUMBLE_SHARE in every
+        // block; MicLevelLeakTest's voice of yours, five harmonics of 140 Hz,
+        // over it.
+        java.util.Random r = new java.util.Random(61);
+        double[] hz = new double[60];
+        for (int k = 0; k < hz.length; k++) {
+            hz[k] = 20 + 60 * r.nextDouble();
+        }
+        double[] rumble = sines(RATE, hz, -35);
+        double[] hiss = MicLevelTest.noise(RATE, -75, 62);
+        for (int i = 0; i < rumble.length; i++) {
+            rumble[i] += hiss[i];
+        }
+        short[] x = pcm(rumble);
+        MicLevel.HighPass over = new MicLevel.HighPass(RATE, MicLevel.RUMBLE_HZ);
+        over.power(java.util.Arrays.copyOf(x, BLOCK), BLOCK);
+        for (int b = 1; b < 50; b++) {
+            short[] block = java.util.Arrays.copyOfRange(x, b * BLOCK, (b + 1) * BLOCK);
+            double all = 0;
+            for (short v : block) {
+                all += (double) v * v;
+            }
+            double share = over.power(block, BLOCK) / (all / BLOCK);
+            assertTrue("block " + b + ": " + share, share < MicLevel.RUMBLE_SHARE);
+        }
+        short[] voice = pcm(sines(RATE / 5, new double[] {140, 280, 420, 560, 700}, -30));
+        over.reset();
+        over.power(java.util.Arrays.copyOf(voice, BLOCK), BLOCK);
+        short[] block = java.util.Arrays.copyOfRange(voice, BLOCK, 2 * BLOCK);
+        double all = 0;
+        for (short v : block) {
+            all += (double) v * v;
+        }
+        assertEquals(0.84, over.power(block, BLOCK) / (all / BLOCK), 0.05);
+    }
+
+    /** [n] samples of sines at [hz], each of the same amplitude, their sum at
+     *  [dbfs] RMS. */
+    static double[] sines(int n, double[] hz, double dbfs) {
+        double peak = amplitude(dbfs) / Math.sqrt(hz.length / 2.0);
+        double[] x = new double[n];
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < hz.length; k++) {
+                x[i] += peak * Math.sin(2 * Math.PI * hz[k] * i / RATE + k);
+            }
+        }
+        return x;
+    }
+
+    @Test
+    public void aBangMovesYourGainLittleOnceItHasPassed() {
+        // Your voice at -40, raised; 0.3 s of a bang at -2 dBFS with them
+        // quiet; your voice again. The half second after it holds the gain
+        // down, as a voice back from a whisper must be answered; from then
+        // on the bang is no measure of your voice: not counted in your level.
+        double[] x = then(then(voice(12, -40, -80, 62), MicLevelTest.noise(RATE * 3 / 10, -2, 63)),
+                voice(6, -40, -80, 64));
+        short[] in = pcm(x);
+        double[] gains = new double[in.length / BLOCK];
+        run(new MicLevel(RATE), in, silence(2 * in.length), gains);
+        double before = gains[12 * RATE / BLOCK - 1];
+        double most = 0;
+        for (int b = (int) (13.1 * RATE / BLOCK); b < gains.length; b++) {
+            if (on(b * BLOCK)) {
+                most = Math.max(most, Math.abs(gains[b] - before));
+            }
+        }
+        assertTrue("before " + before, before > 10);
+        assertTrue("moved " + most, most < 1.5);
+    }
+
+    @Test
+    public void yourVoiceBackFromAWhisperAfterAPauseIsNotRaisedAsOne() {
+        // A whisper, your normal voice for 2 s, a pause longer than the half
+        // second that holds the raise down, your normal voice again: by then
+        // your level has followed it up, and it asks for nothing.
+        double[] x = then(then(then(voice(10, -45, -80, 65), voice(2, -20, -80, 66)),
+                MicLevelTest.noise(RATE * 7 / 10, -80, 67)), voice(2, -20, -80, 68));
+        short[] in = pcm(x);
+        double[] gains = new double[in.length / BLOCK];
+        run(new MicLevel(RATE), in, silence(2 * in.length), gains);
+        int again = (int) (12.7 * RATE / BLOCK);
+        double most = 0;
+        for (int b = again; b < again + RATE / 4 / BLOCK; b++) {
+            most = Math.max(most, gains[b]);
+        }
+        assertTrue("raised " + most, most <= 3);
     }
 
     @Test

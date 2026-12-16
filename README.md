@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3686-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3811-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -179,7 +179,7 @@ screens.
 
 | | |
 | --- | --- |
-| **Record every call, or be asked** | Automatic mode records every call you have not left out; ask-first records nothing until you tap Record - in a notification, or on a button over the call's screen that stays until you answer it or the call ends. About 12 MB an hour, or smaller or larger in Settings → Saving → Quality. A Quick Settings tile turns recording on and off, and a long press on it opens JemRec. → [more](docs/ARCHITECTURE.md#recording-and-being-asked) |
+| **Record every call, or be asked** | Automatic mode records every call you have not left out; ask-first records nothing until you tap Record - in a notification, or on a button over the call's screen that stays until you answer it or the call ends. About 12 MB an hour, or smaller or larger in Settings → Saving → Quality; a call that comes in quiet is saved louder. A Quick Settings tile turns recording on and off, and a long press on it opens JemRec. → [more](docs/ARCHITECTURE.md#recording-and-being-asked) |
 | **Start at the answer** | Exact call tracking cuts the ringing, skips calls nobody answered, and splits call waiting into one recording per call. → [more](docs/ARCHITECTURE.md#exact-call-tracking) |
 | **Record only the calls you want** | All your contacts, all but some, only some, or none - and other numbers on their own switch. → [more](docs/ARCHITECTURE.md#whose-calls-to-record) |
 | **Messenger calls** | WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both sides, each switched on separately, with the caller's name from the app's notification. Android 14+. → [more](docs/ARCHITECTURE.md#messenger-calls) |
@@ -368,10 +368,24 @@ channels carry the same mix. On speakerphone, a messenger call's other person
 is heard on your side too: your side is the microphone, without the call app's
 echo cancellation. Where the phone gives your side quietly, as a POCO F1 did
 ([#198](https://github.com/jemcik/JemRec/issues/198)), JemRec raises it, by up
-to 18 dB - never while the other person talks, so their voice on your side is
-not raised with it - and where the other person is much louder than your
-voice, raised or not, brings them down toward it, by up to 10 dB, never under
-the level a quiet voice is raised to. *Copy a report* says by how much.
+to 18 dB, also where you talk over the other person, wherever your voice can be
+told from theirs. Where the other person is much louder than your voice, raised
+or not, it brings them down toward it, by up to 18 dB, never more than 6 dB
+under the level a quiet voice is raised to. On speakerphone, the other
+person's voice coming back into your microphone within about a sixth of a
+second of their side, as on the phones measured, is brought down well under
+their own side once they have talked a few seconds; much later than that it is
+left about as it came. Where it comes back late enough to be heard as an echo,
+as at the earpiece of the phone measured, their side is moved to land on it
+once they have talked for up to about 15 seconds, so they are heard once. In a
+phone call the phone records with the two sides apart, as the Honor does, your
+voice is raised and the other person brought toward it the same way; where both
+channels carry one mix, nothing can be. And a recording that comes in quiet is
+made louder, toward the loudness recommended for speech (-18 LUFS), by up to
+15 dB, never so far that its peaks pass just under full scale, also with both
+sides in both ears, and holding back where its noise would pass a faint hiss;
+one that comes in loud enough throughout is left as it is.
+*Copy a report* says by how much.
 
 A phone call that comes out with only your voice may come out whole with
 Settings → Troubleshooting → *Phone calls in mono* switched on: then JemRec
@@ -781,7 +795,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3686 tests, screenshots of the screens included
+    ./gradlew test              # 3811 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

@@ -36,6 +36,10 @@ this one is - or to check that it does what it says.
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
   [your side's level](#your-sides-level) ·
   [the other side's level](#the-other-sides-level) ·
+  [their voice in your microphone](#their-voice-in-your-microphone) ·
+  [their side lined up with its echo](#their-side-lined-up-with-its-echo) ·
+  [a phone call's two sides](#a-phone-calls-two-sides) ·
+  [how loud a recording is](#how-loud-a-recording-is) ·
   [phone calls in mono](#phone-calls-in-mono) ·
   [Google Meet and other apps' calls](#google-meet-and-other-apps-calls-through-telecom) ·
   [the answering machine](#the-answering-machine) ·
@@ -1547,12 +1551,18 @@ WorkManager, and CallVault (a19f55b) has 2.10.0, from before the look.
 `unlocking_start` holds the moment by pausing `storaged`, which Android's
 unlock waits for. On the shrunk 1.17.1 the 16 emulator's JemRec crashed in
 it; with this, on all six emulators (2026-12-11), it stays up, its jobs -
-none left in JobScheduler meanwhile - back after the unlock. A call that
-ends in the moment is saved there and then, but on the 13: no MediaStore
-volume yet there ("Volume external_primary not found"), nor JemRec's own
-folder, so the recorder keeps its copy and JemRec's first look after the
-unlock saves it. Google's own Phone app crashed there on the 17 image, on
-the same words of WorkManager's.
+none left in JobScheduler meanwhile - back after the unlock. The check tells
+them by their JobScheduler ids, which WorkManager keeps when it puts a work
+back but not across a periodic work's run: after a run it cancels the work
+in every scheduler and schedules it anew (2.12's Schedulers and
+SystemJobScheduler), so the jobs due within the check are run before it -
+the heartbeat, due while the unlock was held, ran at it on the 12 and 16
+emulators and came back under a new id (2026-12-16). A call that ends in the
+moment is saved there and then, but on the 13: no MediaStore volume yet
+there ("Volume external_primary not found"), nor JemRec's own folder, so the
+recorder keeps its copy and JemRec's first look after the unlock saves it.
+Google's own Phone app crashed there on the 17 image, on the same words of
+WorkManager's.
 
 ## Coming back without you
 
@@ -3007,8 +3017,14 @@ the other.
   off - and, once a recording is saved, its caller by the recording's file
   name (`name_callers`, with its other marks: the newest 2000).
 - **Speakerphone.** Your side is the microphone, without the call app's echo
-  cancellation, so on speakerphone the other person is on your side too. That
-  part of it is never raised ([your side's level](#your-sides-level)).
+  cancellation, so on speakerphone the other person is on your side too.
+  Where it comes within about a sixth of a second of their side, as on the
+  phones measured, it is brought down well under their own side, and your
+  raise lifts it to about 14 dB under it, 12.8 at worst; much later, it is
+  left about as it came (1.18.2, [their voice in your
+  microphone](#their-voice-in-your-microphone)). Their first 4 to 5.5
+  seconds of talk, and as many after the call's route moves, come as they
+  are, and their next 1.5 to 4.5 seconds after its volume moves.
 - **A quiet side raised.** Where the phone gives your side quietly, the
   recorder raises it (1.18, [your side's level](#your-sides-level)), and
   brings the other side down to meet it where theirs is much louder (1.18.1,
@@ -3438,7 +3454,14 @@ So since 1.18 the recorder levels your side before the file is written
 (`MicLevel`), every 20 ms block:
 
 - **Your voice** is a block 10 dB over your side's noise floor and over -60
-  dBFS. The floor is the quietest block of the last 5 seconds, as noise
+  dBFS, with a fifth of its power or more over 150 Hz (1.18.2): under that it
+  is a rumble - a table, wind, a hand on the phone. Of six recorded voices'
+  blocks 0 to 0.3% fall under it, of a rumble's under 80 Hz 95 to 100%, with
+  hiss 15 to 40 dB under it; a rumble reaching from 100 to 200 Hz is not told
+  from a deep voice (2026-12-14). Taken by its level for a voice, a rumble
+  alone brought their side down to -31 dBFS (a review's simulation). A mean
+  frequency was tried first: hiss 40 dB under a 50 Hz rumble read it as 118
+  Hz. The floor is the quietest block of the last 5 seconds, as noise
   trackers take it ("minimum statistics", Martin, 2001): speech has pauses,
   and their quiet is the noise. The blocks while the other person talks are
   left out, so it follows a noisier room within 5 seconds of their silence,
@@ -3448,82 +3471,92 @@ So since 1.18 the recorder levels your side before the file is written
   WebRTC takes its noise floor over 5 seconds, never under 2: "A too small
   value may cause noise level overestimation" (`noise_level_estimator.cc`).
 - **Your level** is your voice's mean power over the last 3 seconds of it, a
-  sliding window: the short-term loudness of loudness meters (EBU Tech 3341:
-  3 seconds, rectangular), here over your speech alone. A running mean keeps
-  a loud stretch too long: on the Honor (2026-12-12) a whisper at -40 to -55
-  dBFS after a normal "hello" at -20 was raised by +3.1 dB at most over the
-  15 seconds of it. A mean in dB, which WebRTC takes
+  sliding window: the short-term loudness of loudness meters (EBU Tech 3341: 3
+  seconds, rectangular), here over your speech alone. A running mean keeps a
+  loud stretch too long: on the Honor (2026-12-12) a whisper at -40 to -55
+  dBFS after a normal "hello" at -20 was raised by +3.1 dB at most over the 15
+  seconds of it. A mean in dB, which WebRTC takes
   (`speech_level_estimator_impl.cc`), sits under a voice's RMS without a
   speech detector to leave out its soft edges and breaths: it raised speech
   the Honor gives at -23 dBFS by +2 to +9 dB (a review's simulation). In the
   window, a voice dropping from -20 to -45 dBFS is raised by +14.6 dB 6
   seconds on (simulated). On the Honor (2026-12-13) a whisper after counting
   aloud was raised by +9 dB about 8 seconds in and reached the +18 dB cap
-  about 13 seconds in: its words were short, and only speech fills the
-  window. No block counts as more than 10 dB over the level: a cough or a
-  knock is no measure of your voice. Nothing is raised before half a second
-  of it, and in that half second no block counts as more than 10 dB over its
-  median one, so the thump of the phone set down as the call goes to the
-  speaker is no measure either. Counted whole, a cough held a voice at -40
-  dBFS at +3.7 dB for 3 seconds of speech and a thump at +4.8 dB 4 seconds
-  on, against about +15.7 (simulated). WebRTC takes its level only from
-  blocks its speech detector is sure of (`agc2_common.h`); with no detector
-  here, the median stands in.
-- **A known limit: your voice back from a whisper.** After a whisper long
-  enough to be raised, your normal voice is raised too, the cap holding the
-  level back: its first second comes out at -9.5 to -14 dBFS, its peaks held
-  at -1 dBFS by the limiter, and the gain is under 1 dB 2.6 to 4.8 seconds
-  on, the voice left as recorded within 3 to 7 seconds (simulated: the more
-  its syllables differ, the longer). In its first 0.3 seconds such a voice
-  cannot be told from a cough. Counting louder blocks whole once they
-  outweighed the rest for 0.3 seconds was tried: it barely helped speech
-  whose syllables differ by 20-30 dB, and it let a fit of coughs through (a
-  review's simulation, 2026-12-12). WebRTC takes the same cost: its gain
-  falls at most 6 dB a second, its limiter holds the peaks, and its
-  saturation protector follows peaks over about 9 seconds
-  (`saturation_protector.cc`). On the Honor (2026-12-13; the gain worked
-  back from the file, its mean +9.3 dB against the call report's +9.2)
-  numbers counted aloud after quiet sounds were raised by up to +7 dB, the
-  loudest held at -1 dBFS peaks by the limiter, and the gain was still +1 dB
-  6 seconds on: the level moves only while you speak, so the pauses between
-  words stretch the time.
+  about 13 seconds in: its words were short, and only speech fills the window.
+  No block counts as more than 10 dB over the median of your last second of
+  speech: a cough or a knock is no measure of your voice, while a voice that
+  really changed is followed within half a second, as the median turns
+  (1.18.2; up to 1.18.1 the cap was 10 dB over the level itself, which held
+  back the level of a voice back from a whisper for seconds). Nothing is
+  raised before half a second of it, and in that half second no block counts
+  as more than 10 dB over its median one, so the thump of the phone set down
+  as the call goes to the speaker is no measure either. Counted whole, a cough
+  held a voice at -40 dBFS at +3.7 dB for 3 seconds of speech and a thump at
+  +4.8 dB 4 seconds on, against about +15.7 (simulated). WebRTC takes its
+  level only from blocks its speech detector is sure of (`agc2_common.h`);
+  with no detector here, the median stands in.
+- **Back from a whisper** (1.18.2): the gain is never more than 3 dB over
+  what your speech of the last half second asks - -25 dBFS less its level -
+  so your normal voice after a whisper is not raised as one: the test's
+  voice comes back at +12.9 dB by the end of its first 20 ms, +2.2 at 0.14
+  seconds, 0.2 at 0.22 and none from 0.24, its peaks held by the limiter
+  (`MicLevelTest`, 2026-12-14). Up to 1.18.1 it came out at -9.5 to
+  -14 dBFS for its first second, and the gain was under 1 dB only 2.6 to 4.8
+  seconds on (simulated); on the Honor (2026-12-13) numbers counted aloud
+  after quiet sounds were raised by up to +7 dB, and still +1 dB 6 seconds
+  on. A cough or a knock takes the raise away until it leaves that half
+  second: back 0.8 seconds after the start of a knock of 0.1 or 0.3 seconds
+  (simulated, 2026-12-14). WebRTC instead lets its gain fall at most 6 dB a
+  second (`adaptive_digital_gain_controller.cc`) and holds the peaks with its
+  limiter (`limiter.cc`).
 - **The gain** brings your level to -25 dBFS: never down, at most +18 dB, and
   never so far that the noise between your words comes out over -50 dBFS. It
   rises by at most 6 dB a second as your level asks, and falls by up to 60.
-- **While the other person talks** - their side over -50 dBFS - the gain is
-  back at 0 dB within 2.5 ms: their voice can reach your microphone in the
-  same 20 ms as their copy. After they stop it stays there for 0.4 s, or
-  0.1 s if your microphone has gone quiet since, and comes back over 0.2 s.
-  On the speaker their voice comes into your microphone and the room echoes
-  it; without the call app's echo cancellation the recorder cannot take it
-  out, and while it lasts your microphone is not quiet: this way it is never
-  raised as yours. Where none of it comes in, a reply as quick as most - a
-  tenth of a second after them (Stivers et al., PNAS 106(26), 2009, face to
-  face) - is raised from near its start, where a fixed 0.4 s left its first
-  half second as it came. Some phones bring it in at the ear too: CallVault,
-  recording the same way, found a OnePlus's as loud as their copy, 60-76 ms
-  after it (`EchoAligner.kt`, bcfab70, 2026-12-12); the hold lasts there as
-  on the speaker, if their voice comes within 0.1 s of their copy. On the
-  Honor's speaker (2026-12-13, WhatsApp's ringing tone, which comes in their
-  copy) the sound reached the microphone 10-20 ms after their copy and was
-  40 dB down 30-96 ms after it stopped; the gain stayed at 0 dB until
-  0.2-0.4 s after, and none of it was raised. One that comes later, as
-  through a car kit, can bring a pause between their last words after their
-  copy has stopped; that quiet is taken for yours, and their last word is
-  raised by a few dB (up to +2.4 at 0.13 s late, in a review's simulation).
-  Asking for the quiet at 0.1 s itself instead held a reply begun sooner -
-  about half of them - until its first pause or 0.4 s. Their side as the
-  recorder reads it can come after their voice reaches your microphone: the
-  microphone paces the reads, and their copy may wait up to 200 ms behind
-  it. So what of it has come and waits counts too, and a reply is raised
-  that much later - their side is that much later in the file too. While you
-  both talk, yours is not raised: telling your voice from theirs in your
-  microphone takes an estimate of the echo, as echo cancellers make.
-- **No raised sample goes past -1 dBFS**: a loud sound gets less gain, brought
-  down by the first sample that would pass it, and the cut gives way at 50 dB
-  a second, as WebRTC's limiter's does (1 dB each 20 ms,
+- **While the other person talks** - their side over -50 dBFS - your raise
+  drops within 2.5 ms to what keeps their voice in your microphone 14 dB under
+  their side - all of it at the ear or on a headset, where little of them
+  comes in, none on a loud speaker, once how loud they come in is learnt, and
+  none before - and their voice in your microphone is brought down where it is
+  shown to come in ([their voice in your
+  microphone](#their-voice-in-your-microphone), 1.18.2; up to 1.18.1 the gain
+  went back to 0 dB): their voice can reach your microphone in the same 20 ms
+  as their copy. After they stop it stays there for 0.4 s, or 0.1 s if your
+  microphone has gone quiet since, and comes back over 0.2 s. On the speaker
+  their voice comes into your microphone and the room echoes it; without the
+  call app's echo cancellation the recorder cannot take it out, and while it
+  lasts your microphone is not quiet: this way it is not raised as yours.
+  Where none of it comes in, a reply as quick as most - a tenth of a second
+  after them (Stivers et al., PNAS 106(26), 2009, face to face) - is raised
+  from near its start, where a fixed 0.4 s left its first half second as it
+  came. Some phones bring it in at the ear too: CallVault, recording the same
+  way, found a OnePlus's as loud as their copy, 60-76 ms after it
+  (`EchoAligner.kt`, bcfab70, 2026-12-12); the hold lasts there as on the
+  speaker, if their voice comes within 0.1 s of their copy. On the Honor's
+  speaker (2026-12-13, WhatsApp's ringing tone, which comes in their copy) the
+  sound reached the microphone 10-20 ms after their copy and was 40 dB down
+  30-96 ms after it stopped; the gain stayed at 0 dB until 0.2-0.4 s after,
+  and none of it was raised (1.18.1). One that comes later, as through a car
+  kit, can bring a pause between their last words after their copy has
+  stopped; where your kept raise cannot hold all of yours, that quiet ends the
+  hold only once their voice has had time to come back - the delay learnt
+  ([their voice in your microphone](#their-voice-in-your-microphone)) - and
+  before it is learnt, in their first turn, their last word can be raised with
+  yours, by up to 2 dB. Asking for the quiet at 0.1 s itself instead held a
+  reply begun sooner - about half of them - until its first pause or 0.4 s.
+  Their side as the recorder reads it can come after their voice reaches your
+  microphone: the microphone paces the reads, and their copy may wait up to
+  200 ms behind it. So what of it has come and waits counts too, and a reply
+  is raised that much later - their side is that much later in the file too.
+  While you both talk, yours is raised where it is heard over their voice in
+  your microphone, and heard so after they stop, the hold is over (1.18.2); up
+  to 1.18.1 yours was left as it came the whole time they talked.
+- **No raised sample goes past -2 dBFS** (-1 up to 1.18.1): a loud sound gets
+  less gain, brought down by the first sample that would pass it, and the cut
+  gives way at 50 dB a second, as WebRTC's limiter's does (1 dB each 20 ms,
   `fixed_digital_level_estimator.cc`). The gain moves sample by sample, so a
-  change does not click.
+  change does not click. -2 for the Opus encoder after it, as the whole
+  recording's raise holds (below); by sample, not true peak, since finding the
+  peaks between samples would delay your side against theirs.
 
 A voice that comes in at -25 dBFS or louder is left sample for sample as it
 was: the Honor's, 2 dB louder than that at the ear, is not touched. Nor is a
@@ -3537,8 +3570,9 @@ The figures follow WebRTC's own gain control (AGC2's adaptive digital
 controller: at most 6 dB a second up or down, its noise kept under -50
 dBFS, a limiter after it; `api/audio/audio_processing.h`, read 2026-12-12),
 which works after echo cancellation. Here the gain falls faster, so a noise
-that rose is not raised over -50 dBFS for long; going back to 0 dB while
-the other person talks stands in for the echo cancellation.
+that rose is not raised over -50 dBFS for long; the raise held off while the
+other person talks, and their voice in your microphone brought down, stand
+in for the echo cancellation.
 ShizuCallRecorder levels both sides of a call toward -22.3 dBFS by up to
 +18 dB and turns a side down while the other talks
 (`PcmVadDuckingProcessor`, its #132, 2026-10-20), holding that 400 ms after
@@ -3595,38 +3629,64 @@ Raising yours further runs into its peaks. WebRTC's gain control aims a
 voice's level 5 dB under full scale less a margin for its peaks, a margin it
 keeps between 12 and 25 dB (`headroom_db` in its adaptive digital
 controller; `kMinMarginDb` and `kMaxMarginDb` in its saturation protector).
-A voice raised to -18 dBFS whose peaks sit more than 17 dB over its level
-would have them pass -1 dBFS, where the limiter cuts them, and would pump
+A voice raised to -18 dBFS whose peaks sit more than 16 dB over its level
+would have them pass the limiter's ceiling, where it cuts them, and would pump
 (inferred).
 Bringing their side down cannot clip. So since 1.18.1 the recorder does that
 (`MicLevel.balance`), every 20 ms block of a call through the mixer, phone
 calls and messenger calls alike:
 
 - **Each side's level** is its mean power over its last 10 seconds of
-  sound. Yours as your level counts it: your speech with their side quiet,
-  past its first half second. Theirs: each block over -50 dBFS as the file
-  gets it - the mean of the copy's two channels - its first half second
-  with no block counted over 10 dB above its median, then none over 10 dB
-  above their level, so a click as the copy opens is not their level, and a
-  shout counts as 10 dB over it: a second of one at -2 dBFS moved a 2.7 dB
-  cut to 7.1 (simulated, review, 2026-12-13). Ten seconds, not your level's three: this is a balance between two
-  people, not a gain riding each phrase: their turns two at -16 dBFS, then
-  two at -22, move the cut by a quarter of a dB, where a 3 s window moves it
-  by 6.5 (`MicLevelBalanceTest`, simulated).
-  Plain power, as for yours, not a loudness weighted for the ear (ITU-R
-  BS.1770's K-weighting): the two sides come through different paths, the
-  raw microphone and the call app's own processing, so a rumble on a
-  speakerphone counts in yours though it does not make your voice louder.
-  Any sound of their side counts, a ringing tone before the answer too.
-- **Where they are brought** is the louder of your level and -25 dBFS, the
-  level your side is raised to: never under it, so a voice too quiet for
-  +18 dB to reach -25 does not make the whole call quiet. The same where
-  your raise is held back by your noise (raised noise is kept under -50
-  dBFS): their side still comes to -25, and yours stays under it.
+  sound. Yours as your level counts it - your speech with their side quiet,
+  past its first half second - and as it goes into the file, with the raise
+  your level asks (1.18.2; up to 1.18.1 as it came). Theirs: each block over
+  -50 dBFS as the file gets it - the mean of the copy's two channels - its
+  first half second with no block counted over 10 dB above its median, so a
+  click as the copy opens is not their level. After that no block of either
+  side counts over 10 dB above the median of its own last second (1.18.2;
+  up to 1.18.1 theirs above their 10-second level, yours above your
+  3-second level): a 0.3-second bang at -2
+  dBFS moves the cut under 1.5 dB, and a second of a shout at -2 dBFS
+  counts, moving it 5.0 dB for its 10 seconds (`MicLevelBalanceTest`,
+  2026-12-14). Ten seconds, not your level's three: this is a balance
+  between two people, not a gain riding each phrase: their turns two at -16
+  dBFS, then two at -22, move the cut by a quarter of a dB, where a 3 s
+  window moves it by 6.5 (`MicLevelBalanceTest`, simulated).
+- **Weighed for the ear** (1.18.2): both sides' power is K-weighted, as
+  loudness meters weigh sound (ITU-R BS.1770-4: a +4 dB shelf over about
+  1.5 kHz, then a high-pass near 38 Hz; the filters as libebur128 makes them
+  for any rate, which at 48 kHz are BS.1770's own), for the measure only:
+  nothing heard changes. A rumble on a speakerphone's microphone - a table,
+  wind, handling - does not count as your voice: with a 30 Hz rumble at -29
+  dBFS inside your words, your voice ends within 1.5 dB of theirs
+  (`MicLevelBalanceTest`), and a rumble alone is not your voice at all
+  (above). Up to 1.18.1 plain power counted it.
+- **Gated** (1.18.2): each side's level is the mean of its blocks no more than
+  10 dB under the mean of them all - BS.1770's relative gate, as integrated
+  loudness leaves out quiet stretches; over its 400 ms blocks there, 20 ms
+  here, so the quiet tails of words drop out too. Once their voice is there, a
+  quiet ringing tone before the answer and the quiet tails of words drop out:
+  after 20 seconds of a ring at -40 dBFS (1 s on, 3 off), their voice at -15
+  is brought down 8.1 of its 9.3 dB 8 seconds after the answer and all of it
+  12 seconds after, where 1.18.1 had 0.3 dB at 12 seconds and the whole only
+  about half a minute on (`MicLevelBalanceTest`, 2026-12-14). WebRTC's level
+  counts only frames its speech detector is sure of (`agc2_common.h`); with no
+  detector here, the gate stands in. On both sides, so the same voice reads
+  the same on each.
+- **Where they are brought** is your side as it goes into the file, so where
+  your raise falls short - held back by your noise (raised noise is kept
+  under -50 dBFS), or +18 dB not enough - they follow you down; but never
+  more than 6 dB under -25 dBFS, the level your side is raised to: their
+  level is not brought under -31 dBFS. Balanced first, since a quiet file
+  can be turned up and a lopsided one cannot, but not a whole call near
+  silence for a voice that barely came in. Up to 1.18.1 they stopped at -25,
+  and the two stayed apart.
 - **How far:** up to 3 dB over that, their side is left as it came. From 3
   to 6 dB over, the cut grows twice as fast as the gap, so it never jumps;
-  from 6 dB over, it is the whole gap; never more than 10 dB, the
-  reporter's gap of 7 to 10 (inferred from the report). It does not ask
+  from 6 dB over, it is the whole gap; never more than 18 dB, the raise's
+  own most, so a copy at -7 dBFS still meets a voice raised to -25 (1.18.2;
+  up to 1.18.1 10 dB, the reporter's gap of 7 to 10 inferred from the
+  report, which left a copy louder than -15 dBFS over you). It does not ask
   whether your side was raised: on the Honor, your voice at the ear at
   -23.1 dBFS, as the counting gave it, against a copy at -17.4 would be
   brought down about 5 dB (inferred from those two figures).
@@ -3675,22 +3735,22 @@ Honor's two medians is left as it came (`MicLevelBalanceTest`). The costs:
 - Where your microphone is quiet, the whole file is quieter: both sides at
   about -25 dBFS, near where broadcast puts a programme (-23 LUFS in EBU
   R128, roughly: another scale), and about 7 dB under the -18 LUFS asked of
-  speech streamed online (AES TD1008, read through a web search).
-- A sound of theirs much quieter than their voice holds their level low for
-  about half a minute: after 20 s of a ringing tone at -40 dBFS, their voice
-  at -15 was brought down 6.1 of its 9.3 dB 20 s after the answer, and 9.2
-  dB 36 s after (simulated). Each block of their voice counts no more than
-  10 dB over their level, which the ring set low, and 10 s of their sound
-  is about 28 s of a call in turns.
-- On the speaker their voice comes into your microphone too, and that is
-  not brought down: where it comes in loud, it can end near their copy
-  brought down, or over it. On the Honor's speaker (a WhatsApp call,
-  2026-12-13) it came into your side about 4 dB over their copy brought
-  down, where at the ear it stayed about 6 dB under; for the POCO it is
-  inferred from its report (your side -24.0 dB over the whole call, its
-  peak at 0.0). *Copy a report* gives your
-  microphone's level while they spoke, your voice over theirs and your
-  noise in it too: an upper bound for how loud.
+  speech streamed online (AES TD1008, read through a web search); down to
+  -31 where your raise falls short, and under that the two stand apart by
+  as far as it fell short.
+- A loud sound of theirs before a quieter voice - a loud ringing tone at
+  -15 dBFS before their voice at -25 - holds their level high, and their
+  voice brought down too far, until 10 seconds of their sound have passed:
+  in a call of turns the cut was 6.1 dB 20 seconds after the answer, and
+  gone 26 seconds after (`MicLevelBalanceTest`, 2026-12-14).
+
+Their voice coming into your microphone on the speaker was not brought down
+up to 1.18.1, and could end near their copy brought down, or over it: on
+the Honor's speaker (a WhatsApp call, 2026-12-13) it came into your side
+about 4 dB over their copy brought down, where at the ear it stayed about
+6 dB under; the POCO's report had your side at -24.0 dB over the whole call,
+its peak at 0.0. Since 1.18.2 it is brought down well under their side
+([their voice in your microphone](#their-voice-in-your-microphone)).
 
 Others: Auphonic's multitrack leveller brings every speaker to a similar
 loudness, knowing who talks in which track (its own description, read
@@ -3704,7 +3764,9 @@ would not keep.
 
 *Copy a report* says "Their side: brought down by up to 10.0 dB to meet
 yours, 7.7 dB on average while they spoke; their voice came in at -15.0 dB,
-your microphone at -24.1 dB while they spoke", or "not brought down". Their
+your microphone at -24.1 dB while they spoke", or "not brought down"; where
+the cut stopped short of your side, why: ", 18 dB at most", or ", never
+under -31 dB for a voice of yours the raise could not bring up". Their
 voice's figure counts every sound of their side, a ringing tone too; your
 microphone's, every block while they spoke, your voice over theirs too.
 `MicLevelBalanceTest` holds each rule, each broken by hand once to see a test
@@ -3712,6 +3774,748 @@ fail. `quiet_side` plays the stand-in call's tone, at -15 dBFS, after a few
 seconds of the fed voice alone, and the report must say their side was
 brought down by the gap; then the tone from the start, and the file's right
 channel must come brought down by that cut.
+
+## Their voice in your microphone
+
+On the speaker the other person's voice comes back into your microphone, and
+the room echoes it; with no echo canceller of the recorder's own it stays in
+your side. Up to 1.18.1 it was left as it came, and on the Honor's speaker
+(WhatsApp, 2026-12-13) it came into your side about 4 dB over their copy
+brought down: they still sounded louder, and a listener with both channels
+heard them twice. And your voice was left at 0 dB the whole time they
+talked, so every word of yours over theirs stayed as quiet as it came. Since
+1.18.2 the recorder brings that voice down while they talk, keeps your raise
+as far as it can without lifting theirs, and raises yours in full where it
+is heard over it (`MicLevel.level`). It tells your voice from theirs by how
+far it stands over their copy, as echo cancellers tell double talk: Geigel's
+detector takes the near side for speech where it is over the far side's peak
+less a fixed loss, "usually 6 dB" (patent US6775653, which learns that
+threshold instead; US5577097 learns the echo's loss where a fixed 6 dB is
+"typically" assumed). Here the loss is learnt. Every 20 ms block:
+
+- **Their copy's level for it** is its loudest of the last 150 ms, what of it
+  has come and waits included, then falling 60 dB a second: their voice comes
+  into your microphone up to 76 ms after their copy (CallVault's OnePlus
+  earpiece, above), and the room's echo of it dies away after. Their voice 280
+  ms late is still under it by the 9 dB asked of yours (below); 300 ms late,
+  one block at the end of each word is not. Falling from each block's own
+  level instead, their voice stepping down 16 dB, back 180 ms late, was raised
+  4 dB (`MicLevelLeakTest`), and recorded speech 140 to 240 ms late in up to 7
+  blocks of 857; held 250 ms, your reply inside their echo was raised 0.1
+  seconds later (simulated, 2026-12-14). Falling 120 dB a second, their soft
+  syllables taught a coupling of -7.1 dB against -6.0 to -6.6, and dropping at
+  once, their voice 300 ms late was raised 4 dB (`MicLevelLeakTest`); 30 dB a
+  second changed nothing measured: their voice raised in no block, the rest
+  within 0.5 dB and 0.1 seconds (100 calls of recorded speech, 2026-12-14).
+  Once the delay of their voice is learnt (next), their copy as it was that
+  long before, a block either side, counts too.
+- **The coupling** - how far under that their voice comes into your
+  microphone - is learnt from their speech: the blocks their level counts
+  (within 10 dB of it, not their words' tails), not a tone nor a sound held at
+  one level (next), with sound in your microphone, and at each delay only
+  where their copy that long before was within 3 dB of the loudest your
+  microphone is read against, or over it. At each delay of their voice behind
+  their copy, 0 to 300 ms in 20 ms steps, and ahead of it as read, up to 200
+  ms, it is the median of your microphone less the louder of that loudest and
+  their copy's block over their last 4 seconds of such talk; the coupling is
+  the highest of the 26, once the longest delay has a second of it, and its
+  delay is the learnt delay. Ahead, as the follow check pairs them: their copy
+  waits to be read up to 200 ms (`Voip.Capture`), and your microphone then
+  hears their voice before its copy is read. CallVault searches about the same
+  span for its echo ("Search up to 250 ms; the reports measured 59 and 75 ms",
+  `EchoAligner.kt`, bcfab70). One median over every block of their talk
+  counted each phrase's first blocks, before a late echo has come, and learnt
+  it low: recorded speech back 220 to 300 ms late was taken for yours over
+  them and raised in up to 76 blocks of 857, by up to 7.7 dB, where 1.18.1
+  raised none. Read against their copy's loudest of the last 150 ms, a soft
+  syllable's echo after a loud one reads 7 to 23 dB low, most 13 to 17, and
+  their level, its loud blocks capped near the soft ones' median, let such
+  syllables past the 10 dB: their voice loud for 100 or 150 ms, then 15 or 18
+  dB softer for 300 or 250 ms, was learnt 9 to 16 dB low, taken for yours over
+  theirs and raised by up to 7.6 dB (`MicLevelLeakTest`, from the code
+  review's probe, 2026-12-14). Held to 3 dB both ways, some delays never had
+  their second of talk and nothing was learnt; one way, a block louder than
+  that loudest - their voice back after its 150 ms hold - still teaches, read
+  against itself: against that loudest alone, past its hold, a loud block
+  followed by soft ones read up to 8 dB high, 300 ms late. With their copy
+  read 100 to 200 ms after their voice, every block read against the loudest
+  of what waits, the same soft syllables taught it up to 18 dB low (9 to 18
+  from 140 ms late) and their voice was raised by up to 7.6 dB, until the
+  delays ahead (review, simulated, 2026-12-14). The median, not lower: a 20th
+  percentile took their voice for yours and raised it in up to 242 blocks of
+  857, where their copy is read 100 ms after it. Over 4 seconds, so their
+  voice coming back louder with nothing said - the phone laid on a table - is
+  learnt within their next 2 to 4 seconds of talk. Simulated with recorded
+  speech (2026-12-14: five macOS voices, the leak high-passed at 300 Hz as a
+  phone's speaker gives it, with a room's echo, 15 to 400 ms after its copy or
+  with its copy read 40 and 100 ms after it, 4 to 18 dB under it), it came
+  within 1.3 dB over the leak put in from 15 to 140 ms (1.0 under to 0.0
+  before the 3 dB rule), 0.3 to 1.5 dB over from 170 to 300 ms (0.5 under to
+  1.2 over), and 0.0 to 1.3 over where its copy is read after it (3.7 to 0.8
+  under). The 26 medians cost about 90 µs a block on a Mac, 127 in all: 0.64%
+  of the block's 20 ms (2026-12-14).
+- **A tone teaches nothing**: a block of their copy whose spectrum is as
+  narrow as a ringing or dial tone's (its spread, the variance of the
+  spectrum about its mean over the mean squared, under 0.3, measured on
+  their copy low-passed at 2 kHz) is left out of the coupling and of the
+  check below. Every ringing and dial tone measured stays under it at any
+  level from -20 to -50 dBFS: 425 Hz 0.01, 440 and 480 Hz 0.16, 350 and 440
+  Hz 0.18, 400 and 450 Hz 0.03, 400 Hz fully modulated 16.7 or 25 times a
+  second 0.29 or 0.23, but for 0.30 at -50 dBFS in about one block in a
+  thousand,
+  and three tones 25 Hz apart 0.25 (0.30 at -60 dBFS);
+  the tests' voice reads 0.65, and 0.9 to 4.6% of the blocks of five
+  recorded voices that would teach (within 10 dB of their level) fall under
+  0.3 and teach nothing (2026-12-14). Not low-passed, a
+  tone's rounding to whole samples - white noise to 24 kHz, which the
+  measure weighs more the higher it goes - read every one of those tones at
+  -40 dBFS as no tone (425 Hz 0.43 to 0.57, 350 and 440 Hz 0.52 to 0.99,
+  over 300 phases), and a quiet
+  ringing tone, as on the POCO's call, taught their voice's level: raised by
+  up to 7.7 dB after the answer (the docs review, 2026-12-14). Not every
+  ring: the three-tone special information tone passes 0.3 in one block of
+  its 0.82-second cycle at some alignments, and a 400 Hz tone switched on
+  and off 16.7 or 25 times a second in up to all of its blocks, 61 to 85% on
+  average, by where its edges cut the wave - to this rule those blocks are
+  a voice's. A phone's speaker
+  can give one frequency back 20 dB under its copy where it gives a voice
+  back 10 under (a review's simulation, not measured); learnt from the
+  tone, their voice after the answer was taken for yours and raised.
+  WebRTC's echo canceller adapts no filter while the far end is that narrow
+  ("Do not update the filter if the render is not sufficiently excited",
+  `refined_filter_update_gain.cc`, `render_signal_analyzer.cc`).
+- **Nor a sound held at one level, or dying away at one rate**: a block of
+  their copy on a straight line in dB with its last four (each second
+  difference within 0.3 dB), and the six blocks (120 ms) after one - a ring's
+  notes, their decay, the step to the next note, a ringing or dial tone of one
+  frequency, a long note of hold music. For the coupling it is judged when its
+  line is seen, four blocks (80 ms) late, so the blocks that start a held run
+  teach nothing either. All the blocks of a ring of four notes with harmonics
+  (made up for the test; no messenger's ringback was measured), none of the
+  tests' voice, and 2.0 to 18.5% of the blocks of five recorded voices that
+  would teach (3.0 to 22.7% with the tone's, above); their voice learnt,
+  followed and brought down as before, within 0.8 dB (2026-12-14). Such a ring
+  is no tone by its spectrum, and a level held still reads the same at every
+  delay: back 24 or 30 dB under its copy, it taught that, and their voice
+  after the answer, back 8 dB under, was taken for yours over theirs and
+  raised by up to 11.7 dB for 3.3 seconds, to 18 dB over their own side
+  (`MicLevelLeakTest`). Held flat alone - each block within 0.3 dB of the last
+  four - the ring's notes dying away 3 to 48 dB a second, or 0.25 to 1 dB
+  apart, taught it again (up to 109 blocks raised); judged as each block came,
+  each burst's first four blocks taught, and a ring of 60 seconds raised their
+  voice in 40 blocks by up to 11.7 dB, notes rising over 20 or 40 ms in 11 to
+  36 (the code reviews, simulated, 2026-12-14). The hangover of 6 blocks: with
+  4, a 60-second ring of notes rising over 40 or 80 ms taught it again, 11.7
+  dB raised; 5 is the least that held them. Not caught: a ring wavering 1 dB
+  or more, a tremolo, and a long ring of notes rising over about 100 ms or
+  more (125 ms over 10 seconds), which teach as a voice: their rise is neither
+  held nor near a held stretch, and a hangover of 12 blocks held them to 120
+  ms (150 over 10 seconds), not past. WebRTC's echo canceller has a hangover
+  too, each on its own safe side: it calls a band stationary only once it has
+  been so for `kHangoverBlocks` (`stationarity_estimator.cc`), where this one
+  keeps a held verdict past the line; and what it calls stationary is a far
+  end near its own noise.
+- **Shown to be their voice**: your microphone must rise and fall with their
+  copy - Pearson's r of the two blocks' levels over their last 12 seconds of
+  talk, once 4 seconds of it are heard, at the best delay up to 140 ms either
+  way, at least 0.5 - before anything is brought down. Talking through all of
+  their talk, your voice is most of what the microphone hears while they talk
+  and is learnt as the coupling; by levels alone it cannot be told from their
+  voice coming back louder, and it held you down by up to 8 dB on a headset
+  with no leak at all. Over 4 seconds from their first, at 0.4, your voice
+  through theirs with no leak passed in about three quarters (34 or 35) of 48
+  simulated calls, for up to about 22% of their talk; over 12 from 4, at 0.5,
+  in none. With recorded speech (2026-12-14): your voice through all of
+  theirs, with none of theirs in your microphone or theirs 14 dB under yours,
+  r under 0.5 throughout, 0.34 at most at the end (96 calls). Their voice back
+  up to 140 ms late, or with their copy read after it, followed in every call
+  (r 0.61 to 0.96 at its median); 170 to 220 ms late in 50 of 60, 240 to 300
+  ms late in 7 of 60, from 320 ms in none: each voice stops following
+  somewhere from 190 to 260 ms. Delays out to 240 ms let your voice pass in 4
+  of 48 calls, for up to a third of their talk. Until it follows, nothing is
+  brought down: their first 4.1 to 5.5 seconds of talk where it comes back 4
+  to 10 dB under its copy, at the call's start and after a route move; back 18
+  dB under - already about 12 dB under their side as it comes, the duck asked
+  about 2 dB - from their second turn (recorded speech, 2026-12-14).
+- **Brought down** while they talk and you are not heard over them: by 14 dB
+  and the cut on their side, less how far under their copy their voice comes -
+  their voice 6 dB under its copy and their side cut 8 dB: 16 dB - from 0 to
+  30 dB. Their voice in your side then sits about 14 dB under their copy's
+  level as it goes into the file: with recorded speech, 12.8 to 13.8 dB under
+  their side over their turns 15 to 140 ms late, 12.9 to 13.8 with their copy
+  read after it, 6.0 to 14.1 where it follows 170 to 220 ms late, the least
+  where it follows for only part of the call. Down as the hold closes, within
+  2.5 ms of their copy; back over 0.2 s as it opens.
+- **Your raise kept while they talk**, as far as what your microphone hears of
+  them stays 14 dB under their side: the same sum read the other way, so at
+  the ear or on a headset, where it hears little of them, your gain holds
+  steady through their talk - once how loud their voice comes back is learnt:
+  before, in their first 1.5 to 3 seconds of talk and as long after a move of
+  the route, 1.5 to 4.5 seconds after one of the volume, it goes to 0 dB while
+  they talk, as up to 1.18.1.
+  Raised only on your words over theirs, it flipped word by word, 8.4 to 9.5
+  times a second at a 35 dB coupling; kept, none, and your words in double
+  talk raised by 11.5 dB on average, against 6.8 (recorded speech, review,
+  2026-12-14). Their voice there is raised with yours to about 14 dB under
+  their side, and no further: with their copy read after it, before the delays
+  ahead, the coupling was learnt up to 2.4 dB low, and their voice raised by
+  up to 1.9 dB in up to 281 blocks of 857; now in none (recorded speech,
+  2026-12-14). Where the keep cannot hold the whole raise, a quiet in your
+  microphone before their voice has had time to come back (the learnt delay)
+  does not end the hold: it ended on such a quiet, and their voice back 280
+  and 300 ms late was raised by up to 4.6 dB.
+- **You heard over them**: your block 9 dB over their copy's level plus the
+  coupling, a block at once: asked for two in a row, their voice was raised
+  in no more blocks and your words over theirs lost one each; a knock in your
+  room, one loud block, is held by the half-second ceiling on your raise
+  (above). With 6 dB their voice was taken for yours and raised in up to 25
+  blocks of 857 with their copy read 100 ms after it, and in 3 to 10 with it
+  15 ms after or read 40 ms after (simulated, 2026-12-14). Then your whole
+  raise, as if they were quiet, across the block; heard over their echo
+  after they stop, the hold is over. Your level still learns only while they
+  are quiet. Raised as when they are quiet in 90% or more of your words'
+  blocks 10 dB over their voice in your microphone (`MicLevelLeakTest`'s
+  voices). Recorded speech is less even: many of your words within about 20
+  dB of it are brought down (the costs, below).
+- **Learnt again** with your level, when the call moves to the speaker, the
+  earpiece or a headset, or the microphone is opened again; and alone, when
+  the call's volume moves (the route's look, five times a second, reads it
+  too): their voice comes back louder or softer by as much, their copy not (a
+  policy mix's output is at unit gain, above). Turned up 16 dB halfway through
+  their turn and unsaid, their voice was taken for yours over theirs and
+  raised by up to 7.6 dB in 123 blocks of that turn and their next two, 1.2 dB
+  under their own side from their next turn, against 8.2 said; said, it is
+  raised only until the look sees the move, up to 0.2 s later - in 9 blocks at
+  most, by up to 7.6 dB - and their next 2 seconds of talk (1.5 to 4.5 with
+  recorded speech) come as they are before it is brought down again, 13.6 dB
+  under their side from the turn after (`MicLevelLeakTest`, 2026-12-14). Each
+  route has an index of its own: after a route move, the next look's is the
+  one the volume is read against. WebRTC tells its echo canceller of a playout
+  volume change as an echo path change
+  (`RuntimeSetting::CreatePlayoutVolumeChange`, webrtc:10608).
+
+The costs:
+
+- Where their voice comes into your microphone within about 20 dB of yours, or
+  louder - a loud speaker, you far from the phone - your words over theirs
+  cannot all be told from it, and many are brought down with it. With recorded
+  speech (2026-12-14), of your words' blocks while they talk, breaking in: 7
+  dB over it, up to all of them brought down, by up to 12 dB; 12 dB over it
+  with their voice back 4 dB under its copy, a loud speaker, up to 90%, by up
+  to 12 dB; 13 dB over it with their voice 10 dB under its copy, up to two
+  thirds, by up to 6 dB, 2 on average; 18 dB over it, up to 25%. Talking
+  through all of their talk: 7 dB over it, up to 64%, by up to 15 dB; 12 dB
+  over it on a loud speaker, up to 42%, by up to 18 dB; 13 dB over it, up to
+  20%; 18 dB over it, up to 9%. The coupling learnt to within a dB or two, not
+  low, costs this: learnt low, before the 3 dB rule above, 13 dB over it lost
+  up to half. A headset or an earpiece with little of their voice in it has
+  little or nothing brought down. Grading the duck by how far a block stands
+  over their voice, as WebRTC's suppressor grades its gain from an echo it
+  leaves to one it takes out (`enr_transparent` to `enr_suppress`,
+  `suppression_gain.cc`), kept more of your words 13 dB over it, 58% at least
+  against 48 (on the code before that rule), but left their voice up to 4.6 dB
+  louder where their copy is read after it, and 1.2 dB at other delays
+  (simulated, 2026-12-14): not taken.
+- Their first 4 to 5.5 seconds of talk on the speaker, at the call's start and
+  after each move of the route, come as they are, and their next 1.5 to 4.5
+  seconds after a move of the volume: nothing is brought down before their
+  voice is shown to follow their copy and how loud it comes back is learnt. In
+  their first turn, before its delay is learnt, their voice 280 to 300 ms late
+  can be raised with yours by up to 2 dB for 60 ms at a word's end; waiting
+  for it there would hold a quick reply of yours as it came.
+- Their voice 240 ms or more after its copy - a long path through a car kit,
+  say - is seldom shown to follow it, and is left as it came, as up to 1.18.1:
+  simulated 240 to 320 ms late, from 12.5 dB under their side to 4.1 dB over
+  it where not shown to follow, raised in 1 block of 857 at most. Past 320 ms
+  its delay is not learnt, and your kept raise lifts it in up to 106 blocks of
+  888, ending about the same against their side as it came. Nor ahead past 200
+  ms, all that waits: their voice heard 240 to 300 ms before its copy is read,
+  back 18 dB under, was raised in up to 523 blocks of 1421, back 4 or 10 dB
+  under in 16 at most; 220 ms before, in none (five voices, simulated,
+  2026-12-14).
+- Their voice louder with nothing said - the phone laid on a table, a hand
+  over it - is taken for yours over theirs until the coupling catches up,
+  within their next 2 to 4 seconds of talk. So is a ring before the answer
+  that wavers in level, a tremolo, or a long one of notes rising over about
+  100 ms or more: it teaches as a voice (above).
+- With no copy of their side (an app that refuses it), nothing tells when
+  they talk, and their voice in your microphone is raised with yours, as up
+  to 1.18.1; *Copy a report* says so.
+
+Others: ShizuCallRecorder turns a side down by 7 dB while only the other
+talks, and lets it back over 200 ms in double talk
+(`PcmVadDuckingProcessor`); CallVault's answer to the same echo (#69, 2.4.9,
+`EchoAligner.kt`, bcfab70) delays its clean copy to land on it in a mono mix,
+"never makes the other person quieter" - here the two sides are apart, so on
+the Honor's speaker, where it came back 4.4 ms after their copy, the echo is
+the level problem; at its earpiece, 74 ms after, it was heard as an echo, and
+their side is lined up with it as CallVault does (next); WebRTC's echo canceller (AEC3) takes the echo
+out with a frequency-domain filter adapted every 4 ms block
+(`adaptive_fir_filter.h`, `aec3_common.h`), not ported to the recorder.
+
+*Copy a report* says "Their voice in your microphone: brought down by up to
+18.0 dB, 14.7 dB on average while they spoke; your microphone 6.0 dB under
+the loudest of their side while they spoke, rising and falling with it at r
+0.91 (theirs from 0.50); you heard over them for 3.2 s", or "not brought
+down", and under *Along the way* "the call's volume moved: how loud their
+voice comes back learnt again" each time it did. A low r with your
+microphone near their side says it was your voice over theirs.
+`MicLevelLeakTest` holds each rule against a call of turns with their voice
+back 0 to 12 dB under its copy, 20 to 300 ms after it or with their copy
+read 40 ms after it, each rule broken by hand once to see a test fail.
+`speaker_leak` (Android 14 and later) places its own phone call and moves it
+to the mixer with the stand-in call, which plays a voice's spectrum, its
+level swaying 1.5 dB each way ten times a second as a voice's does;
+`MicFeedProbe` plays the same voice, without the sway, into the recorder's
+microphone 6 dB under, both 6 dB softer every other two seconds of the
+phone's clock, and the call's volume
+is turned up and back down in the second stretch: the report must say it
+was learnt near that, taken for their voice and brought down by 14 dB and
+their cut less the coupling, and that the volume moved, and the file must
+hold your side well under theirs. Then a second call, your voice loud
+through all of theirs with none of theirs in the microphone: nothing brought
+down, and your side as it came.
+
+## Their side lined up with its echo
+
+At the earpiece their voice comes back into your microphone too, and late:
+on the Honor Magic 8 Pro (WhatsApp, 2026-12-15) 74.0 ms after their copy in
+the file, upside down, steady through the call and across presses of the
+volume, and 13 to 14 dB under their side as written once brought down
+(above). On its speaker it came 4.4 ms after. Two copies of a voice 74 ms
+apart are heard as an echo - listening, the user heard "significant echo",
+then a hollowness - and the same call with that voice 10 dB further down
+was still hollow; with their side moved 75 ms later, onto it, it sounded
+better to them.
+Since 1.18.2 the recorder moves their side onto their voice in your
+microphone (`EchoLineUp`), as CallVault does for its mono mix (a OnePlus
+earpiece 60 to 76 ms late, as loud as the copy; `server/echo`, bcfab70).
+The file then holds their voice when you heard it, too.
+
+- **Where it is** (`LagSearch`): GCC-PHAT (Knapp and Carter, 1976) between
+  your microphone and their copy as captured, before any level moves them,
+  each made mono at 16 kHz, over the last 2.048 s, once a second on a thread
+  of its own: their cross-spectrum with each frequency brought to one, back
+  to time. Your voice, not in their copy, is a low, flat floor there; a copy
+  of theirs, one sharp peak at its lag, whatever its level. Lags 20 to 250
+  ms after their copy are searched, and 20 to 200 ms before it - their copy
+  read late, as it waits up to 200 ms (above). A peak counts where it stands
+  8 times over the rest (CallVault's bar; 12.1 to 32.5 where it counted on
+  the Honor's ear call) and over any copy within 20 ms, which is one voice
+  with it, not an echo: on the Honor's speaker call 12 of 158 searches
+  passed the bar at some far lag, 1 with this. CallVault has no such rule:
+  its source notes a copy at about 0 ms, peak 0.47, "seen in a real call"
+  (`EchoLagEstimator.kt`), not saying on which phone, and its line-up is
+  marked verified on one OnePlus CPH2747 (its CHANGELOG, 2026-11-02). Where
+  such a closer copy is the stronger, lining up a later one would put the
+  stronger that far off, an echo of its own, so nothing moves here; on a
+  phone whose 0 ms copy is the stronger and whose late one is still heard,
+  that late echo stays. GCC-PHAT gives a peak its sign: on the Honor's
+  earpiece it is negative, their voice upside down. A plain correlation
+  read for its highest positive peak put it at 74.9 ms, a side peak 0.94 ms
+  off.
+- **When it moves**: once 4 of the last 5 searches with their side sounding
+  find it within 1 ms of one another, and again where it is 1 ms or more
+  off. CallVault asks 3 in a row; searches a second apart share a second of
+  sound, so two talkers alike for a moment can give the same false lag twice
+  running. With the Mac's own speech voices, one in their copy and another
+  in your microphone, and no echo, 33 of 6039 searches found a lag in 36
+  calls of 170 s with pauses between their turns, and 7 of 6048 in 36
+  without, and none moved (2026-12-15); their voice back 74 ms late,
+  each call was lined up 7.0 s into their talk on average, 7.6 at most; 40
+  ms ahead, 9.0 s, 15 at most.
+- **How**: a delay line on their side, or on yours where their voice comes
+  before its copy, after the levels (`MicLevel`), so no level rule sees
+  anything moved. A move repeats or skips the sound between the two delays:
+  it is made once all of that, and the 20 ms around it, is under -36 dBFS -
+  not only the last 20 ms, as CallVault waits for, which can still hold the
+  end of their last word - and after 10 s with no such moment, faded across
+  20 ms.
+- A route change takes it back to none and learns it again, the lag being
+  the route's: 74 ms at the ear, 4.4 on the speaker. So does the microphone
+  opened again. A capture made anew drops it at once, not where quiet: the
+  file has a seam there, and the last capture's end, held back by the
+  delay, would come out first. A volume change keeps it.
+- Their first seconds of talk come as they are. Replayed through it, the
+  Honor's ear call was lined up 32.1 s in, after 13 s of their talk in all,
+  by 74.0 ms, and moved once; its speaker call, and two recordings of the
+  emulators' checks, never.
+- A search that fails ends the searches for that recording, said once in
+  the recorder's log and in the report. What was applied stays, but a change
+  of route still takes it back to none: a lag kept from the earpiece would
+  put their voice 74 ms off its copy on the speaker.
+- Their voice back under 20 ms is not moved: 20 ms is CallVault's floor.
+  Where two copies of a sound are heard apart runs from about 2 ms to 100 ms
+  or more by the sound and the listener (the precedence effect; Litovsky et
+  al., JASA 106(4), 1999); the Honor's speaker's 4.4 ms was heard as one
+  voice. Nor is it taken out: an echo canceller (AEC3, above) is not ported.
+- What it costs. Their side's last lag's worth - 74 ms on the Honor - is
+  never written when the call, or the capture through the mixer, ends. With
+  *Both sides in both ears* the two are played together, and their voice in
+  your microphone, upside down, now lands on theirs: on the Honor's ear call
+  lined up by hand, their voice alone came out 0.7 dB softer that way (the
+  median of 969 blocks; 1.6 dB in a tenth of them), where as captured it
+  came out with its echo (measured on the file, 2026-12-15). And the quiet a
+  move waits for is a fixed -36 dBFS peak: where your microphone never falls
+  under it - a loud room - a move of your side is made only after 10 s,
+  faded, repeating or skipping up to 200 ms of sound once. WebRTC's NetEq
+  judges quiet against the noise it measures, and stretches speech a pitch
+  period at a time (`time_stretch.cc`); for one move per route, the fade is
+  kept.
+
+*Copy a report* says "Lined up: their side 74.0 ms later, onto their voice
+in your microphone (upside down), first 32.1 s into the mixer's capture;
+found in 129 of 149 searches, the last at 74.0 ms", "your side ... later"
+where it came before its copy; "their side 74.0 ms later (upside down),
+going to none, waiting for a quiet moment" - or going to another lag -
+where a move was still waiting at the end, "nothing yet, their side to go
+... ms later" where the first was, or "nothing now" where it came back to
+none and a new one waits; "nothing now, the two as captured since the last
+change of route or capture"; "nothing,
+a lag found and settled on, then dropped by a change of route or capture
+before a quiet moment"; "nothing, their voice found in your microphone 20
+ms or more from their side, but not at one lag in 4 of 5 searches"; or
+"nothing, their voice not found ..." - where nothing is applied, with what
+the last search saw: its best lag, and the closest copy within 20 ms.
+`LagSearchTest` and `EchoLineUpTest` hold each rule with a talker of
+syllables at pitches of their own, each rule broken by hand once to see a
+test fail. `ear_echo` (Android 14 and later) moves a phone call to the mixer
+with the stand-in call playing such a talker, and `MicFeedProbe` plays the
+same talker into the recorder's microphone 14 dB under it, 250 ms after the
+stand-in plays it. Where that lands against their copy is the emulator's -
+the same 150 ms came 51 ms after it on one boot of the Android 16 AVD and
+200 ms before it on another - so the report is held to what came: lined up
+20 to 250 ms later (200 before), its last search within 2 ms of that, the
+move in the recorder's log (or settled on, the move waiting for quiet); or
+nothing found where it can be: within 20 ms the closest copy over the rest,
+or the best on the floor's edge, and in the second call also nothing
+standing out at all, the echo beyond the range. A second call is aimed at
+the other side of their copy by the first's delay - which moved 78 ms
+between two calls of one boot - and one call at least must be lined up.
+
+## A phone call's two sides
+
+On the Honor a phone call's capture (`VOICE_CALL`) keeps the two sides apart,
+you on the left and the other person on the right, and up to 1.18.1 they
+went into the file as they came. In its six latest phone calls (2026-12-15,
+measured with ffmpeg's `ebur128`) your side was 3.6 to 10.2 dB under theirs,
+7.8 at the median: #198's complaint, on phone calls, which the levelling of
+messenger calls never reached. BCR records the two sides apart where a phone
+allows it and leaves the balance to Audacity
+([BCR #410](https://github.com/chenxiaolong/BCR/issues/410),
+[#566](https://github.com/chenxiaolong/BCR/issues/566)); CallVault's
+[#86](https://github.com/madkongo/CallVault/issues/86) asks for it,
+unanswered (2026-12-15).
+
+Since 1.18.2 the call capture's two channels go through the same leveller as
+a messenger call's (`MicLevel`, above): your side raised where it comes quiet,
+theirs brought toward it, read by read (`CallSides`, run by `CallCapture`).
+
+- **Not where the two channels are one signal.** A Pixel gives one mix of
+  both sides in both channels ([#20](https://github.com/jemcik/JemRec/issues/20)),
+  the OnePlus of [#145](https://github.com/jemcik/JemRec/issues/145) only its
+  owner's voice in both: levelled as two, one signal would only be moved
+  apart. Nothing is changed until a second of sound has come; then the two
+  are taken for one signal by *Copy a report*'s own rule - the same sample in
+  both channels in 99% or more of the frames with sound
+  (`CallReport.oneSignal`) - and left alone for the rest of that capture. On
+  the six AVDs the call capture is one signal: 32 stretches of 32 in the run
+  of 2026-12-15.
+- **Not in mono** (*Phone calls in mono*, below), and not in a call the
+  answering machine takes: there is no "you" in it to meet, as for its
+  messages through the mixer.
+- **The left is what the phone sends, the right what it receives**, both in
+  each read: none of theirs is waiting ahead, and nothing is lined up
+  (`EchoLineUp`), the two coming on one clock. Whether the phone's own echo
+  canceller has taken their voice out of your side was not measured: the
+  leveller brings down only what rises and falls with their side (above), and
+  *Copy a report* says what it found. The call capture reads 1024 frames,
+  21.3 ms, where the mixer's blocks are 20 ms: the leveller's windows are in
+  seconds, and its few counts in blocks come 7% longer.
+- **Once a capture is taken for two sides**, your level is learnt again
+  (`MicLevel.reset`), as a messenger capture's start does, and after the
+  mixer's, their side's level too: the mixer's copy of their voice and the
+  call capture's downlink come at levels of their own, and judged against 10
+  s of the other's their side was brought down by the wrong measure (round 1
+  of the review). Their side's cut starts from none: CallSides' first
+  second went out as it came, and the mixer's 14 dB held there landed on
+  their side from one sample to the next as levelling began (round 2). A
+  capture taken for one signal leaves the leveller as it was: reset as it
+  started, it lost what *Copy a report* says of the mixer's stretch and
+  undid the line-up on the mixer's last read, which was still under way
+  (round 1). The mixer's capture readies the leveller at its own first
+  read, on the encoder's thread, for the same reason the other way round:
+  readied as it started, on the thread that moves the call, the call
+  capture's last reads went out with your raise dropped in a step (round
+  2).
+
+*Copy a report* gives such a call the "Your side" and "Their side" lines a
+messenger call has. `CallSidesTest` holds the Honor's gap brought within 3 dB,
+one signal left sample for sample and the leveller with it, the first second
+untouched, a silent left leaving their side as it came, and their side
+learnt anew after the mixer's, each rule broken by hand once to see a test
+fail. On the emulators the call capture is one signal, so the balance
+itself is held by those tests and the Honor's phone calls.
+
+## How loud a recording is
+
+Listened to beside a video at the same volume, every recording sounded quiet
+(the Honor's owner, 2026-12-15). Measured with ffmpeg's `ebur128` (ITU-R
+BS.1770): the Honor's 6 latest phone calls came in at -15.5 to -22.5 LUFS,
+its 6 latest WhatsApp calls at -17.4 to -23.9; a Redmi Note 10T's report gave
+its mono capture at -32.9 dB, pauses included
+([discussion #74](https://github.com/jemcik/JemRec/discussions/74)).
+AES TD1008 (2021) recommends -18 LUFS for speech streams
+([AES](https://aes.org/?p=31628)); YouTube turns a louder video down, never
+up, by a mastering engineer's reading of its *Stats for nerds*
+([Production Advice](https://productionadvice.co.uk/stats-for-nerds/)), how
+far it does not say, and it was not measured here. Other
+recorders leave it: BCR saves what Android gives and suggests Audacity
+([#410](https://github.com/chenxiaolong/BCR/issues/410),
+[#566](https://github.com/chenxiaolong/BCR/issues/566)); ShizuCallRecorder
+levels each side toward -22.3 dBFS, and its
+[#142](https://github.com/kitsumed/ShizuCallRecorder/issues/142), "Recorded
+audio volume / gain is extremely low", was closed unanswered; CallVault has no gain.
+
+Since 1.18.2 every recording - phone, messenger, the answering machine's
+messages - is raised as a whole where it comes quiet, the last step before
+the encoder (`Loudness`, put in by `Louder`). It comes after the level tap,
+so the answering machine's "the caller made a sound" and the report's levels
+read the capture as it came.
+
+- **Measured as BS.1770 measures** (BS.1770-5, 2023; its gating unchanged
+  since -2): each channel K-weighted, the two powers summed, over 400 ms
+  blocks every 100 ms, gated at -70 LUFS and then 10 LU under the mean.
+  `LoudnessTest` holds the meter to the EBU's own test signals (Tech 3341,
+  cases 1 to 5, within 0.1 LU) and BS.1770's full-scale sine (-3.01 LUFS); on
+  the P7 ear call it read -22.85 where ffmpeg read -22.9. The relative gate
+  goes by bins as libebur128's does (`ebur128_calc_relative_threshold`), but
+  each bin keeps its blocks' exact power where libebur128 takes the bin's
+  middle.
+- **Over the last 30 seconds.** Over the whole call so far, a loud hello held
+  the gain back for minutes: the ear call's first 5 s measured -16.6 LUFS, the
+  rest mostly -23 to -29 (its 3-second loudness after 8 s, the middle 80%,
+  ffmpeg), and it came out at -19.7, its gain +1.6 dB at 10 s and
+  +4.8 only at 135 s. Over 30 s it came out at -18.5, another quiet call at
+  -18.5 where the whole call gave -19.5; over 10 s at -18.0 and -18.2, but the
+  gain swung 7.5 dB within a call (those before the ceiling and the guard
+  below; with them the 30 s window gives -18.7 and -18.6). The cost: a call
+  loud as a whole has its quieter half-minutes raised - one at -17.4 LUFS by
+  up to 3.4 dB, coming out at -17.0 (three Honor WhatsApp calls,
+  2026-12-15). BS.1770 gates over any
+  interval, and libebur128 offers a window too (`ebur128_set_max_history`).
+- **The gain** is -18 LUFS less that measure: never under 0 dB, so a call loud
+  enough throughout is saved sample for sample as it came (5.1 ms late,
+  below); never over 15 dB, so a call measured at -33 LUFS still reaches -18.
+  Nothing moves until 3 s of sound have passed the gates.
+- **Its noise raised to -50 LUFS at most**, as WebRTC's AGC2 keeps the noise
+  it puts out under -50 dBFS (`max_output_noise_level_dbfs`,
+  `LimitGainByNoise`): the noise is the quietest 50 ms of the window. Up to
+  round 1 of 1.18.2's review the cap came from the whole loudness, not the
+  noise: hiss alone at -38 LUFS was raised 12 dB (the review's simulation).
+  Hiss at -40 dBFS a channel is now left as it came; at -60 it is raised until
+  its noise reaches -50. Silence is left out: a piece under -84 LUFS, as
+  WebRTC's noise estimate ignores frames "when muted or below the minimum
+  measurable energy", -84 dBFS (`noise_level_estimator.cc`), or with 1 ms of
+  both channels under 3, as ShizuCallRecorder takes a block peaking under 3
+  for silence (`AudioConfig.kt`). Counted, a capture's silent first reads, a
+  mute, a 48 ms dropout and the bit of hiss at their edges read as noise far
+  under the hiss around them, and let it be raised for the window's 30 s
+  (round 2 of the review). And noise is what is heard for a while: only sound
+  that runs 1 s without a pause counts - a pause being 120 ms or more of
+  silence in a row, counted in samples, so a shorter dropout is bridged
+  wherever it falls. Where silence is a quarter of the window or more since
+  its first sound, once 10 s of that are in, the call is taken as often silent
+  and the sound must run 6 s: its quiet is silence, as speech through a noise
+  suppressor that gives zeros is, and its shorter runs are words. It stays so
+  until its silence is under 15%, and a move between captures keeps it: with
+  one threshold, speech near a quarter flipped between the two from read to
+  read, up to 66 times in 120 s, a flip back, where a run of 1 s held a
+  quieter piece, cutting the gain at once to what that piece allows (15 to 0
+  dB within a read, for gated speech at -28 dBFS), and a move took a gated
+  call to 0 dB for 6.3 to 6.7 s (rounds 5 and 8). Two thresholds are
+  hysteresis, as Opus's encoder picks its mode, bandwidth and FEC
+  (`opus_encoder.c`, each threshold moved by the last choice). Opus centres
+  its band; this one lies under the quarter, as a higher threshold on would
+  leave more gated speech unraised, and the way back sits at 15%: gated
+  speech, once taken as often silent, dips to 0.195 (the Honor's calls below)
+  and to 0.186 in round 5's 32 synthetic calls of 120 s, and 15% keeps a
+  margin under both; made 30 minutes long, those dip to 0.148, and one of them
+  changes its way three times, 5 s more at 0 dB. 0.18 is the most at which
+  each 120 s call keeps its way, and 8 of the 30-minute ones would not; a
+  lower share keeps more hiss raised (below), and the tests allow 12% at the
+  least (reviews 8 to 10). The way now changes once in each of the Honor's
+  calls gated 54 ways and at most once in round 5's 120 s ones (6 of them
+  never reach a quarter); dense gated talk, 15 to 20 ms gaps in runs of 6 to 8
+  s, of 50 to 60 s alternating with 8 to 10 s of listening, still changes it 5
+  to 7 times in 4 minutes (reviews 8 and 9, simulated). With no such run in
+  the window, the call's quiet is silence and the noise holds nothing back.
+  How it came to this, in the review of 2026-12-15 (simulated where not said):
+  with silence merely left out, a call whose pauses are digital silence - a
+  microphone Android gives JemRec silent, their pauses zeros - had only its
+  words to take the noise from, and was barely raised (round 2); with the
+  noise dropped wherever silence was 15% of the window, loud hiss with a 1 s
+  mute near its start was raised 15 dB, and a quiet call over a loud room 13.8
+  where 2.1 was due (round 3); with runs of 1 s alone, speech whose syllables
+  are parted by shorter silence ran past a second and its quietest syllable
+  held it back (round 4) - measured: two of the three Honor calls above, one
+  side zeroed and the other gated to zeros 15 to 25 dB under its speech, came
+  out at -26 to -27 LUFS, as they came in. Gated so they are 46 to 78% silence
+  and run at most 4.9 s between pauses; ungated, the other person's side of
+  those WhatsApp calls is already 50 to 54% silence; with the rule, all 30
+  (each side of each call alone, ungated and gated four ways) were saved at
+  -17.0 to -19.1. Round 3's hiss and rooms were up to 20% silence. Speech's
+  brief pauses are under 200 ms (Campione and Véronis 2002, five languages).
+  The tests pass with a run of 0.5 to 1.45 s (not 0.45: words of 0.5 s, 0.45 s
+  of whole pieces, held; not 1.5: hiss in 1.5 s stretches raised), a pause of
+  110 to 150 ms (not 100: 100 ms dropouts end runs; not 160: 150 ms pauses
+  bridged), a long run of 6 to 6.5 s (not 5.5: gated speech in runs of 4 to 6
+  s held; not 7: hiss under it raised too long), a share of 0.22 to 0.25 (not
+  0.2: hiss after a 2 s mute raised; not 0.28: speech near a quarter not taken
+  as often silent), a wait of 9 to 11 s before the share counts (not 8: hiss
+  after a 2 s mute raised; not 12: gated speech not yet raised at 14 s) and a
+  way back under 12 to 18% (not 10%: hiss with 12% silence after gated speech
+  raised for good; not 20%: gated speech near a quarter changing its way
+  again). What timing cannot tell apart, and so the cost - each needs both
+  channels silent between sounds - their side gated to zeros and your
+  microphone silenced, or one side alone with the other silent throughout
+  (your side of one Honor call alone, as it came, changed its way three times,
+  its gain the same as with the way held: review 9); on the Honor's three
+  calls as they came, both were silent at most 21% of a window, under the
+  quarter: speech gated to zeros that is under a quarter silence is held back,
+  as in round 4 (simulated: 25 ms gaps in runs of 4 s, not raised); in an
+  often silent call, a stretch of 6 s without a 120 ms pause sets the noise
+  for the window, the gain cut at once to what that run's quietest piece
+  allows for as long as the run is in the window, up to 30 s (simulated: 15 to
+  0 dB at -28 dBFS, to 2.2 to 3.2 dB at -40; three such calls sat at 0 dB for
+  41, 55 and 66 s of 105, and the 32 made 30 minutes long for 4 to 71% of
+  theirs, saved at -19.9 to -27.6); measured on the Honor's three calls, each
+  side alone and both, gated 15 or 25 dB under their speech and held open 0,
+  150 or 300 ms (54 ways), runs reached 8.7 s, the way changed once in each,
+  and all were saved at -16.9 to -19.1; hiss broken into stretches under 6 s
+  by silence that is a quarter of the call or more is taken for words and
+  raised (round 5: 12 to 15 dB), and so is hiss with 15% to a quarter silence
+  after an often silent stretch, to the end of the call, where one threshold
+  held it once the speech had left the window (review 8, simulated: 90 s at
+  +15 dB); loud hiss that starts under an often silent call is raised for 6 s
+  before its noise holds it; and sound only in stretches under a second with
+  pauses between is taken for words. Telling them apart by what the sound is
+  was tried on the same calls, gated 30 ways, and round 3 and 5's noise (on
+  the Mac, 2026-12-15): WebRTC's classic VAD (`common_audio/vad`) calls white
+  hiss speech in its modes 0 to 2, as its users report (py-webrtcvad #60,
+  #70), and misses gated speech in mode 3; RNNoise 0.1.1's network, which
+  WebRTC's AGC2 VAD descends from, at 0.95 in 12 frames in a row as AGC2 uses
+  it (`agc2_common.h`), held every noise but left gated calls at -22.7 to
+  -27.4: the pieces it calls no speech there sit at a word's edge, next to the
+  zeros (19 of the 20 quietest, on one call; 100 ms more around its speech
+  brought the calls to -19.2 to -23.9, at 0.5), and they became the noise; at
+  0.5 it calls hiss speech. On the Honor's three calls as they came, every
+  rule and every detector saved the same, and so did no cap at all: the cap
+  never binds on them. WebRTC's estimator keeps its last estimate over muted
+  frames and has no switch; it works on a microphone, which gives noise
+  between words. BCR and ShizuCallRecorder look for silence only to find a
+  recording silent throughout (BCR #530, ShizuCallRecorder #138).
+  `LoudnessTest` holds hiss with its start, a mute, a capture's silent start,
+  dropouts across pieces and a dithered mute's edge not raised, a quiet call
+  over a room and their side over a room with your side silent held by the
+  room through mutes, hiss under an often silent call held within 7 s, hiss in
+  1.5 s stretches held and 0.5 s ones raised, a call whose pauses are silence
+  and gated speech raised, speech near a quarter silent keeping its way, gated
+  speech raised by 14 s, in runs of 4 to 6 s and through a move, and hiss
+  after gated speech held once the speech has left the window.
+- **The present held near -16 LUFS**: the gain is never more than would take
+  the last 3 s as they came - EBU's short-term loudness, ungated - 2 LU over
+  the target, as ffmpeg's `loudnorm` follows the short-term loudness in its
+  dynamic mode. The 30 s window lags what is heard now: after 40 s of noise,
+  a voice came out at -14 to -16 for 20 s (the review's simulation). Without
+  the guard, `LoudnessTest`'s voice after noise reached -13.0 LUFS over 3 s,
+  and in one signal with two talkers 13 dB apart, as a Pixel gives, the
+  louder -12.9 after 30 s of the quieter; with it the tests hold both at -16
+  within 0.5 LU, the louder talker from 3 s into its talk, since the guard's
+  own measure takes 3 s to catch up. Within those 3 s the ceiling below holds
+  its peaks.
+- **It rises at most 6 dB a second**, as WebRTC's AGC2 does
+  (`max_gain_change_db_per_second`), and falls at once. On the three calls
+  above the fall rate changed nothing (2 or 6 dB a second, or at once): the
+  measure never fell faster, and the sharpest drops were the limiter's.
+- **No true peak past -2 dBTP where it raises** - neither channel, nor the
+  two mixed as JemRec plays both sides in both ears ((L + R) / sqrt 2,
+  `BothEars`). EBU Tech 3344 asks for a -2 dBTP limiter before the encoder,
+  lower at low bitrates (Tech 3343 gives -2 for MPEG-1 Layer 2 and AC-3),
+  and `loudnorm` defaults to -2; and
+  Android builds libopus in fixed point (`external/libopus/Android.bp`), where
+  its decoder has no soft clip (`opus_decoder.c`), so a sample Opus
+  reconstructs past full scale is cut flat. The true peak is read with
+  BS.1770-5 Annex 2's interpolator, four points between each two samples,
+  each frame with the peaks on both sides of it known 6 frames on. The
+  ceiling is as BS.1770's
+  meter reads it: four points can miss a peak between them, by
+  20·log(cos(π·f/(4·fs))) at most by its own reckoning (0.1 dB at 10 kHz),
+  and its filter droops near the top; a 16 times reference read -1.7 dBTP
+  on bursts near 9.8 kHz (round 2 of the review). Where it raises, a peak
+  that came in over the ceiling is brought to it; a call it does not raise is
+  not limited at all. Measured (2026-12-15): at -1 dBFS by sample, the three
+  calls above, raised and encoded again at 32 kbps, clipped 36, 1 and 11
+  samples; at -2 dBTP, 2 (the first was clipped already as saved), 0 and 0.
+  So -2 holds at JemRec's 32 kbps, which Tech 3344 would have checked. A
+  talker encoded once, its peaks raised to -1 dBFS, decoded at -1.28, -1.07
+  and -0.78 dBFS at 24, 32 and 64 kbps. The file's own output gain (RFC
+  7845) was the lossless way, but Android's Opus decoder applies it with no
+  limiter (`C2SoftOpusDec.cpp`, `OPUS_SET_GAIN`), and the quiet calls above
+  already peak within 2.1 dB of full scale.
+- **It looks 5 ms ahead**, so the gain never steps: each frame's cut is held
+  over the 5 ms before it and then averaged over as much, a straight ramp that
+  reaches each peak's own cut as the peak goes out (every value averaged is at
+  most it), as ffmpeg's `alimiter` ramps its gain over its look-ahead (5 ms by
+  default, `af_alimiter.c`). The recording goes into the encoder 245 frames,
+  5.1 ms, late: the interpolator's 6 and the look-ahead's. Up to round 3 of
+  the review the gain moved per read, from the last read's: where a read's
+  first frame already needed a cut, it stepped there, 5.8 dB between two
+  samples on a move to a call capture at -8 dBFS (round 2, simulated);
+  WebRTC's limiter looks no further than its own 10 ms frame (`limiter.cc`).
+  The cut gives way at 50 dB a second, as your side's limiter does (above,
+  after WebRTC's `fixed_digital_level_estimator.cc`), and it is the signal's:
+  a raise that falls takes the cut down with it - kept apart from the signal,
+  it stacked on the fall, -5.9 dB where -2.1 was the most asked (round 2). On
+  the three calls above it worked in 2.5, 3.4 and 2.8% of the reads, its ramps
+  and its way back included, and they were saved at -17.0, -18.7 and -18.6
+  LUFS; 160 s of a call took under a second on the Mac, Java's start included.
+  The running minimum lets the frame leaving the look-ahead go before it takes
+  the next, as a streaming minimum does (Lemire, "Streaming maximum-minimum
+  filter", 2006): taking first, 5 ms of cuts each lighter than the last - a
+  30 Hz thump falling - overran it, and clicks after went to +3.2 dBTP (round 4,
+  simulated). `LoudnessTest` holds no change of gain over 0.25 dB between two
+  frames - the steepest a straight ease takes, at the end of an 18 dB cut - on
+  a move and around clicks, and the ceiling after such a thump.
+- **A move between the call capture and the mixer** measures again from the
+  move: the two come at levels of their own. The gain goes up only once 3 s
+  of the new way are in, and down from its first block - by the target and
+  the guard alone, not the noise: by the noise too, a move landing on half a
+  second of room noise dropped the raise to 0 dB from 0.5 to 3.3 s after
+  the move, back only at 6.1 s (the review's simulation). So for those 3 s
+  the new way's noise is not yet weighed. On the
+  emulators the call capture comes at about -8 dBFS beside a mixer raised by
+  13 dB, and held there the limiter would have squeezed the first 3 s of each
+  move back.
+
+Re-encoding after the call would have measured the whole call at once, at
+the cost of a second lossy encode and minutes of work for a long call;
+raising only in JemRec's player would have left shared files quiet.
+
+*Copy a report* says "Made louder: by up to +6.1 dB as a whole, +6.1 dB at
+the end; it came in at -24.1 LUFS, saved at -18.3 LUFS, the last 30 s at
+-18.0 LUFS", with "; peaks held under -2 dBTP in" how much of it where the
+limiter worked, or "Made louder: no; it came in at -15.1 LUFS, loud enough"
+(or "too little sound to measure", "its noise too loud to raise"), or
+"Made louder: no; no sound to measure". The
+levels above it are before this step.
+`LoudnessTest` holds each rule, each broken by hand once to see a test fail.
+`loud_enough` (Android 14 and later) moves a phone call to the mixer with a
+voice at -40 dBFS fed to the microphone and the stand-in's talker, with its
+pauses - a tone held through yours would be the call's quietest, taken for
+its noise - reads the report after 24 s there - the last stretch at -18
+within 2 LU, raised by 3 dB or more - and again after the move back to the
+call capture's -8 dBFS: +0.0 dB at the end.
 
 ## Phone calls in mono
 
@@ -6073,7 +6877,10 @@ question and four days):
   ([your side's level](#your-sides-level)), how much the other side was
   brought down, how loud theirs came in and how loud your microphone was
   while they spoke (1.18.1,
-  [the other side's level](#the-other-sides-level)), and the device the
+  [the other side's level](#the-other-sides-level)), how far their voice in
+  your microphone was brought down and how long you were heard over them
+  (1.18.2, [their voice in your microphone](#their-voice-in-your-microphone)),
+  and the device the
   call was heard through each time it changed - the earpiece, the speaker, a
   headset - looked at five times a second, six notes at most (1.18);
 - what was playing and capturing three seconds in, and three seconds after

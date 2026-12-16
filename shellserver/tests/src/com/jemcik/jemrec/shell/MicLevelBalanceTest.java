@@ -12,11 +12,13 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Their side brought down to meet yours (MicLevel.balance), against the plan's
- * table (tmp/issue-198-balance/PLAN.md): the reporter's call meets within
- * 3 dB, a balanced call is left sample for sample, their side is never made
- * louder, the cut moves no faster than 6 dB a second and holds while either
- * side is not known.
+ * Their side brought down to meet yours (MicLevel.balance), against the plans'
+ * tables (tmp/issue-198-balance/PLAN.md, tmp/issue-198-gate/PLAN.md): the
+ * reporter's call meets within 3 dB, a balanced call is left sample for
+ * sample, their side is never made louder, the cut moves no faster than 6 dB
+ * a second and holds while either side is not known, a quiet ringing tone
+ * does not hold it back, a voice of yours the raise cannot bring up takes
+ * their side no lower than -31 dBFS.
  *
  * A call here is turns: you, then them, each a few seconds of MicLevelTest's
  * speech-like voice; their copy is zeros between their words, as WhatsApp's
@@ -29,7 +31,8 @@ public class MicLevelBalanceTest {
 
     // The plan's figures, written out here.
     private static final double TARGET = -25;
-    private static final double MAX_CUT = 10;
+    private static final double MAX_CUT = 18;
+    private static final double FLOOR = -31;
     private static final double CUT_PER_S = 6;
 
     /** Whether sample [i] is in your turn, turns of [turn] seconds, yours first. */
@@ -194,16 +197,20 @@ public class MicLevelBalanceTest {
 
     @Test
     public void theCutMovesNoFasterThan6dBASecond() {
-        short[][] c = call(40, 2, -29, -12, 8);
+        // Your voice at -50, raised +18 to -32; theirs at -11, 21 dB over it
+        // and 20 over -31: the cut stops at its most.
+        short[][] c = call(40, 2, -50, -11, 8);
         double[] cuts = new double[c[0].length / BLOCK];
-        run(new MicLevel(RATE), c[0], c[1], cuts, null);
+        MicLevel level = new MicLevel(RATE);
+        run(level, c[0], c[1], cuts, null);
         double before = 0;
         for (double cut : cuts) {
             assertTrue(Math.abs(cut - before) <= CUT_PER_S * BLOCK / RATE + 1e-9);
             before = cut;
         }
-        // Their -12 is 13 dB over the target: the cut stops at its most.
         assertEquals(MAX_CUT, before, 0.01);
+        assertTrue(level.cutAtMost());
+        assertTrue(!level.cutAtFloor());
     }
 
     @Test
@@ -213,11 +220,12 @@ public class MicLevelBalanceTest {
         assertEquals(3, MicLevel.cutFor(4.5), 1e-9);
         assertEquals(6, MicLevel.cutFor(6), 1e-9);
         assertEquals(9, MicLevel.cutFor(9), 1e-9);
-        assertEquals(MAX_CUT, MicLevel.cutFor(13), 0);
+        assertEquals(13, MicLevel.cutFor(13), 1e-9);
+        assertEquals(MAX_CUT, MicLevel.cutFor(20), 0);
         assertEquals(0, MicLevel.cutFor(-20), 0);
         assertEquals(0, MicLevel.cutFor(Double.NaN), 0);
         double before = 0;
-        for (double gap = 0; gap <= 15; gap += 0.01) {
+        for (double gap = 0; gap <= 25; gap += 0.01) {
             double cut = MicLevel.cutFor(gap);
             assertTrue("at " + gap, cut >= before && cut - before <= 0.021);
             before = cut;
@@ -225,17 +233,34 @@ public class MicLevelBalanceTest {
     }
 
     @Test
-    public void aVoiceTooQuietToReachTheTargetDoesNotTakeTheirSideUnderIt() {
-        // Your voice at -50, raised +18 to -32; their side 5 dB over the
-        // target is brought down 4 dB (the knee), not to -32.
+    public void aVoiceTheRaiseCannotBringUpTakesTheirSideNoLowerThanMinus31() {
+        // Your voice at -50, raised +18 to -32: their side at -20 follows it
+        // down, to -31, not to -32. 1.18.1 stopped at -25, 7 dB over you.
         short[][] c = call(40, 2, -50, -20, 9);
         MicLevel level = new MicLevel(RATE);
         run(level, c[0], c[1]);
-        // Brought toward -25: 2 to 4 dB down by the knee. Toward your -32,
-        // it would be 10.
+        double you = dbfs(c[0], 1, 0, 25, 40, 2, true);
         double them = dbfs(c[1], 2, 0, 25, 40, 2, false);
-        assertTrue("them " + them, them > -25 && them < -22);
-        assertTrue("cut " + level.cutDb(), level.cutDb() > 1.5 && level.cutDb() < 4.5);
+        assertEquals(-32, you, 1);
+        assertEquals(FLOOR, them, 0.7);
+        assertTrue(level.cutAtFloor());
+        // And held back by its noise: your voice at -40 over noise at -58,
+        // raised +8 to -32, the noise to -50.
+        double[] voice = voice(40, -40, -58, 40);
+        double[] them2 = voice(40, -20, -200, 41);
+        for (int i = 0; i < voice.length; i++) {
+            if (yours(i, 2)) {
+                them2[i] = 0;
+            } else {
+                voice[i] = MicLevelTest.noise(1, -58, 42 + i)[0];
+            }
+        }
+        short[] mine = pcm(voice);
+        short[] theirs = stereo(pcm(them2));
+        level = new MicLevel(RATE);
+        run(level, mine, theirs);
+        assertEquals(-32, dbfs(mine, 1, 0, 25, 40, 2, true), 1);
+        assertEquals(FLOOR, dbfs(theirs, 2, 0, 25, 40, 2, false), 0.7);
     }
 
     /** Twenty seconds of the reporter's call, then your level learnt anew
@@ -389,21 +414,36 @@ public class MicLevelBalanceTest {
             most = Math.max(most, cuts[b]);
         }
         System.err.println("steady: " + least + " to " + most);
-        // 6.2 to 6.4 dB; with a 3 s window, 1.4 to 7.9 (2026-12-13).
+        // 6.2 to 6.4 dB; with a 3 s window, 1.3 to 7.9 (2026-12-13).
         assertTrue("the cut from " + least + " to " + most + " dB", most - least <= 1);
     }
 
     @Test
-    public void aQuietRingingToneHoldsTheirLevelLowForAWhile() {
-        // An outgoing call: 20 s of a ringing tone at -40 dBFS in their copy
-        // (1 s on, 3 s off), then turns, yours at -29 and theirs at -15. The
-        // ring is their sound too, taken into their level, which 10 s of
-        // their sound replace: the cost the docs state.
+    public void aQuietRingingToneDoesNotHoldTheirLevelLow() {
+        // An outgoing call: 20 s of a ringing tone in their copy (1 s on, 3 s
+        // off), then turns, yours at -29 and theirs at -15. 1.18.1 counted
+        // each block of their voice no more than 10 dB over their level,
+        // which the ring had set low: a cut of 0.3 dB of 9.3, 12 s after
+        // the answer, about half a minute to full (2026-12-13). Each block
+        // is counted now against their last second, and the quiet ring
+        // drops out of their level under the gate.
+        // In turns of 2 s, yours first, so 12 s on is 6 s of their voice;
+        // nothing is cut before 1.5 s of yours (2026-12-14: -40, 8.1 dB of
+        // 9.3 8 s on, 9.3 12 s on).
+        ringThenVoice(-40, 8, 1.5);
+        ringThenVoice(-40, 12, 0.5);
+        ringThenVoice(-30, 12, 0.5);
+    }
+
+    /** The cut [after] seconds past the answer, of a call whose ring before
+     *  it was at [ringDbfs], asserted within [within] dB of the cut at the
+     *  end. */
+    private static void ringThenVoice(double ringDbfs, int after, double within) {
         int ring = 20 * RATE;
         short[] tone = new short[2 * ring];
         for (int i = 0; i < ring; i++) {
             if (i % (4 * RATE) < RATE) {
-                tone[2 * i] = tone[2 * i + 1] = (short) Math.round(amplitude(-40) * Math.sqrt(2)
+                tone[2 * i] = tone[2 * i + 1] = (short) Math.round(amplitude(ringDbfs) * Math.sqrt(2)
                         * Math.sin(2 * Math.PI * 425 * i / RATE));
             }
         }
@@ -412,18 +452,101 @@ public class MicLevelBalanceTest {
         short[] theirs = concat(tone, c[1]);
         double[] cuts = new double[mine.length / BLOCK];
         run(new MicLevel(RATE), mine, theirs, cuts, null);
-        // 2026-12-13: 0.3 dB 12 s after the answer, 6.1 at 20 s, 8.0 at 28
-        // s, 9.2 at 36 s, of 9.3 at the end: about half a minute, as the
-        // docs say. Each block of their voice counts no more than 10 dB over
-        // their level, which the ring set low, and 10 s of their sound is
-        // 28 s of a call in turns of 2 s.
         int answered = ring / BLOCK;
         double full = cuts[cuts.length - 1];
         assertTrue("full cut " + full, full > 9);
-        assertTrue("12 s after the answer " + cuts[answered + 12 * RATE / BLOCK],
-                cuts[answered + 12 * RATE / BLOCK] < full - 3);
-        assertTrue("36 s after the answer " + cuts[answered + 36 * RATE / BLOCK],
-                cuts[answered + 36 * RATE / BLOCK] > full - 0.5);
+        double then = cuts[answered + after * RATE / BLOCK];
+        System.err.println("ring " + ringDbfs + ": " + then + " of " + full + ", " + after + " s on");
+        assertTrue(after + " s after the answer " + then + " of " + full, then >= full - within);
+    }
+
+    @Test
+    public void theLoudnessWeightingIsBs1770s() {
+        // ITU-R BS.1770-4, Tables 1 and 2: the two filters at 48 kHz.
+        MicLevel.KWeight k = new MicLevel.KWeight(RATE);
+        assertEquals(1.53512485958697, k.b0, 1e-12);
+        assertEquals(-2.69169618940638, k.b1, 1e-12);
+        assertEquals(1.19839281085285, k.b2, 1e-12);
+        assertEquals(-1.69065929318241, k.a1, 1e-12);
+        assertEquals(0.73248077421585, k.a2, 1e-12);
+        assertEquals(-1.99004745483398, k.c1, 1e-12);
+        assertEquals(0.99007225036621, k.c2, 1e-12);
+        // A 997 Hz tone reads 0.691 dB over its power, what the standard's
+        // -0.691 takes off; a 30 Hz rumble 8.3 dB under, 8 kHz 4 dB over.
+        assertEquals(0.691, weighed(997), 0.005);
+        assertEquals(-8.3, weighed(30), 0.05);
+        assertEquals(4.04, weighed(8000), 0.05);
+        // Their side as the file gets it: the mean of the two channels.
+        short[] mono = new short[RATE];
+        short[] two = new short[2 * RATE];
+        for (int i = 0; i < RATE; i++) {
+            mono[i] = (short) Math.round(10_000 * Math.sin(2 * Math.PI * 997 * i / RATE));
+            two[2 * i] = (short) (2 * mono[i] / 2 + 3);
+            two[2 * i + 1] = (short) (mono[i] - 3);
+        }
+        assertEquals(new MicLevel.KWeight(RATE).power(mono, 0, 1, RATE),
+                new MicLevel.KWeight(RATE).power(two, 0, 2, RATE), 1e-6);
+    }
+
+    /** A sine of [hz], K-weighted against its power, dB, past the filters'
+     *  first half second. */
+    private static double weighed(double hz) {
+        short[] x = new short[RATE];
+        double sum = 0;
+        for (int i = 0; i < RATE; i++) {
+            x[i] = (short) Math.round(10_000 * Math.sin(2 * Math.PI * hz * i / RATE));
+            if (i >= RATE / 2) {
+                sum += (double) x[i] * x[i];
+            }
+        }
+        MicLevel.KWeight k = new MicLevel.KWeight(RATE);
+        k.power(x, 0, 1, RATE / 2);
+        return 10 * Math.log10(k.power(x, RATE / 2, 1, RATE / 2) / (sum / (RATE / 2)));
+    }
+
+    @Test
+    public void aRumbleWithYourWordsIsNotTakenForYourVoice() {
+        // A phone handled as you speak: a 30 Hz rumble as loud as your voice
+        // inside your words, -29 both. The raise counts it, as 1.18 does
+        // (plain power, its calibration): your voice raised less. Their side
+        // meets your voice as the ear hears it in the file, the rumble
+        // weighed 8 dB down; in plain power it met voice and rumble, 3 dB
+        // over your voice (2026-12-14).
+        short[][] c = call(40, 2, -29, -15, 50);
+        double[] voice = new double[c[0].length];
+        for (int i = 0; i < voice.length; i++) {
+            voice[i] = c[0][i];
+            if (yours(i, 2) && on(i)) {
+                c[0][i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE,
+                        c[0][i] + Math.round(amplitude(-29) * Math.sqrt(2) * Math.sin(2 * Math.PI * 30 * i / RATE))));
+            }
+        }
+        MicLevel level = new MicLevel(RATE);
+        double[] gains = new double[c[0].length / BLOCK];
+        short[] block = new short[BLOCK];
+        short[] other = new short[2 * BLOCK];
+        for (int b = 0; b < gains.length; b++) {
+            System.arraycopy(c[0], b * BLOCK, block, 0, BLOCK);
+            System.arraycopy(c[1], 2 * b * BLOCK, other, 0, 2 * BLOCK);
+            level.level(block, other, BLOCK, -120);
+            level.balance(other, BLOCK);
+            System.arraycopy(other, 0, c[1], 2 * b * BLOCK, 2 * BLOCK);
+            gains[b] = level.gainDb();
+        }
+        // Your voice alone, as the file has it: each block by its gain.
+        double sum = 0;
+        long n = 0;
+        for (int i = 20 * RATE; i < 40 * RATE; i++) {
+            if (on(i) && yours(i, 2)) {
+                double v = voice[i] * Math.pow(10, gains[i / BLOCK] / 20);
+                sum += v * v;
+                n++;
+            }
+        }
+        double you = MicLevel.db(Math.sqrt(sum / n));
+        double them = dbfs(c[1], 2, 0, 20, 40, 2, false);
+        assertTrue("raised less than to -25: " + you, you < -26);
+        assertEquals("you " + you + ", them " + them, you, them, 1.5);
     }
 
     private static short[] concat(short[] a, short[] b) {
@@ -467,6 +590,92 @@ public class MicLevelBalanceTest {
     }
 
     @Test
+    public void aBangMovesTheCutLittle() {
+        // Their side about 9 dB over the target, then 0.3 s of a bang at -2
+        // dBFS, then 3 s of them as before: no block of it counted over 10
+        // dB above the median of their last second, which the bang is under
+        // half of. Over the knee (cutFor), where the cut follows their level
+        // dB for dB. Capped on plain power while measured K-weighted, white
+        // noise counted 3 dB more: 4.2 dB (2026-12-14).
+        short[][] c = call(30, 2, -29, -16, 18);
+        MicLevel level = new MicLevel(RATE);
+        run(level, c[0], c[1]);
+        double cut = level.cutDb();
+        double[] bang = MicLevelTest.noise(RATE * 3 / 10, -2, 19);
+        double[] after = voice(3, -20, -200, 20);
+        double[] then = new double[bang.length + after.length];
+        System.arraycopy(bang, 0, then, 0, bang.length);
+        System.arraycopy(after, 0, then, bang.length, then.length - bang.length);
+        short[] theirs = MicLevelTest.stereo(MicLevelTest.pcm(then));
+        double[] cuts = new double[then.length / BLOCK];
+        run(level, new short[then.length], theirs, cuts, null);
+        double most = 0;
+        for (double each : cuts) {
+            most = Math.max(most, each);
+        }
+        assertTrue("cut grew " + (most - cut), most - cut <= 1.5);
+    }
+
+    @Test
+    public void aBangInYourMicrophoneMovesTheCutLittle() {
+        // The same on your side: 0.3 s of a bang at -2 dBFS in your
+        // microphone with them quiet, then 3 s of your voice as before. The
+        // balance counts no block of it over 10 dB above the median of your
+        // last second, K-weighted as it measures: the cut fell 1.2 dB; with
+        // the bang counted whole, all of its 8.3 (2026-12-14).
+        short[][] c = call(30, 2, -29, -16, 18);
+        MicLevel level = new MicLevel(RATE);
+        run(level, c[0], c[1]);
+        double cut = level.cutDb();
+        double[] bang = MicLevelTest.noise(RATE * 3 / 10, -2, 21);
+        double[] after = voice(3, -29, -200, 22);
+        double[] then = new double[bang.length + after.length];
+        System.arraycopy(bang, 0, then, 0, bang.length);
+        System.arraycopy(after, 0, then, bang.length, then.length - bang.length);
+        double[] cuts = new double[then.length / BLOCK];
+        run(level, MicLevelTest.pcm(then), new short[2 * then.length], cuts, null);
+        double least = cut;
+        for (double each : cuts) {
+            least = Math.min(least, each);
+        }
+        assertTrue("cut fell " + (cut - least), cut - least <= 1.5);
+    }
+
+    @Test
+    public void aRumbleAloneIsNotYourVoice() {
+        // You never speak; they talk 2 s in every 4; in their pauses a
+        // rumble under 80 Hz - wind, a hand on the phone - 1.5 s at -35
+        // dBFS, far over your noise. Taken for a voice by its level, it took
+        // their side down to -31 dBFS (review, simulated, 2026-12-14). Their
+        // side is left as it came, and nothing of yours raised.
+        java.util.Random r = new java.util.Random(70);
+        double[] hz = new double[60];
+        for (int k = 0; k < hz.length; k++) {
+            hz[k] = 20 + 60 * r.nextDouble();
+        }
+        double[] rumble = MicLevelTest.sines(40 * RATE, hz, -35);
+        double[] mine = MicLevelTest.noise(40 * RATE, -75, 71);
+        double[] them = voice(40, -18, -200, 72);
+        for (int i = 0; i < mine.length; i++) {
+            int at = i % (4 * RATE);
+            if (at >= 2 * RATE) {
+                them[i] = 0;
+            }
+            if (at >= 2 * RATE + RATE / 5 && at < 2 * RATE + RATE / 5 + 3 * RATE / 2) {
+                mine[i] += rumble[i];
+            }
+        }
+        short[] theirs = MicLevelTest.stereo(MicLevelTest.pcm(them));
+        MicLevel level = new MicLevel(RATE);
+        double[] cuts = new double[mine.length / BLOCK];
+        run(level, MicLevelTest.pcm(mine), theirs, cuts, null);
+        for (double cut : cuts) {
+            assertEquals(0, cut, 0);
+        }
+        assertEquals(0, level.maxGainDb(), 0);
+    }
+
+    @Test
     public void aShoutMovesTheCutByItsShareOnly() {
         // Their side about 5 dB over the target (a cut of 2 to 4 dB), then a
         // second of them at -2 dBFS, then 3 s of them as before.
@@ -487,9 +696,11 @@ public class MicLevelBalanceTest {
         for (double each : cuts) {
             most = Math.max(most, each);
         }
-        // Counted no more than 10 dB over their level: the cut grows by the
-        // shout's share of their 10 s, not to its most.
-        assertTrue("cut grew " + (most - cut), most - cut <= 4.5);
+        // Its first half second counted no more than 10 dB over their last
+        // second; then, as the most of that second, whole: the cut grows by
+        // the shout's share of their 10 s, not to its most (4.96 dB,
+        // 2026-12-14; the cost stated in ARCHITECTURE).
+        assertTrue("cut grew " + (most - cut), most - cut <= 6);
     }
 
     @Test
@@ -514,7 +725,9 @@ public class MicLevelBalanceTest {
             most = Math.max(most, cuts[b]);
         }
         assertTrue("the ring was brought down " + most + " dB", most > 3);
-        // 10 s of their sound takes 20 s of turns; then the cut is gone.
+        // Their level holds high until 10 s of their sound has passed: the
+        // cut 6.1 dB 20 s after the answer, 0.6 at 25 s, gone from 26 s
+        // (2026-12-14).
         assertTrue(cuts[cuts.length - 1] < 1);
     }
 

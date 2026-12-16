@@ -792,6 +792,9 @@ final class Voip {
          *  AudioDeviceInfo type, -1 for none; NOT_ASKED before the first.
          *  Volatile: set at start, read and set on ROUTES. */
         private volatile int route = CallReport.NOT_ASKED;
+        /** The call's volume (STREAM_VOICE_CALL's index) at noteRoute's last
+         *  look; NOT_ASKED before the first. As route. */
+        private volatile int volume = CallReport.NOT_ASKED;
         /** A look at the route asked for and not yet over. */
         private final java.util.concurrent.atomic.AtomicBoolean looking =
                 new java.util.concurrent.atomic.AtomicBoolean();
@@ -822,6 +825,8 @@ final class Voip {
         private final boolean withMic;
         /** Given back to the call app by the guard (dropMic). */
         volatile boolean micDropped;
+        /** The leveller to be made ready at the next read (start). */
+        private volatile boolean levelDue;
 
         Capture(Policy policy, boolean phone) {
             this(policy, phone, false, true, null);
@@ -894,10 +899,15 @@ final class Voip {
                 }
             }
             audio = (AudioManager) FakeContext.get().getSystemService(Context.AUDIO_SERVICE);
-            if (level != null) {
-                level.reset();
-            }
+            // The leveller made ready for this capture at its first read,
+            // not here: a move from the call capture starts this on the
+            // mode's thread while the encoder still reads that one through
+            // CallSides, and its last reads went out with your raise dropped
+            // in a step, their side's blocks into windows cleared for the
+            // mixer (review round 2, 2026-12-15).
+            levelDue = level != null;
             route = CallReport.NOT_ASKED;
+            volume = CallReport.NOT_ASKED;
             running = true;
             // The monotonic clock, as every other capture stamps with
             // (AudioRecordReader, AudioEncoder.fixTimestamp) and the app
@@ -1030,6 +1040,13 @@ final class Voip {
 
         @Override
         public int read(ByteBuffer out, MediaCodec.BufferInfo info) {
+            if (levelDue && level != null) {
+                levelDue = false;
+                level.reset(MicLevel.Feed.MIXER);
+                // A capture made anew: what the last one left in the delay
+                // is dropped (EchoLineUp.cut), not written at this start.
+                level.lineUp().cut();
+            }
             if (!running) {
                 return -1;
             }
@@ -1076,6 +1093,12 @@ final class Voip {
             }
             fp.dropBeyond(MAX_AHEAD * 2);
             fp.take(theirs, FRAMES * 2, false);
+            EchoLineUp lineUp = level != null ? level.lineUp() : null;
+            if (lineUp != null) {
+                // The two as captured: where their voice comes back into
+                // your microphone is searched before any level moves them.
+                lineUp.feed(mine, fromMic, theirs, FRAMES);
+            }
             if (level != null) {
                 if (fromMic) {
                     level.level(mine, theirs, FRAMES, fp.loudestWaiting(FRAMES * 2));
@@ -1083,6 +1106,19 @@ final class Voip {
                 // Every read, with the microphone or without: their side
                 // never jumps as it is dropped or opened again.
                 level.balance(theirs, FRAMES);
+            }
+            if (lineUp != null) {
+                // And as they go into the file: their side (or yours) later,
+                // onto their voice in your microphone.
+                lineUp.apply(mine, theirs, FRAMES);
+                String moved = lineUp.takeNote();
+                if (moved != null) {
+                    Ln.i(moved);
+                }
+                String failed = lineUp.takeFailure();
+                if (failed != null) {
+                    Ln.w(failed);
+                }
             }
             Checks.stereo(mine, theirs, FRAMES, out);
             int bytes = FRAMES * AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE;
@@ -1128,11 +1164,17 @@ final class Voip {
                 return;
             }
             int type;
+            int index;
             try {
                 int mode = am.getMode();
                 if (mode != AudioManager.MODE_IN_CALL && mode != AudioManager.MODE_IN_COMMUNICATION) {
                     return;
                 }
+                // AudioService asks the audio policy which device the call
+                // plays on, then reads that device's index under its volume
+                // lock (getStreamVolume, AOSP): it can wait as a route is
+                // set, as the device can.
+                index = am.getStreamVolume(AudioManager.STREAM_VOICE_CALL);
                 android.media.AudioDeviceInfo device = am.getCommunicationDevice();
                 type = device == null ? -1 : device.getType();
             } catch (Throwable t) {
@@ -1144,13 +1186,32 @@ final class Voip {
             if (!running) {
                 return;
             }
-            if (level != null && route != CallReport.NOT_ASKED && type != route) {
+            boolean rerouted = route != CallReport.NOT_ASKED && type != route;
+            if (level != null && rerouted) {
                 level.relearn();
             }
             route = type;
             CallReport report = Reports.lastReport;
             if (report != null) {
                 report.heardThrough(type);
+            }
+            // The call's volume moved: their voice comes back into your
+            // microphone louder or softer, their copy not (MicLevel
+            // .volumeChanged). Turned up 16 dB halfway through their turn
+            // and unsaid, their voice was taken for yours over theirs and
+            // raised by up to 7.6 dB through that turn and their next two
+            // (simulated, 2026-12-14); said, only until this look sees it. A route change learns it anew anyway, and each
+            // device has an index of its own: the next look's is the one to
+            // go by. Read just before the device, this look's index may be
+            // the old device's, and taken as the new one's it said the
+            // volume moved when nothing was pressed (review, 2026-12-14).
+            boolean moved = volume != CallReport.NOT_ASKED && index != volume;
+            volume = rerouted ? CallReport.NOT_ASKED : index;
+            if (level != null && moved && !rerouted) {
+                level.volumeChanged();
+                if (report != null) {
+                    report.note("the call's volume moved: how loud their voice comes back learnt again");
+                }
             }
         }
 

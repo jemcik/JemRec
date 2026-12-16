@@ -51,7 +51,7 @@ final class RecordingSession {
         return new PhoneCapture(new PhoneCapture.Call() {
             @Override
             public AudioCapture voice() {
-                return new CallCapture(form, report);
+                return new CallCapture(form, report, level);
             }
 
             @Override
@@ -253,12 +253,18 @@ final class RecordingSession {
                 : phoneCapture(report, failed instanceof PhoneCapture ? ((PhoneCapture) failed).path() : null, form,
                         level),
                 report, told);
-        AudioCapture capture = new LevelTap(inner, (pcm, frames, atMs) -> {
+        AudioCapture tapped = new LevelTap(inner, (pcm, frames, atMs) -> {
             report.chunk(pcm, frames, AudioConfig.CHANNELS);
             if (answered) {
                 Answering.onChunk(pcm, frames, atMs, CallForm.said(asked, form.get()));
             }
         });
+        // Then raised as a whole where it came quiet (Loudness), every call:
+        // after the tap, so the answering machine's sounds and the report's
+        // levels are the capture's as it came.
+        Loudness loudness = new Loudness(AudioConfig.SAMPLE_RATE);
+        report.raised(loudness);
+        AudioCapture capture = new Louder(tapped, loudness, report);
         File file = new File(Paths.REC_DIR, name);
         FileOutputStream out = new FileOutputStream(file);
         Ending ending = new Ending(() -> told.stopped(true, SystemClock.elapsedRealtime()));

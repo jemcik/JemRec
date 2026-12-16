@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3686 JVM tests, no device needed - 2909 for the app, 765 for the daemon and
+3811 JVM tests, no device needed - 2909 for the app, 890 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -824,7 +824,35 @@ and the voice's level as it came in; the second time the stand-in's tone, at
 -15 dBFS, starting after a few seconds of the voice alone, their side brought
 down to meet yours by the gap, and the third time, the tone from the start,
 the file's right channel still brought down by that cut (`quiet_side`,
-Android 14 and later; 1.18, 1.18.1); and the stand-in app call placed over a phone call being
+Android 14 and later; 1.18, 1.18.1); a phone call of its own moved to the
+mixer twice, the stand-in playing a voice's spectrum, swaying 1.5 dB ten
+times a second and 6 dB softer every other two seconds, and `MicFeedProbe`
+playing the same voice, without the sway, into the recorder's microphone 6 dB
+under it, softer by the same clock, as their voice on the speaker, the call's volume turned up and back
+down in the second stretch: Copy a report saying it was learnt near that,
+taken for their voice, and brought down by 14 dB and their side's cut less
+how far under their copy it came, and that the volume moved, and the file's
+left channel well under its right in the second stretch; then a second call, your voice loud through all of theirs with
+none of theirs in the microphone, Copy a report saying nothing was brought
+down and the file holding your side as fed (`speaker_leak`, Android 14 and
+later; 1.18.2); a phone call moved to the mixer with the stand-in playing a
+talker - syllables at pitches of their own, pauses between - and
+`MicFeedProbe` playing the same talker into the recorder's microphone 14 dB
+under it and 250 ms after it, as their voice back late at the earpiece: Copy
+a report saying it was lined up - their side later where the talker came
+after their copy, yours where before - 20 to 250 ms (200 for your side), the
+last search within 2 ms of that and the move in the recorder's own log (or
+settled on, its move waiting for a quiet moment at the end), or nothing
+found where it can be (within 20 ms of their copy, or its best within 25
+ms, or beyond the range in the second call), then a second call aimed at the other side of
+their copy by the first's delay, one call at least lined up (`ear_echo`,
+Android 14 and later; 1.18.2); a phone call moved to the mixer for 24 s with a
+voice at -40 dBFS fed to the microphone and the stand-in's talker from 8 s: Copy
+a report saying, read during the call, that its last stretch went into the
+file at -18 LUFS within 2, raised by 3 dB or more, and after the move back to
+the call capture's -8 dBFS that the raise came down to +0.0 dB (`loud_enough`,
+Android 14 and later; 1.18.2); and the stand-in app call
+placed over a phone call being
 recorded, as a Meet call taken with the phone call on hold, keeping that phone
 call on the call capture; the stand-in app's call ringing over a phone call put
 on the mixer mid-call leaving it there, Telecom's yes for the ringing app

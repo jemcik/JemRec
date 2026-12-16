@@ -417,6 +417,133 @@ public class CallReportTest {
     }
 
     @Test
+    public void theCutAtItsMostSaysSo() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false); // you at -40 dBFS, raised to -25
+        answer(level, 8, 23197); // them at -3 dBFS: 22 dB over you
+        String text = r.text();
+        assertTrue(text, text.contains("\nTheir side: brought down by up to 18.0 dB to meet yours, "));
+        assertTrue(text, text.contains(" dB on average while they spoke, 18 dB at most; their voice came in at -3.0 dB"));
+        assertFalse(text, text.contains("never under"));
+    }
+
+    @Test
+    public void theCutHeldAtMinus31SaysSo() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 58, false); // you at -55 dBFS, raised +18 to -37
+        answer(level, 8, 3277); // them at -20 dBFS: brought to -31, not -37
+        String text = r.text();
+        assertTrue(text, text.contains("\nTheir side: brought down by up to 11.0 dB to meet yours, "));
+        assertTrue(text, text.contains(" dB on average while they spoke, never under -31 dB for a voice of yours"
+                + " the raise could not bring up; their voice came in at -20.0 dB"));
+        assertFalse(text, text.contains("at most"));
+    }
+
+    @Test
+    public void theirVoiceInYourMicrophoneSaysHowFarItWasBroughtDown() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false); // you at -40 dBFS, raised to -25
+        // Them at -15 and -21 by turns of half a second, each block 0, 0.9 or
+        // 1.9 dB under that, -17.9 dBFS: cut 7 to meet you. Their voice back
+        // in your microphone 6 dB under their copy, rising and falling with
+        // it, and 6.9 under the loudest of the copy's block at the delay and
+        // those either side (MicLevel's heardDb): brought down by -6.9 + 7 +
+        // 14 = 14 dB, to 14 dB under their side in the file.
+        // Noise-like, each sample at the block's level with a sign of its
+        // own: one sign each sample is a tone, at 24 kHz, and a tone teaches
+        // no coupling (MicLevel.TONE_SPREAD).
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        java.util.Random signs = new java.util.Random(7);
+        for (int b = 0; b < 400; b++) {
+            // A little louder and softer each block, as a voice is: a level
+            // held still is a ring's, which teaches nothing (MicLevel.HELD_DB).
+            int copy = (b % 50 < 25 ? 5827 : 2920) * (10 - b % 3) / 10;
+            for (int i = 0; i < mine.length; i++) {
+                int sign = signs.nextBoolean() ? 1 : -1;
+                mine[i] = (short) (sign * copy / 2);
+                theirs[2 * i] = theirs[2 * i + 1] = (short) (sign * copy);
+            }
+            level.level(mine, theirs, 960, -120);
+            level.balance(theirs, 960);
+        }
+        String text = r.text();
+        assertTrue(text, text.matches("(?s).*\nTheir voice in your microphone: brought down by up to 14\\.\\d dB,"
+                + " \\d+\\.\\d dB on average while they spoke; your microphone 6\\.9 dB under the loudest of their"
+                + " side while they spoke, rising and falling with it at r 1\\.00 \\(theirs from 0\\.50\\);"
+                + " you heard over them for 0\\.0 s(\n.*)?"));
+    }
+
+    @Test
+    public void aRouteChangeKeepsWhatWasBroughtDownAndLearnsTheRestAgain() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false);
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        java.util.Random signs = new java.util.Random(9);
+        for (int b = 0; b < 400; b++) {
+            // A little louder and softer each block, as a voice is: a level
+            // held still is a ring's, which teaches nothing (MicLevel.HELD_DB).
+            int copy = (b % 50 < 25 ? 5827 : 2920) * (10 - b % 3) / 10;
+            for (int i = 0; i < mine.length; i++) {
+                int sign = signs.nextBoolean() ? 1 : -1;
+                mine[i] = (short) (sign * copy / 2);
+                theirs[2 * i] = theirs[2 * i + 1] = (short) (sign * copy);
+            }
+            level.level(mine, theirs, 960, -120);
+            level.balance(theirs, 960);
+        }
+        // To the earpiece: how loud their voice comes back is learnt again,
+        // and the old route's is not said beside the new one's.
+        level.relearn();
+        String text = r.text();
+        assertTrue(text, text.matches("(?s).*\nTheir voice in your microphone: brought down by up to 14\\.\\d dB,"
+                + " \\d+\\.\\d dB on average while they spoke; you heard over them for 0\\.0 s(\n.*)?"));
+    }
+
+    @Test
+    public void yourMicrophoneNotFollowingThemIsNotBroughtDown() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false);
+        // Your microphone a hiss at -80.8, theirs at -15 and noise-like (one
+        // sign each sample is a tone, which teaches no coupling), a little
+        // softer in two blocks of three (a level held still teaches none
+        // either).
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        java.util.Random signs = new java.util.Random(8);
+        for (int b = 0; b < 400; b++) {
+            for (int i = 0; i < mine.length; i++) {
+                mine[i] = (short) (i % 2 == 0 ? 3 : -3);
+                int copy = 5827 * (10 - b % 3) / 10;
+                theirs[2 * i] = theirs[2 * i + 1] = (short) (signs.nextBoolean() ? copy : -copy);
+            }
+            level.level(mine, theirs, 960, -120);
+            level.balance(theirs, 960);
+        }
+        // Their copy rising and falling, your microphone not with it: r under
+        // the bar.
+        assertTrue(r.text(), r.text().matches("(?s).*\nTheir voice in your microphone: not brought down; your"
+                + " microphone 65\\.8 dB under the loudest of their side while they spoke, rising and falling with"
+                + " it at r -?0\\.[0-4]\\d \\(theirs from 0\\.50\\); you heard over them for 0\\.0 s(\n.*)?"));
+    }
+
+    @Test
     public void theirSideAsLoudAsYoursIsNotBroughtDown() {
         CallReport r = report();
         MicLevel level = new MicLevel(48_000);
@@ -426,6 +553,167 @@ public class CallReportTest {
         answer(level, 8, 4125); // them at -18 dBFS
         assertTrue(r.text(), r.text().contains("\nTheir side: not brought down; their voice came in at -18.0 dB,"
                 + " your microphone at -80.8 dB while they spoke"));
+    }
+
+    /** [seconds] of a call through [up]: their voice as [copy], back in your
+     *  microphone [lagMs] later, upside down, 14 dB under. */
+    private static void lineUpCall(EchoLineUp up, double seconds, double lagMs) {
+        int n = (int) (seconds * 48_000);
+        double[] copy = LagSearchTest.talker(n, -20, 31, 48_000);
+        lineUpCall(up, copy, Double.isNaN(lagMs) ? new double[n] : LagSearchTest.echo(copy, lagMs, 14, true, 48_000));
+    }
+
+    /** Their [copy] through [up], and in your microphone [back] of it. */
+    private static void lineUpCall(EchoLineUp up, double[] copy, double[] back) {
+        int n = copy.length;
+        double[] mic = LagSearchTest.plus(back, LagSearchTest.noise(n, -60, 32));
+        short[] mine = new short[960];
+        short[] theirs = new short[1920];
+        for (int at = 0; at + 960 <= n; at += 960) {
+            for (int i = 0; i < 960; i++) {
+                mine[i] = (short) Math.round(mic[at + i]);
+                theirs[2 * i] = theirs[2 * i + 1] = (short) Math.round(copy[at + i]);
+            }
+            up.feed(mine, true, theirs, 960);
+            up.apply(mine, theirs, 960);
+        }
+    }
+
+    @Test
+    public void theirSideLinedUpSaysByHowMuchAndWhen() {
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 14, 73.98);
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.matches("Lined up: their side 74\\.0 ms later, onto their voice in your microphone"
+                + " \\(upside down\\), first \\d+\\.\\d s into the mixer's capture; found in \\d+ of \\d+ searches, the last at 74\\.0 ms\n"));
+    }
+
+    @Test
+    public void yourSideLinedUpSaysSo() {
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 14, -40);
+        assertTrue(CallReport.lineUp(up), CallReport.lineUp(up).startsWith(
+                "Lined up: your side 40.0 ms later, onto their voice in your microphone (upside down), first "));
+    }
+
+    @Test
+    public void noEchoSaysNothingWasLinedUp() {
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 8, Double.NaN);
+        assertTrue(CallReport.lineUp(up), CallReport.lineUp(up).matches("Lined up: nothing, their voice not found"
+                + " in your microphone 20 ms or more from their side; found in 0 of \\d+ searches; the last search's"
+                + " best -?\\d+\\.\\d ms off at -?0\\.\\d\\d, \\d+\\.\\d times the rest, the closest copy"
+                + " -?\\d+\\.\\d ms off at 0\\.\\d\\d\n"));
+    }
+
+    @Test
+    public void anEchoUnderTwentyMsSaysWhereTheClosestCopyWas() {
+        // The speaker's 4.4 ms: not moved, and the report says why.
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 8, 4.4);
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.startsWith("Lined up: nothing, their voice not found in your microphone 20 ms or more"));
+        assertTrue(line, line.matches("(?s).*, the closest copy 4\\.4 ms off at 0\\.\\d\\d\n"));
+    }
+
+    @Test
+    public void backToNoneAfterARouteChangeSaysSo() {
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 14, 73.98);
+        up.relearn();
+        lineUpCall(up, 3, Double.NaN);
+        assertTrue(CallReport.lineUp(up), CallReport.lineUp(up).startsWith("Lined up: nothing now, the two as"
+                + " captured since the last change of route or capture, first "));
+        assertTrue(CallReport.lineUp(up), CallReport.lineUp(up).contains(", moved 2 times; found in "));
+    }
+
+    @Test
+    public void aMoveWaitingForQuietSaysWhereItIsGoing() {
+        // Their side never quiet: the lag settles, the move waits (10 s).
+        double[] copy = hissy(10, 33);
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, copy, LagSearchTest.echo(copy, 73.98, 14, true, 48_000));
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.startsWith("Lined up: nothing yet, their side to go 74.0 ms later, waiting for a quiet"
+                + " moment; found in "));
+    }
+
+    /** [seconds] of their voice over a hiss that is never quiet. */
+    private static double[] hissy(double seconds, long seed) {
+        int n = (int) (seconds * 48_000);
+        return LagSearchTest.plus(LagSearchTest.talker(n, -20, seed, 48_000), LagSearchTest.noise(n, -30, seed + 1));
+    }
+
+    @Test
+    public void aMoveBackWaitingForQuietSaysWhereItIsAndWhereTo() {
+        // Lined up at the ear, then the speaker: back to none once quiet.
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, 14, 73.98);
+        up.relearn();
+        double[] copy = hissy(1, 36);
+        lineUpCall(up, copy, new double[copy.length]);
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.startsWith("Lined up: their side 74.0 ms later (upside down), going to none, waiting"
+                + " for a quiet moment, first "));
+    }
+
+    @Test
+    public void aLagSettledAndDroppedBeforeItsMoveSaysSo() {
+        // Settled with their side never quiet, then the route changed.
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        double[] copy = hissy(10, 37);
+        lineUpCall(up, copy, LagSearchTest.echo(copy, 73.98, 14, true, 48_000));
+        assertEquals(74.0, up.targetMs(), 0.05);
+        up.relearn();
+        double[] more = hissy(1, 39);
+        lineUpCall(up, more, new double[more.length]);
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.startsWith("Lined up: nothing, a lag found and settled on, then dropped by a change of"
+                + " route or capture before a quiet moment; found in "));
+    }
+
+    @Test
+    public void foundButNeverAtOneLagSaysSo() {
+        // Their voice back at another lag every 2 s: found, never settled.
+        int n = 14 * 48_000;
+        double[] copy = LagSearchTest.talker(n, -20, 35, 48_000);
+        double[] back = new double[n];
+        double[] lags = {40, 95, 150, 205};
+        for (int k = 0; k < lags.length; k++) {
+            double[] at = LagSearchTest.echo(copy, lags[k], 14, true, 48_000);
+            for (int i = 0; i < n; i++) {
+                if ((i / (2 * 48_000)) % lags.length == k) {
+                    back[i] = at[i];
+                }
+            }
+        }
+        EchoLineUp up = new EchoLineUp(48_000, Runnable::run);
+        lineUpCall(up, copy, back);
+        String line = CallReport.lineUp(up);
+        assertTrue(line, line.startsWith("Lined up: nothing, their voice found in your microphone 20 ms or more"
+                + " from their side, but not at one lag in 4 of 5 searches; found in "));
+    }
+
+    @Test
+    public void aSearchThatFailedFirstSaysSo() {
+        EchoLineUp up = new EchoLineUp(48_000, task -> {
+            throw new java.util.concurrent.RejectedExecutionException("gone");
+        });
+        lineUpCall(up, 4, 73.98);
+        assertEquals("Lined up: nothing; the search failed, none made after it:"
+                + " java.util.concurrent.RejectedExecutionException: gone\n", CallReport.lineUp(up));
+    }
+
+    @Test
+    public void noSearchSaysNothingOfLiningUp() {
+        // Their side never sounded for 2 s: no line, in the report neither.
+        assertEquals("", CallReport.lineUp(new EchoLineUp(48_000, Runnable::run)));
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.MESSENGER, -1);
+        speak(level, 8, 328, false);
+        assertFalse(r.text(), r.text().contains("Lined up"));
     }
 
     @Test
@@ -485,17 +773,109 @@ public class CallReportTest {
     }
 
     @Test
-    public void aCallCaptureAloneSaysNothingOfYourSide() {
-        // The microphone is not in it: the call capture has both sides.
+    public void aCallCaptureNeverLevelledSaysNothingOfYourSide() {
+        // One signal in both channels, never fed to the leveller (CallSides):
+        // nothing of your side to say. Until 1.18.2 no call capture was
+        // levelled; one with its sides apart is now, and says so
+        // (aPhoneCallsSidesLevelledOnTheCallCaptureAreSaid).
         CallReport r = report();
         MicLevel level = new MicLevel(48_000);
         r.levelled(level);
         r.route(CallReport.Route.CALL_CAPTURE, -1);
-        speak(level, 8, 328, false);
+        r.chunk(new short[] {5, 5, -7, -7}, 2, 2);
         assertFalse(r.text(), r.text().contains("Your side"));
         // And none for a call the answering machine answered: no leveller.
         CallReport machine = report();
         machine.route(CallReport.Route.PHONE_MIXER, 3);
         assertFalse(machine.text(), machine.text().contains("Your side"));
+    }
+
+    /** [pcm], interleaved stereo, through [loudness] in reads of 1024 frames. */
+    private static void raise(Loudness loudness, short[] pcm) {
+        short[] block = new short[2048];
+        for (int at = 0; at + 2048 <= pcm.length; at += 2048) {
+            System.arraycopy(pcm, at, block, 0, 2048);
+            loudness.process(block, 1024);
+        }
+    }
+
+    @Test
+    public void aQuietCallRaisedSaysByHowMuchAndWhereItCameAndWent() {
+        CallReport r = report();
+        Loudness loudness = new Loudness(48_000);
+        r.raised(loudness);
+        r.route(CallReport.Route.MESSENGER, -1);
+        raise(loudness, LoudnessTest.call(40, 4, -21, -21, 1));
+        String text = r.text();
+        assertTrue(text, text.matches("(?s).*\nMade louder: by up to \\+[4-7]\\.\\d dB as a whole, \\+[4-7]\\.\\d dB at the end;"
+                + " it came in at -2[3-5]\\.\\d LUFS, saved at -1[89]\\.\\d LUFS, the last 30 s at -1[789]\\.\\d LUFS(; peaks held under -2 dBTP in \\d+\\.\\d% of it)?(\n.*)?"));
+    }
+
+    @Test
+    public void aLoudCallSaysItWasLoudEnough() {
+        CallReport r = report();
+        Loudness loudness = new Loudness(48_000);
+        r.raised(loudness);
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        raise(loudness, LoudnessTest.call(20, 4, -12, -12, 2));
+        assertTrue(r.text(), r.text().matches("(?s).*\nMade louder: no; it came in at -1[45]\\.\\d LUFS, loud enough(\n.*)?"));
+    }
+
+    @Test
+    public void aCallTooShortToMeasureSaysSo() {
+        CallReport r = report();
+        Loudness loudness = new Loudness(48_000);
+        r.raised(loudness);
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        raise(loudness, LoudnessTest.call(2, 4, -30, -30, 3));
+        assertTrue(r.text(), r.text().contains("\nMade louder: no; it came in at -3"));
+        assertTrue(r.text(), r.text().endsWith(" LUFS, too little sound to measure"));
+        // Nothing read yet: no line at all.
+        CallReport empty = report();
+        empty.raised(new Loudness(48_000));
+        assertFalse(empty.text(), empty.text().contains("Made louder"));
+    }
+
+    /** Hiss alone, over -50 already: not raised, and said why. */
+    @Test
+    public void aNoisyCallSaysItsNoiseHeldIt() {
+        CallReport r = report();
+        Loudness loudness = new Loudness(48_000);
+        r.raised(loudness);
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        short[] l = MicLevelTest.pcm(MicLevelTest.noise(20 * 48_000, -40, 30));
+        short[] pcm = new short[2 * l.length];
+        for (int i = 0; i < l.length; i++) {
+            pcm[2 * i] = l[i];
+            pcm[2 * i + 1] = l[i];
+        }
+        raise(loudness, pcm);
+        assertTrue(r.text(), r.text().endsWith(" LUFS, its noise too loud to raise"));
+    }
+
+    /** A phone call on the call capture with its sides apart says how they
+     *  were levelled, as one through the mixer does; one signal in both
+     *  channels, never fed, says nothing of it. */
+    @Test
+    public void aPhoneCallsSidesLevelledOnTheCallCaptureAreSaid() {
+        CallReport r = report();
+        MicLevel level = new MicLevel(48_000);
+        r.levelled(level);
+        r.route(CallReport.Route.CALL_CAPTURE, 2);
+        CallSides sides = new CallSides(level, 48_000);
+        short[] pcm = LoudnessTest.call(30, 4, -30, -22, 4);
+        short[] block = new short[2048];
+        for (int at = 0; at + 2048 <= pcm.length; at += 2048) {
+            System.arraycopy(pcm, at, block, 0, 2048);
+            sides.process(block, 1024);
+        }
+        String text = r.text();
+        assertTrue(text, text.contains("\nYour side: raised by up to +"));
+        assertTrue(text, text.contains("\nTheir side: "));
+
+        CallReport one = report();
+        one.levelled(new MicLevel(48_000));
+        one.route(CallReport.Route.CALL_CAPTURE, 2);
+        assertFalse(one.text(), one.text().contains("Your side"));
     }
 }
