@@ -12,12 +12,15 @@ import contextlib
 import datetime
 import gzip
 import importlib.util
+import inspect
 import io
 import os
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import unittest.mock
@@ -2024,6 +2027,95 @@ class RulesPutBack(unittest.TestCase):
         self.assertEqual(printed, "")
 
 
+class StartWithoutWifiOffInFile(unittest.TestCase):
+    """set_up's switch-off of Start without Wi-Fi in JemRec's own file, before
+    it opens the app: a check that lost adb before its cleanup left it on, and
+    the open's revive took adb away (the Android 12 AVD, 2026-12-16). Its
+    shell commands go through su() as on the phone - quoted for `su 0 sh -c`
+    - and run here through the Mac's sh, on a copy of the file."""
+    PREFS = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
+             '    <int name="own_port" value="62282" />\n'
+             '    <boolean name="start_without_wifi" value="{}" />\n'
+             '    <string name="off_mode">ALL_DEBUGGING_OFF</string>\n</map>\n')
+
+    def _run(self, value, backup=None, writes=True, write=True):
+        """The helper on a file holding [value] (none at all if None), and a
+        backup holding [backup] if given; [writes] False drops every command
+        but the reads, as a write that did not land."""
+        folder = tempfile.mkdtemp()
+        prefs, tmp = os.path.join(folder, "jemrec.xml"), os.path.join(folder, "staged.xml")
+        for path, held in ((prefs, value), (prefs + ".bak", backup)):
+            if held is not None:
+                with open(path, "w") as f:
+                    f.write(self.PREFS.format(held))
+        inodes = {path: os.stat(path).st_ino for path in (prefs, prefs + ".bak") if os.path.exists(path)}
+        stopped, wrote = [], []
+
+        def sh(command):
+            # adb shell: the exit status not seen, as on the phone.
+            if not command.startswith("su 0 sh -c "):
+                stopped.append(command)
+                return ""
+            inner = shlex.split(command)[4]
+            if not inner.startswith("cat "):
+                wrote.append(inner)
+                if not writes:
+                    return ""
+            return subprocess.run(["sh", "-c", command[len("su 0 "):]], capture_output=True, text=True).stdout
+        with unittest.mock.patch.object(ec, "sh", sh):
+            got = ec.start_without_wifi_off_in_file(prefs, tmp)
+        after = {}
+        for path in (prefs, prefs + ".bak"):
+            if os.path.exists(path):
+                with open(path) as f:
+                    after[os.path.basename(path)] = f.read()
+        same = all(os.stat(path).st_ino == inode for path, inode in inodes.items())
+        return got, after, same, stopped, wrote, os.path.exists(tmp)
+
+    def test_on_is_switched_off_in_place_and_nothing_else_moves(self):
+        got, after, same_file, stopped, _, left = self._run("true")
+        self.assertTrue(got)
+        self.assertEqual(after, {"jemrec.xml": self.PREFS.format("false")})
+        # Written through cat: the app's own file, with its owner and label.
+        self.assertTrue(same_file)
+        self.assertFalse(left)
+        self.assertEqual(stopped, [f"am force-stop {ec.PKG}"])
+
+    def test_off_already_writes_nothing(self):
+        got, after, _, stopped, wrote, _ = self._run("false")
+        self.assertFalse(got)
+        self.assertEqual(after, {"jemrec.xml": self.PREFS.format("false")})
+        self.assertEqual(wrote, [])
+        # Stopped all the same: set_up opens it next.
+        self.assertEqual(stopped, [f"am force-stop {ec.PKG}"])
+
+    def test_no_file_yet_writes_nothing(self):
+        got, after, _, _, wrote, _ = self._run(None)
+        self.assertFalse(got)
+        self.assertEqual((after, wrote), ({}, []))
+
+    def test_a_backup_android_would_read_instead_is_switched_off_too(self):
+        got, after, same_file, _, _, left = self._run("false", backup="true")
+        self.assertTrue(got)
+        self.assertEqual(after, {"jemrec.xml": self.PREFS.format("false"),
+                                 "jemrec.xml.bak": self.PREFS.format("false")})
+        self.assertTrue(same_file)
+        self.assertFalse(left)
+
+    def test_a_write_that_did_not_land_is_said(self):
+        with self.assertRaises(RuntimeError):
+            self._run("true", writes=False)
+
+    def test_set_up_does_it_after_the_install_and_closes_a_port_left_open_before_the_open(self):
+        # The open's revive: with the switch on it opens the port mid-broadcast;
+        # with it off and a port left open, it closes that itself.
+        source = inspect.getsource(ec.set_up)
+        at = [source.index(step) for step in ('adb("install"', "start_without_wifi_off_in_file()",
+                                              "close_left_open()", "am start -W")]
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(source.count("close_left_open()"), 1)
+
+
 class DiskFill(unittest.TestCase):
     """early_end's full disk: an app's or the shell's room, the reserve left
     to system_server (the 1.13.5 full run, 2026-12-02)."""
@@ -2170,6 +2262,181 @@ class SaveLineLost(unittest.TestCase):
         self.assertTrue(re.search(ec.SAVE_SAID, "\n".join(self.lines())))  # the collector's alone
         self.assertTrue(re.search(ec.SAVE_SAID, self.WROTE))  # the saver's alone
         self.assertFalse(re.search(ec.SAVE_SAID, "\n".join(entry for entry in self.lines() if "monitor: saved" not in entry)))
+
+
+class DataCallRefused(unittest.TestCase):
+    """The 12 image's radio refusing mobile data after the framework's third
+    restart in a boot (run 20261216-221728): its RIL lines, as kept."""
+    SET_UP = ("12-16 20:29:53.962 22804 22923 D RILJ    : [0181]< SETUP_DATA_CALL DataCallResponse: "
+              "{ cause=0 retry=-1 cid=3 linkStatus=0 protocolType=0 ifname=eth0 addresses=[10.0.2.15/8]")
+    ASKED = ("12-16 20:31:26.639 27483 27811 D RILJ    : [0183]> SETUP_DATA_CALL,accessNetworkType=UTRAN,"
+             "isRoaming=false,allowRoaming=true")
+    REFUSED = "12-16 20:31:26.640 27483 27605 D RILJ    : [0183]< SETUP_DATA_CALL error 2 [PHONE0]"
+    AGAIN = "12-16 20:31:26.882 27483 27605 D RILJ    : [0189]< SETUP_DATA_CALL error 2 [PHONE0]"
+    DOOR = "adb to the emulator, by either way"
+
+    def test_a_refusal_last_is_named_at_its_time(self):
+        self.assertEqual(ec.data_call_refused([self.SET_UP, self.ASKED, self.REFUSED, self.AGAIN]),
+                         "12-16 20:31:26.882")
+
+    def test_a_setup_after_it_or_none_at_all_is_no_fault(self):
+        later = self.SET_UP.replace("20:29:53.962", "20:31:30.000").replace("[0181]", "[0190]")
+        self.assertIsNone(ec.data_call_refused([self.REFUSED, later]))
+        self.assertIsNone(ec.data_call_refused([self.SET_UP]))
+        self.assertIsNone(ec.data_call_refused([]))
+        # Its request alone is no answer.
+        self.assertIsNone(ec.data_call_refused([self.ASKED]))
+
+    def test_the_keeper_keeps_the_last_answer_across_tries(self):
+        keeper = ec.LogKeeper.__new__(ec.LogKeeper)
+        keeper.window, keeper.lock, keeper.data_answer = {"radio": [], "logcat": []}, threading.Lock(), None
+        for line in (self.SET_UP, self.REFUSED, self.ASKED):
+            keeper._take("radio", line)
+        keeper.begin()
+        keeper._take("logcat", "12-16 20:31:27.000  1  1 I JemRec  : < SETUP_DATA_CALL said in logcat")
+        # Another tag's line with the words in it: not the RIL's answer.
+        keeper._take("radio", "12-16 20:31:27.100  1  1 D DCT     : onDataSetupComplete < SETUP_DATA_CALL ok")
+        self.assertEqual(keeper.since()["radio"], ["12-16 20:31:27.100  1  1 D DCT     : onDataSetupComplete < SETUP_DATA_CALL ok"])
+        self.assertEqual(keeper.data_answer, self.REFUSED)
+
+    def fault(self, error, answer, adb_answers=lambda: True):
+        """_emulator_fault for [error], the keeper's last answer [answer] and
+        an empty window, adb gone for any read of the phone."""
+        class Keeper:
+            data_answer = answer
+
+            def since(self):
+                return {"radio": [], "logcat": []}
+
+        def gone(command):
+            raise TimeoutError(self.DOOR)
+        with unittest.mock.patch.object(ec, "KEEPER", Keeper()), unittest.mock.patch.object(ec, "sh", gone), \
+                unittest.mock.patch.object(ec, "AUDIOSERVER_NAMED", False), \
+                unittest.mock.patch.object(ec, "adb_answers", adb_answers), \
+                unittest.mock.patch.object(ec.time, "sleep", lambda seconds: None):
+            return ec._emulator_fault(error)
+
+    def test_named_from_the_keepers_last_answer_with_adb_gone(self):
+        # start_without_wifi: the door went with the mobile data, and adb with it.
+        fault = self.fault(TimeoutError(self.DOOR), self.REFUSED)
+        self.assertEqual(fault[0], "data_call_refused")
+        self.assertIn("20:31:26.640", fault[1])
+        self.assertEqual(self.fault(AssertionError("the kick to fail off Wi-Fi"), self.REFUSED)[0],
+                         "data_call_refused")
+        # And from an error a check raised its own from.
+        try:
+            try:
+                raise TimeoutError(self.DOOR)
+            except TimeoutError as e:
+                raise AssertionError("port 62282 opened on Wi-Fi") from e
+        except AssertionError as e:
+            self.assertEqual(self.fault(e, self.REFUSED)[0], "data_call_refused")
+
+    def test_a_hang_with_data_refused_is_not_adb_lost(self):
+        asked = []
+        hung = subprocess.TimeoutExpired(["adb", "-s", "127.0.0.1:50001", "shell", "dumpsys"], 120)
+        self.assertEqual(self.fault(hung, self.REFUSED, lambda: asked.append(1))[0], "data_call_refused")
+        self.assertEqual(asked, [])
+
+    def test_a_hang_on_the_emulators_own_transport_is_not_its(self):
+        # The door goes with the mobile data; the emulator's own transport does not.
+        hung = subprocess.TimeoutExpired(["adb", "-s", "emulator-5554", "shell", "dumpsys"], 120)
+        self.assertIsNone(self.fault(hung, self.REFUSED))
+
+    def test_a_failure_lost_data_does_not_explain_is_not_named(self):
+        # A framework_restart check's cleanup restarts the framework after a
+        # failure of its own, and its setup is refused just the same.
+        self.assertIsNone(self.fault(AssertionError("the recorder ended with the framework"), self.REFUSED))
+        # Data set up again since: the door's loss is someone else's.
+        self.assertIsNone(self.fault(TimeoutError(self.DOOR), self.SET_UP))
+        self.assertIsNone(self.fault(TimeoutError(self.DOOR), None))
+
+    def test_the_repair_is_a_boot_checked_by_the_data_connected(self):
+        booted, reads = [], iter(["    mDataConnectionState=0", "    mDataConnectionState=2"])
+        with unittest.mock.patch.object(ec, "boot_afresh", booted.append), \
+                unittest.mock.patch.object(ec, "adb", lambda *args, **kwargs: next(reads)), \
+                unittest.mock.patch.object(ec.time, "sleep", lambda seconds: None), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(ec.repair("data_call_refused"))
+        self.assertEqual(len(booted), 1)
+        with unittest.mock.patch.object(ec, "boot_afresh", booted.append), \
+                unittest.mock.patch.object(ec, "adb", lambda *args, **kwargs: "    mDataConnectionState=0"), \
+                unittest.mock.patch.object(ec, "wait_for", unittest.mock.Mock(side_effect=TimeoutError())):
+            with self.assertRaises(ec.BootFailed):
+                ec.repair("data_call_refused")
+
+    def test_a_hung_read_after_the_boot_is_short_and_not_connected(self):
+        # One read hung, the next connected: the wait goes on to it, with no
+        # second boot; each read held to 10 s, as a hang of adb's full minute
+        # was the whole wait.
+        booted, timeouts = [], []
+        reads = iter([subprocess.TimeoutExpired(["adb", "-s", "emulator-5554", "shell", "dumpsys"], 10),
+                      "    mDataConnectionState=2"])
+
+        def adb(*args, timeout=None, **kwargs):
+            timeouts.append(timeout)
+            read = next(reads)
+            if isinstance(read, Exception):
+                raise read
+            return read
+        with unittest.mock.patch.object(ec, "boot_afresh", booted.append), unittest.mock.patch.object(ec, "adb", adb), \
+                unittest.mock.patch.object(ec.time, "sleep", lambda seconds: None), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(ec.repair("data_call_refused"))
+        self.assertEqual((len(booted), timeouts), (1, [10, 10]))
+
+    def test_connected_as_the_registry_prints_it(self):
+        self.assertTrue(ec.data_connected("  mDataConnectionState=2"))
+        self.assertFalse(ec.data_connected("  mDataConnectionState=0"))
+        self.assertFalse(ec.data_connected("  mDataConnectionState=20"))
+        self.assertFalse(ec.data_connected(""))
+
+
+class RepairThatFails(unittest.TestCase):
+    """A repair whose own read of the phone hangs, or whose wait's time is
+    up, ended the run in a traceback: _tries calls repair from its handler,
+    and run() catches BootFailed alone."""
+
+    def test_a_repair_that_fails_is_a_boot(self):
+        booted = []
+
+        def hangs(command):
+            raise subprocess.TimeoutExpired(["adb", "-s", "emulator-5554", "shell", command], 30)
+        with unittest.mock.patch.object(ec, "boot_afresh", booted.append), unittest.mock.patch.object(ec, "sh", hangs):
+            self.assertFalse(ec.repair("audioserver_patchtrack"))
+        self.assertEqual(len(booted), 1)
+        self.assertIn("audioserver_patchtrack: its repair failed", booted[0])
+
+    def test_a_boot_that_fails_still_ends_the_run(self):
+        def fails(why):
+            raise ec.BootFailed("emulator-5554 could not be booted afresh and set up")
+        with unittest.mock.patch.object(ec, "boot_afresh", fails), \
+                unittest.mock.patch.object(ec, "sh", lambda command: ""), \
+                unittest.mock.patch.object(ec, "wait_for", unittest.mock.Mock(side_effect=TimeoutError())):
+            with self.assertRaises(ec.BootFailed):
+                ec.repair("audioserver_patchtrack")
+
+    def test_an_assert_on_what_a_repair_read_is_a_boot(self):
+        # fresh_audio_server's assert, the server gone again since the wait.
+        booted = []
+        with unittest.mock.patch.object(ec, "boot_afresh", booted.append), \
+                unittest.mock.patch.object(ec, "_repair",
+                                           unittest.mock.Mock(side_effect=AssertionError("no audio server to start afresh"))):
+            self.assertFalse(ec.repair("audioserver_patchtrack"))
+        self.assertEqual(len(booted), 1)
+
+    def test_a_mistake_in_a_repair_is_raised_not_a_boot(self):
+        with unittest.mock.patch.object(ec, "boot_afresh", unittest.mock.Mock()) as boot, \
+                unittest.mock.patch.object(ec, "_repair", unittest.mock.Mock(side_effect=AttributeError("no such"))):
+            with self.assertRaises(AttributeError):
+                ec.repair("audioserver_patchtrack")
+        boot.assert_not_called()
+
+    def test_an_unknown_fault_is_a_mistake_not_a_boot(self):
+        with unittest.mock.patch.object(ec, "boot_afresh", unittest.mock.Mock()) as boot:
+            with self.assertRaises(ValueError):
+                ec.repair("no_such_fault")
+        boot.assert_not_called()
 
 
 class Rejoin(unittest.TestCase):

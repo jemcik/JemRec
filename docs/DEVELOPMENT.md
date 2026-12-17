@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3828 JVM tests, no device needed - 2926 for the app, 890 for the daemon and
+3840 JVM tests, no device needed - 2938 for the app, 890 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -457,7 +457,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 299 tests cover the picks it would have made for releases on main (1.10
+Those 320 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -469,14 +469,19 @@ each Android version runs, the version-specific checks against the checks'
 own code, each covered check's coverers reaching what it calls, every
 tracked file held to a pattern (the vendored ADB client's code to every
 check), the diffs read from where the branch left main, the readers of the emulator's faults on real lines kept from the 17
-and 16 AVDs (`tools/tests/fixtures`) - a pass the audio server's crash may
+and 16 AVDs (`tools/tests/fixtures`) and the 12 AVD's refused data call -
+named from the keeper's last answer with adb gone or hung on the door, and
+only for a failure a lost data call explains - a repair that fails booting
+afresh, a pass the audio server's crash may
 have reached run again, one at a call's end left standing, and the pause
 before each try - Android 14's refusal of the question's
 window on its own lines, every version's job line for wifi_back's retry,
 which of JemRec's jobs the held-back check runs before its stop, and when
 (each version's line, the USB debugging watch left, one past the window
 left, each run waited out, one still due named), a diag broadcast Android
-never took, the history's rows - a check that left a call up failed in its
+never took, Start without Wi-Fi switched off in JemRec's own file and its
+backup after set up's install and before its open, and a port left open
+closed before that open, the history's rows - a check that left a call up failed in its
 own - the Ogg reader naming an empty packet and a code 3 one without its
 frame count (RFC 6716 3.4) where it once failed on its own reading, the
 silence a move of a playing recording left read from the audio service's
@@ -606,7 +611,9 @@ line, the run's tier, and the last try's fault after a rerun; a
 (answer_during_voip on Android 12 failed 4 runs of 5, 0.24).
 
 **The emulator's own faults** (`FAULTS`), each known by a signature, with a
-repair that is checked:
+repair that is checked; a repair that fails - a read of the phone that
+hangs, a wait whose time is up - boots the AVD afresh, and a boot that fails
+ends the run, every check reported:
 
 - **The radio race** (`radio_race`, the 16 and 17 images). Their radio HAL
   answers a call, and hangs one up, without waiting for the modem's OK; a
@@ -664,6 +671,29 @@ repair that is checked:
   the emulator is gone - as when debugging is switched off, which is JemRec's
   to put back - is no fault: its check fails. adb waits 60 s for a command
   now, 120 s for an install, a push or a snapshot.
+- **A data call refused** (`data_call_refused`, the 12 image). The phone
+  process ends with each of the checks' framework restarts (`stop`, `start`)
+  without ending its data call - the run's radio log has no
+  `DEACTIVATE_DATA_CALL` at all - and each setup after a restart got a new
+  cid: 1 at the boot, 2 and 3 after the first two restarts; at the third the
+  radio refused it (`GENERIC_FAILURE`), and every setup after it, until a
+  boot. The runs of 2026-12-15 and 2026-12-16 lost mobile data alike; in
+  the last of them the other five images answered every setup across the
+  same restarts. With no mobile data the emulator's console forwards
+  nothing into the guest: the door to adbd's port did not answer with
+  Android's own data switch off (a probe, 2026-12-16). So on 2026-12-16,
+  after `framework_restart_message`, `wifi_back`'s kick waited for a
+  network it never got, and `start_without_wifi` lost adb as JemRec moved
+  adbd to its port. The signature, read before anything asks the phone -
+  adb may be gone or hung with the door: the RIL's last answer to a setup,
+  as the keeper last heard it, is a refusal - not the try's own window:
+  Telephony's retries were up to 2 min 7 s apart in that boot. Only for a
+  failure a lost data call explains: adb through the door gone or hung, or
+  `wifi_back`'s kick waiting for a network; a framework restart check's own
+  cleanup is refused after a failure of its own. The repair: the AVD booted
+  afresh, and mobile data connected within 60 s, or the run ends there.
+  Airplane mode off and on, and the modem's data off and on, brought none
+  back in that probe.
 - **A save line lost** (`save_line_lost`): logcat never kept the app's line
   saying it wrote a recording, the line the checks read a save by. On the
   Android 16 AVD, 2026-11-30, in `battery_restricted`: the same thread's
@@ -675,6 +705,16 @@ repair that is checked:
   packet count, with no line of the saver's saying it wrote it. Nothing to
   put right: the check runs again. A check that nothing was saved looks for
   both lines.
+- **Start without Wi-Fi left on**: after its install, set up switches it
+  off in JemRec's own preferences file (and its backup, which Android reads
+  in its place), the app stopped, and closes a port left open, before it
+  first opens JemRec. A check that loses adb before its cleanup leaves it
+  on, and set up's open then had the revive open JemRec's port 12 s in, in
+  the middle of the diag token's broadcast: both fresh boots of the 12 AVD's
+  run on 2026-12-16 failed so, and the checks after them were not run. A
+  port the boot's own revive opens after `follow_left_open`'s look, before
+  the install, is still not covered: set up fails, and its retry boots and
+  looks again.
 - **Bluetooth**, prevented: set up turns it off, as no check uses it. On the
   Android 13 AVD, 2026-11-27, its virtual controller stopped answering and
   Bluetooth crashed in a loop, its "Application Error" window taking every
@@ -1011,7 +1051,15 @@ as unknown, as on Android 17's Pixels: Off waits for the recorder to go
 with no word, Developer options read off before 17 and unknown from 17; with
 the word they read on and USB debugging unknown; with the hide off the
 readings are exact again, and a 2 reads on (`developer_options_read`; that the
-word stops counting once they read anything but 0 is a unit test's). Then an
+word stops counting once they read anything but 0 is a unit test's). Turn all
+debugging off during a call: the recorder waits out the call, then switches
+debugging off and goes; the user then switches USB debugging on, from a
+script on the emulator run as root outside adbd's process group, since there
+is no adb while adbd is down. It stays on, plain and with the hide and the
+word. Then the recorder killed while it waits: once the call ends, the app
+finishes the off where USB debugging reads on, and leaves it undone where it
+cannot be read (`off_after_call`, 1.18.4; up to 1.18.3 the 17 AVD switched
+the user's USB debugging off again 3 s after it). Then an
 Off from the background, JemRec 20 s off the
 screen: the app's process lives, where the call service asking for the
 foreground, which Android refuses there, took it on all four AVDs

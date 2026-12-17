@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.recorder
 
+import com.jemcik.jemrec.recorder.DaemonClient.OffReply
+import com.jemcik.jemrec.system.GlobalSettings.Reading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,6 +63,48 @@ class DebugSwitchesOffTest {
             listOf(DebugSwitch.WIRELESS_DEBUGGING, DebugSwitch.DEVELOPER_OPTIONS),
             OffMode.HIDE_DEVELOPER_OPTIONS.switchesOff().inOrderBackOn(),
         )
+    }
+
+    /** [offLeftUndone] for [usb], a recorder up or not, and what it says
+     *  when asked again; with how many times each was asked. */
+    private fun look(usb: Reading, up: Boolean, says: OffReply.Kind? = null): Triple<OffLeftUndone, Int, Int> {
+        var looked = 0
+        var asked = 0
+        val step = offLeftUndone(usb, recorderUp = { looked++; up }) { asked++; says }
+        return Triple(step, looked, asked)
+    }
+
+    @Test fun anOffSeenLandedIsDoneWithoutLookingForTheRecorder() {
+        // USB debugging reads off: the recorder finished, and is not probed
+        // (2.4 s where it is gone).
+        assertEquals(Triple(OffLeftUndone.DROP, 0, 0), look(Reading.OFF, up = true, says = OffReply.Kind.NOW))
+    }
+
+    @Test fun readOnTheAppFinishesItOnlyWithNoRecorder() {
+        // As before 1.18.4: no recorder, the app writes the off; one that
+        // answers is asked again, whatever it says, and has it.
+        assertEquals(Triple(OffLeftUndone.FINISH, 1, 0), look(Reading.ON, up = false))
+        OffReply.Kind.entries.plus(null).forEach {
+            assertEquals("$it", Triple(OffLeftUndone.KEEP, 1, 1), look(Reading.ON, up = true, says = it))
+        }
+    }
+
+    @Test fun unreadWithNoRecorderTheOffIsTakenAsDone() {
+        // The 0 is the off landed where the phone tells the truth, and
+        // nothing could act on the note where it hides. Kept, the user's own
+        // USB debugging, switched on later, was switched off again
+        // (reproduced on the 37.2 emulator, 2026-12-16).
+        assertEquals(Triple(OffLeftUndone.DROP, 1, 0), look(Reading.UNKNOWN, up = false))
+    }
+
+    @Test fun unreadARecorderThatAnswersIsAskedAgain() {
+        // Waiting out a call: it has it. Never told (Off cut short), or
+        // found still up after its writes: it goes now, and the app waits
+        // for it, then writes the off too.
+        assertEquals(Triple(OffLeftUndone.WAIT_THEN_FINISH, 1, 1), look(Reading.UNKNOWN, up = true, says = OffReply.Kind.NOW))
+        OffReply.Kind.entries.minus(OffReply.Kind.NOW).plus(null).forEach {
+            assertEquals("$it", Triple(OffLeftUndone.KEEP, 1, 1), look(Reading.UNKNOWN, up = true, says = it))
+        }
     }
 
     @Test fun eachSwitchIsTheSettingAndroidKeepsIt() {

@@ -3,6 +3,8 @@ package com.jemcik.jemrec.recorder
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recorder.StartWithoutWifi.PortReading
 import com.jemcik.jemrec.recorder.StartWithoutWifi.PortStep
+import com.jemcik.jemrec.system.AdbdState
+import com.jemcik.jemrec.system.GlobalSettings.Reading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -218,5 +220,22 @@ class StartWithoutWifiTest {
             emptyList<Int>(),
             PortChange.classicPorts(PortReading.Unknown, null, asked = true, legacy = false, defaultPort = false),
         )
+    }
+
+    @Test fun onlyAnAdbdSeenStoppedSkipsTheProbe() {
+        // Stopped, and USB debugging read off or unread: nothing answers
+        // anyway (P3).
+        assertTrue(StartWithoutWifi.adbdDown(AdbdState.State.STOPPED, Reading.OFF))
+        assertTrue(StartWithoutWifi.adbdDown(AdbdState.State.STOPPED, Reading.UNKNOWN))
+        // Stopped with USB debugging on, as the Honor after an unplug: a
+        // computer may have closed the port first (P4).
+        assertFalse(StartWithoutWifi.adbdDown(AdbdState.State.STOPPED, Reading.ON))
+        // Running, whatever USB debugging reads - unread where the phone
+        // hides it, off with Wireless debugging on - or on its way, or
+        // unread itself: the probe says (P1, P2, P6).
+        Reading.entries.forEach {
+            assertFalse("$it", StartWithoutWifi.adbdDown(AdbdState.State.RUNNING, it))
+            assertFalse("$it", StartWithoutWifi.adbdDown(AdbdState.State.UNKNOWN, it))
+        }
     }
 }

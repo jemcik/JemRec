@@ -7,6 +7,7 @@ import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.HeldWork
 import com.jemcik.jemrec.capture.TestPhone
+import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -18,6 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +57,10 @@ class DebugSwitchesOffStateTest {
         put(usb, 1)
         DebugSwitchesOff.forget(context)
         RecorderSwitch.set(context, true)
+    }
+
+    @After fun noWordLeft() {
+        Prefs.of(context).edit().remove(GlobalSettings.KEY_USER_SAYS_ON).commit()
     }
 
     @Test fun onlyWhatWasOnIsRecordedAndOnPutsBackExactlyThat() = runBlocking {
@@ -140,11 +146,53 @@ class DebugSwitchesOffStateTest {
         assertEquals(1, get(usb))
     }
 
+    /** The finding of 1.18.4, on a phone whose 0 is read UNKNOWN though it
+     *  tells the truth (the Honor and the 37.2 emulator on Android 17; here
+     *  one marked as hiding, its Developer options off): the off landed,
+     *  and the first look - the USB watch, run by the off's own write -
+     *  could not read it. Kept, the note took the user's own USB debugging,
+     *  switched on later, for the off left undone, and switched it off again
+     *  3 s after it (reproduced on the 37.2 emulator, 2026-12-16). With no
+     *  recorder to ask, the note goes at that look; a note kept from before
+     *  a restart goes the same way. */
+    @Test fun usbDebuggingTheUserSwitchesOnAfterAnOffNotReadIsTheirs() = runBlocking {
+        aPhoneSetUpOffWifi()
+        Setup.confirmDeveloperOptions(context)
+        DebugSwitchesOff.setMode(context, OffMode.ALL_DEBUGGING_OFF)
+        RecorderSwitch.set(context, false)
+        DebugSwitchesOff.switchOff(context)
+        // As if the recorder had said OFF AFTER CALL, and its writes had
+        // landed after the call.
+        DebugSwitchesOff.notePending(context, true)
+        assertEquals(listOf(0, 0, 0), listOf(dev, wifi, usb).map(::get))
+        assertEquals(GlobalSettings.Reading.UNKNOWN, GlobalSettings.read(context, usb))
+
+        TestPhone.clearReviveLog(context)
+        assertEquals(Admit.StandDown, RecorderLifecycle.admit(context, Trigger.USB_CHANGED))
+        assertFalse(Prefs.of(context).getBoolean("debug_off_pending", false))
+        assertEquals(
+            listOf("debugging off: USB debugging cannot be read and no recorder answers; the off is taken as done"),
+            TestPhone.reviveLog(context),
+        )
+
+        // The user plugs into a computer to debug something of their own.
+        put(usb, 1)
+        assertEquals(GlobalSettings.Reading.ON, GlobalSettings.read(context, usb))
+        assertEquals(Admit.StandDown, RecorderLifecycle.admit(context, Trigger.USB_CHANGED))
+        assertEquals(1, get(usb))
+        assertEquals(1, TestPhone.reviveLog(context).size)
+    }
+
     @Test fun anOffTheRecorderNeverFinishedIsFinishedOnce() = runBlocking {
         DebugSwitchesOff.setMode(context, OffMode.ALL_DEBUGGING_OFF)
         RecorderSwitch.set(context, false)
         DebugSwitchesOff.switchOff(context)
-        // As if it had said "OFF AFTER CALL" and died in the call.
+        // As if it had said "OFF AFTER CALL" and died in the call. The
+        // same reading is an off that landed and a USB debugging the user
+        // switched on before the first look could see it off - the watch
+        // held back (Doze, the Honor's hold, no network): switched off
+        // again, a gap wherever the user's on reads on, that only the
+        // recorder could close (1.18.4's plan, option C).
         put(usb, 1)
         put(wifi, 1)
         DebugSwitchesOff.notePending(context, true)

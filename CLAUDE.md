@@ -58,9 +58,10 @@ Wireless debugging and starts a recorder that runs as the shell user
   on reflection, keep rules or library internals is checked on the shrunk
   build. In #69 every check and the phone ran debug from 0.5 to 0.25.2.
 - The emulator's known faults (the radio answer race on 16 and 17, 17's
-  audio server crash, adb lost, a save line logcat lost; DEVELOPMENT.md
-  lists them) are the script's: it knows each by its signature, repairs the
-  device, checks the repair, and runs the check once more on that boot. A
+  audio server crash, 12's mobile data refused after framework restarts,
+  adb lost, a save line logcat lost; DEVELOPMENT.md lists them) are the
+  script's: it knows each by its signature, repairs the device, checks the
+  repair, and runs the check once more on that boot. A
   failure with no known signature fails the run: it is traced from the run's
   kept logs and fixed, or named as a fault, and never rerun until it passes.
   Beyond the script's repairs, never rerun a check on the emulator it failed
