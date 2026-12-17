@@ -199,6 +199,11 @@ through the real app and daemon, checking what each one leaves behind:
   debugging-off  set to Turn all debugging off: off has the recorder switch
               Wireless and USB debugging off and go, adb with it; on puts all
               of it back and starts the recorder again
+  off-after-call  Turn all debugging off during a call: the recorder
+              switches it off once the call ends, and a USB debugging the
+              user then switches on stays on - also where the app cannot
+              read it; a recorder lost while it waits leaves its off to the
+              app where it reads on, and the off undone where it cannot
   off-just-left  Off from the background, JemRec 20 s off the screen and
               no call up: the process lives (the call service is not sent
               to the foreground, which Android refused)
@@ -706,6 +711,26 @@ def follow_left_open():
                             f"boot it with --wipe")
 
 
+def start_without_wifi_off_in_file(prefs=f"{APP_DIR}/{PREFS}", tmp="/data/local/tmp/jemrec-prefs.xml"):
+    """Start without Wi-Fi switched off in JemRec's own preferences file,
+    the app stopped first, for set_up before it opens the app: no diag
+    without the open, and the open's revive is what opens the port. The
+    file is read again at the app's next start; written back through cat,
+    so it keeps its owner, mode and SELinux label. Its backup too, where a
+    write cut short left one: Android reads that in the file's place
+    (SharedPreferencesImpl.loadFromDisk). True if it was on."""
+    on = '<boolean name="start_without_wifi" value="true" />'
+    both = f"{prefs} {prefs}.bak"
+    sh(f"am force-stop {PKG}")
+    if on not in su(f"cat {both} 2>/dev/null"):
+        return False
+    off = on.replace('"true"', '"false"')
+    su(f"for f in {both}; do [ -f $f ] && sed 's|{on}|{off}|' $f > {tmp} && cat {tmp} > $f; done; rm -f {tmp}")
+    if on in su(f"cat {both} 2>/dev/null"):
+        raise RuntimeError("Start without Wi-Fi still on in JemRec's own preferences file")
+    return True
+
+
 def close_left_open():
     """The port follow_left_open found closed, as a computer's `adb usb`
     does, and adb back on the emulator's own transport for the checks."""
@@ -942,6 +967,21 @@ def set_up(apk):
     quietly(su, f"pm enable {PKG}/.capture.CallMonitorService")
     print(f"installing {apk}")
     adb("install", "-r", apk, check=True, timeout=SLOW_ADB_S)
+    # Start without Wi-Fi off before the app first runs at this boot - the
+    # open below. A check that lost adb before its cleanup left it on
+    # (start_without_wifi on the Android 12 AVD, 2026-12-16): the open's
+    # revive opened the port 12 s in, in the middle of the token's broadcast,
+    # the emulator's own transport went with it, and set_up failed on both of
+    # the run's fresh boots - follow_left_open looks only as the boot ends.
+    if start_without_wifi_off_in_file():
+        print("     (Start without Wi-Fi was left on: switched off in JemRec's own file before it opened)")
+    # And a port a run cut short left open at this boot, closed now the
+    # switch is off (follow_left_open) - before the open, whose revive would
+    # close it itself, the switch off, at some moment of the token's
+    # broadcast (PortChange's CLOSE); closed after, as before 1.18.4, the
+    # revive had left it as it was, the switch still on.
+    if _left_open:
+        close_left_open()
     for permission in ("READ_CALL_LOG", "READ_CONTACTS", "POST_NOTIFICATIONS"):
         sh(f"pm grant {PKG} android.permission.{permission}")  # NOTIFICATIONS fails before 13: fine
     # Setup grants this to the app over its own ADB session, and these checks
@@ -968,10 +1008,6 @@ def set_up(apk):
     # 16 AVD's next boot, whose first revive opened the port before
     # start_without_wifi was watching (2026-10-28).
     set_prefs(start_without_wifi=False)
-    # And a port a run cut short left open at this boot, closed now the
-    # switch is off (follow_left_open).
-    if _left_open:
-        close_left_open()
     # And the screenshots' invented calls off (tools/shoot.py, DemoRecordings):
     # left on, the waveforms are the invented ones and nothing is kept - the
     # waveform check failed on the Android 12 and 13 AVDs, 2026-10-23.
@@ -5844,6 +5880,271 @@ def debugging_off_hidden():
     return said + "; with both hidden from the app and the user's word given"
 
 
+# The user, while adbd is down (off_after_call): there is no adb then, so
+# this runs on the emulator as root, moved first out of adbd's process group
+# - init kills the whole group when adbd stops, and the recorder goes that
+# way - at the root of either hierarchy Android keeps it in (cgroup v2, and
+# v1's /acct before it). It waits up to 300 s for USB debugging to go off,
+# then $1 s later switches it on as Settings does (a write of adb_enabled 1),
+# saying whether JemRec's note of an off still to finish was there then,
+# and reads the switch every second for $2 s. Then on again if it is off, so
+# adb comes back whatever JemRec did. Each line starts with the uptime. Made
+# from tmp/adbd-hidden-usb's reproduction (2026-12-16), whose stand-in lived
+# through adbd's stop on the 17 AVD.
+USER_ON = r"""OUT=/data/local/tmp/jemrec_user_on.txt
+PREFS=/data/data/com.jemcik.jemrec/shared_prefs/jemrec.xml
+now() { cut -d' ' -f1 /proc/uptime; }
+secs() { cut -d. -f1 /proc/uptime; }
+: > $OUT
+echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null
+echo $$ > /acct/cgroup.procs 2>/dev/null
+echo "$(now) groups $(tr '\n' ' ' < /proc/$$/cgroup)" >> $OUT
+end=$(( $(secs) + 300 ))
+until [ "$(settings get global adb_enabled)" = 0 ]; do
+  if [ $(secs) -ge $end ]; then echo "$(now) never off" >> $OUT; break; fi
+  sleep 0.2
+done
+echo "$(now) off" >> $OUT
+sleep $1
+settings put global adb_enabled 1
+echo "$(now) on, note $(grep -c 'name="debug_off_pending" value="true"' $PREFS)" >> $OUT
+end=$(( $(secs) + $2 ))
+while [ $(secs) -lt $end ]; do
+  echo "$(now) usb=$(settings get global adb_enabled)" >> $OUT
+  sleep 1
+done
+if [ "$(settings get global adb_enabled)" != 1 ]; then
+  settings put global adb_enabled 1
+  echo "$(now) on again" >> $OUT
+fi
+echo "$(now) end" >> $OUT
+"""
+USER_ON_PATH = "/data/local/tmp/jemrec_user_on.sh"
+USER_ON_OUT = "/data/local/tmp/jemrec_user_on.txt"
+
+
+def _user_on(after_s, watch_s):
+    """USER_ON started, detached, before the off it waits for - and seen
+    out of every process group init kills: one left in adbd's (uid_N/pid_N,
+    as on the 17 AVD before the move: 0::/system/uid_0/pid_512) would die
+    with adbd, and the check would wait out its time for an adb that never
+    comes back."""
+    with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as f:
+        f.write(USER_ON)
+    adb("push", f.name, USER_ON_PATH, check=True, timeout=SLOW_ADB_S)
+    su(f"rm -f {USER_ON_OUT}")
+    sh(f"su 0 setsid sh {USER_ON_PATH} {after_s} {watch_s} </dev/null >/dev/null 2>&1 &")
+    groups = wait_for(lambda: next((line for line in su(f"cat {USER_ON_OUT} 2>/dev/null").splitlines()
+                                    if " groups " in line), None), 10, "the user's stand-in")
+    assert "uid_" not in groups, f"the user's stand-in is still in a process group adbd's stop ends: {groups}"
+
+
+@contextlib.contextmanager
+def _usb_guarded(what):
+    """USB_GUARD saved for a part of off_after_call that takes adb away, and
+    deleted after. A part that fails with adb gone - not only one whose wait
+    for adb ran out - puts the emulator back from it: a failure between the
+    off and the stand-in's start left adb off and the snapshot deleted
+    (review round 1 of 1.18.4)."""
+    if "OK" not in adb("emu", "avd", "snapshot", "save", USB_GUARD, timeout=SLOW_ADB_S):
+        raise RuntimeError("no snapshot to come back to; not switching debugging off")
+    try:
+        yield
+    except BaseException as e:
+        if not adb_answers():
+            back_from_snapshot(f"{what}: adb gone ({type(e).__name__}: {e})")
+        raise
+    finally:
+        adb("emu", "avd", "snapshot", "delete", USB_GUARD, timeout=SLOW_ADB_S)
+
+
+def _off_during_call(what, log_before):
+    """The stranger's call answered, and JemRec turned off with all
+    debugging during it: the recorder says OFF AFTER CALL and waits. The
+    call is seen up first: after the 16 and 17 images' radio race (FAULTS)
+    Android may hold it ended, and the recorder, with no call to wait out,
+    would go at once, adb with it, before any stand-in is there."""
+    rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_more(r"callwatch: ringing", rings, 15, f"{STRANGER_IN} to ring")
+    time.sleep(2)
+    answer_ring(f"the {what} call")
+    wait_more(r"off-hook \(", answers, 15, f"the {what} call to be answered")
+    time.sleep(4)
+    if "mCallState=2" not in sh("dumpsys telephony.registry | grep -m1 mCallState="):
+        raise RuntimeError(f"the {what} call ended by itself before the off")
+    diag("switch", "--ez", "on", "false")
+    wait_for(lambda: "the recorder says" in revive_since(log_before), 20, "the recorder's answer to the off")
+    said = revive_since(log_before)
+    assert "debugging off: the recorder says OFF AFTER CALL" in said, said
+
+
+def _user_on_done():
+    """USER_ON's lines once it has ended and adb is back; [] until then."""
+    if not adb_answers(timeout=5):
+        return []
+    lines = su(f"cat {USER_ON_OUT} 2>/dev/null").splitlines()
+    return lines if lines and lines[-1].endswith(" end") else []
+
+
+def _off_pending():
+    """JemRec's note of an off the recorder has still to finish."""
+    return 'name="debug_off_pending" value="true"' in su(f"cat {APP_DIR}/shared_prefs/jemrec.xml")
+
+
+def _users_on_stays(lines, what):
+    """From USER_ON's [lines]: the off came, the note was gone by the user's
+    on - the first look after the off had seen it done - and USB debugging
+    stayed on every second after."""
+    said = "\n".join(lines)
+    assert any(l.endswith(" off") for l in lines) and "never off" not in said, f"{what}: the off never came\n{said}"
+    on = next((l for l in lines if " on, note " in l), None)
+    assert on, f"{what}: the user's on never came\n{said}"
+    assert on.endswith(" note 0"), f"{what}: the note of the off was still there at the user's on\n{said}"
+    after = [l for l in lines[lines.index(on):] if " usb=" in l]
+    watched = float(after[-1].split()[0]) - float(on.split()[0]) if after else 0
+    assert watched >= 15, f"{what}: USB debugging read for {watched:.1f} s after the user's on\n{said}"
+    off = [l for l in after if not l.endswith("usb=1")]
+    assert not off, f"{what}: JemRec switched the user's USB debugging off again\n{said}"
+
+
+def _off_after_call_once(api, hidden):
+    """One off during a call (off_after_call), plain or [hidden]."""
+    what = "hidden" if hidden else "plain"
+    set_prefs(off_mode="ALL_DEBUGGING_OFF")
+    sh("settings put global development_settings_enabled 1")
+    sh("settings put global adb_wifi_enabled 0")
+    if hidden:
+        diag("hidesettings", "--ez", "on", "true")
+        set_prefs(setup_dev_options_confirmed=True)
+    start_recorder()
+    before = daemon_pid()
+    log_before = revive_log()
+    with _usb_guarded(what):
+        _off_during_call(what, log_before)
+        assert _off_pending(), f"{what}: no note of the off the recorder is to finish"
+        assert global_setting("adb_enabled") == "1", f"{what}: USB debugging off during the call"
+        _user_on(after_s=20, watch_s=30)
+        adb("emu", "gsm", "cancel", STRANGER_IN)
+        time.sleep(10)
+        lines = wait_for(_user_on_done, 150, f"{what}: adb back after the user's on", step=3)
+    _users_on_stays(lines, what)
+    log_text = revive_since(log_before)
+    assert daemon_pid() != before, f"{what}: the recorder never went"
+    # Its own log, not yet moved to .1: no recorder has started since
+    # (DaemonLauncher moves it at a start).
+    assert "debugging off: Wireless debugging, then USB debugging" in sh("cat /data/local/tmp/jemrec-capture.out"), \
+        f"{what}: the recorder never switched them off"
+    assert "finished what the recorder left undone" not in log_text, log_text
+    assert not _off_pending(), f"{what}: the note of the off is still there"
+    # Read unknown - hidden, or a 0 on Android 17 - the first look took the
+    # off as done, or found the recorder still up and waited it out (the
+    # plan's row 19); read off, the note went with no line.
+    unread = hidden or api >= 37
+    done_unread = "the off is taken as done" in log_text or "USB debugging cannot be read; the app wrote" in log_text
+    assert done_unread == unread, log_text
+    return f"{what}: the user's USB debugging stayed on, the note gone" + (" (read unknown)" if unread else "")
+
+
+def _recorder_lost_in_call(hidden):
+    """The recorder killed while it waits out the call - a crash, or on the
+    Honor a computer's cable - then the call ended and a look
+    (CaptureDaemon.revive, which stands down; a look of the app's own may
+    come first, and finish it while the call is still up, as it always
+    has). Where USB debugging reads on, the app finishes the off itself,
+    and the user's on after that stays. Where it cannot be read ([hidden]),
+    the note goes and debugging stays on: 1.18.4's one cost, that off left
+    undone (its plan, row 8)."""
+    what = "hidden, recorder lost" if hidden else "recorder lost"
+    set_prefs(off_mode="ALL_DEBUGGING_OFF")
+    sh("settings put global development_settings_enabled 1")
+    sh("settings put global adb_wifi_enabled 0")
+    if hidden:
+        diag("hidesettings", "--ez", "on", "true")
+        set_prefs(setup_dev_options_confirmed=True)
+    start_recorder()
+    log_before = revive_log()
+    with _usb_guarded(what):
+        _off_during_call(what, log_before)
+        if not hidden:
+            # Before the kill: once the recorder is gone, a look of the app's
+            # may switch debugging off, and adb with it, at any moment.
+            _user_on(after_s=10, watch_s=20)
+        su(f"kill -9 {daemon_pid()}")
+        if hidden:
+            wait_for(lambda: not daemon_pid(), 10, "the recorder to be gone")
+        adb("emu", "gsm", "cancel", STRANGER_IN)
+        if hidden:
+            wait_for(phone_idle, 10, "the phone to be idle")
+            diag("check", wait=120)
+            log_text = revive_since(log_before)
+            assert "the off is taken as done" in log_text, log_text
+            assert not _off_pending(), f"{what}: the note of the off is still there"
+            assert [global_setting("adb_enabled"), global_setting("adb_wifi_enabled")] == ["1", "0"], \
+                f"{what}: debugging was switched"
+            return f"{what}: the note gone, debugging left on (the one cost)"
+        diag_cut_off("check")
+        time.sleep(5)
+        lines = wait_for(_user_on_done, 120, f"{what}: adb back after the user's on", step=3)
+    _users_on_stays(lines, what)
+    log_text = revive_since(log_before)
+    assert "debugging off: finished what the recorder left undone" in log_text, log_text
+    assert not _off_pending(), f"{what}: the note of the off is still there"
+    return f"{what}: the app finished the off, and the user's on after it stayed"
+
+
+def off_after_call():
+    """Turn all debugging off during a call (1.18.4, tmp/adbd-hidden-usb/
+    PLAN.md): the recorder says OFF AFTER CALL and waits; once the call ends
+    it switches Wireless and USB debugging off, and goes with adbd. The
+    user then switches USB debugging on themselves (USER_ON, as root, since
+    there is no adb): it stays on. Up to 1.18.3, where the app read that 0
+    as unknown - Android 17, or a phone that hides the switches - its note
+    of the off outlived the off, and on 17 the user's on, read as on, was
+    taken for the off left undone and switched off again 3 s later
+    (reproduced on the 17 AVD, 2026-12-16). Plain, and with the debug hide
+    and the user's word, as debugging_off_hidden. Then the recorder killed
+    while it waits: the app finishes the off where USB debugging reads on,
+    and leaves it where it cannot be read. A failed part leaves JemRec on,
+    the hide off and the call ended; one that failed with adb gone, the
+    emulator put back from the snapshot first (_usb_guarded)."""
+    api = int(sh("getprop ro.build.version.sdk").strip())
+    said = []
+    try:
+        for hidden in (False, True):
+            said.append(_off_after_call_once(api, hidden))
+            _back_on_after_off(hidden)
+        for hidden in (False, True):
+            said.append(_recorder_lost_in_call(hidden))
+            _back_on_after_off(hidden)
+    except BaseException:
+        # The stand-in first, then On - which calls off an off still waiting
+        # out a call (OFF CANCELLED) - and only then the call ended: ended
+        # first, the recorder would go, and adb with it (review round 1).
+        quietly(su, "pkill -f '[j]emrec_user_on'")
+        quietly(_back_on_after_off, True)
+        quietly(no_call_left)
+        raise
+    finally:
+        quietly(set_prefs, off_mode=None)
+    return "; ".join(said)
+
+
+def _back_on_after_off(hidden):
+    """JemRec on again - On puts back what the off took and starts the
+    recorder - the hide off and the word taken back, Wireless debugging off
+    as JemRec leaves it between starts."""
+    if hidden:
+        diag("hidesettings", "--ez", "on", "false")
+        set_prefs(setup_dev_options_confirmed=None)
+    diag("switch", "--ez", "on", "true")
+    wait_for(daemon_pid, 90, "the recorder after On")
+    wait_for(recorder_answers, 30, "the recorder answering")
+    assert [global_setting("adb_enabled"), global_setting("development_settings_enabled")] == ["1", "1"], \
+        "On did not put debugging back"
+    set_prefs(off_mode=None)
+
+
 def _quietly(attempt):
     """[attempt]'s answer, or False where it timed out: for a step tried again."""
     try:
@@ -10683,7 +10984,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
-          debugging_off, debugging_off_hidden, developer_options_read, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
+          debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
           framework_restart_message, framework_restart_own_call, unlocking_start,
           wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
@@ -10769,7 +11070,7 @@ TAGS = {
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
     "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off",
-               "debugging_off_hidden", "off_just_left",
+               "debugging_off_hidden", "off_after_call", "off_just_left",
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
@@ -10779,7 +11080,7 @@ TAGS = {
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
                   "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
-                  "hide_developer_options", "debugging_off_hidden", "developer_options_read"),
+                  "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
@@ -10818,6 +11119,7 @@ VERSIONED = {
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
     "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
     "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
+    "off_after_call": (37,),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a
@@ -12137,6 +12439,11 @@ class LogKeeper:
     def __init__(self, folder, name):
         self.paths = {key: os.path.join(folder, f"{name}-{key}.txt") for key in self.STREAMS}
         self.window = {key: [] for key in self.STREAMS}
+        # The radio's last answer to a data call's setup (data_call_refused),
+        # across tries and boots: a fresh boot's own first setup, seconds into
+        # it and long before set_up is done, takes the place of the last
+        # boot's.
+        self.data_answer = None
         self.lock = threading.Lock()
         self.stopping = threading.Event()
         self.procs = {}
@@ -12181,13 +12488,22 @@ class LogKeeper:
                     recent.append(entry)
                     last = entry[:18]
                     out.write(entry)
-                    with self.lock:
-                        self.window[key].append(entry.rstrip("\n"))
+                    self._take(key, entry.rstrip("\n"))
                 proc.wait()
                 proc.stdout.close()
                 out.flush()
                 if not self.stopping.is_set():
                     time.sleep(1)
+
+    def _take(self, key, entry):
+        """A line of stream [key], into the try's window; the radio's answer
+        to a data call's setup kept as its last (data_answer)."""
+        with self.lock:
+            self.window[key].append(entry)
+            if key == "radio" and "< SETUP_DATA_CALL" in entry:
+                m = RIL_LINE.match(entry)
+                if m and m.group(3) == "<" and m.group(4) == "SETUP_DATA_CALL":
+                    self.data_answer = entry
 
     def _watch(self):
         """Each stream silent for SILENT_S ended, for its _follow to join it
@@ -12314,6 +12630,20 @@ FAULTS = {
     # AOSP system/logging liblog/logd_writer.cpp); the run's kept stream has
     # none of it either. One of some 45,000 of the app's lines that run.
     "save_line_lost": "logcat lost the app's line saying it wrote a recording it saved",
+    # The 12 image's radio after the framework's restarts (the checks' `stop`
+    # and `start`): the phone process ends with the framework without ending
+    # its data call - no DEACTIVATE_DATA_CALL in the run's radio log - and
+    # each setup after a restart got a new cid: 1 at the boot, 2 and 3 after
+    # the first two restarts; at the third the radio refused it
+    # (GENERIC_FAILURE), and every setup after it, until a boot. The runs of
+    # 2026-12-15 and 2026-12-16 lost mobile data alike; in the last
+    # (20261216-221728) the other five images answered every setup across
+    # the same restarts. With no mobile data the emulator's console
+    # forwards nothing into the guest, so the door to adbd's port
+    # (follow_port) does not answer - with Android's own data switch off it
+    # did not (probe, 2026-12-16) - and a kick off Wi-Fi waits for a network
+    # it never gets: start_without_wifi and wifi_back failed so in that run.
+    "data_call_refused": "the emulator's radio refused mobile data after the framework's restarts",
 }
 
 # The audio server's crash is the emulator's: with JemRec's recorder stopped
@@ -12536,6 +12866,50 @@ def save_line_lost(lines):
     return None
 
 
+def data_call_refused(lines):
+    """The time of the radio's last answer to a data call's setup among
+    radio [lines] where that answer was a refusal - or None: a setup
+    answered after it, or none at all. The RIL says "< SETUP_DATA_CALL
+    error 2" for one refused, "< SETUP_DATA_CALL DataCallResponse: {...}"
+    for one set up (the Android 12 AVD, 2026-12-16). Read from the keeper's
+    last answer (LogKeeper.data_answer), not the try's window: Telephony's
+    retries were up to 2 min 7 s apart in that boot, and a try between
+    two has none of its own."""
+    refused = None
+    for m in map(RIL_LINE.match, lines):
+        if m and m.group(3) == "<" and m.group(4) == "SETUP_DATA_CALL":
+            refused = m.group(1) if m.group(5).lstrip().startswith("error") else None
+    return refused
+
+
+# What a lost mobile data call explains: adb through the door gone with it
+# (reach and adb_ready over follow_port), and the kick off Wi-Fi waiting for a
+# network (wifi_back) - the two failures of 2026-12-16.
+DATA_NEEDED = re.compile(r"adb to the emulator|the kick to fail off Wi-Fi")
+
+
+def data_needed(error):
+    """Whether [error], or one it was raised from, is a failure a lost
+    mobile data call explains: an adb command that hung on the door - the
+    console's forward, which the mobile data takes with it; a hang on the
+    emulator's own transport it does not explain - or one of DATA_NEEDED's."""
+    seen = set()
+    while error is not None and id(error) not in seen:
+        on_door = (isinstance(error, subprocess.TimeoutExpired) and error.cmd and len(error.cmd) > 2
+                   and error.cmd[0] == "adb" and error.cmd[1] == "-s" and error.cmd[2].startswith("127.0.0.1:"))
+        if on_door or DATA_NEEDED.search(str(error)):
+            return True
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return False
+
+
+def data_connected(registry):
+    """Whether Telephony's registry, as `dumpsys telephony.registry` prints
+    it, has mobile data connected (TelephonyManager.DATA_CONNECTED)."""
+    return re.search(r"mDataConnectionState=2\b", registry) is not None
+
+
 # The numbers the checks ring in from: what a call the modem kept as it was
 # answered is from (ring_in's callers).
 RINGS_IN = (STRANGER_IN, CONTACT)
@@ -12619,6 +12993,17 @@ def emulator_fault(error):
 
 
 def _emulator_fault(error):
+    # The radio's refusal first, before anything asks the phone: a door gone
+    # with the mobile data takes adb with it (start_without_wifi), as reach's
+    # wait or as a hang - read after a hang's wait for adb below, it was
+    # adb_lost, put right on the same boot with no data still. Only for a
+    # failure a lost data call explains (data_needed): a framework_restart
+    # check's own cleanup restarts the framework after a failure of its own,
+    # and is refused just the same (review of the run's fixes, 2026-12-17).
+    if KEEPER and data_needed(error):
+        refused = data_call_refused([KEEPER.data_answer] if KEEPER.data_answer else [])
+        if refused:
+            return "data_call_refused", f"{FAULTS['data_call_refused']} ({refused})"
     if adb_hung(error):
         try:
             wait_for(adb_answers, 15, "", step=3)
@@ -12705,7 +13090,23 @@ def boot_afresh(why):
 
 def repair(fault):
     """The emulator put right after [fault], and the repair checked: True
-    if it is the same boot still, False if it had to be booted afresh."""
+    if it is the same boot still, False if it had to be booted afresh. A
+    repair that fails - a read of the phone that hangs, a wait whose time
+    is up, adb refusing a command, an assert on what it read - is a boot
+    afresh too, as a check's emulator is put right beyond the repairs:
+    raised, it ended the run in a traceback with no summary (_tries calls
+    this from its handler; review of the run's fixes, 2026-12-17). A
+    mistake in the code is still raised."""
+    if fault not in FAULTS:
+        raise ValueError(fault)
+    try:
+        return _repair(fault)
+    except (subprocess.SubprocessError, TimeoutError, RuntimeError, OSError, AssertionError) as e:
+        boot_afresh(f"{fault}: its repair failed ({first_line(e)})")
+        return False
+
+
+def _repair(fault):
     if fault == "radio_race":
         race = radio_race(KEEPER.since()["radio"] + KEEPER.since()["logcat"]) if KEEPER else None
         if not race or race[2] != "answer":
@@ -12740,6 +13141,26 @@ def repair(fault):
         # right but the check's own reading, run again.
         print("     (nothing to put right: the recording was saved)")
         return True
+    if fault == "data_call_refused":
+        # Only a boot gives the radio's contexts back. Airplane mode off and
+        # on, and the modem's data off and on (`gsm data`), brought no data
+        # back on the same AVD after a restart that had left it without any
+        # (probe, 2026-12-16).
+        boot_afresh("the emulator's radio refused mobile data")
+
+        def connected():
+            # A short read: one hung for adb's full minute was the whole wait.
+            try:
+                return data_connected(adb("shell", "dumpsys telephony.registry | grep -m1 mDataConnectionState=",
+                                          timeout=10))
+            except subprocess.TimeoutExpired:
+                return False  # a read that hung: not connected yet, not a second boot (repair)
+        try:
+            wait_for(connected, 60, "", step=2)
+        except TimeoutError:
+            raise BootFailed(f"{home_serial}: no mobile data 60 s after a fresh boot") from None
+        print("     (mobile data connected again)")
+        return False
     if fault == "adb_lost":
         unfollow_port()
         for target in {serial, home_serial}:
@@ -13577,6 +13998,9 @@ def race_put_right(where):
     except BootFailed:
         raise
     except Exception as e:  # noqa: BLE001 - the next loop top looks again
+        # The phone's own failures boot afresh in repair(); what is left here
+        # is anything else, said and not raised: the try is over, and its
+        # verdict stands.
         print(f"     (not put right: {e})")
         return True, False
 

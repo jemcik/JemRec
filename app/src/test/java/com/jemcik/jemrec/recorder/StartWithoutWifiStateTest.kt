@@ -223,23 +223,80 @@ class StartWithoutWifiStateTest {
         assertNull(CaptureDaemon.portChangeDue(context, onWifi = true))
     }
 
+    /** The port's properties not answering, and adbd's state as [adbd]:
+     *  init.svc.adbd, null for a getprop that did not answer. */
+    private fun portUnread(adbd: String?) {
+        StartWithoutWifi.readProperty = { if (it == "init.svc.adbd") adbd else null }
+    }
+
+    /** readyForUser with a probe that answers [answers], and whether it was
+     *  probed. */
+    private fun readyForUser(answers: Boolean): Pair<Boolean, Boolean> {
+        var probed = false
+        val ready = StartWithoutWifi.readyForUser(context) { probed = true; answers }
+        return ready to probed
+    }
+
     @Test fun whatTheScreensSayOfAPortThatCannotBeReadIsWhetherItAnswers() {
         // Opened this boot, then perhaps closed by a computer's `adb usb`,
-        // which no property read here can show: with adbd running (USB
-        // debugging on), the port answering is what says it - else turning
-        // all debugging off away from Wi-Fi would go ahead unasked.
-        noAnswer()
+        // which no property read here can show: with adbd running, the port
+        // answering is what says it - else turning all debugging off away
+        // from Wi-Fi would go ahead unasked (P1, P2).
         armed()
-        assertTrue(StartWithoutWifi.readyForUser(context) { true })
-        assertFalse(StartWithoutWifi.readyForUser(context) { false })
+        portUnread("running")
+        assertEquals(true to true, readyForUser(answers = true))
+        assertEquals(false to true, readyForUser(answers = false))
         // adbd stopped (all debugging off): nothing answers anyway, and this
-        // boot's open is all there is to go on, as for the revive.
+        // boot's open is all there is to go on, as for the revive (P3).
+        portUnread("stopped")
         Settings.Global.putInt(context.contentResolver, GlobalSettings.ADB_ENABLED, 0)
-        assertTrue(StartWithoutWifi.readyForUser(context) { false })
+        assertEquals(true to false, readyForUser(answers = false))
+        // Stopped with USB debugging on, as the Honor after an unplug: the
+        // port may have been closed before it (P4).
+        Settings.Global.putInt(context.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        assertEquals(false to true, readyForUser(answers = false))
+        // On its way, or unread: the probe says (P6).
+        listOf("stopping", "restarting", null).forEach {
+            portUnread(it)
+            assertEquals("$it", false to true, readyForUser(answers = false))
+        }
         // Never opened: answering or not, not JemRec's to count on.
         StartWithoutWifi.forget(context, stillOpen = false)
-        Settings.Global.putInt(context.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        portUnread("running")
         assertFalse(StartWithoutWifi.readyForUser(context) { true })
+    }
+
+    /** Where the phone may hide USB debugging (here one marked as hiding,
+     *  its Developer options off), a 0 reads UNKNOWN with adbd up - USB
+     *  debugging on and unseen, or Wireless debugging on. Before 1.18.4 that
+     *  read as adbd off, and a port a computer's `adb usb` had closed was
+     *  taken as ready unprobed: Turn all debugging off away from Wi-Fi went
+     *  ahead without its question, with no port for On to come back over
+     *  (P2). */
+    @Test fun aPortClosedUnderAHiddenUsbDebuggingIsProbed() {
+        armed()
+        portUnread("running")
+        com.jemcik.jemrec.setup.Setup.confirmDeveloperOptions(context)
+        Settings.Global.putInt(context.contentResolver, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED, 0)
+        Settings.Global.putInt(context.contentResolver, GlobalSettings.ADB_ENABLED, 0)
+        try {
+            assertEquals(GlobalSettings.Reading.UNKNOWN, GlobalSettings.read(context, GlobalSettings.ADB_ENABLED))
+            assertEquals(false to true, readyForUser(answers = false))
+            // And with adbd stopped, unread is no reason to probe (P3).
+            portUnread("stopped")
+            assertEquals(true to false, readyForUser(answers = false))
+        } finally {
+            com.jemcik.jemrec.Prefs.of(context).edit().remove(GlobalSettings.KEY_USER_SAYS_ON).commit()
+        }
+    }
+
+    /** The property, where it can be read, says it, with no probe (P7). */
+    @Test fun aPortThePropertyNamesIsNotProbed() {
+        armed()
+        setToOwn()
+        assertEquals(true to false, readyForUser(answers = false))
+        properties("service.adb.tcp.port" to "0")
+        assertEquals(false to false, readyForUser(answers = true))
     }
 
     @Test fun aResetThatCouldNotCloseItKeepsItJemRecsToClose() {

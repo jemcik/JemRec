@@ -151,8 +151,9 @@ class LogLinesTest {
          *  lines was checked by its first piece only (review round 24). */
         const val LITERALS = """$STR(?:$GAP*$STR)*"""
 
-        /** Android's own words in what [OURS] reads: the notification dump
-         *  frames the app's text in its own record format. */
+        /** Words in what [OURS] reads that are not the app's: Android's own
+         *  (the notification dump frames the app's text in its own record
+         *  format), and the checks' own stand-ins'. */
         val ANDROIDS = setOf(
             "NotificationRecord(",
             // The notification dump's word for a record's channel; the id
@@ -168,6 +169,10 @@ class LogLinesTest {
             // ours (review r11c, L2).
             "Process:",
             "Timestamp:",
+            // The check's own stand-in for the user, while adbd is down
+            // (USER_ON, off_after_call): its lines, not the app's.
+            "never off",
+            "on, note",
         )
 
         /** The text of [LITERALS]' pieces, joined as Python joins them. */
@@ -564,6 +569,10 @@ class LogLinesTest {
                 "newest exit reason 10" to listOf("\"newest exit \${newest?.let {", "\"reason \${it.reason} importance "),
                 "debugging off: the recorder says OFF NOW" to
                     listOf("\"debugging off: the recorder says \${reply ?: \"nothing\"}\"", "OFF_NOW = \"OFF NOW\""),
+                "debugging off: the recorder says OFF AFTER CALL" to listOf(
+                    "\"debugging off: the recorder says \${reply ?: \"nothing\"}\"",
+                    "OFF_AFTER_CALL = \"OFF AFTER CALL\"",
+                ),
                 "debugging back on: USB_DEBUGGING" to listOf(
                     "\"debugging back on: \${off.inOrderBackOn().joinToString { it.name }}\"",
                     "DebugSwitch.USB_DEBUGGING",

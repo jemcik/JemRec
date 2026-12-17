@@ -7067,7 +7067,17 @@ readers take an UNKNOWN as on Android 17:
 - the revive writes the shield every time;
 - *Turn all debugging off* waits for the recorder to go, rather than reading
   whether its writes landed;
-- Start without Wi-Fi takes adbd as off and skips its port probe.
+- an off the recorder was to finish after a call is asked of the recorder at
+  the next look, and with none answering is taken as done (see [Off, and
+  debugging with it](#off-and-debugging-with-it)).
+
+Where adbd's port property does not answer (getprop's 2 s), Start without
+Wi-Fi's port probe goes by adbd's own state, not by USB debugging alone
+(1.18.4): it is skipped only where adbd reads stopped and USB debugging does
+not read on. Until then an unknown read of USB debugging counted as adbd
+off, and the probe was skipped with adbd up. A port a computer's `adb usb`
+had closed then passed for open, and *Turn all debugging off* away from
+Wi-Fi went ahead without its question.
 
 Wireless debugging was left readable by Android 17 so far (QPR3 may change
 that: see [Wireless debugging, only to
@@ -7375,7 +7385,27 @@ leaves its off unfinished; the next revive or keep-alive run that finds no
 recorder finishes it, once; one still up whose Off was cut short before it
 answered - the app killed while it asked - is asked again by the next look,
 and goes. USB debugging the user switches on themselves while JemRec is off
-stays on. Switched off, JemRec takes down the recorder-down alert at once,
+stays on.
+
+Where USB debugging cannot be read (Android 17, or a phone marked as hiding:
+[Reading the debugging switches](#reading-the-debugging-switches)), the look
+cannot tell an off that landed from one left undone. It asks the recorder if
+one answers, as above; one that goes now is waited for, and the app writes
+the off too; one not seen to go within the wait keeps the note for the next
+look. With none answering, the off is taken as done (1.18.4). Until then the
+note was kept, and on a phone that tells the truth but is read as unknown -
+the Honor, the 17 emulator - the user's own USB debugging, switched on
+later, read on, was taken for the off left undone and switched off again, 3
+s after it (reproduced on the 17 emulator, 2026-12-16). What that costs:
+where the phone hides the switch, an off left undone by a recorder that died
+waiting out a call stays undone. And on every phone where the user's on
+reads on (the Honor, the 17 emulator, and phones before 17 that do not
+hide), a USB debugging switched on before the first look after the off has
+seen it land - that look held back by Doze, or on the Honor while the phone
+is in use - is still switched off again. Only the recorder, saying when its
+off lands, could tell those apart.
+
+Switched off, JemRec takes down the recorder-down alert at once,
 and again whenever it stands down: a recorder down is no problem then. Start fresh puts Developer options back,
 since setup sends the user there.
 

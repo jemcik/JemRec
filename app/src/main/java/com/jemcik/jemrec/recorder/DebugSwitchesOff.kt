@@ -54,6 +54,58 @@ enum class DebugSwitch(val setting: String) {
     USB_DEBUGGING(GlobalSettings.ADB_ENABLED),
 }
 
+/**
+ * What a look does with an off the recorder has still to finish
+ * (DebugSwitchesOff.finishOffLeftUndone), by what USB debugging reads and
+ * what the recorder says. The recorder is looked for only where USB
+ * debugging does not read off, and asked again only where it answers.
+ */
+internal enum class OffLeftUndone {
+    /** Kept: the recorder has it, waiting out a call or told again. */
+    KEEP,
+
+    /** Dropped: the off landed, or nothing the app can read could finish it. */
+    DROP,
+
+    /** The app writes the off, and the note goes. */
+    FINISH,
+
+    /** The recorder goes now, where USB debugging cannot be read: the app
+     *  waits for it to be gone, then writes the off too (afterOffNow). */
+    WAIT_THEN_FINISH,
+}
+
+/**
+ * [OffLeftUndone] from USB debugging's reading [usb], [recorderUp] (asked
+ * only where it reads ON or UNKNOWN) and [askAgain] (only where a recorder
+ * answers; its reply).
+ *
+ * UNKNOWN with no recorder drops the note. On a phone that tells the truth
+ * and is read UNKNOWN (the Honor, the 37.2 emulator), that 0 is the off
+ * landed - and kept, the note took the user's own USB debugging, switched on
+ * later, for the off left undone, and switched it off again (reproduced on
+ * the 37.2 emulator, 2026-12-16). On one that hides it, nothing could ever
+ * act on the note while it hides: every read is 0. What that costs is an
+ * off left undone by a recorder that died waiting out a call, on a phone
+ * that hides: it stays undone. CallVault, for the same blindness: "after a
+ * reboot nothing proves who set it, and 'not ours' is the safe side"
+ * (UsbTurnOff).
+ */
+internal inline fun offLeftUndone(
+    usb: GlobalSettings.Reading,
+    recorderUp: () -> Boolean,
+    askAgain: () -> OffReply.Kind?,
+): OffLeftUndone = when {
+    usb == GlobalSettings.Reading.OFF -> OffLeftUndone.DROP
+    recorderUp() -> {
+        val reply = askAgain()
+        if (usb == GlobalSettings.Reading.UNKNOWN && reply == OffReply.Kind.NOW) OffLeftUndone.WAIT_THEN_FINISH
+        else OffLeftUndone.KEEP
+    }
+    usb == GlobalSettings.Reading.ON -> OffLeftUndone.FINISH
+    else -> OffLeftUndone.DROP
+}
+
 /** What turning JemRec off with this choice switches off. */
 internal fun OffMode.switchesOff(): Set<DebugSwitch> = when (this) {
     OffMode.KEEP_DEBUGGING -> emptySet()
@@ -107,7 +159,8 @@ object DebugSwitchesOff {
     private const val KEY_OFF_PENDING = "debug_off_pending"
 
     /** How long On waits for a recorder already writing the switches off to
-     *  be gone, and Off for one whose writes may have been refused: two
+     *  be gone, and Off - or a look that asked it again - for one whose
+     *  writes may have been refused or cannot be read (afterOffNow): two
      *  `settings put`s, each read back since 0.25.2, the 3 s it allows adbd
      *  after them, and the confirmed probe's own 2.4 s to say no
      *  (DaemonLauncher). Over by then, Off leaves the rest to the next
@@ -224,33 +277,7 @@ object DebugSwitchesOff {
             Log.i(TAG, "debugging off: the recorder says ${reply ?: "nothing"}")
             ReviveLog.note(context, "debugging off: the recorder says ${reply ?: "nothing"}")
             notePending(context, reply?.kind == OffReply.Kind.AFTER_CALL || reply?.kind == OffReply.Kind.NOW)
-            if (reply?.kind == OffReply.Kind.NOW) {
-                // Landed, USB debugging reads off at once, and nothing is left
-                // to wait for. Refused - an OPPO, OnePlus or realme phone with
-                // its Developer options switch off refuses the shell those
-                // writes (ShellGrant) - the recorder goes 3 s after them, and
-                // the app, holding the permission, then finishes the off. Not
-                // measured: no such phone here.
-                val gone = withTimeoutOrNull(RECORDER_GOING_MS) {
-                    while (GlobalSettings.read(context, GlobalSettings.ADB_ENABLED) != GlobalSettings.Reading.OFF &&
-                        CaptureDaemon.isRunningConfirmed(context)
-                    ) delay(250)
-                    true
-                } == true
-                if (GlobalSettings.read(context, GlobalSettings.ADB_ENABLED) == GlobalSettings.Reading.UNKNOWN) {
-                    // Hidden from the app (GlobalSettings.mayHide), so
-                    // whether the writes landed cannot be read, and
-                    // finishOffLeftUndone leaves it alone. This off is the app's own, a moment old: once the
-                    // recorder is gone the app writes them too, which changes
-                    // nothing where they landed.
-                    if (gone) {
-                        writeDebuggingOff(context)
-                        notePending(context, false)
-                    }
-                } else {
-                    finishOffLeftUndone(context)
-                }
-            }
+            if (reply?.kind == OffReply.Kind.NOW) afterOffNow(context)
             if (reply == null) writeDebuggingOff(context)
         } else if (DebugSwitch.WIRELESS_DEBUGGING in switching) {
             RecorderLifecycle.write(context, GlobalSettings.ADB_WIFI_ENABLED, false)
@@ -311,32 +338,79 @@ object DebugSwitchesOff {
      * before the recorder answered (switchOff). Only that off: USB debugging
      * the user switched on themselves while JemRec is off is theirs, and the
      * note is dropped the first time USB debugging is seen off - the
-     * recorder finished. Left alone where the phone may hide the setting from
-     * the app (UNKNOWN, GlobalSettings.mayHide). A recorder that answers, asked the confirmed way (one
-     * missed ping is not a dead recorder), may be waiting on a call, or may
-     * never have been told: it is asked again, and goes as it answers - now,
-     * or after its call. A second go changes nothing for one already waiting
-     * (the daemon's DebuggingOff.goOffWhenFree).
+     * recorder finished - or cannot be read with no recorder to ask
+     * (offLeftUndone, where the phone may hide it: GlobalSettings.mayHide). A
+     * recorder that answers, asked the confirmed way (one missed ping is not
+     * a dead recorder), may be waiting on a call, or may never have been
+     * told: it is asked again, and goes as it answers - now, or after its
+     * call. A second go changes nothing for one already waiting (the
+     * daemon's DebuggingOff.goOffWhenFree).
      */
     suspend fun finishOffLeftUndone(context: Context) {
-        val prefs = Prefs.of(context)
-        if (!prefs.getBoolean(KEY_OFF_PENDING, false)) return
-        when (GlobalSettings.read(context, GlobalSettings.ADB_ENABLED)) {
-            GlobalSettings.Reading.OFF -> {
-                prefs.edit { remove(KEY_OFF_PENDING) }
-                return
-            }
-            GlobalSettings.Reading.UNKNOWN -> return
-            GlobalSettings.Reading.ON -> Unit
-        }
-        if (CaptureDaemon.isRunningConfirmed(context)) {
+        if (!Prefs.of(context).getBoolean(KEY_OFF_PENDING, false)) return
+        finishOffLeftUndone(context, GlobalSettings.read(context, GlobalSettings.ADB_ENABLED))
+    }
+
+    /** [finishOffLeftUndone] with the note set, by USB debugging's reading
+     *  [usb]. Called again only by afterOffNow, and with a [usb] that is not
+     *  UNKNOWN, so never round again: only UNKNOWN waits. */
+    private suspend fun finishOffLeftUndone(context: Context, usb: GlobalSettings.Reading) {
+        val step = offLeftUndone(usb, recorderUp = { CaptureDaemon.isRunningConfirmed(context) }) {
             val reply = CaptureDaemon.debuggingOff(context, go = true)
             ReviveLog.note(context, "debugging off: asked the recorder again, it says ${reply ?: "nothing"}")
-            return
+            reply?.kind
         }
-        writeDebuggingOff(context)
-        prefs.edit { remove(KEY_OFF_PENDING) }
-        ReviveLog.note(context, "debugging off: finished what the recorder left undone")
+        when (step) {
+            OffLeftUndone.KEEP -> Unit
+            OffLeftUndone.DROP -> {
+                Prefs.of(context).edit { remove(KEY_OFF_PENDING) }
+                if (usb == GlobalSettings.Reading.UNKNOWN) {
+                    ReviveLog.note(context, "debugging off: USB debugging cannot be read and no recorder answers; the off is taken as done")
+                }
+            }
+            OffLeftUndone.FINISH -> {
+                writeDebuggingOff(context)
+                Prefs.of(context).edit { remove(KEY_OFF_PENDING) }
+                ReviveLog.note(context, "debugging off: finished what the recorder left undone")
+            }
+            OffLeftUndone.WAIT_THEN_FINISH -> afterOffNow(context)
+        }
+    }
+
+    /**
+     * After the recorder's "OFF NOW", to Off (switchOff) or to a look that
+     * asked it again (finishOffLeftUndone): wait, up to [RECORDER_GOING_MS],
+     * for USB debugging to read off or the recorder to be gone. Landed, USB
+     * debugging reads off at once where it can be read, and nothing is left
+     * to wait for. Refused - an OPPO, OnePlus or realme phone with its
+     * Developer options switch off refuses the shell those writes
+     * (ShellGrant) - the recorder goes 3 s after them, and the app, holding
+     * the permission, then finishes the off. Not measured: no such phone
+     * here.
+     *
+     * Where USB debugging cannot be read (GlobalSettings.mayHide), whether
+     * the writes landed cannot be told. This off is a moment old and the
+     * recorder's own: once the recorder is gone the app writes them too,
+     * which changes nothing where they landed. Not seen to go within the
+     * wait, the note stays for the next look.
+     */
+    private suspend fun afterOffNow(context: Context) {
+        val gone = withTimeoutOrNull(RECORDER_GOING_MS) {
+            while (GlobalSettings.read(context, GlobalSettings.ADB_ENABLED) != GlobalSettings.Reading.OFF &&
+                CaptureDaemon.isRunningConfirmed(context)
+            ) delay(250)
+            true
+        } == true
+        val usb = GlobalSettings.read(context, GlobalSettings.ADB_ENABLED)
+        if (usb != GlobalSettings.Reading.UNKNOWN) {
+            finishOffLeftUndone(context, usb)
+        } else if (gone) {
+            writeDebuggingOff(context)
+            notePending(context, false)
+            ReviveLog.note(context, "debugging off: the recorder is gone, and USB debugging cannot be read; the app wrote the off too")
+        } else {
+            ReviveLog.note(context, "debugging off: the recorder was not seen to go within the wait, and USB debugging cannot be read; the note stays")
+        }
     }
 
     /**

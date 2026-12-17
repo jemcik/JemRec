@@ -1,0 +1,1 @@
+1.18.4: After Turn all debugging off finishes at the end of a call, USB debugging you switch on yourself stays on. On some phones with Android 17, and some that keep Developer options from apps, JemRec could switch it off again a few seconds later.

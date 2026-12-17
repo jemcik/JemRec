@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.adb.AdbTransport
+import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.system.LoopbackSocket
 import com.jemcik.jemrec.system.SystemProperty
@@ -308,21 +309,41 @@ object StartWithoutWifi {
 
     /**
      * [ready], as the screens and the question before turning off say it.
-     * Where the property cannot be read and adbd runs - USB debugging on -
-     * the port answering is what says it: a computer's `adb usb` closes it
-     * unseen otherwise, and turning all debugging off away from Wi-Fi would
-     * go ahead without its question, with nothing to come back on over. Not
-     * for the revive, which waits for an adbd only just starting
-     * (PortChange.connectOnPort). [answersOn] is for the tests: the JVM's
-     * loopback is no phone's.
+     * Where the property cannot be read and adbd may be running, the port
+     * answering is what says it: a computer's `adb usb` closes it unseen
+     * otherwise, and turning all debugging off away from Wi-Fi would go
+     * ahead without its question, with nothing to come back on over. Only
+     * adbd seen stopped skips the probe ([adbdDown]). Not for the revive,
+     * which waits for an adbd only just starting (PortChange.connectOnPort).
+     * [answersOn] is for the tests: the JVM's loopback is no phone's.
      */
     fun readyForUser(context: Context, answersOn: (Int) -> Boolean = ::answers): Boolean =
         portSet() ?: run {
-            val adbdOff = !GlobalSettings.isOn(context, GlobalSettings.ADB_ENABLED)
+            val down by lazy {
+                adbdDown(
+                    AdbdState.state(readProperty("init.svc.adbd")) { readProperty("init.svc.zygote") },
+                    GlobalSettings.read(context, GlobalSettings.ADB_ENABLED),
+                )
+            }
             val own = ownPort(context)
-            (armedThisBoot(context) && own != null && (adbdOff || answersOn(own))) ||
-                (legacyOpenedThisBoot(context) && (adbdOff || answersOn(LEGACY_PORT)))
+            (armedThisBoot(context) && own != null && (down || answersOn(own))) ||
+                (legacyOpenedThisBoot(context) && (down || answersOn(LEGACY_PORT)))
         }
+
+    /**
+     * Whether [readyForUser] may skip its probe: adbd stopped, as init says
+     * ([adbd], AdbdState), and USB debugging not read on ([usb]). Nothing
+     * answers then, and this boot's ask is all there is to go on, as for the
+     * revive. USB debugging read on is still probed: the Honor stops adbd at
+     * an unplug with the switch left on (2026-10-24), and a computer may have
+     * closed the port before it. Not "USB debugging not on" by itself, as
+     * before 1.18.4: where the phone may hide it (GlobalSettings.mayHide) it
+     * reads UNKNOWN with adbd up, and the probe was skipped where it was
+     * needed. adbd on its way or unread (UNKNOWN): the probe says, and no
+     * answer costs only the question.
+     */
+    internal fun adbdDown(adbd: AdbdState.State, usb: GlobalSettings.Reading): Boolean =
+        adbd == AdbdState.State.STOPPED && usb != GlobalSettings.Reading.ON
 
     /** Whether anything answers on 127.0.0.1:[port] now - adbd, once it is up. */
     fun answers(port: Int): Boolean = runCatching {
