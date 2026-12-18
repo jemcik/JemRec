@@ -46,6 +46,15 @@ class CallRowsTest {
         assertEquals(a.uri, shown.uri)
     }
 
+    /** Missing while a place did not answer: out of reach, with no bin -
+     *  it may be there still (1.19.1). */
+    @Test fun aRecordingOutOfReachIsNotSaidToBeDeleted() {
+        assertEquals(
+            "3:12 · Recording out of reach",
+            outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.OUT_OF_REACH)),
+        )
+    }
+
     @Test fun timesAreInLatinDigitsInAnyLanguage() {
         val before = java.util.Locale.getDefault()
         try {

@@ -4,12 +4,14 @@ import android.app.Application
 import android.content.IntentSender
 import com.jemcik.jemrec.recordings.BulkDeleteResult
 import com.jemcik.jemrec.recordings.DeleteResult
+import com.jemcik.jemrec.recordings.MediaStoreRecordings
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.Trash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -29,6 +31,11 @@ internal class TrashActions(
      *  notifications with them. Empty for a restore. */
     private var asking: List<String>? = null
 
+    /** What the question out deletes for good: a yes marks the calls of
+     *  those gone since gone in the call ledger (Trash.leftUnlessListed).
+     *  Empty for a move to the trash or back. */
+    private var askingGone: List<Recording> = emptyList()
+
     /** What a no to the question out is said as: a restore's was "deletion
      *  cancelled". */
     private var refusedAs = DELETION_CANCELLED
@@ -37,7 +44,9 @@ internal class TrashActions(
      *  moves and how a no is said: two deletes, each with its own, held one
      *  between them - the first was never asked, or its yes took the other's
      *  notifications. */
-    private val questions = ArrayDeque<Triple<IntentSender, List<String>, String>>()
+    private val questions = ArrayDeque<Question>()
+
+    private data class Question(val request: IntentSender, val leaving: List<String>, val refused: String, val gone: List<Recording>)
 
     /** Back out of the trash, as it was. */
     fun restore(recording: Recording) = actions.run(Action.RESTORE) {
@@ -56,7 +65,7 @@ internal class TrashActions(
         val all = state.value.trashed
         if (all.isEmpty()) return@run
         val result = withContext(Dispatchers.IO) { Trash.restoreAll(app, all) }
-        report(all.size, result, done = { "restored $it" }, refused = RESTORE_CANCELLED)
+        report(result, done = { "restored $it" }, refused = RESTORE_CANCELLED)
         reading.now()
     }
 
@@ -86,7 +95,7 @@ internal class TrashActions(
                 val result = withContext(Dispatchers.IO) { Trash.deleteForGood(app, still) }
                 // Any list open reads it again (RecordingsList's delete).
                 if (result.deleted > 0) RecordingLibrary.announce("deleted for good")
-                report(still.size, result, done = { "deleted for good $it" }, leaving = true)
+                report(result, done = { "deleted for good $it" }, leaving = true, forGood = true)
                 reading.now()
             } finally {
                 claims.letGo(all)
@@ -102,31 +111,43 @@ internal class TrashActions(
      *  failed. [done] and [couldNot] word each count; [leaving], the question
      *  takes their notifications with a yes. */
     fun report(
-        of: Int,
         result: BulkDeleteResult,
         done: (Int) -> String,
         couldNot: (Int) -> String = { "could not do $it" },
         leaving: Boolean = false,
         refused: String = DELETION_CANCELLED,
+        forGood: Boolean = false,
     ) {
-        val asked = of - result.deleted - result.failed
+        // What Android is asked about, as named: not what was left over of
+        // the count asked to act on, where one found back in the list
+        // (Trash.deleteForGood) was counted as asked about (1.19's lows, G4).
+        val asked = result.disputed.size
         val summary = listOfNotNull(
             done(result.deleted).takeIf { result.deleted > 0 },
             "asking Android about $asked".takeIf { result.needsConsent != null && asked > 0 },
             couldNot(result.failed).takeIf { result.failed > 0 },
         ).joinToString(", ")
         if (result.failed > 0) log.tell(summary) else if (summary.isNotEmpty()) log.say(summary)
-        result.needsConsent?.let { askAndroid(it, if (leaving) result.disputed else emptyList(), refused) }
+        result.needsConsent?.let {
+            askAndroid(it, if (leaving) result.disputed else emptyList(), refused, if (forGood) result.disputedRecordings else emptyList())
+        }
     }
 
     /** Android's question for [request], over whichever screen is up
-     *  (MainScreen launches it); a yes takes [leaving]'s notifications. */
-    fun askAndroid(request: IntentSender, leaving: List<String> = emptyList(), refused: String = DELETION_CANCELLED) {
+     *  (MainScreen launches it); a yes takes [leaving]'s notifications, and
+     *  marks the calls of [gone]'s rows deleted for good. */
+    fun askAndroid(
+        request: IntentSender,
+        leaving: List<String> = emptyList(),
+        refused: String = DELETION_CANCELLED,
+        gone: List<Recording> = emptyList(),
+    ) {
         if (asking != null) {
-            questions.addLast(Triple(request, leaving, refused))
+            questions.addLast(Question(request, leaving, refused, gone))
             return
         }
         asking = leaving
+        askingGone = gone
         refusedAs = refused
         state.update { it.copy(deleteConsent = request) }
     }
@@ -141,9 +162,19 @@ internal class TrashActions(
         if (!granted) log.say(refusedAs)
         reading.refresh()
         val left = asking.orEmpty()
+        val gone = askingGone
         asking = null
-        if (granted) left.forEach { Trash.left(app, it) }
-        questions.removeFirstOrNull()?.let { (request, leaving, refused) -> askAndroid(request, leaving, refused) }
+        askingGone = emptyList()
+        // Each that left the list with the yes; one by the same name still
+        // listed keeps its notice (Trash.leftUnlessListed). Off the main
+        // thread: the list is read for it.
+        if (granted && (left.isNotEmpty() || gone.isNotEmpty())) {
+            OUTLIVING.launch(Dispatchers.IO) {
+                // Each whose row is gone: a yes is no proof (isGone).
+                Trash.leftUnlessListed(app, left.toSet(), gone.filter { MediaStoreRecordings.isGone(app, it.uri) })
+            }
+        }
+        questions.removeFirstOrNull()?.let { askAndroid(it.request, it.leaving, it.refused, it.gone) }
     }
 
     private companion object {

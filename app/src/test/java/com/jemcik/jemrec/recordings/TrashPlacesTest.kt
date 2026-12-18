@@ -59,6 +59,22 @@ class TrashPlacesTest {
         assertTrue(FakeMediaStore.rows.single().trashed)
     }
 
+    /** A row in Recently deleted already - moved meanwhile by the
+     *  notice's Delete, or by another app - is not trashed again: Android
+     *  would give it a new expiry and file name, as the fake does here, and
+     *  the Undo's pin, read at its Delete, would match no copy (1.19.1's
+     *  review). It is there, which is all a trash says. */
+    @Test fun aRowInRecentlyDeletedAlreadyKeepsItsExpiry() {
+        FakeMediaStore.trashesAsAndroid = true
+        val file = File(app.cacheDir, "media/.trashed-1700000000-$a").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8)) }
+        FakeMediaStore.rows += FakeMediaStore.Row(1, a, trashed = true, expiresSeconds = 1_700_000_000, file = file)
+        assertEquals(DeleteResult.Deleted, Trash.trash(app, FakeMediaStore.uriOf(1), null, a))
+        assertTrue(FakeMediaStore.changes.isEmpty())
+        assertEquals(1_700_000_000L, FakeMediaStore.rows.single().expiresSeconds)
+        assertEquals(file, FakeMediaStore.rows.single().file)
+        assertTrue(file.exists())
+    }
+
     @Test fun aRowMediaStoreDoesNotChangeIsAFailure() {
         val recording = row(1)
         FakeMediaStore.changesNothing = true
@@ -215,6 +231,53 @@ class TrashPlacesTest {
         assertTrue(dir.listFiles()!!.isEmpty())
     }
 
+    /** What it deleted for good, its call's ledger entry is marked gone -
+     *  by the start the saver noted, read back onto the row in Recently
+     *  deleted (RecordingMarks.Starts) and the entry's own - and what it
+     *  could not delete is not; one with no noted start marks no call
+     *  (1.19.1's review, rounds 2 and 3). */
+    @Test fun whatIsDeletedForGoodIsMarkedGoneInTheCallLedger() {
+        FakeFolder.install(app)
+        val now = System.currentTimeMillis()
+        val tree = "content://com.jemcik.test.folder/tree/root"
+        com.jemcik.jemrec.calls.CallLedger.noteRecording(app, now - 60_000, true, 30, place = tree)
+        com.jemcik.jemrec.calls.CallLedger.noteRecording(app, now - 50_000, false, 30, place = "media")
+        // One with no start noted, named for a call of this week - its
+        // name's time that call's entry's start: taken for no call by it.
+        val unnoted = RecordingStore.nameFor(java.util.Date(now - 40_000), incoming = true)
+        val unnotedAt = checkNotNull(FileNames.parse(unnoted)?.startedAt)
+        com.jemcik.jemrec.calls.CallLedger.noteRecording(app, unnotedAt, true, 30, place = tree)
+        RecordingMarks.Starts.note(app, mapOf(a to RecordingMarks.Starts.Start(now - 60_000), b to RecordingMarks.Starts.Start(now - 50_000)))
+        inFolderTrash(a)
+        inFolderTrash(unnoted)
+        row(1, b, trashed = true)
+        FakeMediaStore.refuses = IllegalStateException("no")
+        val trashed = Trash.list(app)
+        assertEquals(listOf(null, now - 60_000, now - 50_000), listOf(unnoted, a, b).map { n -> trashed.single { it.name == n }.startUtc })
+        assertEquals(unnotedAt, trashed.single { it.name == unnoted }.startedAtMillis)
+        val result = Trash.deleteForGood(app, trashed)
+        assertEquals(2, result.deleted)
+        assertEquals(1, result.failed)
+        assertEquals(
+            mapOf(now - 60_000 to PlacesAnswered.GONE, now - 50_000 to "media", unnotedAt to tree),
+            com.jemcik.jemrec.calls.CallLedger.read(app).recordings.associate { it.startMillis to it.place },
+        )
+    }
+
+    /** One copy deleted for good while another by its name is listed: the
+     *  call is the other's, which plays - not marked gone (1.19.1's review,
+     *  round 3). */
+    @Test fun aCopyDeletedForGoodWithAnotherListedLeavesTheCallUnmarked() {
+        FakeFolder.install(app)
+        val now = System.currentTimeMillis()
+        com.jemcik.jemrec.calls.CallLedger.noteRecording(app, now - 60_000, true, 30, place = "app")
+        RecordingMarks.Starts.note(app, mapOf(a to RecordingMarks.Starts.Start(now - 60_000)))
+        inAppStorage(a)
+        FakeFolder.file(Trash.nameFor(a, now + day))
+        assertEquals(BulkDeleteResult(1, 0, null), Trash.deleteForGood(app, Trash.list(app)))
+        assertEquals("app", com.jemcik.jemrec.calls.CallLedger.read(app).recordings.single().place)
+    }
+
     @Test fun aFolderWhoseAccessIsGoneIsAFailureAndNotAQuestion() {
         FakeFolder.install(app)
         val recording = inFolderTrash()
@@ -302,6 +365,64 @@ class TrashPlacesTest {
         assertEquals(3, all.size)
         assertEquals(BulkDeleteResult(3, 0, null), Trash.deleteForGood(app, all))
         assertTrue(Trash.list(app).isEmpty())
+    }
+
+    /** A call's notice, for the copy by [name] listed in app storage. */
+    private fun noticeFor(name: String): android.app.NotificationManager {
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val file = File(FakeStorage.appFolder(app), name)
+        val call = com.jemcik.jemrec.calls.AfterCall.Call(
+            name, FakeStorage.appUri(app, file), file.absolutePath, 12.0, true, 0L, "Priya Shah",
+            com.jemcik.jemrec.capture.AudioCheck.Verdict.FINE, true,
+        )
+        assertTrue(com.jemcik.jemrec.calls.AfterCall.show(app, call))
+        return app.getSystemService(android.app.NotificationManager::class.java)
+    }
+
+    /** [a] in the chosen folder and in app storage: (the one the list shows,
+     *  a row a name; the one it shows once the first is gone). */
+    private fun twoCopies(): Pair<Recording, Recording> {
+        val file = appFile(app, a)
+        FakeFolder.file(a)
+        val shown = Recordings.list(app).single { it.name == a }
+        assertEquals(null, shown.filePath)
+        val hidden = Recording(
+            name = a, uri = FakeStorage.appUri(app, file), whenLabel = "", incoming = true,
+            durationLabel = "", sizeLabel = "", filePath = file.absolutePath,
+        )
+        return shown to hidden
+    }
+
+    /** One copy of a name moved to Recently deleted, another listed: the
+     *  notice is the other's too, and stays - until 1.19.1 it went with
+     *  either (1.19's lows). Once neither is listed, it goes. One and all. */
+    @Test fun aCopyTrashedLeavesTheNoticeOfTheOneStillListed() {
+        FakeFolder.install(app)
+        val (shown, hidden) = twoCopies()
+        val manager = noticeFor(a)
+        assertEquals(DeleteResult.Deleted, Trash.trash(app, shown.uri, shown.filePath, a))
+        assertEquals(listOf(hidden.filePath), Recordings.list(app).map { it.filePath })
+        assertEquals(1, manager.activeNotifications.size)
+        assertEquals(BulkDeleteResult(1, 0, null), Trash.trashAll(app, listOf(hidden)))
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test fun aCopyTrashedInBulkLeavesTheNoticeOfTheOneStillListed() {
+        FakeFolder.install(app)
+        val (shown, _) = twoCopies()
+        val manager = noticeFor(a)
+        assertEquals(BulkDeleteResult(1, 0, null), Trash.trashAll(app, listOf(shown)))
+        assertEquals(1, manager.activeNotifications.size)
+    }
+
+    /** The same for a copy deleted for good from Recently deleted. */
+    @Test fun aCopyDeletedForGoodLeavesTheNoticeOfTheOneStillListed() {
+        FakeFolder.install(app)
+        inAppStorage(a)
+        FakeFolder.file(Trash.nameFor(a, System.currentTimeMillis() + day))
+        val manager = noticeFor(a)
+        assertEquals(BulkDeleteResult(1, 0, null), Trash.deleteForGood(app, Trash.list(app)))
+        assertEquals(1, manager.activeNotifications.size)
     }
 
     // ---- all three ----------------------------------------------------------

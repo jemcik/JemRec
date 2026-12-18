@@ -80,6 +80,10 @@ class SaveJournalTest {
     }
 
     private fun ledger() = CallLedger.read(context).recordings
+
+    /** Where a part saved in the fake folder is said to be, in the call
+     *  ledger: the folder's tree (PlacesAnswered.placeOf). */
+    private val FOLDER_TREE = "content://com.jemcik.test.folder/tree/root"
     private fun logged(line: String) = line in ShadowLog.getLogsForTag("JemRec").map { it.msg }
 
     @Test fun killedAfterPublishingTheNextSaveFinishesItAndSavesNothingTwice() {
@@ -95,7 +99,7 @@ class SaveJournalTest {
 
         assertEquals("nothing opened again", listOf(name), fakes.opened)
         assertEquals(listOf(name), fakes.published)
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
         assertEquals(listOf(file), fakes.deleted)
         assertNull(SaveJournal.of(context, file))
         assertTrue(logged("save: $file was cut short while publishing; 1 file(s) finished"))
@@ -117,7 +121,7 @@ class SaveJournalTest {
         assertEquals(name, saved.name)
         assertEquals(listOf(name), fakes.published)
         assertArrayEquals(content(0 until 100), fakes.file(name).readBytes())
-        assertEquals(listOf(Recorded(t, true, 2)), ledger())
+        assertEquals(listOf(Recorded(t, true, 2, place = "app")), ledger())
         assertNull(SaveJournal.of(context, file))
         assertTrue(logged("save: $file was cut short while writing; 1 unfinished file(s), 1 deleted"))
     }
@@ -134,7 +138,7 @@ class SaveJournalTest {
 
         assertEquals(false, leftAtRefetch)
         assertEquals(listOf(name), fakes.published)
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
         assertEquals(listOf(file), fakes.deleted)
     }
 
@@ -171,7 +175,7 @@ class SaveJournalTest {
         )
         fakes.listing = emptyList()
         runBlocking { RecordingSaver.reconcile(context) }
-        assertEquals(listOf(Recorded(t, true, 3)), ledger())
+        assertEquals(listOf(Recorded(t, true, 3, place = "app")), ledger())
         assertTrue("left where it is", place.exists())
         assertNull(SaveJournal.of(context, file))
     }
@@ -249,7 +253,7 @@ class SaveJournalTest {
         val saved = save() as Outcome.Saved
         assertEquals(name, saved.name)
         assertEquals(listOf(file), fakes.fetched)
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
         assertNull(SaveJournal.of(context, file))
     }
 
@@ -388,7 +392,7 @@ class SaveJournalTest {
         publishing(SaveJournal.Place(FakeFolder.doc("part"), null))
         assertEquals(name, (save() as Outcome.Saved).name)
         assertTrue("not fetched again", fakes.fetched.isEmpty())
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = FOLDER_TREE)), ledger())
     }
 
     /** A part the save published, gone since - the user's delete - is noted
@@ -399,7 +403,7 @@ class SaveJournalTest {
         assertEquals("noted as saved, nothing to tell of a file gone (review round 11)", Outcome.Gone, save())
         assertTrue(fakes.fetched.isEmpty())
         assertEquals(listOf(file), fakes.deleted)
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
     }
 
     /** Killed straight after what publishing will do was written, nothing
@@ -411,7 +415,7 @@ class SaveJournalTest {
         assertTrue(fakes.published.isEmpty())
         assertEquals(name, (save() as Outcome.Saved).name)
         assertEquals(listOf(name), fakes.opened)
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
         assertEquals(listOf(file), fakes.deleted)
     }
 
@@ -426,7 +430,7 @@ class SaveJournalTest {
         runBlocking { RecordingSaver.reconcile(context) }
         assertNull(SaveJournal.of(context, file))
         assertTrue("its file left where it is", fakes.file(name).exists())
-        assertEquals(listOf(Recorded(t, true, 1)), ledger())
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledger())
     }
 
     /** Each part is written down as published as it is. */

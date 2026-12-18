@@ -203,10 +203,20 @@ internal object MediaStoreRecordings {
     }.onFailure { Log.w(TAG, "store: a row left pending could not be deleted", it) }.getOrDefault(false)
 
     fun setTrashed(context: Context, uri: Uri, trashed: Boolean): DeleteResult = try {
-        val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, if (trashed) 1 else 0) }
-        val rows = context.contentResolver.update(uri, values, trashedToo())
-        if (rows > 0) DeleteResult.Deleted
-        else DeleteResult.Failed(IOException("MediaStore changed no rows for [$uri]"))
+        if (trashed && isTrashed(context, uri)) {
+            // In the trash already - moved meanwhile by the notice's Delete
+            // or another app: there now, which is all a trash says. Set again,
+            // MediaProvider would give it a new expiry and file name
+            // (FileUtils.computeDataFromValues, AOSP MediaProvider a183e2b,
+            // read 2026-12-18), which the notice's Undo no longer matched
+            // (1.19.1's review).
+            DeleteResult.Deleted
+        } else {
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, if (trashed) 1 else 0) }
+            val rows = context.contentResolver.update(uri, values, trashedToo())
+            if (rows > 0) DeleteResult.Deleted
+            else DeleteResult.Failed(IOException("MediaStore changed no rows for [$uri]"))
+        }
     } catch (e: SecurityException) {
         // Not ours as far as MediaStore is concerned - typically a recording
         // made before a reinstall. The user still owns it, and can say so.
@@ -215,6 +225,24 @@ internal object MediaStoreRecordings {
     } catch (t: Throwable) {
         DeleteResult.Failed(t)
     }
+
+    /** Whether the row at [uri] is gone: asked by its own uri, trashed rows
+     *  included, and no row answered. A read that fails, or no cursor,
+     *  says no: not known gone. Android's yes to its delete question is no
+     *  proof - its PermissionActivity catches a failed delete and answers
+     *  RESULT_OK all the same (AOSP MediaProvider, onPositiveAction). */
+    fun isGone(context: Context, uri: Uri): Boolean = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), trashedToo(), null)
+            ?.use { it.count == 0 } == true
+    }.getOrDefault(false)
+
+    /** Whether the row at [uri] is in the trash: asked by its own uri,
+     *  trashed rows included. A read that fails says no, and the update
+     *  goes ahead as before. */
+    private fun isTrashed(context: Context, uri: Uri): Boolean = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_TRASHED), trashedToo(), null)
+            ?.use { it.moveToFirst() && it.getInt(0) == 1 } == true
+    }.getOrDefault(false)
 
     /** One request for all of [uris], into the trash or out of it; null if
      *  there are none, or it cannot be made. */

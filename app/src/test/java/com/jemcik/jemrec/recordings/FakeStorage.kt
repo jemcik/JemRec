@@ -91,7 +91,7 @@ internal class FakeMediaStore : ContentProvider() {
         val durationMillis: Long = 0,
         val relativePath: String = "Recordings/JemRec/",
         var trashed: Boolean = false,
-        val expiresSeconds: Long = 0,
+        var expiresSeconds: Long = 0,
         var pending: Boolean = false,
         /** A row Android counts as nobody's: from before a reinstall. */
         val notOurs: Boolean = false,
@@ -142,6 +142,15 @@ internal class FakeMediaStore : ContentProvider() {
         /** What a row's name becomes as it stops being pending. */
         var finishesAs: (String) -> String = { it }
 
+        /** A trash or restore as MediaProvider makes it: every update that
+         *  sets IS_TRASHED=1 gives the row a new DATE_EXPIRES, 30 days on,
+         *  and renames its file ".trashed-<expiry>-<name>", its
+         *  DISPLAY_NAME left as it was; IS_TRASHED=0 clears the expiry and
+         *  names the file back (FileUtils.computeDateExpires and
+         *  computeDataFromValues, AOSP MediaProvider a183e2b, read
+         *  2026-12-18). Off, a trash changes the flag alone. */
+        var trashesAsAndroid = false
+
         fun install(writesIn: File? = null) {
             rows.clear()
             queries.clear()
@@ -157,6 +166,7 @@ internal class FakeMediaStore : ContentProvider() {
             listing = null
             answers = true
             finishesAs = { it }
+            trashesAsAndroid = false
             Robolectric.setupContentProvider(FakeMediaStore::class.java, MediaStore.AUTHORITY)
         }
 
@@ -251,7 +261,17 @@ internal class FakeMediaStore : ContentProvider() {
         if (row.notOurs) throw SecurityException("not this app's: $uri")
         val asked = values!!.keySet().associateWith { values.get(it) }
         changes += Change(row.id, asked, extras?.getInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_EXCLUDE) ?: MediaStore.MATCH_EXCLUDE)
-        asked[MediaStore.MediaColumns.IS_TRASHED]?.let { row.trashed = it == 1 }
+        asked[MediaStore.MediaColumns.IS_TRASHED]?.let {
+            row.trashed = it == 1
+            if (trashesAsAndroid) {
+                row.expiresSeconds = if (row.trashed) (System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000) / 1000 else 0
+                row.file?.let { now ->
+                    val to = File(now.parentFile, if (row.trashed) ".trashed-${row.expiresSeconds}-${row.name}" else row.name)
+                    check(now.renameTo(to)) { "could not rename $now" }
+                    row.file = to
+                }
+            }
+        }
         asked[MediaStore.MediaColumns.IS_PENDING]?.let {
             if (row.pending && it == 0) row.name = finishesAs(row.name)
             row.pending = it == 1

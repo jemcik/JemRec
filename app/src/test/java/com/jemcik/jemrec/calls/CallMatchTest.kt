@@ -122,6 +122,46 @@ class CallMatchTest {
         assertEquals(setOf(call), accounted(listOf(joined), call, Call(t + 6 * 60_000L, false, 60)))
     }
 
+    /** The ledger keeps where a recording was saved (1.19.1), a folder's
+     *  tree with its colons and slashes too, with a part's call start or
+     *  none, and reads entries from before as having no place. */
+    @Test fun theLedgerKeepsWhereARecordingWasSaved() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3ACalls"
+        val inFolder = Recorded(t, true, 120, place = tree)
+        val joined = Recorded(t + 5 * 60_000L, false, 60, callAt = t, place = "media")
+        assertEquals("r:$t:in:120:-1:content%3A%2F%2Fcom.android.externalstorage.documents%2Ftree%2Fprimary%253ACalls",
+            CallLedger.encodeRecording(inFolder))
+        assertEquals("r:${t + 300_000}:out:60:$t:media", CallLedger.encodeRecording(joined))
+        assertEquals(
+            listOf(joined, inFolder, Recorded(t - 1, false, 30)),
+            CallLedger.parse(setOf(CallLedger.encodeRecording(inFolder), CallLedger.encodeRecording(joined), "r:${t - 1}:out:30"))
+                .recordings.sortedByDescending { it.startMillis },
+        )
+    }
+
+    /** A recording deleted for good: its entry, found by its start, keeps
+     *  its call start and takes the place GONE; another's, another kind's
+     *  (a skipped call's by the same start) and one marked already are left
+     *  as they are (1.19.1's review, round 2). */
+    @Test fun anEntryDeletedForGoodIsMarkedGone() {
+        val joined = Recorded(t, true, 60, callAt = t - 60_000, place = "media")
+        assertEquals("r:$t:in:60:${t - 60_000}:gone", CallLedger.markedGone(CallLedger.encodeRecording(joined), setOf(t)))
+        assertEquals("r:$t:out:30:-1:gone", CallLedger.markedGone("r:$t:out:30", setOf(t)))
+        assertEquals(null, CallLedger.markedGone("r:$t:out:30", setOf(t + 1)))
+        assertEquals(null, CallLedger.markedGone("s:$t:out:30", setOf(t)))
+        assertEquals(null, CallLedger.markedGone("r:$t:out:30:-1:gone", setOf(t)))
+    }
+
+    /** A place that will not decode - a stray "%" - is read as none, and
+     *  the rest of the ledger with it: never the end of the read. */
+    @Test fun aPlaceThatWillNotDecodeIsReadAsNone() {
+        val ledger = CallLedger.parse(setOf("r:$t:in:30:-1:%zz", "r:${t + 1}:out:20:-1:media"))
+        assertEquals(
+            listOf(Recorded(t + 1, false, 20, place = "media"), Recorded(t, true, 30)),
+            ledger.recordings.sortedByDescending { it.startMillis },
+        )
+    }
+
     /** The ledger keeps a joined part's call start, and reads its older
      *  entries as before. */
     @Test fun theLedgerKeepsAJoinedPartsCallStart() {

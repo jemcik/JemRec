@@ -1,10 +1,86 @@
 package com.jemcik.jemrec.recordings
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.io.File
+
+/**
+ * Which places answered one read of them ([RecordingLibrary.Scan]): the
+ * chosen folder, at [tree], and MediaStore; app storage always does. A
+ * recording in neither list is gone only from a place that answered
+ * (1.19's lows, E1; CallVault's rule alike: "a caller must never delete
+ * data on UNKNOWN", DocumentProbe.kt, bcfab70) - asked of the recording's
+ * own place wherever it is known, as one place silent says nothing of the
+ * others (1.19.1).
+ */
+data class PlacesAnswered(
+    private val folder: Boolean = true,
+    private val standard: Boolean = true,
+    /** The folder chosen as it was read, null for none; [treeRead], the
+     *  reading says which it read - not a stand-in list, nor every place
+     *  taken as answered before any reading. */
+    private val tree: Uri? = null,
+    private val treeRead: Boolean = false,
+) {
+    /** Every place: what is asked where a recording's place is not known -
+     *  the waveforms' prune, and a link or a call ledger entry from before
+     *  1.19.1, which has none. */
+    val all: Boolean get() = folder && standard
+
+    /** Whether [location]'s own place answered. A document under another
+     *  folder than the one chosen now is in a place that was not read: its
+     *  Undo said "deleted for good" of a copy left in the folder chosen
+     *  before (1.19.1's review). */
+    internal fun answered(location: RecordingLocation): Boolean = when (location) {
+        is AppFile -> true
+        is MediaStoreItem -> standard
+        is FolderDocument -> folder && (!treeRead || tree != null && underTree(location.uri, tree))
+        else -> all
+    }
+
+    /** By a place as [placeOf] wrote it - on a notification's link, in the
+     *  call ledger; null, one from before 1.19.1, by every place. */
+    fun answered(place: String?): Boolean = when (place) {
+        null -> all
+        IN_APP, GONE -> true
+        IN_STANDARD -> standard
+        else -> folder && (!treeRead || tree != null && underTree(place.toUri(), tree))
+    }
+
+    companion object {
+        private const val IN_APP = "app"
+        private const val IN_STANDARD = "media"
+
+        /** No place holds it: deleted for good by JemRec
+         *  (CallLedger.noteGone), or never saved - a call that only rang -
+         *  known gone, whichever folder is read now. */
+        const val GONE = "gone"
+
+        /** Where a recording at [uri] - [filePath] for app storage - was
+         *  saved, said short: app storage, MediaStore, or the chosen
+         *  folder's tree, which says which folder. Not its name, which can
+         *  hold a caller's: it is kept a week in the call ledger. A
+         *  document with no tree in its uri gives null - every place is
+         *  asked - never its own uri, which holds the name. */
+        fun placeOf(uri: Uri, filePath: String?): String? = when (RecordingLocation.of(uri, filePath)) {
+            is AppFile -> IN_APP
+            is MediaStoreItem -> IN_STANDARD
+            else -> runCatching {
+                DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri)).toString()
+            }.getOrNull()
+        }
+
+        /** Whether [uri], a document's or a tree's, is in [tree]. */
+        private fun underTree(uri: Uri, tree: Uri): Boolean = runCatching {
+            uri.authority == tree.authority && DocumentsContract.getTreeDocumentId(uri) == DocumentsContract.getTreeDocumentId(tree)
+        }.getOrDefault(false)
+    }
+}
 
 /**
  * What is on the phone: the recordings and Recently deleted, read together.
@@ -22,8 +98,13 @@ import java.io.File
  */
 internal object RecordingLibrary {
 
-    /** What the screens show. */
-    data class Library(val recordings: List<Recording>, val trashed: List<Recording>)
+    /** What the screens show, and which places [answered]: where one did
+     *  not, a recording in neither list may be in it still - not
+     *  "deleted", not "no longer there", its waveform kept. */
+    data class Library(val recordings: List<Recording>, val trashed: List<Recording>, val answered: PlacesAnswered = PlacesAnswered()) {
+        /** Whether every place answered. */
+        val whole: Boolean get() = answered.all
+    }
 
     /** The places listed: the folder chosen and app storage whole, trashed
      *  or not, and Recordings/JemRec's rows and its trash as MediaStore gives
@@ -37,19 +118,23 @@ internal object RecordingLibrary {
         val files: List<File>,
         val folderListed: Boolean,
         context: Context,
+        /** The folder chosen as it was listed; null, none. */
+        val tree: Uri? = null,
     ) {
         private val app = context.applicationContext
         private val stored by lazy { MediaStoreRecordings.listings(app) }
         val inStandard: List<Recording> get() = stored?.kept.orEmpty()
         val inStandardTrash: List<Recording> get() = stored?.trashed.orEmpty()
         val standardListed: Boolean get() = stored != null
+        val answered: PlacesAnswered get() = PlacesAnswered(folderListed, standardListed, tree, treeRead = true)
     }
 
     /** The folder's files - old names Honor's Phone app cannot read put
      *  right first (HonorRenames) - app storage's, and MediaStore's. */
     fun scan(context: Context): Scan {
-        val listed = FolderRecordings.listing(context)?.let { HonorRenames.fix(context, it) }
-        return Scan(listed ?: emptyList(), AppRecordings.files(context), folderListed = listed != null, context)
+        val tree = RecordingStore.treeUri(context)
+        val listed = FolderRecordings.listing(context, tree)?.let { HonorRenames.fix(context, it) }
+        return Scan(listed ?: emptyList(), AppRecordings.files(context), folderListed = listed != null, context, tree)
     }
 
     /** The recordings and Recently deleted, from one [Scan]. Only the debug
@@ -61,16 +146,19 @@ internal object RecordingLibrary {
             return Library(all.filter { it.expiresAtMillis == null }, all.filter { it.expiresAtMillis != null })
         }
         val scan = scan(context)
-        return Library(list(context, scan), trashed(context, scan))
+        val recordings = list(context, scan)
+        val trashed = trashed(context, scan)
+        return Library(recordings, trashed, scan.answered)
     }
+
+    /** Every copy [scan] found outside Recently deleted, a row each, as
+     *  found: the list below keeps one a name. */
+    internal fun copies(context: Context, scan: Scan): List<Recording> =
+        scan.inStandard + FolderRecordings.list(context, scan.documents) + AppRecordings.list(context, scan.files)
 
     /** Every recording, newest first. */
     fun list(context: Context, scan: Scan = scan(context), withCallers: Boolean = true): List<Recording> {
-        val listed = (
-            scan.inStandard +
-                FolderRecordings.list(context, scan.documents) +
-                AppRecordings.list(context, scan.files)
-            )
+        val listed = copies(context, scan)
             // Not a recording yet. Its file is there under its name as it fills,
             // in a chosen folder or app storage, and that is known only here,
             // in the process writing it (RecordingStore.open).
@@ -117,9 +205,21 @@ internal object RecordingLibrary {
     }
 
     /** Where recordings are by name: those [listed], and each name's copies
-     *  in Recently deleted ([trashed]). [whole]: every place answered -
-     *  where one did not, a name in neither may still be there. */
-    class Whereabouts(val listed: Set<String>, val trashed: Map<String, List<Recording>>, val whole: Boolean)
+     *  in Recently deleted ([trashed]); and which places answered: a name
+     *  in neither may still be in one that did not ([answered]). */
+    class Whereabouts(
+        val listed: Set<String>,
+        val trashed: Map<String, List<Recording>>,
+        private val places: PlacesAnswered,
+    ) {
+        /** Whether [location]'s own place answered, so that a recording of
+         *  it found in neither list is gone from there. By the recording's
+         *  place, not every place: a chosen folder lost said "Could not
+         *  delete" of a recording in the standard folder another app had
+         *  trashed, and "Could not reach the recording's folder" of one
+         *  deleted for good (1.19's lows, D and G3). */
+        internal fun answered(location: RecordingLocation): Boolean = places.answered(location)
+    }
 
     /**
      * [Whereabouts] from one [Scan], no file opened for its length - only an
@@ -136,10 +236,7 @@ internal object RecordingLibrary {
      */
     fun whereabouts(context: Context): Whereabouts {
         val scan = scan(context)
-        val listed = HashSet<String>()
-        scan.inStandard.mapTo(listed) { it.name }
-        scan.documents.filter { FolderRecordings.listed(context, it) }.mapTo(listed) { it.name }
-        scan.files.filter(AppRecordings::listed).mapTo(listed) { it.name }
+        val listed = listedNames(context, scan)
         // One file one copy, as [trashed] has it: Recordings/JemRec chosen
         // as the folder, a trashed file is MediaStore's row and the folder's.
         val sameFile = scan.inStandardTrash.mapTo(HashSet()) { it.name to it.expiresAtMillis }
@@ -149,7 +246,23 @@ internal object RecordingLibrary {
                     .filter { (it.name to it.expiresAtMillis) !in sameFile } +
                 AppRecordings.trashed(context, scan.files, durations = false)
             ).groupBy { it.name }
-        return Whereabouts(listed, trashed, whole = scan.folderListed && scan.standardListed)
+        return Whereabouts(listed, trashed, scan.answered)
+    }
+
+    /** The names [list] lists, from one [Scan], no file opened for its
+     *  length ([whereabouts]): what a move or a delete for good asks of
+     *  what is left (Trash.leftUnlessListed). Until 1.19.1 that read the
+     *  whole list - every file of a chosen folder opened, callers looked up
+     *  - after each move, from the notice's Delete in a broadcast too, and
+     *  auto-delete read it from its pass's own listing, taken before the
+     *  moves: with Recordings/JemRec chosen as the folder, the folder's
+     *  document of a row just moved still read as listed (1.19.1's review). */
+    fun listedNames(context: Context, scan: Scan = scan(context)): Set<String> {
+        val listed = HashSet<String>()
+        scan.inStandard.mapTo(listed) { it.name }
+        scan.documents.filter { FolderRecordings.listed(context, it) }.mapTo(listed) { it.name }
+        scan.files.filter(AppRecordings::listed).mapTo(listed) { it.name }
+        return listed
     }
 
     private val _changed = MutableSharedFlow<String>(extraBufferCapacity = 16)

@@ -35,11 +35,15 @@ object DeepLink {
 
     enum class Kind { PLAY, SHARE, SELF_TEST, PAIR_AGAIN, ALLOW_WIFI, BACKGROUND_SETTINGS, BATTERY_SETTINGS, HOME, CALLS, SETTINGS, CHOOSE_FOLDER, USB_DEFAULT_NONE, TRASH }
 
-    data class Link(val kind: Kind, val name: String?)
+    /** [place], for PLAY and SHARE: where the recording was saved
+     *  (PlacesAnswered.placeOf), so a list that place did not answer is
+     *  told from one it is gone from; null in a link from before 1.19.1. */
+    data class Link(val kind: Kind, val name: String?, val place: String? = null)
 
     const val ACTION = "com.jemcik.jemrec.OPEN"
     private const val EXTRA_KIND = "link"
     private const val EXTRA_NAME = "name"
+    private const val EXTRA_PLACE = "place"
     private const val EXTRA_TOKEN = "link_token"
     private const val KEY_TOKEN = "link_token"
     private val random = SecureRandom()
@@ -47,13 +51,14 @@ object DeepLink {
     private val _pending = MutableStateFlow<Link?>(null)
     val pending: StateFlow<Link?> = _pending.asStateFlow()
 
-    fun intent(context: Context, kind: Kind, name: String? = null): Intent =
+    fun intent(context: Context, kind: Kind, name: String? = null, place: String? = null): Intent =
         // Into the activity that is already up, if there is one, rather than
         // a second copy stacked on it.
         MainActivity.open(context)
             .setAction(ACTION)
             .putExtra(EXTRA_KIND, kind.name)
             .putExtra(EXTRA_NAME, name)
+            .putExtra(EXTRA_PLACE, place)
             .putExtra(EXTRA_TOKEN, token(context))
 
     /**
@@ -87,7 +92,7 @@ object DeepLink {
         val presented = intent.getStringExtra(EXTRA_TOKEN)
         if (presented.isNullOrEmpty() || presented != token(context)) return
         val kind = runCatching { Kind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "") }.getOrNull() ?: return
-        _pending.value = Link(kind, intent.getStringExtra(EXTRA_NAME))
+        _pending.value = Link(kind, intent.getStringExtra(EXTRA_NAME), intent.getStringExtra(EXTRA_PLACE))
     }
 
     /** The screen has acted on it. */

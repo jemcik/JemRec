@@ -85,6 +85,24 @@ except AttributeError:
         self.assertEqual(0, said.returncode, said.stderr)
 
 
+class RunAs(unittest.TestCase):
+    """Nothing is read or written with run-as: the checks run the shrunk
+    build, which is not debuggable, and run-as refuses it - the app's files
+    are reached as root (su, app_file). folder_out_of_reach used it in
+    1.19.1's first draft, and would have failed on every AVD."""
+
+    def test_no_command_uses_run_as(self):
+        with open(ec.__file__) as f:
+            tree = ast.parse(f.read())
+        docstrings = {id(node.body[0].value) for node in ast.walk(tree)
+                      if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and node.body
+                      and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant)}
+        used = [f"line {node.lineno}" for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and "run-as" in node.value
+                and id(node) not in docstrings]
+        self.assertEqual([], used)
+
+
 class MissedNotice(unittest.TestCase):
     def test_the_notices_id_is_the_apps(self):
         # MissedCallNotice.idFor: 70000 and String.hashCode's low 16 bits.
@@ -1010,6 +1028,44 @@ class RadioRace(unittest.TestCase):
                  "11-29 12:34:13.259  1089  1252 D RILJ    : [0226]< GET_CURRENT_CALLS {} [PHONE0]"]
         self.assertIsNone(ec.radio_race(lines))
 
+    def test_a_dial_dropped_beside_the_race_is_named_first(self):
+        # Its call stays dialled out, which the race's repair neither ends
+        # nor reads a list after: the dial's repair, a boot, puts both right,
+        # and the try is said to have had it (1.19's lows, F2; 1.19.1's
+        # review).
+        kind, what = ec.radio_fault(fixture("radio-race-17.txt") + DialLost.LOST)
+        self.assertEqual(kind, "dial_lost")
+        self.assertIn("as it was dialled", what)
+        self.assertEqual(ec.radio_fault(fixture("radio-race-17.txt"))[0], "radio_race")
+        self.assertIsNone(ec.radio_fault(fixture("radio-plain-17.txt")))
+
+    def test_the_race_alone_is_put_right_on_the_same_boot(self):
+        # Its call cancelled on the console, the list read after it empty:
+        # no boot.
+        class TestOwn(Exception):
+            pass
+
+        class Keeper:
+            def since(self, mark=None):
+                if mark is not None:
+                    return {"radio": ["the list read again"], "logcat": []}
+                return {"radio": fixture("radio-race-17.txt"), "logcat": []}
+
+            def mark(self):
+                return 1
+        done = []
+
+        def boot(why):
+            raise TestOwn(why)
+        with unittest.mock.patch.object(ec, "KEEPER", Keeper()), \
+                unittest.mock.patch.object(ec, "boot_afresh", boot), \
+                unittest.mock.patch.object(ec, "phone_idle", lambda: True), \
+                unittest.mock.patch.object(ec, "cancel_rings_in", lambda: done.append("cancelled")), \
+                unittest.mock.patch.object(ec, "radio_lists_after", lambda mark: done.append(f"read after {mark}") or []), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(ec._repair("radio_race"))
+        self.assertEqual(done, ["cancelled", "read after 1"])
+
     def test_a_hang_up_that_drops_the_other_call(self):
         lines = ["11-29 12:35:12.800  1089  1185 D RILJ    : [0300]< GET_CURRENT_CALLS {[id=1,HOLDING,toa=129] [id=2,ACTIVE,toa=129] } [PHONE0]",
                  "11-29 12:35:12.826  1089  1185 D RILJ    : [0301]< HANGUP  [PHONE0]",
@@ -1231,7 +1287,7 @@ class PassWithAFault(unittest.TestCase):
             lines = self.windows[min(self.tries, len(self.windows) - 1)]
             return {"logcat": list(lines), "radio": []}
 
-    def _run(self, windows, left_up_after=(), failed=(), race_repair_ends_call=False):
+    def _run(self, windows, left_up_after=(), failed=(), race_repair_ends_call=False, booting=(), no_rerun=False):
         """app_call_not_listed passing every try but those numbered in
         [failed] (from 1), which fail as the radio race does; each try's
         logcat from [windows] (the last again past its end), a call left up
@@ -1259,7 +1315,7 @@ class PassWithAFault(unittest.TestCase):
             events.append(f"repair {kind}")
             if race_repair_ends_call and kind == "radio_race":
                 call["up"] = False  # as repair's hang-up of the race's call
-            return True
+            return kind not in booting  # [booting]: put right by a boot
 
         stubs = dict(
             emulator_gone=lambda: False, adb_answers=lambda *a, **k: True,
@@ -1277,8 +1333,16 @@ class PassWithAFault(unittest.TestCase):
             for name, stub in stubs.items():
                 stack.enter_context(unittest.mock.patch.object(ec, name, stub))
             stack.enter_context(contextlib.redirect_stdout(printed))
-            results = ec.run([app_call_not_listed])
+            real_tries = ec._tries
+
+            def tries(*args, **kwargs):
+                out = real_tries(*args, **kwargs)
+                self.booted_after = out[2]
+                return out
+            stack.enter_context(unittest.mock.patch.object(ec, "_tries", tries))
+            results = ec.run([app_call_not_listed], no_rerun=no_rerun)
             self.left_up = list(ec.LEFT_UP)
+        self.tries = results[0][1]
         return events, [t["status"] for t in results[0][1]], printed.getvalue()
 
     def test_a_call_left_up_by_a_pass_with_a_crash_fails_the_check(self):
@@ -1304,6 +1368,8 @@ class PassWithAFault(unittest.TestCase):
         events, statuses, printed = self._run([DialLost.LOST, []])
         self.assertEqual(events[:2], ["try", "repair dial_lost"])
         self.assertEqual(statuses, ["PASS"])
+        # Its history row says so (1.19's lows, F3).
+        self.assertEqual(self.tries[-1]["fault"], "dial_lost")
         self.assertIn("as it was dialled", printed)
         self.assertIn(", in a check that passed: put right before the next)", printed)
 
@@ -1327,6 +1393,52 @@ class PassWithAFault(unittest.TestCase):
         events, statuses, printed = self._run([fixture("audioserver-call-end-17.txt")])
         self.assertEqual(events, ["try"])
         self.assertEqual(statuses, ["PASS"])
+
+    def test_a_dial_dropped_with_the_third_fault_boots_once(self):
+        # The dial's repair boots afresh: the third fault's boot after it
+        # was a second cold boot (1.19's lows, F4).
+        crash = fixture("audioserver-mid-call-17.txt")
+        events, statuses, printed = self._run([crash, crash, crash + DialLost.LOST, []], booting={"dial_lost"})
+        self.assertEqual(events, ["try", "repair audioserver_patchtrack", "try", "repair audioserver_patchtrack",
+                                  "try", "repair dial_lost", "try"])
+        self.assertEqual(statuses, ["EMU", "EMU", "EMU", "PASS"])
+
+    def test_a_dial_dropped_beside_a_race_in_a_pass_is_the_one_put_right(self):
+        # By a boot, which puts the race right too: the row says the dial
+        # (1.19.1's review; it said radio_race).
+        events, statuses, printed = self._run([fixture("radio-race-17.txt") + DialLost.LOST, []], booting={"dial_lost"})
+        self.assertEqual(events[:2], ["try", "repair dial_lost"])
+        self.assertNotIn("repair radio_race", events)
+        self.assertEqual(statuses, ["PASS"])
+        self.assertEqual(self.tries[-1]["fault"], "dial_lost")
+
+    def test_a_boot_that_put_a_pass_right_is_said_with_no_retry(self):
+        # --no-retry: no try after the fault, but the boot is the run's to
+        # know - the next check is on a fresh emulator (1.19.1's review).
+        crash = fixture("audioserver-mid-call-17.txt")
+        events, statuses, printed = self._run([crash + DialLost.LOST], booting={"dial_lost"}, no_rerun=True)
+        self.assertEqual(events, ["try", "repair dial_lost"])
+        self.assertEqual(statuses, ["EMU"])
+        self.assertTrue(self.booted_after)
+
+    def test_after_a_dial_dropped_boots_the_trys_own_fault_is_not_repaired(self):
+        crash = fixture("audioserver-mid-call-17.txt")
+        events, statuses, printed = self._run([crash + DialLost.LOST, []], booting={"dial_lost"})
+        self.assertEqual(events, ["try", "repair dial_lost", "try"])
+        self.assertEqual(statuses, ["EMU", "PASS"])
+        # Run again on that boot: the try after it is the last, and no boot
+        # came after it - a call it leaves is laid at its door (1.19.1's
+        # review, round 2).
+        self.assertFalse(self.booted_after)
+        # Its row names both: the crash, and the dial that boot put right.
+        self.assertEqual(self.tries[0]["fault"], "audioserver_patchtrack+dial_lost")
+        row = ec.history_row("s", "t", 37, "app_call_not_listed", self.tries, "changed").split("\t")
+        self.assertEqual((row[4], row[5], row[7]), ("EMU", "PASS", "audioserver_patchtrack+dial_lost"))
+
+    def test_a_crash_alone_is_named_alone(self):
+        events, statuses, printed = self._run([fixture("audioserver-mid-call-17.txt"), []])
+        self.assertEqual(statuses, ["EMU", "PASS"])
+        self.assertEqual(self.tries[0]["fault"], "audioserver_patchtrack")
 
     def test_the_fault_in_every_try_fails_it_at_last(self):
         events, statuses, printed = self._run([fixture("audioserver-mid-call-17.txt")])

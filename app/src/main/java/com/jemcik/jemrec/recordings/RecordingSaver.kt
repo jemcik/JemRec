@@ -418,7 +418,7 @@ object RecordingSaver {
                 lost?.let { LostMessages.used(context, it) }
                 Log.i(TAG, "save: $recfile was never answered - only ringing, not saved")
                 dropFromDaemon(context, recfile, announce = true) {
-                    CallLedger.noteRecording(context, decision.start, decision.incoming, 0)
+                    CallLedger.noteRecording(context, decision.start, decision.incoming, 0, place = PlacesAnswered.GONE)
                 }
                 Outcome.NotAnswered
             }
@@ -634,7 +634,10 @@ object RecordingSaver {
             if (part.message) RecordingMarks.Messages.mark(context, name)
             if (part.part) RecordingMarks.Parts.mark(context, listOf(name))
             if (part.phoneCall) {
-                CallLedger.noteRecording(context, part.startMillis, part.incoming, part.seconds, part.callAt)
+                CallLedger.noteRecording(
+                    context, part.startMillis, part.incoming, part.seconds, part.callAt,
+                    PlacesAnswered.placeOf(part.place.uri, part.place.filePath),
+                )
             } else {
                 CallLedger.noteMessenger(context, part.startMillis, part.incoming, part.seconds)
             }
@@ -1254,7 +1257,8 @@ object RecordingSaver {
         SaveHold.reached(SaveHold.At.PUBLISHING, recfile)
         var last: Outcome.Saved? = null
         var unpublished = false
-        val published = mutableListOf<Pair<Part, Int>>()
+        // Each part saved, its length, and where it went (PlacesAnswered.placeOf).
+        val published = mutableListOf<Triple<Part, Int, String?>>()
         for ((o, count) in counts) {
             val (packets, seconds) = count
             if (packets == 0L) {
@@ -1287,7 +1291,7 @@ object RecordingSaver {
             val name = o.target.name
             if (phoneCall) RecordingMarks.Directions.note(context, name, o.part.incoming)
             RecordingMarks.Starts.note(context, mapOf(name to RecordingMarks.Starts.Start(o.part.startMillis, o.part.callAt.takeIf { it >= 0 })))
-            published += o.part to seconds.toInt()
+            published += Triple(o.part, seconds.toInt(), PlacesAnswered.placeOf(o.target.uri, o.target.filePath))
             if (message) RecordingMarks.Messages.mark(context, name)
             if (part) RecordingMarks.Parts.mark(context, listOf(name))
             RecordingLibrary.announce(name)
@@ -1305,9 +1309,9 @@ object RecordingSaver {
         // made the next collection take the whole recording for saved
         // before and delete it, the part that did not publish with it.
         if (!unpublished) {
-            published.forEach { (part, seconds) ->
+            published.forEach { (part, seconds, place) ->
                 if (phoneCall) {
-                    CallLedger.noteRecording(context, part.startMillis, part.incoming, seconds, part.callAt)
+                    CallLedger.noteRecording(context, part.startMillis, part.incoming, seconds, part.callAt, place)
                 } else {
                     CallLedger.noteMessenger(context, part.startMillis, part.incoming, seconds)
                 }

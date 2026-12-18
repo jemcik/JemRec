@@ -5,6 +5,7 @@ import static com.jemcik.jemrec.shell.MicLevelTest.pcm;
 import static com.jemcik.jemrec.shell.MicLevelTest.voice;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -104,6 +105,21 @@ public class LoudnessTest {
         m.measure(pcm, pcm.length / 2);
         assertEquals(-23.0, m.shortTerm(), 0.1);
         assertEquals(-30.0, m.floor(), 0.1);
+    }
+
+    /** A meter for its level alone reads as a full one does, and decides
+     *  no way: gated speech a full one takes as often silent (#198's N7). */
+    @Test
+    public void aLevelOnlyMeterReadsAsAFullOneAndDecidesNothing() {
+        short[] pcm = gatedCall(60, 40, 2.5, 1);
+        Loudness.Meter full = new Loudness.Meter(RATE, 30);
+        Loudness.Meter level = Loudness.Meter.levelOnly(RATE, 30);
+        full.measure(pcm, pcm.length / 2);
+        level.measure(pcm, pcm.length / 2);
+        assertEquals(full.integrated(), level.integrated(), 0);
+        assertEquals(full.windowSeconds(), level.windowSeconds(), 0);
+        assertTrue(full.oftenSilent());
+        assertFalse(level.oftenSilent());
     }
 
     /** BS.1770-4: a full-scale 997 Hz sine in one channel reads -3.01 LUFS. */

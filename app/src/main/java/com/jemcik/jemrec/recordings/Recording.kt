@@ -134,6 +134,10 @@ data class BulkDeleteResult(
     val needsConsent: IntentSender?,
     /** The names that request is about. */
     val disputed: List<String> = emptyList(),
+    /** The recordings that request is about: a yes to deleting them for
+     *  good marks the calls of those gone since gone in the call ledger
+     *  (Trash.leftUnlessListed). */
+    val disputedRecordings: List<Recording> = emptyList(),
 )
 
 /**

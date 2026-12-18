@@ -24,6 +24,7 @@ import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.MonoCallsSetting
+import com.jemcik.jemrec.recordings.PlacesAnswered
 import com.jemcik.jemrec.recordings.QualitySetting
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
@@ -268,7 +269,8 @@ internal class Reading(
             // save inside this reading then reads as not saved yet or saved,
             // never as deleted (CallHistory.Before).
             val before = if (callsTab) CallHistory.before(app) else null
-            val (recordings, trashed) = RecordingLibrary.read(app)
+            val library = RecordingLibrary.read(app)
+            val (recordings, trashed) = library
             // Only while the tab is up: it is the call log and a contacts
             // lookup per number, and nobody is looking at it otherwise. Null
             // when not read, so this reading leaves alone a list a later one
@@ -279,7 +281,7 @@ internal class Reading(
             // tab out of unread with it (review, 2026-11-18). Asked once, by
             // before(), for the whole reading: a grant since is read as no
             // grant, and the next reading reads the log (review round 2).
-            val calls = before?.let { CallHistory.load(app, it, recordings, trashed) }
+            val calls = before?.let { CallHistory.load(app, it, recordings, trashed, library.answered) }
             val callsRead = calls != null && before?.withLog == true
             // Before the lists reach the screen, so no row shows a colour and
             // then changes it; and given only in Multitrack, the one look that
@@ -294,16 +296,20 @@ internal class Reading(
                 emptyMap()
             }
             val settings = SETTINGS.map { it(app) }
-            Lists(recordings, trashed, calls, colours, callsRead) to settings
+            Lists(recordings, trashed, library.answered, calls, colours, callsRead) to settings
         }
         val (lists, settings) = reading
 
         if (generation < applied) return
         applied = generation
+        // The row playing, as the list before this one had it: where it was
+        // saved, should this list not have it (Playback.listRead).
+        val wasPlaying = state.value.let { now -> now.recordings.firstOrNull { it.name == now.playingName } }
         state.update { now ->
             asSaved(app, settings.fold(now) { s, put -> put(s) }).copy(
                 recordings = lists.recordings,
                 trashed = lists.trashed,
+                placesAnswered = lists.answered,
                 calls = lists.calls ?: now.calls,
                 callerColours = lists.colours,
                 connected = AdbTransport.lastKnownConnected,
@@ -317,7 +323,7 @@ internal class Reading(
             }
         }
         answer.reload()
-        playback.listRead(lists.recordings)
+        playback.listRead(lists.recordings, lists.answered, wasPlaying)
         fill.start()
     }
 
@@ -325,6 +331,8 @@ internal class Reading(
     private class Lists(
         val recordings: List<Recording>,
         val trashed: List<Recording>,
+        /** Which places answered. */
+        val answered: PlacesAnswered,
         val calls: List<CallHistory.Call>?,
         val colours: Map<String, Int>,
         /** [calls] read from the call log, the permission held. */

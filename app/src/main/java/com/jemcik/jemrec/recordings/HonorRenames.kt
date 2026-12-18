@@ -33,9 +33,24 @@ internal object HonorRenames {
     /** [documents], the folder's files as just listed - listed again if any
      *  of them was renamed, and null if that listing failed: read as empty,
      *  the folder's old recordings were taken for gone through
-     *  (OldRecordingPages; review, 2026-11-18). */
-    @Synchronized
+     *  (OldRecordingPages; review, 2026-11-18). The old names' after-call
+     *  notifications go after the renames, out of this one's lock: a
+     *  notice's going can wait for a Delete or Undo under way
+     *  (AfterCall.oneAtATime), which reads the folder through here - the
+     *  two locks taken the other way round (1.19.1's review, round 4). */
     fun fix(context: Context, documents: List<FolderRecordings.Document>): List<FolderRecordings.Document>? {
+        val gone = mutableListOf<String>()
+        val listed = renameAll(context, documents, gone)
+        gone.forEach { AfterCall.gone(context, it) }
+        return listed
+    }
+
+    @Synchronized
+    private fun renameAll(
+        context: Context,
+        documents: List<FolderRecordings.Document>,
+        gone: MutableList<String>,
+    ): List<FolderRecordings.Document>? {
         if (!FileNames.inHonorFolder(context)) return documents
         val names = documents.map { it.name }.toMutableSet()
         var renamed = 0
@@ -50,7 +65,7 @@ internal object HonorRenames {
             val now = rename(context, doc.uri, to) ?: continue
             RecordingMarks.renamed(context, doc.name, now)
             // Its after-call notification, if one is up, acts on the old name.
-            AfterCall.gone(context, doc.name)
+            gone += doc.name
             names -= doc.name
             names += now
             renamed++

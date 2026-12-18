@@ -230,6 +230,63 @@ class NoticeOfAGoneRecordingTest {
         assertEquals(listOf(old.name), Trash.list(app).map { it.name })
     }
 
+    /** The same in the standard folder, whose rows the pass's listing still
+     *  holds after the move: the one moved is read as gone all the same. */
+    @Test fun oneMovedByAutoDeleteInTheStandardFolderGoesToo() {
+        com.jemcik.jemrec.recordings.FakeMediaStore.install()
+        val at = System.currentTimeMillis() - 40 * day
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
+        com.jemcik.jemrec.recordings.FakeMediaStore.rows += com.jemcik.jemrec.recordings.FakeMediaStore.Row(1L, name)
+        val call = AfterCall.Call(
+            name, com.jemcik.jemrec.recordings.FakeMediaStore.uriOf(1L), null, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE,
+        )
+        assertEquals(true, AfterCall.show(app, call))
+        Retention.setMaxAgeDays(app, 30)
+        Retention.run(app)
+        assertEquals(listOf(name), Trash.list(app).map { it.name })
+        assertEquals(0, shown())
+    }
+
+    /** The same with another copy by its name - in a chosen folder, which
+     *  the list shows - moved by the pass: the notice is the copy still
+     *  listed's too, and stays (1.19's lows). Read after the moves
+     *  (Trash.leftUnlessListed), a second listing (RecordingLibraryTest). */
+    @Test fun oneMovedByAutoDeleteLeavesTheNoticeOfACopyStillListed() {
+        val old = recorded(daysAgo = 40)
+        com.jemcik.jemrec.recordings.FakeFolder.install(app)
+        com.jemcik.jemrec.recordings.FakeFolder.file(old.name)
+        Retention.setMaxAgeDays(app, 30)
+        Retention.run(app)
+        assertEquals(listOf(old.name), Trash.list(app).map { it.name })
+        assertEquals(old.filePath, com.jemcik.jemrec.recordings.Recordings.list(app).single().filePath)
+        assertEquals(1, shown())
+    }
+
+    /** Recordings/JemRec itself chosen as the folder: one file, MediaStore's
+     *  row and the folder's document. Moved by the pass through MediaStore,
+     *  which renames the file as Android does, it is in neither list after:
+     *  its notice goes. Read from the pass's listing, before the move, the
+     *  folder's document still had its name, and the notice stayed (1.19.1's
+     *  review). */
+    @Test fun oneMovedByAutoDeleteSeenThroughTheStandardFolderAndTheFolderGoesToo() {
+        val folder = com.jemcik.jemrec.recordings.FakeFolder.install(app)
+        com.jemcik.jemrec.recordings.FakeMediaStore.install()
+        com.jemcik.jemrec.recordings.FakeMediaStore.trashesAsAndroid = true
+        val at = System.currentTimeMillis() - 40 * day
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
+        val file = com.jemcik.jemrec.recordings.FakeFolder.file(name)
+        com.jemcik.jemrec.recordings.FakeMediaStore.rows += com.jemcik.jemrec.recordings.FakeMediaStore.Row(1L, name, file = file)
+        val call = AfterCall.Call(
+            name, com.jemcik.jemrec.recordings.FakeMediaStore.uriOf(1L), null, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE,
+        )
+        assertEquals(true, AfterCall.show(app, call))
+        Retention.setMaxAgeDays(app, 30)
+        assertEquals(1, Retention.run(app).deleted)
+        assertEquals(listOf(".trashed-"), folder.list()!!.map { it.take(9) })
+        assertEquals(emptyList<String>(), Recordings.list(app).map { it.name })
+        assertEquals(0, shown())
+    }
+
     @Test fun oneDeletedForGoodGoesToo() {
         val message = recorded(message = true)
         // In Recently deleted with its notification up, as after a move

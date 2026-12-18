@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.CallLog
 import android.util.Log
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.recordings.PlacesAnswered
 import com.jemcik.jemrec.recordings.Recording
 
 /**
@@ -46,6 +47,12 @@ object CallHistory {
 
     enum class Status {
         RECORDED, IN_TRASH, DELETED, SKIPPED, TOO_SHORT, RECORDING_OFF, ASK_FIRST, NOT_RECORDED, NO_RECORDING,
+        /** Recorded, and in neither list while the place it was saved in
+         *  did not answer - a chosen folder's access lost, a folder chosen
+         *  before, MediaStore silent: it may be there still, so not
+         *  "Recording deleted" (1.19.1). The ledger keeps that place since
+         *  1.19.1; an entry from before has none, and asks every place. */
+        OUT_OF_REACH,
         /** Recorded, and still on the recorder: not collected yet (a reboot
          *  off Wi-Fi, a wake that did not land). Not a failure. */
         PENDING,
@@ -152,7 +159,13 @@ object CallHistory {
     /** Every call the log holds, newest first, matched, with [before] read
      *  before [recordings] and [trashed] were (see [Before]). Blocking: call
      *  off the main thread. */
-    suspend fun load(context: Context, before: Before, recordings: List<Recording>, trashed: List<Recording>): List<Call> {
+    suspend fun load(
+        context: Context,
+        before: Before,
+        recordings: List<Recording>,
+        trashed: List<Recording>,
+        answered: PlacesAnswered = PlacesAnswered(),
+    ): List<Call> {
         override?.let { return it(context) }
         if (!before.withLog) return emptyList()
         CoverageHistory.start(context)
@@ -167,6 +180,7 @@ object CallHistory {
             history = CoverageHistory.read(context),
             now = System.currentTimeMillis(),
             pending = before.pending,
+            answered = answered,
         )
         // Names and photos from the contacts provider, one lookup per number.
         val contacts = mutableMapOf<String, CallLogLookup.Contact>()
@@ -200,6 +214,9 @@ object CallHistory {
         history: List<Pair<Long, CoverageHistory.State>>,
         now: Long,
         pending: List<CallLedger.Recorded> = emptyList(),
+        /** Which places answered the reading [recordings] and [trashed]
+         *  come from. */
+        answered: PlacesAnswered = PlacesAnswered(),
     ): List<Call> {
         val calls = logged.sortedByDescending { it.at }
         val connectable = calls.filter { it.offHook }
@@ -240,7 +257,13 @@ object CallHistory {
         val failedFor = accounted(ledger.greetingFailures)
         val testFor = accounted(ledger.testCalls)
         val skippedFor = accounted(ledger.skipped)
-        val deletedFor = accounted(ledger.recordings)
+        // A recording in no list is deleted where the place it was saved in
+        // answered; where it did not, or is a folder chosen before, it may
+        // be there still (1.19's lows, E1; 1.19.1's review). An entry from
+        // before 1.19.1 says no place: by every place.
+        val (reachable, unreachable) = ledger.recordings.partition { answered.answered(it.place) }
+        val deletedFor = accounted(reachable)
+        val outOfReachFor = accounted(unreachable)
         // Its notice said no call audio came through: "Not recorded" in
         // every mode - in Ask first, read by the mode alone, a call the user
         // chose to record read "Ask first, not recorded" (review round 2).
@@ -270,6 +293,9 @@ object CallHistory {
                 call in failedFor -> Status.GREETING_FAILED
                 call in testFor -> Status.TEST_CALL
                 call in skippedFor -> Status.SKIPPED
+                // Out of reach first: a call in parts with one part where
+                // it may be still is not said deleted.
+                call in outOfReachFor -> Status.OUT_OF_REACH
                 call in deletedFor -> Status.DELETED
                 call in switchedOffFor -> Status.RECORDING_OFF
                 call in noAudioFor -> Status.NOT_RECORDED

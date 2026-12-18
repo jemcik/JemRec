@@ -200,7 +200,6 @@ internal class RecordingsList(
                 // Whatever Android wants confirmed is not moved yet - its own
                 // dialog comes next - so it is counted as asked, not as failed.
                 trash.report(
-                    still.size,
                     result,
                     done = { "moved $it to Recently deleted" },
                     couldNot = { "could not move $it" },

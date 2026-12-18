@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -22,8 +23,10 @@ import com.jemcik.jemrec.minutesSeconds
 import com.jemcik.jemrec.recordings.DeleteResult
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.MonoCallsSetting
+import com.jemcik.jemrec.recordings.PlacesAnswered
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
+import com.jemcik.jemrec.recordings.RecordingLocation
 import com.jemcik.jemrec.recordings.RecordingMarks
 import com.jemcik.jemrec.recordings.RecordingSaver
 import com.jemcik.jemrec.recordings.Recordings
@@ -121,6 +124,9 @@ internal object AfterCall {
      *  the shade from one day into the next. */
     private const val TIMEOUT_MS = 12L * 60 * 60 * 1000
 
+    /** The least a note about copies in Recently deleted stays ([keptFor]). */
+    private const val MINUTE_MS = 60_000L
+
     /** A recording the reconcile saved long after its call is history by
      *  then, not news - the list is where it belongs; unless it is silent. */
     private const val FRESH_MS = 30L * 60 * 1000
@@ -148,12 +154,19 @@ internal object AfterCall {
      *  left ([settle]). */
     private const val EXTRA_MOVED_COPIES = "com.jemcik.jemrec.aftercall.MOVED_COPIES"
 
+    /** On the notice Delete leaves ([moved]) alone, beside [EXTRA_MOVED]'s
+     *  tags and in their order: each copy's pinned expiry in seconds,
+     *  [UNKNOWN] where not sure. A Delete sent again while it is up adds to
+     *  its Undo ([undoUp]). No name: a notification listener reads these,
+     *  and the names ride on the Undo's intent, which no other app reads. */
+    private const val EXTRA_MOVED_PINS = "com.jemcik.jemrec.aftercall.MOVED_PINS"
+
     /** The group that keeps the notices Delete and Undo leave from making a
      *  sound ([moved], [note]). */
     private const val MOVED_GROUP = "jemrec.aftercall.moved"
 
-    /** One Delete, Undo or restore in the app at a time ([delete],
-     *  [oneAtATime]). */
+    /** One Delete, Undo, or move in or out of Recently deleted elsewhere,
+     *  at a time ([delete], [oneAtATime]). */
     private val acting = Any()
 
     /** One copy a Delete moved: its name, and its expiry in Recently
@@ -172,13 +185,16 @@ internal object AfterCall {
         return names.mapIndexed { i, name -> Moved(name, expiries?.get(i)?.takeIf { it != UNKNOWN }) }
     }
 
-    /** [block] apart from any Delete or Undo of the after-call notice: the
-     *  app's Restore (Trash.restore). One under way while an Undo looks and
-     *  restores would leave the Undo a copy gone from where it was looked
-     *  for - in a chosen folder its rename fails, and "Could not bring it
-     *  back" is said of a recording back in the list - or take down the
-     *  notice the Undo is about to replace in place, which then sounds anew
-     *  (round 1's review). */
+    /** [block] apart from any Delete or Undo of the after-call notice: each
+     *  move in or out of Recently deleted (Trash), and the settling of its
+     *  notices ([settle]). The app's Restore under way while an Undo looks
+     *  and restores would leave the Undo a copy gone from where it was
+     *  looked for - in a chosen folder its rename fails, and "Could not
+     *  bring it back" is said of a recording back in the list - or take
+     *  down the notice the Undo is about to replace in place, which then
+     *  sounds anew (1.19's round 1); a trash beside a Delete gave a moved
+     *  row a new expiry (1.19.1's review). Reentrant: Delete trashes inside
+     *  it. */
     internal fun <T> oneAtATime(block: () -> T): T = synchronized(acting) { block() }
 
     /** On unless switched off: it is what most people want after a call. */
@@ -499,7 +515,7 @@ internal object AfterCall {
             .setSmallIcon(if (problem) R.drawable.ic_notify_warning else R.drawable.ic_notify_mic)
             .setWhen(call.startMillis)
             .setShowWhen(true)
-            .setContentIntent(open(context, DeepLink.Kind.PLAY, call.name, request = 0))
+            .setContentIntent(open(context, DeepLink.Kind.PLAY, call, request = 0))
             .setAutoCancel(true)
             // Also what keeps a call that stopped early to the one sound: its
             // notice replaces the early one posted at its save (idFor).
@@ -538,8 +554,8 @@ internal object AfterCall {
                 builder.setContentTitle(call.caller?.let { "Message from $it" } ?: "New message")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
-                    .addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call.name, request = 2)))
+                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                    .addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
                     .addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
             // The early end first: what went wrong, and the one to act on -
@@ -558,8 +574,8 @@ internal object AfterCall {
                     // review round 1, #6; "Update a notification",
                     // developer.android.com).
                     .silenced(EARLY_GROUP)
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
-                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call.name, request = 2)))
+                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
                 builder.addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
             problem -> {
@@ -584,7 +600,7 @@ internal object AfterCall {
                 builder.setContentTitle("Call recorded, but silent")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
+                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
                     .addAction(action("Self-test", R.drawable.ic_notify_build, open(context, DeepLink.Kind.SELF_TEST, null, request = 3)))
                     .addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
@@ -599,8 +615,8 @@ internal object AfterCall {
                 // Whole when expanded: Android cuts the text to one line, and
                 // the parts' clause was past it (review round 2 of 1.4).
                 if (call.parts.isNotEmpty()) builder.setStyle(Notification.BigTextStyle().bigText(text))
-                builder.addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call.name, request = 1)))
-                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call.name, request = 2)))
+                builder.addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
                 builder.addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
         }
@@ -630,6 +646,17 @@ internal object AfterCall {
      *  message's and an early-ended call's have no timeout, and one
      *  outliving the recording would offer nothing (round 2's review). */
     private fun keptFor(call: Call) = timeoutOf(call).takeIf { it > 0 }?.coerceAtMost(Trash.KEEP_MS) ?: Trash.KEEP_MS
+
+    /** The same for a note about [copies] already in Recently deleted: no
+     *  later than the last of them goes from there, where each says when -
+     *  until 1.19.1 counted from the note, a copy trashed days before outlived
+     *  by it (1.19's lows, E4). A minute at least, so the answer to the tap
+     *  is seen. */
+    private fun keptFor(call: Call, copies: List<Recording>): Long {
+        val whole = keptFor(call)
+        val last = copies.map { it.expiresAtMillis ?: return whole }.maxOrNull() ?: return whole
+        return (last - System.currentTimeMillis()).coerceIn(minOf(MINUTE_MS, whole), whole)
+    }
 
     /** A call's channel, for the notification and for all that takes its
      *  place: with one channel switched off in Android, a question or a note
@@ -751,6 +778,17 @@ internal object AfterCall {
         synchronized(acting) {
             val where = RecordingLibrary.whereabouts(context)
             val each = recordingsOf(call).filter { it.name in where.listed }
+            // The Undo a Delete of this notice left, up still: this one is
+            // the tap sent twice, or Delete tapped again from the shade. What
+            // it moves is added to that Undo, and what it cannot move is
+            // said beside it - until 1.19.1 its own result took that Undo's
+            // place, and the part moved first had no way back (1.19's lows,
+            // G1).
+            val before = undoUp(context, call)
+            if (each.isEmpty() && before.isNotEmpty()) {
+                Log.i(TAG, "aftercall: delete ${FileNames.forLog(call.name)}: nothing more to move; its Undo kept")
+                return
+            }
             if (each.isEmpty()) {
                 // In Recently deleted already: the tap sent twice, its Undo
                 // left as it is; or another app's trash since, which leaves
@@ -768,9 +806,11 @@ internal object AfterCall {
                 // own is out of reach - a chosen folder's access lost - and
                 // it was not moved.
                 val names = recordingsOf(call).map { it.name }
-                if (where.whole && names.all { !where.trashed[it].isNullOrEmpty() }) {
+                if (recordingsOf(call).all { where.answered(placeOf(it)) } && names.all { !where.trashed[it].isNullOrEmpty() }) {
                     Log.i(TAG, "aftercall: delete ${FileNames.forLog(call.name)}: in Recently deleted already")
-                    if (!toldInTrash(context, call)) note(context, "Already in Recently deleted.", call, inTrash = names)
+                    if (!toldInTrash(context, call)) {
+                        note(context, "Already in Recently deleted.", call, inTrash = names.flatMap { where.trashed[it].orEmpty() })
+                    }
                 } else {
                     Log.w(TAG, "aftercall: delete ${FileNames.forLog(call.name)}: not listed")
                     note(context, "Could not delete the recording.", call)
@@ -789,31 +829,32 @@ internal object AfterCall {
             // only an activity can show. The list can.
             val asks = results.any { it is DeleteResult.NeedsConsent }
             val went = each.zip(results).filter { (_, result) -> result is DeleteResult.Deleted }.map { (part, _) -> part.name }
+            // A call in parts with one part moved and another not: the Undo
+            // for the one moved, and why the rest is still in the list.
+            // Until 1.19's last review a note said "Could not delete" of the
+            // whole call, the moved part in Recently deleted with nothing
+            // offered to bring it back. Counted, not "the rest": that may
+            // hold a part trashed from the list before; and the notice's tap
+            // opens Recently deleted, so where to go for the one MediaStore
+            // asks about is said (review of the fixes).
+            val asked = results.count { it is DeleteResult.NeedsConsent }
+            val failed = results.count { it is DeleteResult.Failed }
+            val rest = listOfNotNull(
+                when (asked) {
+                    0 -> null
+                    1 -> "1 more needs Android's yes: delete it from JemRec's list."
+                    else -> "$asked more need Android's yes: delete them from JemRec's list."
+                },
+                "$failed could not be deleted.".takeIf { failed > 0 },
+            ).joinToString(" ").ifEmpty { null }
             when {
+                // Nothing more moved: the Undo up stays, with why.
+                went.isEmpty() && before.isNotEmpty() -> moved(context, call, before, rest = rest)
                 went.isEmpty() && asks -> note(context, "Open JemRec to delete this recording.", call)
                 went.isEmpty() -> note(context, "Could not delete the recording.", call)
-                // A call in parts with one part moved and another not: the
-                // Undo for the one moved, and why the rest is still in the
-                // list. Until 1.19's last review a note said "Could not
-                // delete" of the whole call, the moved part in Recently
-                // deleted with nothing offered to bring it back.
-                // Counted, not "the rest": that may hold a part trashed
-                // from the list before; and the notice's tap opens Recently
-                // deleted, so where to go for the one MediaStore asks about
-                // is said (review of the fixes).
-                else -> {
-                    val asked = results.count { it is DeleteResult.NeedsConsent }
-                    val failed = results.count { it is DeleteResult.Failed }
-                    val rest = listOfNotNull(
-                        when (asked) {
-                            0 -> null
-                            1 -> "1 more needs Android's yes: delete it from JemRec's list."
-                            else -> "$asked more need Android's yes: delete them from JemRec's list."
-                        },
-                        "$failed could not be deleted.".takeIf { failed > 0 },
-                    )
-                    moved(context, call, pinned(context, went), rest = rest.joinToString(" ").ifEmpty { null })
-                }
+                // A copy moved again - restored in the app since - is pinned
+                // anew.
+                else -> moved(context, call, before.filterNot { it.name in went } + pinned(context, went), rest = rest)
             }
         }
     }
@@ -896,6 +937,7 @@ internal object AfterCall {
                     recordingOf(call).apply {
                         putStringArrayList(EXTRA_MOVED, ArrayList(pinned.map { tag(it.name) }))
                         putStringArrayList(EXTRA_MOVED_COPIES, ArrayList(pinned.map { copyTag(it.name, it.expiresSeconds) }))
+                        putLongArray(EXTRA_MOVED_PINS, LongArray(pinned.size) { pinned[it].expiresSeconds ?: UNKNOWN })
                     },
                 )
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -920,11 +962,13 @@ internal object AfterCall {
      * only what its Delete made (AfterCallNotifier, bcfab70). One listed
      * already, restored in the app since, is back; one with only other
      * copies in Recently deleted was moved again since, and stays where the
-     * user put it; one in neither place was deleted for good - where every
-     * place answered (RecordingLibrary.Whereabouts.whole): a chosen folder
-     * that did not answer holds what it held, and a copy not found where
-     * one did not is said to be out of reach - not taken for moved again,
-     * the notice gone with nothing said (1.19's last review). The app's
+     * user put it; one in neither place was deleted for good - where its own
+     * place answered (RecordingLibrary.Whereabouts.answered): a chosen
+     * folder that did not answer holds what it held, and a copy not found
+     * where its place did not is said to be out of reach - not taken for
+     * moved again, the notice gone with nothing said (1.19's last review);
+     * a copy in the standard folder is not, for a chosen folder lost
+     * (1.19.1). The app's
      * Restore and delete for good wait for it, and it for them
      * ([oneAtATime]).
      */
@@ -950,18 +994,33 @@ internal object AfterCall {
             // it: a call in parts with one part back is not "Could not
             // bring it back" (1.19's last review, and the review of its
             // fixes).
-            val stayed = copies.zip(results).filter { (_, r) -> r !is DeleteResult.Deleted }.map { (c, _) -> c.name }
+            val stayed = copies.zip(results).filter { (_, r) -> r !is DeleteResult.Deleted }.map { (c, _) -> c }
             val some = moved.any { it.name in back }
+            // Read before anything is posted in its place: whether the
+            // notice whose Undo this is, or a note an Undo sent before left
+            // in its place, is still up - by what it is about alone, which
+            // 1.19's notices say too; up, where the list cannot be read, as
+            // before 1.19.1 (1.19.1's review: by pins, a failed read and an
+            // Undo sent twice after a partial one left a notice wrong).
+            val movedUp = toldInTrash(context, call, unread = true)
             when {
-                missing.isNotEmpty() && !where.whole -> note(context, "Could not reach the recording's folder to bring it back.", call)
-                nowhere.isNotEmpty() -> note(
+                missing.any { (m, _) -> !where.answered(placeOf(call, m.name)) } ->
+                    note(context, "Could not reach the recording's folder to bring it back.", call)
+                // By what is gone, not by what was moved: both parts gone is
+                // not "part of it" (review of the fixes). Part gone and part
+                // still in Recently deleted says both, and opens it there -
+                // until 1.19.1 the part left there went unsaid (1.19's lows,
+                // G5).
+                // Not for an Undo that names nothing: none of nothing is
+                // gone (1.19.1's gates; 0 == 0 said "deleted for good").
+                nowhere.isNotEmpty() && nowhere.size == moved.size ->
+                    note(context, "Could not bring it back: it was deleted for good.", call)
+                nowhere.isNotEmpty() && stayed.isNotEmpty() -> note(
                     context,
-                    // By what is gone, not by what was moved: both parts
-                    // gone is not "part of it" (review of the fixes).
-                    if (nowhere.size == moved.size) "Could not bring it back: it was deleted for good."
-                    else "Could not bring it all back: part of it was deleted for good.",
-                    call,
+                    "Could not bring it all back: part of it was deleted for good, the rest is in Recently deleted.",
+                    call, inTrash = stayed,
                 )
+                nowhere.isNotEmpty() -> note(context, "Could not bring it all back: part of it was deleted for good.", call)
                 results.any { it is DeleteResult.NeedsConsent } -> note(
                     context,
                     if (some) "Open JemRec to bring the rest back, from Recently deleted."
@@ -983,6 +1042,12 @@ internal object AfterCall {
                     Log.i(TAG, "aftercall: undo ${FileNames.forLog(call.name)}: not listed, its notice not put back")
                     cancel(context, call)
                 }
+                // Back by the app's Restore, which took the Moved notice down
+                // before this Undo ran (settle): posted now, the call's
+                // notice would come as new, and a message's would sound
+                // again (1.19's lows, D). It stays away, as a restore in the
+                // app leaves it.
+                !movedUp -> Log.i(TAG, "aftercall: undo ${FileNames.forLog(call.name)}: back already, its notice not put back")
                 else -> synchronized(this) { if (!show(context, call)) cancel(context, call) }
             }
         }
@@ -990,33 +1055,45 @@ internal object AfterCall {
 
     /**
      * [name] is back from Recently deleted by the app's Restore or Restore
-     * all (Trash.restore): the notice Delete left for it ([moved]) goes, as
-     * it says the recording is in Recently deleted - once nothing it moved
-     * is left there: a call in parts with one part restored keeps its Undo
-     * for the other. Undo's own restore does not come this way
-     * (Trash.restoreQuietly): it puts the call's notice in that one's place,
-     * and a cancel by id here, read before that post was listed, would take
-     * the new one down. Called apart from any Delete or Undo
-     * ([oneAtATime]).
+     * all (Trash.restore), or a copy of it was deleted for good while
+     * another by its name is listed (Trash.leftUnlessListed): the notice
+     * Delete left for it ([moved]) goes, as it says the recording is in
+     * Recently deleted - once nothing it moved is left there: a call in
+     * parts with one part restored keeps its Undo for the other. Undo's own
+     * restore does not come this way (Trash.restoreQuietly): it puts the
+     * call's notice in that one's place ([settle] keeps apart from it).
      */
-    fun restored(context: Context, name: String) {
+    fun settled(context: Context, name: String) {
         runCatching { settle(context, name) }
     }
 
     /** The notices a Delete left ([moved]) that name [name], and the notes
      *  saying it is in Recently deleted ([note]), each taken down once none
      *  of the copies it speaks of is left in Recently deleted: [name]
-     *  restored in the app ([restored]), trashed again since with a new
-     *  expiry, or deleted for good ([gone]). Its Undo then has nothing to
-     *  bring back. A place that does not answer counts as holding none: a
-     *  chosen folder lost for good would otherwise hold every Moved notice
-     *  up, a restore in the app taking none down (review of the fixes,
-     *  2026-12-17); and what such a place holds is still in Recently
-     *  deleted, its Undo the list's Restore. */
+     *  restored in the app ([settled]), trashed again since with a new
+     *  expiry, or deleted for good ([gone], [settled]). Its Undo then has
+     *  nothing to bring back. A place that does not answer counts as holding
+     *  none: a chosen folder lost for good would otherwise hold every Moved
+     *  notice up, a restore in the app taking none down (review of the
+     *  fixes, 2026-12-17); and what such a place holds is still in Recently
+     *  deleted, its Undo the list's Restore.
+     *
+     *  Apart from any Delete or Undo ([oneAtATime]): it cancels by id, and
+     *  an Undo that put the call's notice at that id after the read here
+     *  would lose it. Taken only once a notice names [name], the first read
+     *  being one call: a Play that finds its recording gone comes here from
+     *  the main thread, and waits on nothing then. Until 1.19.1 a delete for
+     *  good, Android's yes and auto-delete came here unlocked
+     *  (1.19.1's review). */
     private fun settle(context: Context, name: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val notices = manager.activeNotifications
+        fun named() = manager.activeNotifications
             .filter { it.notification.extras.getStringArrayList(EXTRA_MOVED)?.contains(tag(name)) == true }
+        if (named().isEmpty()) return
+        oneAtATime { settleNamed(context, named(), manager) }
+    }
+
+    private fun settleNamed(context: Context, notices: List<StatusBarNotification>, manager: NotificationManager) {
         if (notices.isEmpty()) return
         val where = RecordingLibrary.whereabouts(context)
         val left = HashSet<String>()
@@ -1037,6 +1114,16 @@ internal object AfterCall {
     private fun recordingsOf(call: Call): List<Call.Part> =
         call.parts.ifEmpty { listOf(Call.Part(call.name, call.uri, call.filePath)) }
 
+    /** Which place [part] lives in: its kind is all that is asked of it
+     *  (RecordingLibrary.Whereabouts.answered), and a move keeps that - a
+     *  trashed copy is in the place it was listed in. */
+    private fun placeOf(part: Call.Part): RecordingLocation = RecordingLocation.of(part.uri, part.filePath)
+
+    /** The place of [call]'s part named [name]; the call's own, should no
+     *  part be named so. */
+    private fun placeOf(call: Call, name: String): RecordingLocation =
+        placeOf(recordingsOf(call).firstOrNull { it.name == name } ?: Call.Part(call.name, call.uri, call.filePath))
+
     /** Who a notice is about: the caller, or which way the call went. */
     private fun who(call: Call) = call.caller ?: if (call.incoming) "Incoming call" else "Outgoing call"
 
@@ -1051,17 +1138,37 @@ internal object AfterCall {
         }
     }
 
+    /** What the Undo up in [call]'s notice's place brings back ([moved]):
+     *  the copies its tags and pins say, named by the call's own parts. Empty
+     *  where none is up - a note ([note]) says what it is about as the Undo
+     *  does, but has no button - or the list cannot be read. One posted by
+     *  1.19 has no pins: each copy unknown then, the newest by its name
+     *  (1.19.1's review: it was read as no Undo at all). */
+    private fun undoUp(context: Context, call: Call): List<Moved> = runCatching {
+        val notice = context.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull {
+            it.id == idFor(call) && tagOf(it.notification) == tag(call.name)
+        }?.notification
+        val tags = notice?.extras?.getStringArrayList(EXTRA_MOVED)
+        if (tags == null || notice.actions.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            val pins = notice.extras.getLongArray(EXTRA_MOVED_PINS)?.takeIf { it.size == tags.size }
+            val names = recordingsOf(call).associate { tag(it.name) to it.name }
+            tags.mapIndexedNotNull { i, t -> names[t]?.let { Moved(it, pins?.get(i)?.takeIf { pin -> pin != UNKNOWN }) } }
+        }
+    }.getOrDefault(emptyList())
+
     /** Whether a notice saying [call]'s recording is in Recently deleted is
      *  up in its notice's place: the Undo its Delete left ([moved]), or a
-     *  note that says so ([note]). Read as not, where the list cannot be
-     *  read, as every other read of it here is: thrown in the receiver's
-     *  coroutine, it would end the app (1.19's last review). */
-    private fun toldInTrash(context: Context, call: Call): Boolean = runCatching {
+     *  note that says so ([note]). Read as [unread] where the list cannot be
+     *  read, never thrown: in the receiver's coroutine, it would end the app
+     *  (1.19's last review). */
+    private fun toldInTrash(context: Context, call: Call, unread: Boolean = false): Boolean = runCatching {
         context.getSystemService(NotificationManager::class.java).activeNotifications.any {
             it.id == idFor(call) && tagOf(it.notification) == tag(call.name) &&
                 it.notification.extras.getStringArrayList(EXTRA_MOVED) != null
         }
-    }.getOrDefault(false)
+    }.getOrDefault(unread)
 
     /**
      * Whether [call]'s id shows another call's notice: a newer silent call's
@@ -1088,8 +1195,9 @@ internal object AfterCall {
      *  the notice down - a call in parts whose second part failed - a
      *  message's would sound again. Not over another call's notice put at
      *  its id meanwhile ([heldByAnother]), as [moved] is not. */
-    private fun note(context: Context, text: String, call: Call, inTrash: List<String> = emptyList()) {
+    private fun note(context: Context, text: String, call: Call, inTrash: List<Recording> = emptyList()) {
         val toTrash = inTrash.isNotEmpty()
+        val names = inTrash.map { it.name }.distinct()
         if (runCatching { heldByAnother(context, call) }.getOrDefault(false)) {
             Log.i(TAG, "aftercall: ${FileNames.forLog(call.name)} noted; a newer call's notice kept")
             return
@@ -1104,14 +1212,14 @@ internal object AfterCall {
                 .addExtras(
                     recordingOf(call).apply {
                         if (toTrash) {
-                            putStringArrayList(EXTRA_MOVED, ArrayList(inTrash.map(::tag)))
-                            putStringArrayList(EXTRA_MOVED_COPIES, ArrayList(inTrash.map { copyTag(it, null) }))
+                            putStringArrayList(EXTRA_MOVED, ArrayList(names.map(::tag)))
+                            putStringArrayList(EXTRA_MOVED_COPIES, ArrayList(names.map { copyTag(it, null) }))
                         }
                     },
                 )
                 .setOnlyAlertOnce(true)
                 .silenced(MOVED_GROUP)
-                .setTimeoutAfter(if (toTrash) keptFor(call) else timeoutOf(call))
+                .setTimeoutAfter(if (toTrash) keptFor(call, inTrash) else timeoutOf(call))
                 .setContentIntent(
                     if (toTrash) {
                         open(context, DeepLink.Kind.TRASH, call.name, request = 4)
@@ -1302,13 +1410,19 @@ internal object AfterCall {
      * same - updated to the newest call's - and with two messages up, the
      * older one's Delete deleted the newer one.
      */
-    private fun open(context: Context, kind: DeepLink.Kind, name: String?, request: Int): PendingIntent =
+    private fun open(context: Context, kind: DeepLink.Kind, name: String?, request: Int, place: String? = null): PendingIntent =
         PendingIntent.getActivity(
             context,
             REQUEST_BASE + request,
-            DeepLink.intent(context, kind, name).setIdentifier(name),
+            DeepLink.intent(context, kind, name, place).setIdentifier(name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+
+    /** [call]'s recording opened: Play or Share, with the place it was
+     *  saved in - its first part's, which is what Play opens. A
+     *  PendingIntent's extras are not for a listener to read. */
+    private fun open(context: Context, kind: DeepLink.Kind, call: Call, request: Int): PendingIntent =
+        open(context, kind, call.name, request, PlacesAnswered.placeOf(call.uri, call.filePath))
 
     private fun receiver(context: Context, action: String, call: Call, extras: Intent.() -> Unit = {}): PendingIntent =
         PendingIntent.getBroadcast(

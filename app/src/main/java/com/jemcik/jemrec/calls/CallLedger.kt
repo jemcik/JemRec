@@ -3,6 +3,9 @@ package com.jemcik.jemrec.calls
 import android.content.Context
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.recordings.PlacesAnswered
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 /**
  * Every call the app already knows about, for the missed-call check.
@@ -78,6 +81,14 @@ internal object CallLedger {
         val callAt: Long = -1,
         val joined: Boolean = false,
         val open: Boolean = false,
+        /** Where its recording was saved (PlacesAnswered.placeOf), so the
+         *  Calls tab asks that place whether it is gone: a recording in a
+         *  folder chosen before read "Recording deleted" (1.19.1's review).
+         *  PlacesAnswered.GONE where no place holds it: deleted for good by
+         *  JemRec, or never saved (a call that only rang). Null in an entry
+         *  from before 1.19.1, and for a document with no tree in its uri:
+         *  every place asked. */
+        val place: String? = null,
     )
 
     data class Ledger(
@@ -123,12 +134,34 @@ internal object CallLedger {
                 switchedOff
     }
 
-    fun read(context: Context): Ledger =
-        parse(Prefs.of(context).getStringSet(KEY, emptySet()) ?: emptySet())
+    /** The entries of the last [KEEP_MS]: older ones are dropped at the
+     *  next write, and until then were read - the Calls tab said "Recording
+     *  deleted" past its week where nothing was written since (1.19.1). */
+    fun read(context: Context): Ledger = parse(kept(context, System.currentTimeMillis()))
 
-    /** A call the daemon recorded, saved or not; [callAt] (see [Recorded]). */
-    fun noteRecording(context: Context, startMillis: Long, incoming: Boolean, seconds: Int, callAt: Long = -1) =
-        add(context, encodeRecording(Recorded(startMillis, incoming, seconds, callAt)))
+    /** The entries whose calls are of the last [KEEP_MS]: by the latest
+     *  call each accounts for ([lastHeld]), not its start - a call begun
+     *  while a recording ran, still in the week when the recording's start
+     *  no longer was, read "Not recorded" (1.19.1's review, round 3). */
+    private fun kept(context: Context, now: Long): Set<String> =
+        (Prefs.of(context).getStringSet(KEY, emptySet()) ?: emptySet())
+            .filterTo(HashSet()) { (lastHeld(it) ?: 0L) > now - KEEP_MS }
+
+    /** The latest a call [entry] accounts for began: a reported call's own
+     *  date; for a recording's, its own call matched up to
+     *  [CallMatch.AFTER_MS] after its start, or any begun while it ran
+     *  ([CallMatch.holds]). Null for one that will not read. */
+    private fun lastHeld(entry: String): Long? {
+        val parts = entry.split(':')
+        val start = parts.getOrNull(1)?.toLongOrNull() ?: return null
+        val seconds = parts.getOrNull(3)?.toIntOrNull() ?: return start
+        return start + maxOf(seconds * 1000L + CallMatch.SPAN_SLACK_MS, CallMatch.AFTER_MS)
+    }
+
+    /** A call the daemon recorded, saved or not; [callAt] and [place] (see
+     *  [Recorded]). */
+    fun noteRecording(context: Context, startMillis: Long, incoming: Boolean, seconds: Int, callAt: Long = -1, place: String? = null) =
+        add(context, encodeRecording(Recorded(startMillis, incoming, seconds, callAt, place = place)))
 
     /** A call recorded with no call audio, the user told so: not a
      *  recording (see the kinds above); [callAt] as a save notes it. */
@@ -171,13 +204,37 @@ internal object CallLedger {
 
     @Synchronized
     private fun add(context: Context, entry: String) {
-        val prefs = Prefs.of(context)
-        val now = System.currentTimeMillis()
-        val kept = (prefs.getStringSet(KEY, emptySet()) ?: emptySet())
-            .filter { (timeOf(it) ?: 0L) > now - KEEP_MS }
-            .toMutableSet()
-        kept += entry
-        prefs.edit { putStringSet(KEY, kept) }
+        val kept = kept(context, System.currentTimeMillis()) + entry
+        Prefs.of(context).edit { putStringSet(KEY, kept) }
+    }
+
+    /**
+     * The recordings that began at [starts] - each as the saver noted it
+     * (Recording.startUtc), which is its entry's start - deleted for good by
+     * JemRec: their entries' place becomes PlacesAnswered.GONE, so the Calls
+     * tab says "Recording deleted" of them still once their folder is no
+     * longer the one chosen, where it would say "out of reach" (1.19.1's
+     * review, round 2). Deleted by another app, a recording in a folder
+     * JemRec no longer reads is out of reach: it cannot know. The expiry's
+     * purge never meets an entry: the trash keeps a recording 30 days, this
+     * a week.
+     */
+    @Synchronized
+    fun noteGone(context: Context, starts: Collection<Long>) {
+        if (starts.isEmpty()) return
+        val wanted = starts.toHashSet()
+        val kept = kept(context, System.currentTimeMillis())
+        val marked = kept.mapTo(HashSet()) { markedGone(it, wanted) ?: it }
+        if (marked != kept) Prefs.of(context).edit { putStringSet(KEY, marked) }
+    }
+
+    /** [entry], a recording's begun at one of [starts], with its place
+     *  GONE; null for any other - another kind's is not in parse's
+     *  recordings - or one marked already. */
+    internal fun markedGone(entry: String, starts: Set<Long>): String? {
+        val r = parse(setOf(entry)).recordings.singleOrNull() ?: return null
+        if (r.startMillis !in starts || r.place == PlacesAnswered.GONE) return null
+        return encodeRecording(r.copy(place = PlacesAnswered.GONE))
     }
 
     /** "r" for a recording, "s" for a call the rules skipped, "g" for a
@@ -187,10 +244,17 @@ internal object CallLedger {
      *  machine, "v" for a messenger call's recording, "e" for a call with
      *  no call audio, "o" for one whose recording was dropped as recording
      *  was switched off (both 1.16.1). A fifth field is a
-     *  joined part's call start ([Recorded.callAt]). */
+     *  joined part's call start ([Recorded.callAt]), -1 for none where a
+     *  sixth follows: where it was saved ([Recorded.place], 1.19.1),
+     *  URL-encoded, as a uri holds colons - by Java's own encoder: this is
+     *  read in plain unit tests, where android.jar's stubs give null. */
     internal fun encodeRecording(r: Recorded, kind: String = "r"): String =
         "$kind:${r.startMillis}:${if (r.incoming) "in" else "out"}:${r.seconds}" +
-            if (r.callAt >= 0) ":${r.callAt}" else ""
+            when {
+                r.place != null -> ":${r.callAt}:${URLEncoder.encode(r.place, "UTF-8")}"
+                r.callAt >= 0 -> ":${r.callAt}"
+                else -> ""
+            }
 
     /** Tolerant of anything it does not understand: an unreadable entry is
      *  dropped, never a reason to stop checking. */
@@ -208,11 +272,15 @@ internal object CallLedger {
         for (entry in entries) {
             val parts = entry.split(':')
             when (val kind = parts.firstOrNull()) {
-                "r", "s", "g", "u", "f", "t", "v", "e", "o" -> if (parts.size == 4 || parts.size == 5) {
+                "r", "s", "g", "u", "f", "t", "v", "e", "o" -> if (parts.size in 4..6) {
                     val start = parts[1].toLongOrNull() ?: continue
                     val seconds = parts[3].toIntOrNull() ?: continue
-                    val callAt = if (parts.size == 5) parts[4].toLongOrNull() ?: continue else -1
-                    val recorded = Recorded(start, parts[2] == "in", seconds, callAt)
+                    val callAt = if (parts.size >= 5) parts[4].toLongOrNull() ?: continue else -1
+                    // One that will not decode - a stray "%" - asks every
+                    // place, as one from before 1.19.1: never the end of
+                    // the read.
+                    val place = if (parts.size == 6) runCatching { URLDecoder.decode(parts[5], "UTF-8") }.getOrNull() else null
+                    val recorded = Recorded(start, parts[2] == "in", seconds, callAt, place = place)
                     when (kind) {
                         "r" -> recordings += recorded
                         "s" -> skipped += recorded
@@ -230,6 +298,4 @@ internal object CallLedger {
         }
         return Ledger(recordings, reported, skipped, hungUp, tests, failed, messenger, byYou, noAudio, switchedOff)
     }
-
-    private fun timeOf(entry: String): Long? = entry.split(':').getOrNull(1)?.toLongOrNull()
 }

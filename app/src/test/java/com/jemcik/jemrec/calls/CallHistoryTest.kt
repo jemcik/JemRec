@@ -6,6 +6,7 @@ import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Logged
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.calls.CoverageHistory.State
+import com.jemcik.jemrec.recordings.PlacesAnswered
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingStore
 import org.junit.Assert.assertEquals
@@ -38,7 +39,8 @@ class CallHistoryTest {
         history: List<Pair<Long, State>> = listOf(0L to State.AUTOMATIC),
         skipped: List<CallLedger.Recorded> = emptyList(),
         now: Long = t + minute,
-    ) = CallHistory.classify(calls, recordings, trashed, CallLedger.Ledger(ledger, emptySet(), skipped), history, now)
+        answered: PlacesAnswered = PlacesAnswered(),
+    ) = CallHistory.classify(calls, recordings, trashed, CallLedger.Ledger(ledger, emptySet(), skipped), history, now, answered = answered)
 
     @Test fun aRecordedCallPlays() {
         // Rang 20 s before it was answered and the recording began.
@@ -89,6 +91,44 @@ class CallHistoryTest {
     @Test fun aRecordingDeletedForGoodIsStillKnownForAWeek() {
         val ledger = listOf(CallLedger.Recorded(t + 5_000, true, 115))
         assertEquals(Status.DELETED, classify(listOf(call(t)), ledger = ledger).single().status)
+    }
+
+    /** The same with a place that did not answer - a chosen folder lost,
+     *  MediaStore silent - noted before 1.19.1, with no place: the recording
+     *  may be there still, so it is out of reach, not deleted (1.19's lows,
+     *  E1). */
+    @Test fun aRecordingMissingWhileAPlaceDidNotAnswerIsOutOfReach() {
+        val ledger = listOf(CallLedger.Recorded(t + 5_000, true, 115))
+        assertEquals(Status.OUT_OF_REACH, classify(listOf(call(t)), ledger = ledger, answered = PlacesAnswered(folder = false)).single().status)
+    }
+
+    /** Noted with its place since 1.19.1: by that place's answer alone. One
+     *  saved in the standard folder, gone from it, is deleted while the
+     *  chosen folder is silent; one saved in the folder is out of reach. */
+    @Test fun aRecordingMissingIsReadByItsOwnPlace() {
+        val inStandard = listOf(CallLedger.Recorded(t + 5_000, true, 115, place = "media"))
+        val inApp = listOf(CallLedger.Recorded(t + 5_000, true, 115, place = "app"))
+        val folderSilent = PlacesAnswered(folder = false)
+        assertEquals(Status.DELETED, classify(listOf(call(t)), ledger = inStandard, answered = folderSilent).single().status)
+        assertEquals(Status.DELETED, classify(listOf(call(t)), ledger = inApp, answered = PlacesAnswered(folder = false, standard = false)).single().status)
+        assertEquals(Status.OUT_OF_REACH, classify(listOf(call(t)), ledger = inStandard, answered = PlacesAnswered(standard = false)).single().status)
+    }
+
+    /** Deleted for good by JemRec: deleted, whatever place answers now -
+     *  its folder no longer the one chosen (1.19.1's review, round 2). */
+    @Test fun aRecordingMarkedGoneIsDeletedWhereverItWas() {
+        val gone = listOf(CallLedger.Recorded(t + 5_000, true, 115, place = PlacesAnswered.GONE))
+        assertEquals(Status.DELETED, classify(listOf(call(t)), ledger = gone, answered = PlacesAnswered(folder = false, standard = false)).single().status)
+    }
+
+    /** A call in two parts, one where it may be still: not said deleted. */
+    @Test fun aCallWithAPartOutOfReachIsOutOfReach() {
+        val ledger = listOf(
+            CallLedger.Recorded(t + 5_000, true, 50, place = "media"),
+            CallLedger.Recorded(t + 60_000, true, 60, place = "media", callAt = t),
+            CallLedger.Recorded(t + 125_000, true, 60, place = null, callAt = t),
+        )
+        assertEquals(Status.OUT_OF_REACH, classify(listOf(call(t, seconds = 190)), ledger = ledger, answered = PlacesAnswered(folder = false)).single().status)
     }
 
     @Test fun aCallWithNoCallAudioIsNotRecordedNotDeleted() {

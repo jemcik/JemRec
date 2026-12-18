@@ -4442,6 +4442,18 @@ read the capture as it came.
   (`max_gain_change_db_per_second`), and falls at once. On the three calls
   above the fall rate changed nothing (2 or 6 dB a second, or at once): the
   measure never fell faster, and the sharpest drops were the limiter's.
+  A known limit (the user's choice, 2026-12-18): in an often silent call, a
+  run of gated speech as long as the stretch that sets the noise (6 s with
+  no 120 ms pause, above) is taken for its noise, and the raise goes within
+  about 40 ms and stays off while that run is in the 30 s window -
+  simulated only; the Honor's calls gated 54 ways never held it 6 dB under
+  the target. WebRTC's AGC2 caps its fall at 6 dB a second as well as its
+  rise, and its noise floor rises at most halfway at the end of each 5 s
+  (`noise_level_estimator.cc`), which - read from its code, not measured -
+  slows such a fall without stopping it; ShizuCallRecorder's ducking takes
+  its raise away within about 1.6 ms (`PcmVadDuckingProcessor.kt`,
+  d292812; both read 2026-12-18). Telling speech from noise there needs a
+  voice detector, which JemRec does not have.
 - **No true peak past -2 dBTP where it raises** - neither channel, nor the
   two mixed as JemRec plays both sides in both ears ((L + R) / sqrt 2,
   `BothEars`). EBU Tech 3344 asks for a -2 dBTP limiter before the encoder,
@@ -5346,7 +5358,26 @@ the play mark and plays on a tap, like the Recordings tab. A call without a
 recording says why, where JemRec knows:
 
 - **In Recently deleted**, or **Recording deleted** - recorded, then deleted.
-  The second is known for a week.
+  The second is known for a week: the call ledger's entries are read for
+  their week only - each by the latest call it accounts for, a call begun
+  while its recording ran included - also where nothing was written since
+  to drop the older ones (until 1.19.1 those were read on).
+- **Recording out of reach** - recorded, and in no list while the place it
+  was saved in did not answer: a chosen folder moved, deleted, on a drive
+  taken out, or its access taken back; MediaStore giving no cursor; or a
+  folder chosen before, which JemRec no longer reads. It may be there
+  still, so it is not said deleted; with no mark, in the plain colour.
+  Until 1.19.1 it read **Recording deleted**. Known for the same week. One
+  JemRec deleted for good - Recently deleted's Delete, or a yes to
+  Android's question about it where its row is gone after (Android answers
+  yes to a delete that failed too: MediaProvider's PermissionActivity) -
+  with no copy by its name still listed, has its ledger entry marked gone,
+  found by the start the saver noted, which is the entry's own, and reads
+  **Recording deleted** whichever folder is chosen after; one deleted by
+  another app from a folder JemRec no longer reads is out of reach, as
+  JemRec cannot know. The 30 days' purge marks nothing: a recording waits
+  there 30 days, the ledger keeps a week. A call that only rang - its
+  recorder's file never saved - is marked gone as it is noted.
 - **Left out by your settings** - a call *Whose calls to record* left out.
   Also known for a week.
 - **Too short** - under five seconds.
@@ -5550,8 +5581,10 @@ worked out as a call is saved, an older recording's while the list is on
 screen (one at a time, stopping with the screen), or one played before
 then - with a plain slider until it is there - and kept in the app's cache: 800
 levels, a byte each, under a hash of the file name, which can hold a
-caller's, until the recording is deleted. A recording still being written is
-left until it is finished, and one decode runs at a time a recording. Android's `Visualizer`, which draws whatever is playing, was not an
+caller's, until the recording is deleted. A recording in no list is taken
+for deleted only where every place answered that reading: one a place did
+not answer forgets none (1.19.1). A recording still being written is left
+until it is finished, and one decode runs at a time a recording. Android's `Visualizer`, which draws whatever is playing, was not an
 option: it needs the microphone permission this app does not hold.
 
 **Fast, for a long call.** Android's decoder runs in a process of its own,
@@ -6174,7 +6207,8 @@ the window again from its saved state with a view model made new
   one file at a time. It goes once it is six hours old - a share in flight is
   minutes old - swept at every share, every keep-alive run and every start of
   the app's process, and when its recording leaves the list, the way its
-  notification does (`Trash.left`), unless it was made in the last ten
+  notification does (`Trash.left`) - its last copy by the name, as the
+  notification's - unless it was made in the last ten
   minutes: shared and deleted at once, an app that reads its share later - a
   queued upload - would lose it. Until 1.2 copies were swept only at
   the next share: a phone that never shared again kept every one, and a call
@@ -6201,6 +6235,37 @@ the window again from its saved state with a view model made new
   `FolderRecordings`, `AppRecordings`). The screen reads the recordings and
   Recently deleted together (`RecordingLibrary`), from one listing of a chosen
   folder, as auto-delete's pass does for its purge and its rules.
+- **A place that does not answer.** A chosen folder whose access is gone, or
+  that was moved, lists nothing, and so does MediaStore where it gives no
+  cursor - which reads as if their recordings were gone. A reading says
+  which places answered (`PlacesAnswered`), and since 1.19.1 a recording
+  missing from the list is not taken for one gone where its own place did
+  not answer - or, where its place is not known, where any place did not.
+  The Calls tab, by where the call's recording was saved - which the call
+  ledger keeps since 1.19.1, so a call noted before asks every place -
+  says **Recording out of reach**, not **Recording deleted**; no waveform is
+  forgotten, where the pass forgot those of every recording in neither
+  list, to be worked out again when the folder came back; a recording
+  playing plays on where its place did not answer; and a notification's
+  Play or Share, whose link carries where the recording was saved, keeps
+  the notice and its Share copy, saying *JemRec could not reach the folder
+  that holds that recording*, where it took them down as for a file a file
+  manager deleted. A document in a folder chosen before is in a place no
+  longer read: out of reach too, for the readers that know its place; its
+  waveform, kept by name alone, is forgotten once every place read
+  answers, as before 1.19.1. Delete and Undo after a call read each
+  copy by its own place's answer (below). One reading is taken as it is,
+  a place silent or not: after a move to Recently deleted or a delete for
+  good, a name in no list read then has its notice and Share copy go
+  (`Trash.leftUnlessListed`) - the copy acted on is known to have gone,
+  and another by its name in a place that did not answer is not known of.
+  An emulator check (`folder_out_of_reach`) moves a chosen folder away
+  after a call and taps the notice's Play: the notice stays, the app's log
+  saying it kept it for a place that did not answer; the Calls tab reads
+  the call out of reach; the waveform's file is untouched. Then it moves
+  the folder back: the call is listed again and read as recorded, its
+  waveform the one kept. The snackbar's words, Share and a recording
+  playing on are held by unit tests.
 
 ## Marks inside the recording
 
@@ -6342,12 +6407,23 @@ on its home screen, where a notification cannot.
   more needs Android's yes: delete it from JemRec's list.* where MediaStore
   asks the user, which only the app can show. Until
   1.19's last review a note said *Could not delete the recording.*, the
-  moved part with no way back from there. Where part of a call is back -
+  moved part with no way back from there. A Delete sent again from such a
+  notice - a stale one, or a second tap - keeps the Undo of what the first
+  moved and adds what it moves itself; until 1.19.1 its own Undo took the
+  first's place, or a note with none, and the part moved first could only
+  be found in Recently deleted. Where part of a call is back -
   by the Undo, or by the app's Restore before it - and the rest could not
   be brought back, the note speaks of the rest: *Could not bring it all back: the
   rest is in Recently deleted.*, *Open JemRec to bring the rest back, from
   Recently deleted.* where MediaStore asks the user, or *part of it was
-  deleted for good*.
+  deleted for good*; where part of it was deleted for good and the rest
+  stays in Recently deleted, both: *Could not bring it all back: part of
+  it was deleted for good, the rest is in Recently deleted.*, whose tap
+  opens it there (until 1.19.1 it said only the first). Where the app's
+  Restore brought the recording back before the Undo, the Undo does not
+  put the call's notice back: the Restore took the Moved notice down, and
+  the call's notice, posted then, would come as new - a message's sounding
+  again.
   The Moved notice and the notes Delete and Undo leave are silent, posted
   anew where the trash took the call's notice down, and never over a newer
   call's notice; a tap on the Moved notice, or on a note saying the
@@ -6356,22 +6432,33 @@ on its home screen, where a notification cannot.
   restored in the app, or deleted for good - and lasts no longer than
   Recently deleted keeps the
   recording, where the call's notice had no timeout (a message's, an early
-  end's). Delete and Undo find the recording by name in one look at every
+  end's): a note about copies in Recently deleted already goes when the last
+  of them does, by each one's own expiry, a minute at least, where until
+  1.19.1 it lasted from the note as long as the call's notice would have,
+  or 30 days where that had no end. Delete and Undo find the recording by name in one look at every
   place, no file opened for its length: the list's own read opens every
   file of a chosen folder for that, in a broadcast's time. A place that
   does not answer - MediaStore giving no cursor among them, which
   `ContentResolver.query` does when the provider crashes - is never read
   by Delete or Undo as the recording deleted for good, and a copy Undo
-  cannot find where one did not answer is said to be out of reach. They,
+  cannot find where its place did not answer is said to be out of reach.
+  Each copy is read by its own place's answer: until 1.19.1 any place
+  silent made every copy unknown, so with a chosen folder lost, a call in
+  the standard folder that another app had trashed read *Could not
+  delete*, and one deleted for good *could not reach*. They,
   the app's Restore and its delete for good run one at a time, and Delete
   all for good leaves a recording that is back in the list: Recently
   deleted read on the screen, then an Undo, and MediaStore's delete by
   the row's uri took the row restored too - the recording the user had
-  just got back. Android's own folder provider gives a renamed file's old
+  just got back. Its words in the log - and in a snackbar, where any could
+  not be deleted - *asking Android about N*, count those Android is asked
+  about; until 1.19.1 one left for being back in the list was counted
+  too. Android's own folder provider gives a renamed file's old
   uri no answer, so there it counts as one that could not be deleted. The
   call's notice goes when its
   recording goes to the trash or for good, from the list, by auto-delete or
-  on Android's own yes: a message's has no timeout, and one
+  on Android's own yes - unless another copy by its name is still listed,
+  whose notice it is as much (until 1.19.1 it went with either copy): a message's has no timeout, and one
   deleted from the list stayed, with Play, Share and Delete on nothing (the
   Honor, 2026-11-06).
   One a file manager deleted goes at the Play or Share that finds it gone.
