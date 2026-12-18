@@ -1,0 +1,1 @@
+1.19: Delete on the notification after a call works in one tap: the recording goes to Recently deleted, and the notification says so, with Undo to bring it back. On a locked phone it still asks you to unlock first.

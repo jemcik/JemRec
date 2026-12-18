@@ -162,6 +162,21 @@ class OldRecordingPagesTest {
         assertTrue(OldRecordingPages.goneThrough(app))
     }
 
+    /** The same where MediaStore gives no cursor at all: no answer, not an
+     *  empty folder (1.19). */
+    @Test fun theStandardFolderGivingNoCursorIsNotMarkedThrough() {
+        Prefs.of(app).edit().remove("recordings_tree_uri").commit()
+        FakeMediaStore.answers = false
+        try {
+            OldRecordingPages.runIfDue(app)
+        } finally {
+            FakeMediaStore.answers = true
+        }
+        assertFalse("not marked through", OldRecordingPages.goneThrough(app))
+        OldRecordingPages.runIfDue(app)
+        assertTrue(OldRecordingPages.goneThrough(app))
+    }
+
     @Test fun aMendedRecordingIsNotWrittenAgain() {
         val file = File(dir, ours).apply { writeBytes(OggSamples.recording()) }
         OldRecordingPages.runIfDue(app)

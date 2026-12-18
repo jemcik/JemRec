@@ -116,6 +116,42 @@ internal object RecordingLibrary {
         return RecordingMarks.withCallers(context, RecordingMarks.Starts.onto(context, found))
     }
 
+    /** Where recordings are by name: those [listed], and each name's copies
+     *  in Recently deleted ([trashed]). [whole]: every place answered -
+     *  where one did not, a name in neither may still be there. */
+    class Whereabouts(val listed: Set<String>, val trashed: Map<String, List<Recording>>, val whole: Boolean)
+
+    /**
+     * [Whereabouts] from one [Scan], no file opened for its length - only an
+     * empty one, to tell a save under way, as [list] does: what the
+     * after-call notice's Delete and Undo ask, in a broadcast (AfterCall).
+     * [list] opens every file of a chosen folder and app storage for its
+     * length and reads the marks of any it has not heard of - all of them
+     * after a reinstall - and goAsync's work is still to be "relatively
+     * responsive", blocking the broadcasts after it until done
+     * (BroadcastReceiver.goAsync, developer.android.com, read 2026-12-17).
+     * Listed as [list] lists, less its other filters: a file still being
+     * written is not a notice's. The debug build's invented list is not
+     * read: a notice's recording is a real one.
+     */
+    fun whereabouts(context: Context): Whereabouts {
+        val scan = scan(context)
+        val listed = HashSet<String>()
+        scan.inStandard.mapTo(listed) { it.name }
+        scan.documents.filter { FolderRecordings.listed(context, it) }.mapTo(listed) { it.name }
+        scan.files.filter(AppRecordings::listed).mapTo(listed) { it.name }
+        // One file one copy, as [trashed] has it: Recordings/JemRec chosen
+        // as the folder, a trashed file is MediaStore's row and the folder's.
+        val sameFile = scan.inStandardTrash.mapTo(HashSet()) { it.name to it.expiresAtMillis }
+        val trashed = (
+            scan.inStandardTrash +
+                FolderRecordings.trashed(context, scan.documents, durations = false)
+                    .filter { (it.name to it.expiresAtMillis) !in sameFile } +
+                AppRecordings.trashed(context, scan.files, durations = false)
+            ).groupBy { it.name }
+        return Whereabouts(listed, trashed, whole = scan.folderListed && scan.standardListed)
+    }
+
     private val _changed = MutableSharedFlow<String>(extraBufferCapacity = 16)
 
     /** Something on the disk changed - a call saved, a recording removed:

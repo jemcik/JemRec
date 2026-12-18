@@ -33,7 +33,7 @@ import java.security.SecureRandom
  */
 object DeepLink {
 
-    enum class Kind { PLAY, SHARE, SELF_TEST, PAIR_AGAIN, ALLOW_WIFI, BACKGROUND_SETTINGS, BATTERY_SETTINGS, HOME, CALLS, SETTINGS, CHOOSE_FOLDER, USB_DEFAULT_NONE }
+    enum class Kind { PLAY, SHARE, SELF_TEST, PAIR_AGAIN, ALLOW_WIFI, BACKGROUND_SETTINGS, BATTERY_SETTINGS, HOME, CALLS, SETTINGS, CHOOSE_FOLDER, USB_DEFAULT_NONE, TRASH }
 
     data class Link(val kind: Kind, val name: String?)
 
@@ -66,7 +66,8 @@ object DeepLink {
     fun home(context: Context): Intent = intent(context, Kind.HOME).setIdentifier("home")
 
     /** A link to somewhere of its own - play this call (the after-call
-     *  notification's tap and button), the self-test - which never opened a
+     *  notification's tap and button), the self-test, Recently deleted (the
+     *  tap on the notice an after-call Delete leaves) - which never opened a
      *  new window (DeepLink's flags): the
      *  activity does not do what an opening does for it. The taps that open
      *  JemRec where a problem is shown are openings: home's until 1.2, they

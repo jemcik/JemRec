@@ -135,6 +135,10 @@ internal class FakeMediaStore : ContentProvider() {
         /** Asking for the rows fails, with this. */
         var listing: Exception? = null
 
+        /** False: no cursor, as ContentResolver.query gives where the
+         *  provider "returns null, or if it crashes". */
+        var answers = true
+
         /** What a row's name becomes as it stops being pending. */
         var finishesAs: (String) -> String = { it }
 
@@ -151,6 +155,7 @@ internal class FakeMediaStore : ContentProvider() {
             refuses = null
             changesNothing = false
             listing = null
+            answers = true
             finishesAs = { it }
             Robolectric.setupContentProvider(FakeMediaStore::class.java, MediaStore.AUTHORITY)
         }
@@ -166,7 +171,7 @@ internal class FakeMediaStore : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor = query(
+    ): Cursor? = query(
         uri, projection,
         Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
@@ -175,12 +180,13 @@ internal class FakeMediaStore : ContentProvider() {
         null,
     )
 
-    override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: CancellationSignal?): Cursor {
+    override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: CancellationSignal?): Cursor? {
         val selection = queryArgs?.getString(ContentResolver.QUERY_ARG_SQL_SELECTION)
         val args = queryArgs?.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS)?.toList().orEmpty()
         val match = queryArgs?.getInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_EXCLUDE) ?: MediaStore.MATCH_EXCLUDE
         queries += Query(selection, args, match)
         listing?.let { throw it }
+        if (!answers) return null
         // SQL's LIKE, for the one selection asked: % is anything.
         val like = args.firstOrNull()
             ?.takeIf { selection == "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" }
@@ -384,6 +390,10 @@ internal class FakeFolder : ContentProvider() {
         }
         // A document's own uri asks for that one: its file, by the ID it was given.
         val only = uri.takeIf { it.lastPathSegment != "children" }?.let { byId[DocumentsContract.getDocumentId(it)] }
+        // Gone - renamed, its ID being its path, or deleted: Android's
+        // folder provider answers no row for it either - no cursor, or an
+        // error - which the app reads the same.
+        if (only != null && !only.exists()) throw FileNotFoundException("$uri")
         (only?.let(::listOf) ?: dir.listFiles().orEmpty().sortedBy { it.name }).forEach { file ->
             val shown = shows(file)
             byId[shown.id] = file

@@ -31,6 +31,14 @@ internal class MediaStoreItem(uri: Uri) : ProviderItem(uri) {
     } catch (_: SecurityException) {
         null
     }
+
+    /** Its row there, and its own IS_TRASHED clear - the row asked for by its
+     *  uri, trashed or not. The uri outlives a restore, which is why a delete
+     *  by it takes a row restored since as well. */
+    override fun back(context: Context): Boolean = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_TRASHED), MediaStoreRecordings.trashedToo(), null)
+            ?.use { it.moveToFirst() && it.getInt(0) == 0 } == true
+    }.getOrDefault(false)
 }
 
 /**
@@ -119,10 +127,16 @@ internal object MediaStoreRecordings {
     }
 
     /** The rows [args] ask for, each with whether it is trashed, by its own
-     *  IS_TRASHED. A trashed one has its expiry set. */
+     *  IS_TRASHED. A trashed one has its expiry set. No cursor throws, as an
+     *  error does: query "may return null if the underlying content provider
+     *  returns null, or if it crashes" (ContentResolver, developer.android
+     *  .com, read 2026-12-17), and read as empty, the after-call notice's
+     *  Undo said "deleted for good" of a recording in Recently deleted (1.19's
+     *  review). The chosen folder's listing does the same, as BCR does
+     *  ("Query returned null cursor", DocumentFileExtensions.kt, 8c80dc6). */
     private fun marked(context: Context, args: Bundle): List<Pair<Recording, Boolean>> {
         val out = mutableListOf<Pair<Recording, Boolean>>()
-        context.contentResolver.query(collection, COLUMNS, args, null)?.use { cursor ->
+        (context.contentResolver.query(collection, COLUMNS, args, null) ?: error("MediaStore gave no answer")).use { cursor ->
             while (cursor.moveToNext()) {
                 val trashed = cursor.getInt(6) != 0
                 val shown = cursor.getString(1) ?: continue

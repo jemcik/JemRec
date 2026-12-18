@@ -4190,7 +4190,10 @@ the same 150 ms came 51 ms after it on one boot of the Android 16 AVD and
 move in the recorder's log (or settled on, the move waiting for quiet); or
 nothing found where it can be: within 20 ms the closest copy over the rest,
 or the best on the floor's edge, and in the second call also nothing
-standing out at all, the echo beyond the range. A second call is aimed at
+standing out, or standing out in a quarter of the searches or fewer, the
+echo beyond the range: taken for noise crossing the recorder's own bar now
+and then (3 of 29 searches, weak, on the Android 15 AVD, 2026-12-17), where
+an echo in reach was found in 17 of 30 or more. A second call is aimed at
 the other side of their copy by the first's delay - which moved 78 ms
 between two calls of one boot - and one call at least must be lined up.
 
@@ -6111,9 +6114,9 @@ the window again from its saved state with a view model made new
 
 - **Keep** - the bookmark on each row marks a recording to keep. A Kept chip
   shows only those, and auto-delete never touches them.
-- **Delete goes to Recently deleted** - from the list or from the notification
-  after a call. A deleted recording waits 30 days, can be restored until
-  then, and is then removed for good. In the standard Recordings folder that
+- **Delete goes to Recently deleted** - from the list, or in one tap from the
+  notification after a call, which then offers Undo. A deleted recording
+  waits 30 days, can be restored until then, and is then removed for good. In the standard Recordings folder that
   is Android's own trash, so other apps stop seeing the file at once. In a
   folder you chose, the file is renamed the way Android's trash names it
   (`.trashed-<expiry>-<name>`, hidden from most file managers), and JemRec
@@ -6307,18 +6310,76 @@ on its home screen, where a notification cannot.
 
 - **After each call** - who it was with and how long, with Play, Share and
   Delete. An icon in the status bar but no sound, one at a time, and it can be
-  switched off in Settings. Delete asks first, in the notification itself,
-  and only with the phone unlocked (1.2, `setAuthenticationRequired`: from a
-  lock screen, a recording of a call was one tap from the trash). It
-  goes when its recording goes to the trash or for good, from the list, by
-  auto-delete or on Android's own yes: a message's has no timeout, and one
+  switched off in Settings. Delete moves the recording to Recently deleted
+  in one tap, and only with the phone unlocked (1.2,
+  `setAuthenticationRequired`: from a lock screen, a recording of a call was
+  one tap from the trash). Until 1.19 it asked first, in the notification
+  itself - a question from when a delete was final (#165, #212). Now the
+  notice turns into *Moved to Recently deleted* with **Undo**: Material asks
+  no confirmation for what can be undone and acknowledges it with an undo
+  (M2, Confirmation & acknowledgement), and CallVault's after-call notice
+  does the same. Android closes the shade after a button that needs the
+  unlock, locked or not (SystemUI's `StatusBarRemoteInputCallback`, AOSP
+  main, read 2026-12-17), so the Undo waits there; Undo needs no unlock and
+  changes the notice in place. It brings back only the copies that Delete
+  moved, each known by its name and its expiry in Recently deleted, read
+  just after the move: a part restored in the app and trashed again, or
+  another copy by the name, stays where it is, as CallVault's Undo restores
+  exactly its own. Of several copies by the name, the one moved is the one
+  whose expiry is nearest to the 30 days a move gives now: the newest,
+  unless the clock was set back since an older one went. Where a copy of
+  the name does not say when it goes (a provider that hides it), the
+  newest by the name is taken, as before.
+  Undo puts the call's notice back as it was, in the Undo's place, so a
+  message's does not sound again - where the recording its Play opens is
+  listed; where it is not, or a newer call's notice is up (a message's
+  aside), or the notice was switched off, the Undo's goes instead. A Delete
+  that finds the recording in Recently deleted already - another app's
+  trash - moved nothing and offers no Undo: *Already in Recently deleted*.
+  Where one part of a call moved and another could not, the Moved notice
+  offers the Undo for the one moved and says why the others stayed: *1 of
+  2 parts moved to Recently deleted ... 1 could not be deleted.*, or *1
+  more needs Android's yes: delete it from JemRec's list.* where MediaStore
+  asks the user, which only the app can show. Until
+  1.19's last review a note said *Could not delete the recording.*, the
+  moved part with no way back from there. Where part of a call is back -
+  by the Undo, or by the app's Restore before it - and the rest could not
+  be brought back, the note speaks of the rest: *Could not bring it all back: the
+  rest is in Recently deleted.*, *Open JemRec to bring the rest back, from
+  Recently deleted.* where MediaStore asks the user, or *part of it was
+  deleted for good*.
+  The Moved notice and the notes Delete and Undo leave are silent, posted
+  anew where the trash took the call's notice down, and never over a newer
+  call's notice; a tap on the Moved notice, or on a note saying the
+  recording is in Recently deleted, opens it there. The Moved notice, and
+  such a note, goes once none of the copies it speaks of is left there -
+  restored in the app, or deleted for good - and lasts no longer than
+  Recently deleted keeps the
+  recording, where the call's notice had no timeout (a message's, an early
+  end's). Delete and Undo find the recording by name in one look at every
+  place, no file opened for its length: the list's own read opens every
+  file of a chosen folder for that, in a broadcast's time. A place that
+  does not answer - MediaStore giving no cursor among them, which
+  `ContentResolver.query` does when the provider crashes - is never read
+  by Delete or Undo as the recording deleted for good, and a copy Undo
+  cannot find where one did not answer is said to be out of reach. They,
+  the app's Restore and its delete for good run one at a time, and Delete
+  all for good leaves a recording that is back in the list: Recently
+  deleted read on the screen, then an Undo, and MediaStore's delete by
+  the row's uri took the row restored too - the recording the user had
+  just got back. Android's own folder provider gives a renamed file's old
+  uri no answer, so there it counts as one that could not be deleted. The
+  call's notice goes when its
+  recording goes to the trash or for good, from the list, by auto-delete or
+  on Android's own yes: a message's has no timeout, and one
   deleted from the list stayed, with Play, Share and Delete on nothing (the
   Honor, 2026-11-06).
   One a file manager deleted goes at the Play or Share that finds it gone.
   One notice for a call, whatever it is in (1.4). A call a lost recorder left
   in parts says so - *Recorded in 2 parts, 1:49; about 13 s between them not
   recorded* - with Play on its first part, as the Calls tab plays it, and
-  Delete on every part, asked about as *both parts*; no Share, one part being
+  Delete on every part, told as *Both parts moved* - or *1 of 2 parts*,
+  where one was trashed from the list before or could not be; no Share, one part being
   half the call. Until 1.4 it was told by its part with the most audio alone,
   with that part's length and Play, Share and Delete on that part: *Recorded,
   1:13* and *Recorded, 1:41* for calls of about 1:50 in two parts (the Honor,
@@ -7514,8 +7575,8 @@ there to take its answer:
   `AnswerController`'s, for what must reach the recorder after the
   answering machine's screen has gone, a take stopped.
 - **A broadcast's.** `goAsync()` and a scope of its own on the IO
-  dispatcher, finished in `finally`: the after-call notification's delete
-  (`AfterCallReceiver`), and the debug build's receiver.
+  dispatcher, finished in `finally`: the after-call notification's Delete
+  and Undo (`AfterCallReceiver`), and the debug build's receiver.
 
 Plain threads are left for three things: the check of the phone's own
 records of JemRec stopped in the background, at the process's start

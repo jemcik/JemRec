@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3840 JVM tests, no device needed - 2938 for the app, 890 for the daemon and
+3883 JVM tests, no device needed - 2981 for the app, 890 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -457,7 +457,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 320 tests cover the picks it would have made for releases on main (1.10
+Those 332 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -694,6 +694,27 @@ ends the run, every check reported:
   afresh, and mobile data connected within 60 s, or the run ends there.
   Airplane mode off and on, and the modem's data off and on, brought none
   back in that probe.
+- **A dial dropped** (`dial_lost`, the 16 image). A call dialled 7 s after
+  the phone process came back with the framework, in
+  `framework_restart_own_call` (2026-12-17): the DIAL answered at once,
+  and the list of calls read 2 s later - when 39 of the other 40 dials of
+  that run read their call ACTIVE - came back empty, with no hang-up asked
+  by anyone, and Android dropped the call. The recorder said it left the
+  call alone. The modem kept it: 3 minutes on, in the next check, it was
+  listed ACTIVE again ("Phantom call appeared"), and `unlocking_start`
+  failed with it - its call's part saved with no caller in the name, and
+  three more parts saved. Why the list was empty is not known: the HAL
+  waits for the modem's OK to a dial, unlike the race's answer, and the AT
+  channel was busy with the SIM's reads then (a SIM_IO took 1.7 s). 1 of
+  16 runs of that check on 16 in the history. The signature, in the radio
+  log: the first list of calls the same phone process asked for after a
+  DIAL answered without error is empty, with no hang-up and no call state
+  change from the modem before it. Ending a call the checks' way never
+  leaves that: the end key or Telecom's end on a call not listed yet sends
+  nothing to the radio, and the list then holds the call, a HANGUP after
+  it. The repair: the AVD booted afresh, as the console ends no call
+  dialled out - after a check that passed with one too, before the next,
+  as for the race.
 - **A save line lost** (`save_line_lost`): logcat never kept the app's line
   saying it wrote a recording, the line the checks read a save by. On the
   Android 16 AVD, 2026-11-30, in `battery_restricted`: the same thread's
@@ -983,7 +1004,12 @@ same in a folder picked through Android's own picker, where it waits renamed
 in its folder (Android 17 reports that file under its old name, issue #51),
 and one there whose 30 days are up removed by the daily pass; one name saved
 twice in each, the second under the name Android made, then trashed in both, a
-row each on the real screen, Restore all and Delete all for good;
+row each on the real screen, Restore all and Delete all for good; Delete
+tapped in the shade on a call's notification, its recording moved to
+Recently deleted in one tap and the notification turned into *Moved to
+Recently deleted*, then Undo tapped there, the recording and the call's
+notification back - with whether Android closed the shade after each
+(`aftercall_delete_undo`, 1.19);
 the app started again in Deck (dark), Multitrack and Memo, opening in each;
 and a message, kept from its row, a kept message again after the app is
 uninstalled and installed again - its marks read back from the file.
@@ -1298,7 +1324,9 @@ written but not published, and published with the recorder's copy not yet
 deleted, the debug build holding the save there (`SaveHold`), and the process
 ending itself straight after the save journal's writes (before the first
 publish, and after the recorder's copy went) - in the standard folder and a
-picked one, the call saved whole and once at the next open, nothing left
+picked one, the call saved whole and once by the app's next process - its
+next open, or Android's own start for a job due, which on the 16 AVD came
+11 ms after the end and saved it 0.16 s later (2026-12-17) - nothing left
 pending (`killed_mid_save`); the emulator killed 16 to 21 s into a recorded
 call and booted cold, as a battery that dies does - the file's synced part
 saved once at the next start, within 8 s of where the cut came (the sync's

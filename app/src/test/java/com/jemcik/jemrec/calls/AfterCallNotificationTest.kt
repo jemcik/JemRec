@@ -8,7 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.MainActivity
-import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.AudioCheck
@@ -58,6 +57,16 @@ class AfterCallNotificationTest {
     )
 
     private fun posted(id: Int): Notification? = shadowOf(manager).getNotification(id)
+
+    /** [names] listed in the standard folder: Undo puts a call's notice back
+     *  only where the recording its Play opens is listed (AfterCall.undo),
+     *  and these tests are of what [AfterCall.show] does then. */
+    private fun listed(vararg names: String) {
+        com.jemcik.jemrec.recordings.FakeMediaStore.install()
+        names.forEachIndexed { i, name ->
+            com.jemcik.jemrec.recordings.FakeMediaStore.rows += com.jemcik.jemrec.recordings.FakeMediaStore.Row(i + 1L, name)
+        }
+    }
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
     private fun Notification.buttons() = actions.map { it.title.toString() }
@@ -111,10 +120,32 @@ class AfterCallNotificationTest {
         val delete = shadowOf(n.button("Delete"))
         assertTrue(n.button("Delete").isBroadcast)
         assertEquals(AfterCallReceiver::class.java.name, delete.savedIntent.component?.className)
-        assertEquals(AfterCall.ACTION_DELETE_ASK, delete.savedIntent.action)
-        assertEquals(3300 + AfterCall.ACTION_DELETE_ASK.hashCode(), delete.requestCode)
+        assertEquals(AfterCall.ACTION_DELETE, delete.savedIntent.action)
+        assertEquals(3300 + AfterCall.ACTION_DELETE.hashCode(), delete.requestCode)
+        // Sent only on a phone unlocked: a tap on a locked one, by whoever
+        // holds it, would move the call.
+        assertTrue(n.actions.single { it.title.toString() == "Delete" }.isAuthenticationRequired)
+        assertFalse(n.actions.single { it.title.toString() == "Play" }.isAuthenticationRequired)
         assertEquals(c.name, delete.savedIntent.identifier)
         assertEquals(c, AfterCall.Call.from(delete.savedIntent))
+    }
+
+    /** Every kind's Delete is sent only on a phone unlocked, not the
+     *  everyday notice's alone: a message's, a silent recording's and an
+     *  early one's are each built apart (AfterCall.show). */
+    @Test fun everyKindsDeleteNeedsTheUnlock() {
+        val kinds = listOf(
+            33 to call(),
+            messageId("m.ogg") to call(name = "m.ogg", message = true),
+            40 to call(name = "s.ogg", verdict = AudioCheck.Verdict.SILENT),
+            StoppedEarly.NOTIFICATION_ID to call(name = "e.ogg").copy(missedMs = 40_000),
+        )
+        kinds.forEach { (id, c) ->
+            manager.cancelAll()
+            assertTrue(c.name, AfterCall.show(context, c))
+            val delete = posted(id)!!.actions.single { it.title.toString() == "Delete" }
+            assertTrue(c.name, delete.isAuthenticationRequired)
+        }
     }
 
     @Test fun withNoCallerItSaysWhichWayAndHowLong() {
@@ -344,13 +375,17 @@ class AfterCallNotificationTest {
         assertEquals(1, shadowOf(manager).allNotifications.size)
     }
 
-    /** Kept after Delete, a message cut short is shown again - and a newer
-     *  call's early notice, up by then, stays (review round 2 of 1.4). */
-    @Test fun keepingAMessageCutShortLeavesANewerEarlyNotice() {
+    /** Undone after Delete, a message cut short is shown again - and a newer
+     *  call's early notice, up by then, stays (review round 2 of 1.4, then
+     *  for Keep). Nothing to bring back here: what Undo shows is tested. */
+    @Test fun undoOnAMessageCutShortLeavesANewerEarlyNotice() {
         val c = call(message = true, seconds = 17.9).copy(missedMs = 12_000)
+        listed(c.name)
         AfterCall.show(context, c)
         earlyNoticeUp()
-        AfterCallReceiver().onReceive(context, c.into(Intent(AfterCall.ACTION_DELETE_CANCEL)))
+        manager.cancel(messageId(c.name))
+        AfterCall.undo(context, c, emptyList())
+        assertNotNull("the message shown again", posted(messageId(c.name)))
         assertEquals("Recording stopped early", posted(37)!!.title())
     }
 
@@ -367,12 +402,14 @@ class AfterCallNotificationTest {
         assertEquals(1, shadowOf(manager).allNotifications.size)
     }
 
-    /** ...but kept after Delete, shown again, it leaves a newer call's. */
-    @Test fun keepingAnEarlyNoticeLeavesANewerCallsNotice() {
+    /** ...but undone after Delete, shown again, it leaves a newer call's.
+     *  Its recording listed ([listed]). */
+    @Test fun undoOnAnEarlyNoticeLeavesANewerCallsNotice() {
+        listed("early.ogg")
         val early = call(name = "early.ogg").copy(missedMs = 40_000)
         AfterCall.show(context, early)
         AfterCall.show(context, call(name = "newer.ogg", caller = "Bob").copy(startMillis = start + 120_000))
-        AfterCallReceiver().onReceive(context, early.into(Intent(AfterCall.ACTION_DELETE_CANCEL)))
+        AfterCall.undo(context, early, emptyList())
         assertEquals("Bob", posted(33)!!.title())
         assertEquals("Recording stopped early", posted(37)!!.title())
     }
@@ -464,31 +501,29 @@ class AfterCallNotificationTest {
         assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 50 s."))
     }
 
-    /** Keep on an older call's question, a newer silent call's warning at
-     *  the id since: the newer warning stays. The older call was the last
-     *  at its save, so only a look at Keep's time tells (1.14's review of
-     *  round 2's fixes; round 2, B n3: Keep cancelled by id). */
-    @Test fun keepOnAnOlderSilentCallLeavesTheNewerCallsWarning() {
+    /** Undo on an older call, a newer silent call's warning at the id
+     *  since: the newer warning stays. The older call was the last at its
+     *  save, so only a look at Undo's time tells (1.14's review of round 2's
+     *  fixes; round 2, B n3: Keep, before Undo, cancelled by id). */
+    @Test fun undoOnAnOlderSilentCallLeavesTheNewerCallsWarning() {
         val now = System.currentTimeMillis()
+        listed("20261121_100500_in.ogg")
         told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
-        val receiver = AfterCallReceiver()
-        receiver.onReceive(context, shadowOf(posted(40)!!.button("Delete")).savedIntent)
-        val keep = shadowOf(posted(40)!!.button("Keep")).savedIntent
+        val older = AfterCall.Call.from(shadowOf(posted(40)!!.button("Delete")).savedIntent)!!
         told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.SILENT)
-        receiver.onReceive(context, keep)
+        AfterCall.undo(context, older, emptyList())
         assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 40 s."))
     }
 
-    /** The same for the everyday notice: Keep on an older call's question
-     *  leaves the newer call's notice that took its place. */
-    @Test fun keepOnAnOlderCallLeavesTheNewerCallsNotice() {
+    /** The same for the everyday notice: Undo on an older call leaves the
+     *  newer call's notice that took its place. */
+    @Test fun undoOnAnOlderCallLeavesTheNewerCallsNotice() {
         val now = System.currentTimeMillis()
+        listed("20261121_100500_in.ogg")
         told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
-        val receiver = AfterCallReceiver()
-        receiver.onReceive(context, shadowOf(posted(33)!!.button("Delete")).savedIntent)
-        val keep = shadowOf(posted(33)!!.button("Keep")).savedIntent
+        val older = AfterCall.Call.from(shadowOf(posted(33)!!.button("Delete")).savedIntent)!!
         told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.FINE)
-        receiver.onReceive(context, keep)
+        AfterCall.undo(context, older, emptyList())
         assertEquals("Recorded, 40 s", posted(33)!!.text())
     }
 
@@ -688,63 +723,6 @@ class AfterCallNotificationTest {
         assertEquals("Recorded in 2 parts, 1:49; about 13 s between them not recorded", n.text())
         assertEquals(first.name, shadowOf(n.button("Play")).savedIntent.identifier)
         assertEquals(1, shadowOf(manager).allNotifications.size)
-    }
-
-    /** Deleting a call in parts asks about them all. */
-    @Test fun deletingACallInPartsAsksAboutEveryPart() {
-        val c = inParts()
-        AfterCall.show(context, c)
-        AfterCallReceiver().onReceive(context, shadowOf(posted(33)!!.button("Delete")).savedIntent)
-        assertEquals(
-            "Delete both parts of this call's recording? They go to Recently deleted, where they can be restored " +
-                "for ${Trash.DAYS} days.",
-            posted(33)!!.text(),
-        )
-    }
-
-    @Test fun deleteAsksFirstAndKeepPutsItBack() {
-        val c = call()
-        AfterCall.show(context, c)
-        val receiver = AfterCallReceiver()
-        receiver.onReceive(context, shadowOf(posted(33)!!.button("Delete")).savedIntent)
-        val asking = posted(33)!!
-        assertEquals("Anna", asking.title())
-        assertEquals(
-            "Delete the recording of this call? It goes to Recently deleted, where it can be restored for ${Trash.DAYS} days.",
-            asking.text(),
-        )
-        assertEquals(listOf("Delete", "Keep"), asking.buttons())
-        assertEquals(twelveHours, asking.timeoutAfter)
-        val keep = shadowOf(asking.button("Keep"))
-        assertEquals(AfterCall.ACTION_DELETE_CANCEL, keep.savedIntent.action)
-        assertEquals(AfterCall.ACTION_DELETE_CONFIRM, shadowOf(asking.button("Delete")).savedIntent.action)
-        receiver.onReceive(context, keep.savedIntent)
-        assertEquals("Recorded, 1:05", posted(33)!!.text())
-        assertEquals(listOf("Play", "Share", "Delete"), posted(33)!!.buttons())
-    }
-
-    @Test fun keepAfterTheSwitchWentOffTakesItAway() {
-        val c = call()
-        AfterCall.show(context, c)
-        val receiver = AfterCallReceiver()
-        receiver.onReceive(context, shadowOf(posted(33)!!.button("Delete")).savedIntent)
-        val keep = shadowOf(posted(33)!!.button("Keep")).savedIntent
-        // The switch off with the question still up. Written straight to its
-        // key: setEnabled takes the question down first, so this is the one
-        // way to reach Keep's other branch.
-        Prefs.of(context).edit().putBoolean("after_call_notice", false).commit()
-        receiver.onReceive(context, keep)
-        assertNull(posted(33))
-    }
-
-    @Test fun aMessagesQuestionStaysAsLongAsTheMessage() {
-        val c = call(message = true)
-        AfterCall.show(context, c)
-        AfterCallReceiver().onReceive(context, c.into(Intent(AfterCall.ACTION_DELETE_ASK)))
-        val asking = posted(messageId(c.name))!!
-        assertEquals("jemrec.messages.v2", asking.channelId)
-        assertEquals(0L, asking.timeoutAfter)
-        assertEquals(listOf("Delete", "Keep"), asking.buttons())
     }
 
     @Test fun theChannelsAreQuietLoudAndNews() {

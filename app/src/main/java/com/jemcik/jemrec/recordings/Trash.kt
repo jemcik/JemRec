@@ -48,6 +48,9 @@ object Trash {
     const val DAYS = 30
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
+    /** How long Recently deleted keeps one, in milliseconds. */
+    const val KEEP_MS = DAYS * DAY_MS
+
     /** The trashed name of [name]: TrashNames.nameFor. */
     internal fun nameFor(name: String, expiresAtMillis: Long): String = TrashNames.nameFor(name, expiresAtMillis)
 
@@ -64,7 +67,7 @@ object Trash {
 
     /** Move one recording to the trash. Deleted means it is there now. */
     fun trash(context: Context, uri: Uri, filePath: String?, name: String): DeleteResult =
-        RecordingLocation.of(uri, filePath).trash(context, name, System.currentTimeMillis() + DAYS * DAY_MS)
+        RecordingLocation.of(uri, filePath).trash(context, name, System.currentTimeMillis() + KEEP_MS)
             .also { if (it is DeleteResult.Deleted) left(context, name) }
 
     /** Move these to the trash, asking once for whatever MediaStore will not
@@ -72,8 +75,18 @@ object Trash {
     fun trashAll(context: Context, recordings: List<Recording>): BulkDeleteResult =
         inBulk(context, recordings, trashed = true) { trash(context, it.uri, it.filePath, it.name) }
 
-    /** Bring one back from the trash, as it was. Deleted means restored. */
-    fun restore(context: Context, recording: Recording): DeleteResult =
+    /** Bring one back from the trash, as it was. Deleted means restored -
+     *  and the notice the after-call Delete left for it, saying it is in
+     *  Recently deleted, goes (AfterCall.restored). Apart from that notice's
+     *  Delete and Undo (AfterCall.oneAtATime). */
+    fun restore(context: Context, recording: Recording): DeleteResult = AfterCall.oneAtATime {
+        restoreQuietly(context, recording).also { if (it is DeleteResult.Deleted) AfterCall.restored(context, recording.name) }
+    }
+
+    /** [restore], its notices left as they are: for that notice's own Undo,
+     *  which puts the call's notice in its place once the recording is back
+     *  (AfterCall.undo). */
+    internal fun restoreQuietly(context: Context, recording: Recording): DeleteResult =
         recording.location.restore(context, recording.name)
 
     /** Bring all of these back, asking once for whatever MediaStore will not
@@ -123,24 +136,53 @@ object Trash {
         var failed = 0
         val disputed = mutableListOf<Recording>()
         recordings.forEach { recording ->
-            val gone = try {
-                recording.location.deleteForGood(context)
-            } catch (t: Throwable) {
-                Log.w(TAG, "trash: could not delete ${FileNames.forLog(recording.name)} for good", t)
-                false
-            }
-            when (gone) {
-                true -> {
+            when (AfterCall.oneAtATime { forGood(context, recording) }) {
+                ForGood.GONE -> {
                     done++
                     left(context, recording.name)
                 }
-                false -> failed++
-                null -> disputed += recording
+                ForGood.FAILED -> failed++
+                ForGood.ASK -> disputed += recording
+                ForGood.BACK -> Log.i(TAG, "trash: ${FileNames.forLog(recording.name)} was brought back meanwhile, not deleted")
             }
         }
         val ask = MediaStoreRecordings.askToDelete(context, disputed.map { it.uri })
         if (done > 0) Log.i(TAG, "trash: deleted $done recording(s) for good")
         return outcome(done, failed, disputed, ask)
+    }
+
+    private enum class ForGood { GONE, FAILED, ASK, BACK }
+
+    /**
+     * [recording] deleted for good, unless it is back in the list, and apart
+     * from the after-call notice's Undo ([AfterCall.oneAtATime]): an Undo
+     * between the screen's read and this brought it back, and MediaStore's
+     * delete by its uri took the row restored - the recording the user had
+     * just got back - and app storage counted the restored file as deleted,
+     * taking its notice down (1.19's last review). The other way round, the
+     * Undo found its copy there and its restore failed: "It is in Recently
+     * deleted" of one gone. One found back in the list
+     * ([RecordingLocation.back]) is neither deleted nor failed. Where the
+     * provider gives a renamed file's old uri no answer - Android's own
+     * folder provider, its document IDs being paths - one brought back is
+     * not found so, and its delete fails: "could not", nothing deleted. One
+     * gone, nothing by its name in its place, is what it always was: done
+     * in app storage, failed elsewhere.
+     */
+    private fun forGood(context: Context, recording: Recording): ForGood = try {
+        val location = recording.location
+        if (location.back(context)) {
+            ForGood.BACK
+        } else {
+            when (location.deleteForGood(context)) {
+                true -> ForGood.GONE
+                false -> ForGood.FAILED
+                null -> ForGood.ASK
+            }
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "trash: could not delete ${FileNames.forLog(recording.name)} for good", t)
+        ForGood.FAILED
     }
 
     /** What goes with a recording that has left the list - trashed, deleted
