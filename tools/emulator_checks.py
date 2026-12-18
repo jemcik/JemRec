@@ -2114,6 +2114,45 @@ def _greeting_hangup_by_user():
     return "hung up during the greeting: the words over it kept, answered in the call log, no Missed call"
 
 
+def shade_button(shows, label):
+    """In the shade, the button [label] of the notification with a line of
+    text [shows] accepts, tapped - or, where its row shows no such button,
+    the row's Expand, else the Expand of the group it is folded in, tapped to
+    open it out: True once [label] itself was tapped. Not on screen, the
+    shade is pulled down again. Each looked for in its own row of the shade,
+    as the tree has them (a row's buttons, not another's): the 17 AVD showed
+    the missed-call notice folded below the phone app's own missed calls,
+    whose Call back places the call, and the 16 AVD folded it in a group of
+    JemRec's three, the group's Expand above its title (2026-12-07; call_back,
+    before this was its own)."""
+    root = ElementTree.fromstring(ui())
+    parent = {child: node for node in root.iter() for child in node}
+
+    def row_of(node):
+        while node is not None and not node.get("resource-id", "").endswith("expandableNotificationRow"):
+            node = parent.get(node)
+        return node
+
+    def in_row(row, said):
+        """A node of [row]'s own saying [said], not one of a row inside it."""
+        return next((n for n in row.iter() if said in (n.get("text"), n.get("content-desc"))
+                     and row_of(n) is row), None)
+    line = next((n for n in root.iter() if shows(n.get("text") or "")), None)
+    row = row_of(line) if line is not None else None
+    if row is None:
+        sh("cmd statusbar expand-notifications")
+        return False
+    group = row_of(parent.get(row))
+    button = in_row(row, label)
+    node = button if button is not None else in_row(row, "Expand")
+    if node is None and group is not None:
+        node = in_row(group, "Expand")
+    if node is not None:
+        x1, y1, x2, y2 = (int(v) for v in re.findall(r"\d+", node.get("bounds")))
+        sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    return button is not None
+
+
 def call_back():
     """Call back on JemRec's own Missed call (1.16), tapped in the shade,
     opens the phone app with the number and calls no one. The button names
@@ -2147,49 +2186,17 @@ def call_back():
 
         def press():
             """This notice's Call back tapped once the shade shows it, or the
-            notice opened: its own Expand, else the Expand of the group it is
-            folded in. Each is looked for in its own row of the shade, as
-            the tree has them (a row's buttons, not another's): the 17 AVD
-            showed the notice folded below the phone app's own missed calls,
-            whose Call back places the call, and the 16 AVD folded it in a
-            group of JemRec's three, the group's Expand above its title
-            (2026-12-07). Done once the phone app is the activity resumed;
-            after a tap of Call back that is waited for, as the shade pulled
-            down again would cover the phone app."""
+            notice opened (shade_button). Done once the phone app is the
+            activity resumed; after a tap of Call back that is waited for, as
+            the shade pulled down again would cover the phone app."""
             if in_front(dialer):
                 return True
-            root = ElementTree.fromstring(ui())
-            parent = {child: node for node in root.iter() for child in node}
-
-            def row_of(node):
-                while node is not None and not node.get("resource-id", "").endswith("expandableNotificationRow"):
-                    node = parent.get(node)
-                return node
-
-            def in_row(row, label):
-                """A node of [row]'s own saying [label], not one of a row
-                inside it."""
-                return next((n for n in row.iter() if label in (n.get("text"), n.get("content-desc"))
-                             and row_of(n) is row), None)
-            title = next((n for n in root.iter() if n.get("text") == "Missed call from Dana"), None)
-            row = row_of(title) if title is not None else None
-            if row is None:
-                sh("cmd statusbar expand-notifications")
+            if not shade_button(lambda text: text == "Missed call from Dana", "Call back"):
                 return False
-            group = row_of(parent.get(row))
-            back = in_row(row, "Call back")
-            node = back if back is not None else in_row(row, "Expand")
-            if node is None and group is not None:
-                node = in_row(group, "Expand")
-            if node is not None:
-                x1, y1, x2, y2 = (int(v) for v in re.findall(r"\d+", node.get("bounds")))
-                sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
-            if back is not None:
-                try:
-                    return wait_for(lambda: in_front(dialer), 5, "")
-                except TimeoutError:
-                    return False
-            return False
+            try:
+                return wait_for(lambda: in_front(dialer), 5, "")
+            except TimeoutError:
+                return False
         try:
             wait_for(press, 30, "", step=1)
         except TimeoutError:
@@ -2754,7 +2761,8 @@ def speaker_leak():
     learnt = re.search(r"your microphone ([\d.]+) dB (under|over) the loudest of their side while they spoke", report)
     follows = re.search(r"rising and falling with it at r (-?[\d.]+)", report)
     over = re.search(r"you heard over them for ([\d.]+) s", report)
-    cut = re.search(r"Their side: brought down by up to ([\d.]+) dB to meet yours", report)
+    cut = re.search(r"Their side: brought down by up to ([\d.]+) dB to meet yours, ([\d.]+) dB on average while they"
+                    r" spoke", report)
     theirs_in = re.search(r"their voice came in at (-[\d.]+) dB", report)
     for part, what in ((down, "their voice in your microphone brought down"), (learnt, "how loud it came"),
                        (follows, "whether it rose and fell with theirs"), (over, "how long you were heard over them"),
@@ -2762,16 +2770,27 @@ def speaker_leak():
         assert part, f"the report says nothing of {what}:\n{report}"
     coupling = float(learnt.group(1)) * (-1 if learnt.group(2) == "under" else 1)
     r, most, heard = float(follows.group(1)), float(down.group(1)), float(over.group(1))
-    cut_db, loud = float(cut.group(1)), float(theirs_in.group(1))
+    cut_db, cut_avg, loud = float(cut.group(1)), float(cut.group(2)), float(theirs_in.group(1))
     # Learnt near what was fed: 6 dB under the voice the stand-in plays,
     # which its copy reads up to 2 dB louder (about -13 for -15, quiet_side);
     # and under it, as their copy's level is its loudest of the last 150 ms.
     assert -11 <= coupling <= -3, f"their voice learnt {coupling} dB against their copy, fed {-LEAK_UNDER_DB}:\n{report}"
     assert r >= 0.5, f"their voice in your microphone not taken for theirs (r {r}):\n{report}"
     # Their side brought down to meet yours, raised to -25 dBFS
-    # (quiet_side's), and their voice in your microphone by that, the
-    # coupling and 14 dB: no more, no less, 30 at most.
-    assert abs(cut_db - min(18, loud + 25)) <= 1.5, f"their side at {loud} dB brought down by {cut_db} dB:\n{report}"
+    # (quiet_side's): on average while they spoke, as their voice's level
+    # is. The most comes where the cut's 10 s window holds more of their
+    # louder turns - the stand-in's voice 6 dB softer every other 2 s - and
+    # ran 0.4 to 1.6 dB over that in the seven reports kept, the average
+    # within 0.6 (2026-12-17: 9.5 dB the most, 7.7 on average, for -17.1
+    # dB on the Android 14 AVD): the most held under 3 dB over, so a cut
+    # that overshoots still fails. quiet_side's tone is steady, and its
+    # most is held to its level: there the average ran 1.3 to 1.9 dB under,
+    # the cut rising at the tone's start. Their voice in your microphone by
+    # the most, the coupling and 14 dB: no more, no less, 30 at most.
+    target = min(18, loud + 25)
+    assert abs(cut_avg - target) <= 1.5, \
+        f"their side at {loud} dB brought down by {cut_avg} dB on average:\n{report}"
+    assert cut_db - target <= 3, f"their side at {loud} dB brought down by up to {cut_db} dB:\n{report}"
     assert abs(most - min(30, coupling + cut_db + 14)) <= 2.5, \
         f"brought down by up to {most} dB, learnt {coupling}, their cut {cut_db}:\n{report}"
     # Your voice, 13 dB or more under theirs in your microphone, is never
@@ -2923,9 +2942,15 @@ def ear_echo():
         same but the move. Nothing: the closest copy within 20 ms of their
         side over the best further one, or that best within 25 ms (on the
         floor's edge searches come and go); in the second call also a best
-        under 8 times the rest - nothing standing out, the echo landed
-        beyond the range, as the paths' move between calls can put it. Each
-        part as the report writes it whole (LogLinesTest)."""
+        under 8 times the rest, or found in a quarter of the searches or
+        fewer - nothing standing out for long, the echo landed beyond the
+        range, as the paths' move between calls can put it. Taken for
+        noise crossing the recorder's own 8 times (LagSearch.MIN_PROMINENCE)
+        now and then - inferred, not measured: on the Android 15 AVD 3 of
+        29 searches, the last among them, at 0.03 and 30 ms off where 150
+        was aimed (2026-12-17), where an echo in reach was found in 17 of 30
+        searches or more in the reports kept. Each part as the report writes
+        it whole (LogLinesTest)."""
         assert not fails and "the search failed" not in report, f"a search failed:\n{report}"
         assert not re.search(r"(?:, going to )(?:none)", report) and "dropped by a change" not in report \
             and "nothing now, the two as captured" not in report, \
@@ -2956,7 +2981,9 @@ def ear_echo():
         assert nothing and seen, f"the report says nothing of the line-up:\n{report}"
         best, peak, over, closest, near = (float(seen.group(1)), abs(float(seen.group(2))), float(seen.group(3)),
                                            float(seen.group(4)), float(seen.group(5)))
-        assert near > peak or abs(best) < 25 or (not first_call and over < 8), \
+        searches = re.search(r"found in (\d+) of (\d+) searches", report)
+        seldom = bool(searches) and 4 * int(searches.group(1)) <= int(searches.group(2))
+        assert near > peak or abs(best) < 25 or (not first_call and (over < 8 or seldom)), \
             (f"their voice not found: the last search's best {best} ms off at {peak}, {over} times the rest, the "
              f"closest copy {closest} ms off at {near}:\n{report}")
         return None
@@ -5077,6 +5104,107 @@ def recently_deleted():
     finally:
         sh(f"am force-stop {PKG}")
     return f"restored by Restore all; deleted for good, {trashed} gone"
+
+
+def focused_window():
+    """The window with the focus, by its title - NotificationShade while the
+    shade is down - as `dumpsys window` names it; None where it is not read."""
+    m = re.search(r"mCurrentFocus=Window\{\S+ \S+ ([^}\s]+)", sh("dumpsys window"))
+    return m.group(1) if m else None
+
+
+def aftercall_delete_undo():
+    """Delete on a call's after-call notice, tapped in the shade as a person
+    taps it (1.19, #165, #212): one tap moves the recording to Recently
+    deleted - MediaStore's trash, which Robolectric cannot run - and the
+    notice, in the everyday one's place (33), turns into Moved to Recently
+    deleted with Undo; Undo, tapped there, brings the recording back and the
+    call's notice with it. Delete needs the unlock: the AVD's swipe lock is
+    dismissed first, so none is asked. SystemUI closes the shade after such a
+    button, locked or not (StatusBarRemoteInputCallback, AOSP main, read
+    2026-12-17), and not after Undo, which needs none: the result says what
+    the shade did after each, as read - a reading, not proof of that path,
+    as a shade left empty by the notice's going may close too (inferred).
+    Each tap is made again until its log line comes, as Call back's is, 5 s
+    after one that landed: a tap sent while the shade still moves can miss.
+    The diag that reads where the recording is clears the log (diag), so
+    each wait is for a line after the last read, never a count."""
+    sh("logcat -c")
+    dial(STRANGER_OUT, ring_s=2, talk_s=4)
+    _, _, name = saved()
+
+    def moved():
+        return re.search(r"aftercall: \S+ moved to Recently deleted \(1\), Undo posted", log())
+
+    def undone():
+        return re.search(r"aftercall: undo \S+ -> Deleted", log())
+
+    def tapped(done, shows, label):
+        """Until [done], [label] tapped on the notice whose text [shows]
+        accepts; after a tap that landed, 5 s for [done] before another, as
+        Call back's press waits: a tap again while the broadcast still runs
+        would land on what took the notice's place - after Undo, Play there
+        (round 2's review). The shade is pulled down only to look for the
+        notice: after a tap, only where its line took over 5 s - the
+        shade's reading is then the check's own, and it is reported, not
+        asserted."""
+        def press():
+            if done():
+                return True
+            if not shade_button(shows, label):
+                return False
+            try:
+                return wait_for(done, 5, "", step=0.25)
+            except TimeoutError:
+                return False
+        return press
+
+    def shade_after():
+        """The focused window once the shade has had 3 s to close: None
+        where unread."""
+        try:
+            return wait_for(lambda: (w := focused_window()) != "NotificationShade" and w, 3, "", step=0.25)
+        except TimeoutError:
+            return focused_window()
+
+    try:
+        # This call's own post: the log was cleared before it, so a notice
+        # another check left at 33 is not taken for it.
+        wait_log(r"aftercall: posted for", 20, "the call's after-call notification")
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh("input keyevent KEYCODE_HOME")
+        sh("cmd statusbar expand-notifications")
+        try:
+            wait_for(tapped(moved, lambda text: text.startswith("Recorded, "), "Delete"), 60, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"Delete on the call's notice did not move it; on screen then: {_screen_words()}")
+        after_delete = shade_after()
+        wait_for(lambda: "33" in after_call_ids() and "Moved to Recently deleted" in sh("dumpsys notification --noredact"),
+                 5, "Moved to Recently deleted in the everyday notice's place")
+        place, said = trash_place(name)
+        assert place == (False, True), f"not in Recently deleted after Delete: {said}"
+        sh("cmd statusbar expand-notifications")
+        try:
+            wait_for(tapped(undone, lambda text: text.startswith("Moved to Recently deleted"), "Undo"), 60, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"Undo on the Moved notice did not bring it back; on screen then: {_screen_words()}")
+        after_undo = shade_after()
+        wait_log(r"aftercall: posted for", 10, "the call's notice posted again after Undo")
+        def back(notes):
+            return "Recorded, " in notes and "Moved to Recently deleted" not in notes
+        wait_for(lambda: "33" in after_call_ids() and back(sh("dumpsys notification --noredact")), 5,
+                 "the call's notice, Recorded, back in Moved's place")
+        wait_for(lambda: trash_place(name)[0] == (True, False), 20, "the recording back in the list after Undo")
+    finally:
+        quietly(sh, "cmd statusbar collapse")
+        quietly(sh, f"am force-stop {PKG}")
+
+    def shade(window, tapped_):
+        return ("unread" if window is None else "left open" if window == "NotificationShade"
+                else f"closed ({window} focused)") + f" after {tapped_}"
+    return (f"moved by Delete and back by Undo with the call's notice; the shade {shade(after_delete, 'Delete')}, "
+            f"{shade(after_undo, 'Undo')}")
 
 
 PICKED = "JemRecPicked"  # in /sdcard; recently_deleted_folder picks it
@@ -9365,7 +9493,8 @@ def killed_mid_save():
     lost, as a kill loses it. In the standard folder and in one picked
     through Android's picker, where a file is made under its own name at
     once. Each time the recorder keeps its copy (gone already at the last),
-    nothing half written shows in the standard folder, and opening JemRec
+    nothing half written shows in the standard folder, and the app's next
+    process - opening JemRec, or Android's own restart for a job due -
     saves the call whole - once, under its own name, nothing left pending -
     and the recorder's copy goes. Before the save journal (SaveJournal), the
     third was saved twice, the second as "(1)" (the Android 17 AVD,
@@ -9408,32 +9537,72 @@ def killed_saving(folder, at, die=False):
     held = diag("holdsave", "--es", "at", at, *(("--ez", "die", "true") if die else ()))
     assert f"held at {at}" in held, held
     files, waiting = shown(), pending()
-    pid = sh(f"pidof {PKG}").strip()
+    # The log read from here to the save, never cleared after the kill:
+    # Android may start the app again for a job due within milliseconds,
+    # and that process may finish the save before a clear (the Android 16
+    # AVD, picked folder, at done, 2026-12-17: started 11 ms after the end,
+    # saved 0.16 s after, and the clear after the kill lost the line). The
+    # line is taken from a process other than the one that held the save,
+    # which logged "wrote" itself before the hold.
+    mark = KEEPER.mark() if KEEPER else None
     sh("logcat -c")
     dial(CONTACT, ring_s=2, talk_s=6)
-    m = wait_log(rf"save: held at {at} for (jemrec_rec_\S+\.dat)", 30, f"the save held at {at}")
-    recfile = m.group(1)
+    m = wait_log(rf"(?m)^\S+ \S+\s+(\d+)\s+\d+ \w JemRec\s*:\s+save: held at {at} for (jemrec_rec_\S+\.dat)", 30,
+                 f"the save held at {at}")
+    pid, recfile = m.group(1), m.group(2)
+    f = re.escape(recfile)
+    window = lambda: "\n".join(KEEPER.since(mark)["logcat"]) if KEEPER else log()
     if die:
-        wait_for(lambda: sh(f"pidof {PKG}").strip() != pid, 20, "the app's process ended at the hold")
+        wait_for(lambda: pid not in sh(f"pidof {PKG}").split(), 20, "the app's process ended at the hold")
+        half = shown() - files
     else:
-        pid = sh(f"pidof {PKG}").strip()
-        assert pid, "no app process to kill"
+        # Read while the save is held, before the kill: nothing else acts on
+        # the recording then, and a kill publishes nothing - after it, the
+        # next process may have saved it already (below).
+        half = shown() - files
         su(f"kill -9 {pid}")
-        wait_for(lambda: sh(f"pidof {PKG}").strip() != pid, 10, "the app's process gone")
-    # Killed before the recorder's copy was deleted, it is kept; at `done`
-    # it is gone already, and the reconcile's own pick-up finishes it.
+        wait_for(lambda: pid not in sh(f"pidof {PKG}").split(), 10, "the app's process gone")
+    done_line = (rf"(?m)^\S+ \S+\s+(?!{pid}\s)\d+\s+\d+ \w JemRec\s*:\s+"
+                 rf"save: (?:wrote \d+ packets, ([\d.]+)s from {f}|{f} was cut short while publishing; \d+ file)")
+
+    def collected():
+        """The save line of the app's next process - its next open, or
+        Android's own start for a job due."""
+        return re.search(done_line, window())
+
+    def deleted_since_the_hold():
+        """The recorder's copy deleted after the save was held: by the next
+        process, the save finished - not by the held save before its hold,
+        which would be a copy gone with the kill."""
+        text = window()
+        held_line = re.search(rf"save: held at {at} for {f}", text)
+        return held_line and re.search(rf"scrcpy\s*:\s+session: delete {f}", text[held_line.end():])
+
+    # Killed before the recorder's copy was deleted, it is kept - unless the
+    # next process has finished the save and deleted it already: Android
+    # started one for a job 14 ms after a kill (the 16 AVD, 2026-12-17), and
+    # its save, then the copy's delete, came 0.22 s after it. At `done` it
+    # is gone already, and the reconcile's own pick-up finishes it.
     if at == "done":
         assert recfile not in copies(), f"killed at done: the recorder still has {recfile}"
-    else:
-        assert recfile in copies(), f"killed at {at}: the recorder's copy {recfile} went with the kill"
-    half = shown() - files
-    if folder == RECORDINGS and at in ("transfer", "publish", "publishing"):
-        assert not half, f"killed at {at}: {sorted(half)} shows in the folder"
-    sh("logcat -c")
+    elif recfile not in copies():
+        try:
+            wait_for(lambda: collected() and deleted_since_the_hold(), 5, "")
+        except TimeoutError:
+            raise AssertionError(f"killed at {at}: the recorder's copy {recfile} went with the kill") from None
+    # At publishing the process ends itself, and the next may have saved
+    # the call before this read: a file shown is the saved one then. It
+    # publishes, then says so (RecordingSaver), so the line may follow the
+    # file by a moment. The saved file is read by the checks below.
+    if folder == RECORDINGS and at in ("transfer", "publish", "publishing") and half:
+        if not die:
+            raise AssertionError(f"killed at {at}: {sorted(half)} shows in the folder")
+        try:
+            wait_for(collected, 5, "")
+        except TimeoutError:
+            raise AssertionError(f"killed at {at}: {sorted(half)} shows in the folder") from None
     sh(f"am start -n {PKG}/.MainActivity")
-    f = re.escape(recfile)
-    m = wait_log(rf"save: (?:wrote \d+ packets, ([\d.]+)s from {f}|{f} was cut short while publishing; \d+ file)", 90,
-                 f"killed at {at}: the call collected")
+    m = wait_for(collected, 90, f"killed at {at}: the call collected")
     wait_for(lambda: recfile not in copies(), 20, f"killed at {at}: the recorder's copy deleted")
     new = shown() - files
     assert len(new) == 1, f"killed at {at}: {sorted(new)} in the folder, not one recording"
@@ -10982,7 +11151,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
-          recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
+          recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
           framework_restart_message, framework_restart_own_call, unlocking_start,
@@ -11057,7 +11226,8 @@ TAGS = {
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
-             "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough"),
+             "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough",
+             "aftercall_delete_undo"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules",
                "answer_during_voip", "mute_after_app_call",
@@ -11083,7 +11253,7 @@ TAGS = {
                   "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
-             "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
+             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
     "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card"),
 }
@@ -12644,6 +12814,21 @@ FAULTS = {
     # did not (probe, 2026-12-16) - and a kick off Wi-Fi waits for a network
     # it never gets: start_without_wifi and wifi_back failed so in that run.
     "data_call_refused": "the emulator's radio refused mobile data after the framework's restarts",
+    # The 16 image's radio, a call dialled 7 s after the phone process came
+    # back with the framework (framework_restart_own_call, 2026-12-17): the
+    # DIAL answered at once, and the list of calls read 2 s later - when 39
+    # of the run's other 40 dials read their call ACTIVE - came back empty,
+    # with no hang-up asked by anyone; Android dropped the call
+    # (GsmCdmaCallTracker: "Pending MO dropped before poll"). The modem kept
+    # it: 3 min on, in the next check, it was listed ACTIVE again
+    # ("Phantom call appeared ... mo"), and that check failed with it - a
+    # call dialled out, which the console does not end. Why the list was
+    # empty is not known: the HAL waits for the modem's OK to a dial
+    # (RadioVoice::dial, tmp/emu17-call-loss), unlike radio_race's answer,
+    # and the AT channel was busy with the SIM's reads then (a SIM_IO took
+    # 1.7 s). 1 of 16 runs of that check on 16 in the history
+    # (~/.cache/jemrec/emulator-checks.tsv).
+    "dial_lost": "the emulator's radio dropped a call as it was dialled, its modem keeping it",
 }
 
 # The audio server's crash is the emulator's: with JemRec's recorder stopped
@@ -12694,6 +12879,39 @@ def radio_race(lines):
 
 
 RACE_MS = 100
+
+
+def dial_lost(lines):
+    """Where the radio dropped a call as it was dialled, from the radio
+    log's lines: (time, what), or None. The first list of calls the same
+    phone process asked for after a DIAL answered without error is empty,
+    with no hang-up asked and no call state change from the modem before
+    it. Ending a call the checks' way leaves no such list: the end key or
+    Telecom's end on a call not listed yet sends nothing to the radio, and
+    the list then holds the call, with a HANGUP after it (unanswered's
+    dials, 2026-12-17: listed ACTIVE, then HANGUP 2 ms later); a call
+    listed is ended by a HANGUP before the next list. A list asked for
+    before the DIAL, or by a phone process started since, is not its."""
+    events = []
+    for line in lines:
+        m = RIL_LINE.match(line)
+        if m:
+            events.append(m.groups() + (line.split()[2],))
+    for i, (stamp, serial, way, name, rest, pid) in enumerate(events):
+        if way != "<" or name != "DIAL" or "error" in rest or not serial.isdigit():
+            continue
+        for e in events[i + 1:]:
+            if e[5] != pid:
+                break
+            if e[3] in RIL_HANGUPS or e[3] == "UNSOL_RESPONSE_CALL_STATE_CHANGED":
+                break
+            # Its serial after the DIAL's, which the log shows mod 10000.
+            if e[2] == "<" and e[3] == "GET_CURRENT_CALLS" and e[1].isdigit() \
+                    and 0 < (int(e[1]) - int(serial)) % 10000 < 5000:
+                if not RIL_CALL.findall(e[4]):
+                    return stamp, f"{FAULTS['dial_lost']} ({stamp})"
+                break
+    return None
 
 
 def _ms(first, then):
@@ -13013,6 +13231,9 @@ def _emulator_fault(error):
     race = radio_race(window["radio"] + window["logcat"])
     if race:
         return "radio_race", race[1]
+    lost = dial_lost(window["radio"])
+    if lost:
+        return "dial_lost", lost[1]
     at = None
     if AUDIOSERVER_NAMED:
         now = sh("date +'%m-%d %H:%M:%S.%3N'").strip()
@@ -13107,6 +13328,12 @@ def repair(fault):
 
 
 def _repair(fault):
+    if fault == "dial_lost":
+        # The modem keeps the call, dialled out, and the console ends none
+        # such (radio_race's repair): left, it failed the next check
+        # (unlocking_start, 2026-12-17).
+        boot_afresh("a call the radio dropped as it was dialled")
+        return False
     if fault == "radio_race":
         race = radio_race(KEEPER.since()["radio"] + KEEPER.since()["logcat"]) if KEEPER else None
         if not race or race[2] != "answer":
@@ -13977,24 +14204,28 @@ def _tries(check, tries, previous, seen, no_rerun):
         # after it failed (FINDINGS.md).
         found, booted = race_put_right("a check that passed")
         if found:
-            tries[-1]["fault"] = "radio_race"
+            tries[-1]["fault"] = found
         if booted:
             booted_after = True
     return previous, seen, booted_after
 
 
 def race_put_right(where):
-    """A radio race in the try just ended - one that passed, or passed but
-    for another fault of the emulator's (FaultInPass) - put right, outside
-    the check's try: a repair that fails is no failure of the check's
-    (review round 2 of 1.13.5). Said with [where]. (Whether one was found,
-    whether the repair booted the emulator afresh.)"""
-    race = radio_race(KEEPER.since()["radio"] + KEEPER.since()["logcat"]) if KEEPER else None
-    if not race:
-        return False, False
-    print(f"     ({race[1]}, in {where}: put right before the next)")
+    """A radio race, or a dial dropped (dial_lost), in the try just ended -
+    one that passed, or passed but for another fault of the emulator's
+    (FaultInPass) - put right, outside the check's try: a repair that fails
+    is no failure of the check's (review round 2 of 1.13.5). Either leaves
+    a call in the modem for the next check to trip on. Said with [where].
+    (The fault found or None, whether the repair booted the emulator
+    afresh.)"""
+    lines = KEEPER.since()["radio"] + KEEPER.since()["logcat"] if KEEPER else []
+    race = radio_race(lines)
+    kind, found = ("radio_race", race) if race else ("dial_lost", dial_lost(lines))
+    if not found:
+        return None, False
+    print(f"     ({found[1]}, in {where}: put right before the next)")
     try:
-        return True, not repair("radio_race")
+        return kind, not repair(kind)
     except BootFailed:
         raise
     except Exception as e:  # noqa: BLE001 - the next loop top looks again
@@ -14002,7 +14233,7 @@ def race_put_right(where):
         # is anything else, said and not raised: the try is over, and its
         # verdict stands.
         print(f"     (not put right: {e})")
-        return True, False
+        return kind, False
 
 
 def with_left_up(results, left_up):

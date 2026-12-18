@@ -135,7 +135,7 @@ object Retention {
         // left more: the call is not short (RecordingMarks.Parts).
         if (saved.message || saved.part || min == 0 || saved.seconds <= 0 || saved.seconds >= min) return false
         val result = Trash.trash(context, saved.uri, saved.filePath, saved.name)
-        Log.i(TAG, "retention: ${FileNames.forLog(saved.name)} is %.1fs, under ${min}s -> ${result.javaClass.simpleName}".format(saved.seconds))
+        Log.i(TAG, "retention: ${FileNames.forLog(saved.name)} is %.1fs, under ${min}s -> ${result.said}".format(saved.seconds))
         if (result !is DeleteResult.Deleted) return false
         // The list refreshed when the save was announced, a moment ago, and
         // showed it; this has it look again.

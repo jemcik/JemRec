@@ -622,11 +622,12 @@ kept recordings. To mark several, select them and use the bookmark in the
 toolbar.
 
 The notification after each call has the same three buttons. Play and Share
-open JemRec at that recording; Delete asks first, in the notification itself -
-with the phone unlocked, so a locked phone asks for that first - and **Keep**
-puts it back. A call recorded in parts has one notification: Play opens its
-first part, Delete asks about every part, and there is no Share - one part is
-half the call.
+open JemRec at that recording. Delete moves it to Recently deleted in one tap -
+on a locked phone, once you unlock it - and the notification then says so, with
+**Undo** to bring it back. Android closes the notifications after Delete, so
+Undo is there when you pull them down again. A call recorded in parts has one
+notification: Play opens its first part, Delete moves every part, and there is
+no Share - one part is half the call.
 
 If a recording was made before JemRec was reinstalled, Android asks before
 JemRec may move it to the trash, in a dialog of its own. That is Android
@@ -974,6 +975,7 @@ problem opens JemRec where the problem is shown; its button does the fix:
 | It says | Meaning |
 |---|---|
 | The caller's name, **Recorded** | After every recorded call, silently, with Play, Share and Delete. Can be switched off in Settings. A call the recorder was started again in says it was recorded in parts, and how long went unrecorded between them. |
+| The caller's name, **Moved to Recently deleted** | After Delete on a call's notification, in its place, silently; for a call recorded in parts, **Both parts moved** or **All 3 parts moved** - or **1 of 2 parts moved**, where one was deleted before or could not be, and then why. **Undo** brings the recording back, and the call's notification with it, unless a newer call's notification is up - a new message's aside. Tapped, it opens Recently deleted. It goes once the recording is restored or deleted for good, and after 30 days at most. |
 | **Call recorded, but silent** | The file has the right length and no sound in it. On a phone call, usually Wi-Fi calling or a phone that does not hand calls over at all; with **Phone calls in mono** off, it says that switch may bring the sound back: on some phones it did. Run the self-test, or copy a report for GitHub (Settings → Diagnostics). It names who the call was with, the call's time beside it, and stays when the next call's everyday notification comes; a newer silent call's warning takes its place. Also for a recording saved long after its call, the recorder down for a while. A recording under ten seconds is never called silent: its first seconds often hold no voice yet. |
 | **JemRec is not recording calls** | The recorder has been down for two minutes. The notification says why: it needs a few seconds of Wi-Fi, or this Wi-Fi is not allowed for Wireless debugging (with **Allow this Wi-Fi**), or it cannot connect (with **Pair again**), or it could not start. During a call it comes silently, not as a sound in your ear, and once the call is over it comes again with its sound - unless you swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once JemRec is switched off. |
 | **A call was not recorded** | An answered call in your call log has no recording. Only with Automatic recording on, and only with call log access. Tapped, the Calls tab shows the calls not recorded; **Self-test** checks the recorder. |

@@ -46,15 +46,21 @@ class NoticeOfAGoneRecordingTest {
 
     private fun shown() = manager.activeNotifications.size
 
+    private fun text(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+
     /** A recording in app storage, listed, its notification up: begun when
      *  its name says, so the later of two calls is the newer (AfterCall.show
      *  leaves a newer call's notice up, since 1.14). */
-    private fun recorded(daysAgo: Long = 1, message: Boolean = false): AfterCall.Call {
+    private fun recorded(
+        daysAgo: Long = 1,
+        message: Boolean = false,
+        verdict: AudioCheck.Verdict = AudioCheck.Verdict.FINE,
+    ): AfterCall.Call {
         val at = System.currentTimeMillis() - daysAgo * day
         val name = RecordingStore.nameFor(Date(at), incoming = true)
         val file = FakeStorage.appFile(app, name)
         val call = AfterCall.Call(
-            name, FakeStorage.appUri(app, file), file.absolutePath, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE, message,
+            name, FakeStorage.appUri(app, file), file.absolutePath, 12.0, true, at, "Priya Shah", verdict, message,
         )
         assertEquals(true, AfterCall.show(app, call))
         return call
@@ -75,11 +81,15 @@ class NoticeOfAGoneRecordingTest {
         assertEquals(0, shown())
     }
 
-    @Test fun soDoesOneAskingWhetherToDelete() {
+    /** The notice its Delete left, saying it is in Recently deleted, once
+     *  it is deleted for good there: its Undo would have nothing to bring
+     *  back. */
+    @Test fun soDoesTheNoticeItsDeleteLeft() {
         // The last call's: a message's goes by its id in any case.
         val call = recorded()
-        AfterCall.askDelete(app, call)
-        Trash.trashAll(app, listOf(row(call)))
+        AfterCall.delete(app, call)
+        assertEquals(1, shown())
+        Trash.deleteForGood(app, Trash.list(app))
         assertEquals(0, shown())
     }
 
@@ -140,7 +150,10 @@ class NoticeOfAGoneRecordingTest {
         assertEquals(2, Recordings.list(app).count { it.name in names })
         AfterCall.delete(app, call)
         assertEquals(0, Recordings.list(app).count { it.name in names })
-        assertEquals(0, shown())
+        assertEquals(
+            "Both parts moved to Recently deleted, where they can be restored for ${Trash.DAYS} days.",
+            text(manager.activeNotifications.single().notification),
+        )
     }
 
     /** ...one of them trashed from the list first, in a picked folder: the
@@ -166,7 +179,10 @@ class NoticeOfAGoneRecordingTest {
         Trash.trashAll(app, listOf(rows[1]))
         AfterCall.delete(app, call)
         assertEquals(0, Recordings.list(app).count { it.name in names })
-        assertEquals(0, shown())
+        assertEquals(
+            "1 of 2 parts moved to Recently deleted, where it can be restored for ${Trash.DAYS} days.",
+            text(manager.activeNotifications.single().notification),
+        )
     }
 
     /** A call that stopped early, its Delete failing: the note takes its
@@ -238,10 +254,13 @@ class NoticeOfAGoneRecordingTest {
         "20261020_101010_in.ogg", "content://media/external/audio/media/5".toUri(), null, 12.0, true, 0L, null, AudioCheck.Verdict.SILENT,
     )
 
-    @Test fun aSilentRecordingsQuestionStaysOnItsOwnChannel() {
-        val call = silent()
-        AfterCall.askDelete(app, call)
-        assertEquals(AfterCall.PROBLEM_CHANNEL_ID, manager.activeNotifications.single().notification.channelId)
+    @Test fun aSilentRecordingsMovedNoticeStaysOnItsOwnChannelAndId() {
+        val call = recorded(verdict = AudioCheck.Verdict.SILENT)
+        AfterCall.delete(app, call)
+        val moved = manager.activeNotifications.single()
+        assertEquals(40, moved.id)
+        assertEquals(AfterCall.PROBLEM_CHANNEL_ID, moved.notification.channelId)
+        assertEquals(listOf("Undo"), moved.notification.actions.map { it.title.toString() })
     }
 
     @Test fun switchingTheEverydayNoticeOffLeavesASilentRecordingsWarning() {
@@ -258,11 +277,14 @@ class NoticeOfAGoneRecordingTest {
         AfterCall.setEnabled(app, true)
     }
 
+    /** Its notice no longer up - a newer call's in its place - the earlier
+     *  call's Delete puts nothing over the newer one's: no Undo there. */
     @Test fun deletingAnEarlierCallLeavesTheNewerOnesNotification() {
         val earlier = recorded(daysAgo = 2)
         recorded(daysAgo = 1)
         AfterCall.delete(app, earlier)
-        assertEquals(1, shown())
+        assertEquals(listOf(earlier.name), Trash.list(app).map { it.name })
+        assertEquals("Recorded, 12 s", text(manager.activeNotifications.single().notification))
     }
 
     @Test fun aNoteDoesNotStayForever() {

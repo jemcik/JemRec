@@ -59,7 +59,8 @@ Wireless debugging and starts a recorder that runs as the shell user
   build. In #69 every check and the phone ran debug from 0.5 to 0.25.2.
 - The emulator's known faults (the radio answer race on 16 and 17, 17's
   audio server crash, 12's mobile data refused after framework restarts,
-  adb lost, a save line logcat lost; DEVELOPMENT.md lists them) are the
+  16's dialled call dropped, adb lost, a save line logcat lost;
+  DEVELOPMENT.md lists them) are the
   script's: it knows each by its signature, repairs the device, checks the
   repair, and runs the check once more on that boot. A
   failure with no known signature fails the run: it is traced from the run's

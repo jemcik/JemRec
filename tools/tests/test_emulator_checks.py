@@ -1021,6 +1021,77 @@ class RadioRace(unittest.TestCase):
         self.assertIn("hung up", what)
 
 
+class DialLost(unittest.TestCase):
+    # framework_restart_own_call on the 16 AVD, 2026-12-17.
+    LOST = ["12-17 16:51:49.287 14532 14532 D RILJ    : [0139]> DIAL [PHONE0]",
+            "12-17 16:51:49.289 14532 14558 D RILJ    : [0139]< DIAL  [PHONE0]",
+            "12-17 16:51:50.134 14532 14532 D RILJ    : [0141]> GET_CURRENT_CALLS [PHONE0]",
+            "12-17 16:51:51.318 14532 15473 D RILJ    : [0141]< GET_CURRENT_CALLS {} [PHONE0]"]
+
+    def test_a_dial_whose_first_list_is_empty(self):
+        stamp, what = ec.dial_lost(self.LOST)
+        self.assertEqual(stamp, "12-17 16:51:49.289")
+        self.assertIn("as it was dialled", what)
+
+    def test_a_dial_listed_is_no_fault(self):
+        lines = [entry.replace("GET_CURRENT_CALLS {}", "GET_CURRENT_CALLS {[id=1,ACTIVE,toa=129,norm,mo,0] }")
+                 for entry in self.LOST]
+        self.assertIsNone(ec.dial_lost(lines))
+
+    def test_a_dial_hung_up_before_its_list_is_no_fault(self):
+        hangup = "12-17 16:51:50.000 14532 14532 D RILJ    : [0140]> HANGUP gsmIndex = 1 [PHONE0]"
+        self.assertIsNone(ec.dial_lost(self.LOST[:2] + [hangup] + self.LOST[2:]))
+
+    def test_a_dial_the_console_ended_is_no_fault(self):
+        told = "12-17 16:51:50.000 14532 14558 D RILJ    : [UNSL]< UNSOL_RESPONSE_CALL_STATE_CHANGED [PHONE0]"
+        self.assertIsNone(ec.dial_lost(self.LOST[:2] + [told] + self.LOST[2:]))
+
+    def test_a_list_asked_for_before_the_dial_is_not_its(self):
+        lines = [self.LOST[0], self.LOST[1],
+                 "12-17 16:51:51.318 14532 15473 D RILJ    : [0138]< GET_CURRENT_CALLS {} [PHONE0]"]
+        self.assertIsNone(ec.dial_lost(lines))
+
+    def test_a_dial_refused_is_not_a_call_dropped(self):
+        refused = "12-17 16:51:49.289 14532 14558 D RILJ    : [0139]< DIAL error 2 [PHONE0]"
+        self.assertIsNone(ec.dial_lost([self.LOST[0], refused] + self.LOST[2:]))
+
+    def test_a_list_from_a_phone_process_started_since_is_not_its(self):
+        # A restart of the phone process: its new RIL starts afresh.
+        restarted = "12-17 16:51:51.318 15999 16010 D RILJ    : [0141]< GET_CURRENT_CALLS {} [PHONE0]"
+        self.assertIsNone(ec.dial_lost(self.LOST[:3] + [restarted]))
+
+    def test_serials_counted_past_9999(self):
+        wrapped = [entry.replace("[0139]", "[9999]").replace("[0141]", "[0001]") for entry in self.LOST]
+        self.assertIsNotNone(ec.dial_lost(wrapped))
+        before = [entry.replace("[0139]", "[0002]").replace("[0141]", "[9998]") for entry in self.LOST]
+        self.assertIsNone(ec.dial_lost(before))
+
+    def test_an_answer_is_not_a_dial(self):
+        self.assertIsNone(ec.dial_lost([entry.replace("DIAL", "ANSWER") for entry in self.LOST]))
+
+    def test_named_as_the_emulators_fault_for_a_check_it_failed(self):
+        class Keeper:
+            data_answer = None
+
+            def since(self):
+                return {"radio": DialLost.LOST, "logcat": []}
+        saved = ec.KEEPER, ec.sh
+        ec.KEEPER, ec.sh = Keeper(), lambda command: ""  # no time read: no audio server crash named
+        try:
+            fault = ec._emulator_fault(AssertionError("the call the user placed was hung up"))
+            self.assertEqual(fault[0], "dial_lost")
+            self.assertIn("12-17 16:51:49.289", fault[1])
+        finally:
+            ec.KEEPER, ec.sh = saved
+
+    def test_a_dial_of_the_same_run_that_listed_its_call(self):
+        lines = ["12-17 16:12:18.401  1136  1268 D RILJ    : [0178]< DIAL  [PHONE0]",
+                 "12-17 16:12:20.398  1136  1339 D RILJ    : [0179]< GET_CURRENT_CALLS {[id=1,ACTIVE,toa=129,norm,mo,0,nonvoc,noevp,,cli=1,,1,audioQuality=0] } [PHONE0]",
+                 "12-17 16:12:27.177  1136  1136 D RILJ    : [0181]> HANGUP gsmIndex = 1 [PHONE0]",
+                 "12-17 16:12:27.193  1136  1307 D RILJ    : [0182]< GET_CURRENT_CALLS {} [PHONE0]"]
+        self.assertIsNone(ec.dial_lost(lines))
+
+
 class CallLists(unittest.TestCase):
     def test_the_last_list_read(self):
         lines = ["11-29 22:05:36.343  1091  1130 D RILJ    : [0312]< GET_CURRENT_CALLS {[id=1,ACTIVE,toa=129,norm,mt,0] } [PHONE0]",
@@ -1226,6 +1297,15 @@ class PassWithAFault(unittest.TestCase):
         self.assertEqual(statuses, ["EMU", "PASS"])
         self.assertEqual(self.left_up, [])
         self.assertIn(", in the same try: put right before the next)", printed)
+
+    def test_a_dial_dropped_in_a_pass_is_put_right_before_the_next(self):
+        # Its call stays in the modem, dialled out; left, it failed the next
+        # check (unlocking_start, 2026-12-17).
+        events, statuses, printed = self._run([DialLost.LOST, []])
+        self.assertEqual(events[:2], ["try", "repair dial_lost"])
+        self.assertEqual(statuses, ["PASS"])
+        self.assertIn("as it was dialled", printed)
+        self.assertIn(", in a check that passed: put right before the next)", printed)
 
     def test_a_call_left_up_by_a_failed_try_is_the_rerun_s_own(self):
         # A try that failed may leave its call: put right before the rerun,

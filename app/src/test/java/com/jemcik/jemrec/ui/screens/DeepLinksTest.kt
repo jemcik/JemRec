@@ -348,6 +348,15 @@ class DeepLinksTest : ScreenTest() {
         settle(vm)
     }
 
+    /** The tap on the notice an after-call Delete leaves: Recently deleted,
+     *  where the recording is, from wherever the app was. */
+    @Test fun theMovedNoticesTapOpensRecentlyDeleted() {
+        val vm = viewModel(UiState(step = SetupStep.READY))
+        vm.open(DeepLink.Link(DeepLink.Kind.TRASH, olivia.name))
+        awaitMain("Recently deleted") { vm.state.value.screen == Screen.TRASH }
+        settle(vm)
+    }
+
     /** Recording saved elsewhere's Choose again: home, and Android's folder
      *  picker asked for - kept until the screen takes it. */
     @Test fun chooseAgainAsksForThePicker() {

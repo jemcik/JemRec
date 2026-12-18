@@ -300,6 +300,14 @@ class LogLinesTest {
                 "'jemrec:ear'" to listOf("LOCK_TAG = \"jemrec:ear\""),
                 // The service says each audio mode it hears (modeChanged).
                 "monitor: audio mode 0" to listOf("\"monitor: audio mode \$mode\""),
+                // The after-call notice's Delete and Undo (AfterCall): how
+                // many it moved, and each restore's result by its name.
+                "moved to Recently deleted (1), Undo posted" to
+                    listOf("} moved to Recently deleted (\${pinned.size}), Undo posted\""),
+                "-> Deleted" to listOf(
+                    "\"aftercall: undo \${FileNames.forLog(recording.name)} -> \${result.said}\"",
+                    "Deleted -> \"Deleted\"",
+                ),
                 // The answer to a start's switch-off, after its fixed words
                 // (Commands; Wire.WIRELESS_SWITCHED_OFF).
                 "session: Wireless debugging off after a start - WIRELESS off" to listOf(

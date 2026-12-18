@@ -30,6 +30,13 @@ internal sealed interface RecordingLocation {
     /** Delete it for good: whether it went, or null where the user must say. */
     fun deleteForGood(context: Context): Boolean?
 
+    /** Whether, read this moment, it is out of the trash and in the list
+     *  again; false where its place does not say, and where it is gone. What
+     *  Recently deleted's delete for good asks first (Trash.deleteForGood):
+     *  the after-call notice's Undo may have brought it back since the
+     *  screen read it. */
+    fun back(context: Context): Boolean
+
     /** Its bytes, from the start. Throws if it cannot be read. */
     fun read(context: Context): InputStream
 

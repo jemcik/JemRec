@@ -10,9 +10,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * The Delete button's two steps, and Keep. Not exported: it is reached only
- * through this app's own immutable PendingIntents, so the recording it is told
- * to delete is one this app put in the notification.
+ * The after-call notice's Delete, and the Undo it leaves. Not exported: it is
+ * reached only through this app's own immutable PendingIntents, so the
+ * recording it is told to delete or bring back is one this app put in the
+ * notification.
  */
 class AfterCallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -26,20 +27,16 @@ class AfterCallReceiver : BroadcastReceiver() {
         }
         val call = AfterCall.Call.from(intent) ?: return
         when (intent.action) {
-            AfterCall.ACTION_DELETE_ASK -> AfterCall.askDelete(context, call)
-            // Back to how it was - or away, if the everyday notification has
-            // been switched off since, or a newer call's notice is up:
-            // AfterCall.show refuses it, and cancel leaves a newer one at its
-            // id, or takes this call's question where the newer one has
-            // another id (the early notice, a silent recording's warning).
-            AfterCall.ACTION_DELETE_CANCEL -> if (!AfterCall.show(context, call)) AfterCall.cancel(context, call)
-            AfterCall.ACTION_DELETE_CONFIRM -> {
-                // Deleting is a ContentResolver call: off the main thread, and
-                // kept alive past onReceive's return until it is done.
+            AfterCall.ACTION_DELETE, AfterCall.ACTION_UNDO -> {
+                // Moving a recording is a ContentResolver call: off the main
+                // thread, and kept alive past onReceive's return until it is
+                // done.
+                val app = context.applicationContext
+                val moved = AfterCall.movedOn(intent)
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        AfterCall.delete(context.applicationContext, call)
+                        if (intent.action == AfterCall.ACTION_DELETE) AfterCall.delete(app, call) else AfterCall.undo(app, call, moved)
                     } finally {
                         pending.finish()
                     }

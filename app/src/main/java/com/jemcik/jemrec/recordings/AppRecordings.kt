@@ -32,6 +32,14 @@ internal class AppFile(private val file: File) : RecordingLocation {
 
     override fun deleteForGood(context: Context): Boolean = !file.exists() || file.delete()
 
+    /** Its trashed name gone, and its own name there: a restore renames
+     *  it. Gone with no file by its name, it was deleted - which a delete
+     *  for good counts as done ([deleteForGood]). */
+    override fun back(context: Context): Boolean {
+        val (name, _) = TrashNames.parse(file.name) ?: return file.isFile
+        return !file.exists() && File(file.parentFile, name).isFile
+    }
+
     override fun read(context: Context): InputStream = FileInputStream(file)
 
     override fun change(context: Context): ParcelFileDescriptor? =
@@ -94,7 +102,7 @@ internal object AppRecordings {
 
     /** The files there, less the empty and the trashed. */
     fun list(context: Context, files: List<File>): List<Recording> =
-        files.filter { it.isFile && it.length() > 0 && TrashNames.parse(it.name) == null }
+        files.filter(::listed)
             .mapNotNull { file ->
                 runCatching {
                     Recordings.describe(context, file.name, uriOf(context, file), file.length(), whenMillis = file.lastModified())
@@ -102,13 +110,20 @@ internal object AppRecordings {
                 }.getOrNull()
             }
 
-    /** What is in the trash there. */
-    fun trashed(context: Context, files: List<File>): List<Recording> =
+    /** Whether [list] lists [file]. */
+    fun listed(file: File): Boolean = file.isFile && file.length() > 0 && TrashNames.parse(file.name) == null
+
+    /** What is in the trash there. With no [durations], no file is opened
+     *  to ask for its length (RecordingLibrary.whereabouts). */
+    fun trashed(context: Context, files: List<File>, durations: Boolean = true): List<Recording> =
         files.mapNotNull { file ->
             val (name, expires) = TrashNames.parse(file.name) ?: return@mapNotNull null
             runCatching {
-                Recordings.describe(context, name, uriOf(context, file), file.length(), whenMillis = file.lastModified())
-                    .copy(filePath = file.absolutePath, expiresAtMillis = expires)
+                val uri = uriOf(context, file)
+                (
+                    if (durations) Recordings.describe(context, name, uri, file.length(), whenMillis = file.lastModified())
+                    else Recordings.describe(name, uri, file.length(), durationMillis = 0L, whenMillis = file.lastModified())
+                    ).copy(filePath = file.absolutePath, expiresAtMillis = expires)
             }.getOrNull()
         }
 

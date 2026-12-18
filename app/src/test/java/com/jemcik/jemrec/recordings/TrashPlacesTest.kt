@@ -190,6 +190,14 @@ class TrashPlacesTest {
         return Recordings.list(app).single { it.name == name }
     }
 
+    /** One in the folder's Recently deleted: what a delete for good is
+     *  given - one back in the list is left (Trash.deleteForGood). */
+    private fun inFolderTrash(name: String = a): Recording {
+        val recording = inFolder(name)
+        assertEquals(DeleteResult.Deleted, Trash.trash(app, recording.uri, null, name))
+        return Trash.list(app).single { it.name == name }
+    }
+
     @Test fun aFolderThatWillNotRenameIsAFailure() {
         FakeFolder.install(app)
         val recording = inFolder()
@@ -202,14 +210,14 @@ class TrashPlacesTest {
 
     @Test fun aFolderDeletesForGood() {
         val dir = FakeFolder.install(app)
-        val recording = inFolder()
+        val recording = inFolderTrash()
         assertEquals(BulkDeleteResult(1, 0, null), Trash.deleteForGood(app, listOf(recording)))
         assertTrue(dir.listFiles()!!.isEmpty())
     }
 
     @Test fun aFolderWhoseAccessIsGoneIsAFailureAndNotAQuestion() {
         FakeFolder.install(app)
-        val recording = inFolder()
+        val recording = inFolderTrash()
         FakeFolder.refuses = SecurityException("access taken back")
         assertEquals(BulkDeleteResult(0, 1, null), Trash.deleteForGood(app, listOf(recording)))
         assertTrue(FakeMediaStore.asked.isEmpty())

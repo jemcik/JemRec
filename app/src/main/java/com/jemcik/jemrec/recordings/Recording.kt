@@ -151,6 +151,18 @@ sealed interface DeleteResult {
     data object Deleted : DeleteResult
     data class NeedsConsent(val request: IntentSender) : DeleteResult
     data class Failed(val error: Throwable) : DeleteResult
+
+    /** Its name for a log line, the same in every build. The class's
+     *  simpleName is not: "DeleteResult$Deleted" in the shrunk build, R8
+     *  having dropped the inner-class record it is read from, and "Deleted"
+     *  in the debug build (the 12 and 17 AVDs, 2026-12-17), and the
+     *  emulator checks read the line. */
+    val said: String
+        get() = when (this) {
+            Deleted -> "Deleted"
+            is NeedsConsent -> "NeedsConsent"
+            is Failed -> "Failed"
+        }
 }
 
 internal object Recordings {
