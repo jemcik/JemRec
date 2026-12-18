@@ -103,6 +103,18 @@ class AfterCallDeleteTest {
         AfterCall.undo(app, AfterCall.Call.from(intent)!!, AfterCall.movedOn(intent))
     }
 
+    /** An Undo that names nothing - its intent's names lost - brings
+     *  nothing back and says nothing gone: none of nothing was deleted for
+     *  good. Until 1.19.1 it said "Could not bring it back: it was deleted
+     *  for good." over the call's notice. */
+    @Test fun anUndoThatNamesNothingSaysNothingGone() {
+        val call = recorded()
+        AfterCall.undo(app, call, emptyList())
+        assertEquals(listOf(call.name), listed())
+        assertEquals("Priya Shah", only().title())
+        assertEquals(listOf("Play", "Share", "Delete"), only().buttons())
+    }
+
     @Test fun deleteMovesItInOneTapAndLeavesUndo() {
         val call = recorded()
         AfterCall.delete(app, call)
@@ -337,19 +349,39 @@ class AfterCallDeleteTest {
     }
 
     /** MediaStore giving no answer at all - no cursor, a crashed provider:
-     *  never read as an empty folder, nor the recording said to be deleted
-     *  for good (1.19's review). */
+     *  never read as an empty folder, nor a recording in it said to be
+     *  deleted for good (1.19's review). One in app storage, whose own place
+     *  always answers, is (1.19.1). */
     @Test fun aMediaStoreThatGivesNoAnswerIsNeverSaidToHaveLostIt() {
-        val call = recorded()
+        val at = System.currentTimeMillis() - 10 * minute
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
+        FakeMediaStore.rows += FakeMediaStore.Row(1L, name)
+        val call = AfterCall.Call(name, FakeMediaStore.uriOf(1L), null, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE)
+        assertTrue(AfterCall.show(app, call))
         AfterCall.delete(app, call)
         val moved = only()
-        // Its copy gone by another hand: where every place answers, deleted
-        // for good; with MediaStore silent, not known.
-        Trash.list(app).single().filePath!!.let { assertTrue(File(it).delete()) }
         FakeMediaStore.answers = false
         try {
             undo(moved)
             assertEquals("Could not reach the recording's folder to bring it back.", only().text())
+        } finally {
+            FakeMediaStore.answers = true
+        }
+        assertEquals(listOf(name), trashed())
+    }
+
+    /** The same with the recording in app storage, its copy gone by another
+     *  hand: its own place answered, so it was deleted for good, whatever
+     *  MediaStore says - until 1.19.1 "Could not reach", asked of every place. */
+    @Test fun aMediaStoreThatGivesNoAnswerLeavesAnAppStorageCopySaidDeletedForGood() {
+        val call = recorded()
+        AfterCall.delete(app, call)
+        val moved = only()
+        Trash.list(app).single().filePath!!.let { assertTrue(File(it).delete()) }
+        FakeMediaStore.answers = false
+        try {
+            undo(moved)
+            assertEquals("Could not bring it back: it was deleted for good.", only().text())
         } finally {
             FakeMediaStore.answers = true
         }
@@ -481,14 +513,17 @@ class AfterCallDeleteTest {
 
     /** A note in a message's place - whose notice stays until dismissed -
      *  that says the recording is in Recently deleted goes no later than
-     *  Recently deleted lets it go. */
-    @Test fun aNoteThatItIsInRecentlyDeletedGoesInThirtyDaysAtMost() {
+     *  Recently deleted lets it go: when its copy goes, in 5 days here -
+     *  until 1.19.1 30 days from the note (1.19's lows, E4). */
+    @Test fun aNoteThatItIsInRecentlyDeletedGoesWithItsCopy() {
         val call = recorded(message = true)
         val file = File(call.filePath!!)
-        assertTrue(file.renameTo(File(file.parentFile, Trash.nameFor(call.name, System.currentTimeMillis() + 5 * 86_400_000L))))
+        val goes = System.currentTimeMillis() + 5 * 86_400_000L
+        assertTrue(file.renameTo(File(file.parentFile, Trash.nameFor(call.name, goes))))
         AfterCall.delete(app, call)
         assertEquals("Already in Recently deleted.", only().text())
-        assertEquals(Trash.KEEP_MS, only().timeoutAfter)
+        val timeout = only().timeoutAfter
+        assertTrue("$timeout", timeout in (goes - System.currentTimeMillis() - 60_000)..(goes - System.currentTimeMillis() + 1_000))
     }
 
     @Test fun undoAfterTheSwitchWentOffBringsItBackAndTakesTheNoticeAway() {
@@ -522,15 +557,45 @@ class AfterCallDeleteTest {
     }
 
     /** ...and an Undo still tapped then - read before it went - finds it
-     *  listed: back already, and its notice back as it was. */
-    @Test fun undoOnOneRestoredMeanwhileShowsItsNotice() {
+     *  listed: back already, its notice left away, as the Restore left it.
+     *  Until 1.19.1 it came back as new, and a message's sounded again
+     *  (1.19's lows, D). */
+    @Test fun undoOnOneRestoredMeanwhileLeavesItsNoticeAway() {
         val call = recorded()
         AfterCall.delete(app, call)
         val moved = only()
         Trash.restore(app, Trash.list(app).single())
+        assertEquals(0, manager.activeNotifications.size)
         undo(moved)
         assertTrue(call.name in listed())
-        assertEquals("Recorded, 12 s", only().text())
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    /** A part deleted for good by another hand and the other's restore
+     *  refused: both said, and the tap opens Recently deleted, where the
+     *  rest is - until 1.19.1 only "part of it was deleted for good"
+     *  (1.19's lows, G5). */
+    @Test fun anUndoWithPartGoneAndPartLeftSaysBoth() {
+        val call = inTwoPlaces()
+        AfterCall.delete(app, call)
+        val moved = only()
+        assertTrue(File(Trash.list(app).single { it.name == call.parts[0].name }.filePath!!).delete())
+        FakeFolder.refuses = java.io.IOException("the folder will not rename it")
+        try {
+            undo(moved)
+        } finally {
+            FakeFolder.refuses = null
+        }
+        val note = only()
+        assertEquals(
+            "Could not bring it all back: part of it was deleted for good, the rest is in Recently deleted.",
+            note.text(),
+        )
+        assertEquals("TRASH", shadowOf(note.contentIntent).savedIntent.getStringExtra("link"))
+        assertEquals(listOf(call.parts[1].name), trashed())
+        // Restored in the app, the rest: the note goes with it.
+        Trash.restore(app, Trash.list(app).single())
+        assertEquals(0, manager.activeNotifications.size)
     }
 
     @Test fun undoOnOneDeletedForGoodSaysSo() {
@@ -590,6 +655,137 @@ class AfterCallDeleteTest {
         assertEquals(listOf(call.name), intent.getStringArrayListExtra(AfterCall.EXTRA_MOVED_NAMES))
     }
 
+    /** A call in a chosen folder, its notice up. */
+    private fun inTheFolder(): AfterCall.Call {
+        FakeFolder.install(app)
+        val name = RecordingStore.nameFor(Date(System.currentTimeMillis() - 10 * minute), incoming = true)
+        FakeFolder.file(name)
+        val row = Recordings.list(app).single { it.name == name }
+        val call = AfterCall.Call(
+            name, row.uri, null, 12.0, true, System.currentTimeMillis() - 10 * minute, "Priya Shah", AudioCheck.Verdict.FINE,
+        )
+        assertTrue(AfterCall.show(app, call))
+        return call
+    }
+
+    /** Undo after another folder was chosen: the copy Delete moved is in
+     *  the folder chosen before, which JemRec no longer reads - out of
+     *  reach, not "deleted for good" (1.19.1's review: the folder chosen
+     *  now answered for it). The fake holds one folder at a time, so
+     *  choosing another empties the one before, which is not read either
+     *  way. */
+    @Test fun anUndoAfterAnotherFolderWasChosenSaysTheRecordingIsOutOfReach() {
+        val call = inTheFolder()
+        AfterCall.delete(app, call)
+        val moved = only()
+        FakeFolder.install(app, "primary:Other")
+        undo(moved)
+        assertEquals("Could not reach the recording's folder to bring it back.", only().text())
+    }
+
+    /** A copy Delete moved, deleted for good from Recently deleted while
+     *  another by its name is still in the list: its Undo has nothing to
+     *  bring back, and goes. Until 1.19.1 it stayed, as a name still listed
+     *  had its notices left as they were. */
+    @Test fun theUndoGoesWhenItsCopyIsDeletedForGoodWhileAnotherIsListed() {
+        val call = recorded()
+        FakeFolder.install(app)
+        FakeFolder.file(call.name)
+        AfterCall.delete(app, call)
+        assertEquals(listOf("Undo"), only().buttons())
+        assertEquals(listOf(call.name), listed())
+        assertEquals("the app storage copy is the one moved", FakeStorage.appFolder(app), File(Trash.list(app).single().filePath!!).parentFile)
+        Trash.deleteForGood(app, Trash.list(app))
+        assertEquals(listOf(call.name), listed())
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    /** Undo sent again after a part could not come back - a second tap, or
+     *  one sent twice: the note the first left is in its place, and once
+     *  all is back the call's notice takes it. Until 1.19.1 the notice up
+     *  was read by its pins, which a note has none of: taken for the app's
+     *  Restore, the note stayed, saying the rest was in Recently deleted. */
+    @Test fun undoSentAgainAfterAPartialOnePutsTheCallsNoticeBack() {
+        val call = inTwoPlaces()
+        AfterCall.delete(app, call)
+        val moved = only()
+        FakeFolder.refuses = java.io.IOException("the folder will not rename it")
+        try {
+            undo(moved)
+        } finally {
+            FakeFolder.refuses = null
+        }
+        assertEquals("Could not bring it all back: the rest is in Recently deleted.", only().text())
+        undo(moved)
+        assertTrue(listed().containsAll(call.parts.map { it.name }))
+        assertEquals("Priya Shah", only().title())
+        assertEquals(listOf("Play", "Delete"), only().buttons())
+    }
+
+    /** A Moved notice posted by 1.19, which kept no pins: Delete sent again
+     *  still adds what it moves to its Undo, each copy named the newest by
+     *  its name. Until 1.19.1 it was read as no Undo at all, and the second
+     *  Undo brought back the second part only. */
+    @Test fun aMovedNoticeWithoutPinsStillTakesWhatDeleteSentAgainMoves() {
+        val call = inTwoPlaces()
+        FakeFolder.refuses = java.io.IOException("the folder will not rename it")
+        try {
+            AfterCall.delete(app, call)
+        } finally {
+            FakeFolder.refuses = null
+        }
+        // As 1.19 posted it.
+        val up = manager.activeNotifications.single()
+        val pins = "com.jemcik.jemrec.aftercall.MOVED_PINS"
+        assertTrue(up.notification.extras.containsKey(pins))
+        up.notification.extras.remove(pins)
+        manager.notify(up.tag, up.id, up.notification)
+        assertFalse(only().extras.containsKey(pins))
+        AfterCall.delete(app, call)
+        assertTrue(only().text()!!.startsWith("Both parts moved to Recently deleted"))
+        undo()
+        assertTrue(listed().containsAll(call.parts.map { it.name }))
+        assertEquals(listOf("Play", "Delete"), only().buttons())
+    }
+
+    /** Every move into Recently deleted - the list's Delete, auto-delete's
+     *  pass, a call too short for the rule - and the settling of the notices
+     *  Delete left wait for a Delete or Undo under way. Beside one, a trash
+     *  gave a row Delete had just moved a new expiry, which its Undo's pin
+     *  no longer matched, and a settle took down the notice an Undo had just
+     *  put in its place (1.19.1's review). */
+    @Test fun movesAndSettlingWaitForADeleteOrUndoUnderWay() {
+        val call = recorded()
+        AfterCall.delete(app, call)
+        val one = FakeStorage.appFile(app, RecordingStore.nameFor(Date(System.currentTimeMillis() - 30 * minute), incoming = true))
+        val two = FakeStorage.appFile(app, RecordingStore.nameFor(Date(System.currentTimeMillis() - 40 * minute), incoming = true))
+        val rowOfTwo = Recordings.list(app).single { it.name == two.name }
+        val holding = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val holder = Thread { AfterCall.oneAtATime { holding.countDown(); release.await() } }.apply { start() }
+        assertTrue(holding.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        val waiting = listOf(
+            Thread { Trash.trash(app, FakeStorage.appUri(app, one), one.absolutePath, one.name) },
+            Thread { Trash.trashAll(app, listOf(rowOfTwo)) },
+            Thread { AfterCall.settled(app, call.name) },
+        ).onEach { it.start() }
+        try {
+            waiting.forEach {
+                it.join(300)
+                assertTrue("ran beside the one under way", it.isAlive)
+            }
+        } finally {
+            release.countDown()
+        }
+        waiting.forEach {
+            it.join(5_000)
+            assertFalse(it.isAlive)
+        }
+        holder.join(5_000)
+        assertFalse(one.name in listed())
+        assertFalse(two.name in listed())
+    }
+
     /** A call in two parts, one in app storage and one in a chosen folder. */
     private fun inTwoPlaces(): AfterCall.Call {
         FakeFolder.install(app)
@@ -627,6 +823,58 @@ class AfterCallDeleteTest {
         undo()
         assertTrue(listed().containsAll(call.parts.map { it.name }))
         assertEquals(listOf("Play", "Delete"), only().buttons())
+    }
+
+    /** Delete sent again with a part still failing: the Undo for the part
+     *  the first moved stays, and why the other is still listed - until
+     *  1.19.1 "Could not delete the recording." took its place, the moved
+     *  part with no way back (1.19's lows, G1). */
+    @Test fun deleteSentAgainKeepsTheUndoOfThePartMovedFirst() {
+        val call = inTwoPlaces()
+        FakeFolder.refuses = java.io.IOException("the folder will not rename it")
+        try {
+            AfterCall.delete(app, call)
+            AfterCall.delete(app, call)
+        } finally {
+            FakeFolder.refuses = null
+        }
+        assertEquals("$oneOfTwo 1 could not be deleted.", only().text())
+        assertEquals(listOf("Undo"), only().buttons())
+        assertEquals(listOf(call.parts[0].name), trashed())
+        undo()
+        assertTrue(listed().containsAll(call.parts.map { it.name }))
+        assertEquals(listOf("Play", "Delete"), only().buttons())
+    }
+
+    /** Delete sent again once the other part moves: one Undo for both -
+     *  until 1.19.1 the second Undo brought back the second part only. */
+    @Test fun deleteSentAgainAddsWhatItMovesToTheUndo() {
+        val call = inTwoPlaces()
+        FakeFolder.refuses = java.io.IOException("the folder will not rename it")
+        try {
+            AfterCall.delete(app, call)
+        } finally {
+            FakeFolder.refuses = null
+        }
+        AfterCall.delete(app, call)
+        assertTrue(only().text()!!.startsWith("Both parts moved to Recently deleted"))
+        assertEquals(call.parts.map { it.name }.toSet(), trashed().toSet())
+        undo()
+        assertTrue(listed().containsAll(call.parts.map { it.name }))
+        assertTrue(trashed().isEmpty())
+        assertEquals(listOf("Play", "Delete"), only().buttons())
+    }
+
+    /** The moved notice says what its Undo brings back as tags and expiries,
+     *  never a name a notification listener could read. */
+    @Test fun theMovedNoticePinsWithoutNames() {
+        val call = recorded()
+        AfterCall.delete(app, call)
+        val extras = only().extras
+        val pins = extras.getLongArray("com.jemcik.jemrec.aftercall.MOVED_PINS")!!
+        assertEquals(1, pins.size)
+        assertEquals(Trash.list(app).single().expiresAtMillis!! / 1000, pins[0])
+        assertTrue(extras.keySet().none { key -> extras.get(key).toString().contains(call.name) })
     }
 
     /** One part MediaStore will move only on the user's yes, which only the
@@ -762,6 +1010,51 @@ class AfterCallDeleteTest {
         try {
             undo(moved)
             assertEquals("Could not reach the recording's folder to bring it back.", only().text())
+        } finally {
+            FakeFolder.children = null
+        }
+    }
+
+    /** A call in the standard folder, another app's trash since, with the
+     *  chosen folder lost: its own place answered, so it is said to be in
+     *  Recently deleted already - until 1.19.1 "Could not delete", asked of
+     *  every place (1.19's lows, D). */
+    @Test fun aLostFolderLeavesACallInTheStandardFolderToldAsThereAlready() {
+        FakeFolder.install(app)
+        val at = System.currentTimeMillis() - 10 * minute
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
+        val row = FakeMediaStore.Row(1L, name)
+        FakeMediaStore.rows += row
+        val call = AfterCall.Call(name, FakeMediaStore.uriOf(1L), null, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE)
+        assertTrue(AfterCall.show(app, call))
+        row.trashed = true
+        FakeFolder.children = java.io.IOException("the provider went away")
+        try {
+            AfterCall.delete(app, call)
+            assertEquals("Already in Recently deleted.", only().text())
+        } finally {
+            FakeFolder.children = null
+        }
+    }
+
+    /** The copy Delete moved in the standard folder, deleted for good, with
+     *  the chosen folder lost: its own place answered, so Undo says it was
+     *  deleted for good - until 1.19.1 "Could not reach the recording's
+     *  folder", asked of every place (1.19's lows, G3). */
+    @Test fun aLostFolderLeavesUndoSayingACallInTheStandardFolderWasDeletedForGood() {
+        FakeFolder.install(app)
+        val at = System.currentTimeMillis() - 10 * minute
+        val name = RecordingStore.nameFor(Date(at), incoming = true)
+        FakeMediaStore.rows += FakeMediaStore.Row(1L, name)
+        val call = AfterCall.Call(name, FakeMediaStore.uriOf(1L), null, 12.0, true, at, "Priya Shah", AudioCheck.Verdict.FINE)
+        assertTrue(AfterCall.show(app, call))
+        AfterCall.delete(app, call)
+        val moved = only()
+        FakeMediaStore.rows.clear()
+        FakeFolder.children = java.io.IOException("the provider went away")
+        try {
+            undo(moved)
+            assertEquals("Could not bring it back: it was deleted for good.", only().text())
         } finally {
             FakeFolder.children = null
         }

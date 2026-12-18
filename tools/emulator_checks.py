@@ -352,11 +352,13 @@ version a release claims; see docs/DEVELOPMENT.md, Tests.
 
 A check that fails is a FAIL: it is not run again on a fresh boot. But a
 failure with the signature of one of the emulator's own faults (FAULTS: the
-16 and 17 images' radio race, the 17 image's audio server crash, adb lost, an
-app's save line logcat lost) is put right on the device, the repair checked,
-and the check run once more on that boot (EMU) - or on a fresh boot, where
-the failed try asked for one (boot_after_check) - twice, then on a fresh
-boot, then a FAIL naming the fault. So is a pass with the audio server's
+16 and 17 images' radio race, the 16 image's dialled call dropped, the 17
+image's audio server crash, the 12 image's radio refusing mobile data after
+the framework's restarts, adb lost, an app's save line logcat lost) is put
+right on the device, the repair checked, and the check run once more on
+that boot (EMU) - or on a fresh boot, where the failed try asked for one
+(boot_after_check) - twice, then on a fresh boot, then a FAIL naming the
+fault. So is a pass with the audio server's
 crash where it may have reached what the check read (audioserver_in_pass,
 1.16.1): mid-call, as a call ended with another still up, or with no new
 server within a second; a call that pass left up fails the check as a
@@ -8916,6 +8918,97 @@ def folder_lost():
     return f"{name} saved in the standard folder, said in a notification and on home"
 
 
+def folder_out_of_reach():
+    """A call saved in the chosen folder, then the folder taken away - moved,
+    as a file manager or a card taken out leaves it - and brought back
+    (1.19.1, 1.19's lows, E1). While it is away, Play on the call's notice
+    keeps the notice - the app's log saying it kept it for a place that did
+    not answer; the snackbar's words are the unit tests' - the Calls
+    tab reads the call OUT_OF_REACH, and the waveform worked out for it is
+    not forgotten - aged first past the cache's 10 minutes of grace, so the
+    guard, not the grace, is what keeps it. Brought back: listed again, the
+    call RECORDED, the waveform the same file. Until 1.19.1 Play said "no
+    longer there" and took the notice down, the call read "Recording
+    deleted", and the waveform went, to be worked out again. The Calls tab's
+    readings by the debug build's callstatus (calls_tab_readings)."""
+    folder = f"/sdcard/{PICKED}"
+    away = f"/sdcard/{PICKED}Away"
+    sh(f"rm -rf {folder} {away}; mkdir -p {folder}")
+
+    def stamp(path):
+        """The waveform file's size and modified time, as `size mtime`; '' where it is not there.
+        As root: run-as refuses the shrunk build, which is not debuggable."""
+        return su(f"stat -c '%s %Y' {path} 2>/dev/null").strip()
+
+    def readings(until):
+        sh("logcat -c")
+        read = calls_tab_readings(since, lambda: None, until=until, ms=10000)
+        statuses = [l.split()[-1] for l in read]
+        assert statuses and statuses[-1] == until, f"the Calls tab did not read {until}: {said_readings(read) or 'nothing'}"
+        return said_readings(read)
+
+    try:
+        pick_folder(PICKED)
+        sh(f"am force-stop {PKG}")
+        start_recorder()
+        since = int(sh("date +%s").strip()) * 1000
+        sh("logcat -c")
+        dial(STRANGER_OUT, ring_s=2, talk_s=4)
+        _, _, name = saved(folder)
+        assert name.endswith(".ogg"), f"not saved in {folder}: newest there {name!r}"
+        wait_log(r"aftercall: posted for", 20, "the call's after-call notification")
+        # Its waveform, worked out once the list shows it - the newest
+        # first - and aged past the grace.
+        lvl = waveform_file(name)
+        sh(f"am start -n {PKG}/.MainActivity")
+        wait_for(lambda: stamp(lvl).startswith("800 "), 60, "the call's waveform worked out")
+        su(f"touch -t 202001010000 {lvl}")
+        aged = stamp(lvl)
+        assert aged.startswith("800 ") and int(aged.split()[1]) < 1_600_000_000, f"the waveform not aged: {aged!r}"
+        sh("input keyevent KEYCODE_HOME")
+        sh(f"mv {folder} {away}")
+
+        def kept_line():
+            return re.search(r"link: PLAY for a recording not listed while a place did not answer; its notice kept", log())
+
+        def press():
+            if kept_line():
+                return True
+            if not shade_button(lambda text: text.startswith("Recorded, "), "Play"):
+                return False
+            try:
+                return wait_for(kept_line, 5, "", step=0.25)
+            except TimeoutError:
+                return False
+
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh("cmd statusbar expand-notifications")
+        try:
+            wait_for(press, 60, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"Play on the call's notice said nothing of the folder; on screen then: {_screen_words()}")
+        wait_log(r"waveforms: none forgotten, a place did not answer", 20, "the waveform fill-in over the partial list")
+        notes = sh("dumpsys notification --noredact")
+        assert "33" in after_call_ids() and "Recorded, " in notes, "the call's notice went with the folder away"
+        assert stamp(lvl) == aged, f"the waveform went with the folder away: {stamp(lvl)!r}, was {aged!r}"
+        while_away = readings("OUT_OF_REACH")
+        sh(f"mv {away} {folder}")
+        back = readings("RECORDED")
+        place, said = trash_place(name)
+        assert place == (True, False), f"not listed with the folder back: {said}"
+        assert stamp(lvl) == aged, f"the waveform not the same with the folder back: {stamp(lvl)!r}, was {aged!r}"
+    finally:
+        quietly(sh, "cmd statusbar collapse")
+        quietly(leave_androids_screens)
+        quietly(set_prefs, recordings_tree_uri=None)
+        sh(f"am force-stop {PKG}")
+        sh(f"rm -rf {folder} {away}")
+        start_recorder_after()
+    return (f"away: Play kept the notice, the waveform kept, the Calls tab read {while_away}; "
+            f"back: listed, the same waveform, read {back}")
+
+
 def stopped_early():
     """The recorder ended in the middle of a call, two ways. Brought back:
     the call's own service watches it (RecorderWatch), says so in the call's
@@ -9576,7 +9669,9 @@ def killed_saving(folder, at, die=False):
         which would be a copy gone with the kill."""
         text = window()
         held_line = re.search(rf"save: held at {at} for {f}", text)
-        return held_line and re.search(rf"scrcpy\s*:\s+session: delete {f}", text[held_line.end():])
+        # "-> true": a delete that failed says "-> false" and deleted
+        # nothing (1.19's lows, F1).
+        return held_line and re.search(rf"scrcpy\s*:\s+session: delete {f} -> true", text[held_line.end():])
 
     # Killed before the recorder's copy was deleted, it is kept - unless the
     # next process has finished the save and deleted it already: Android
@@ -11159,7 +11254,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           usb_default_lock, ask_button,
           refused_grant,
           listener_grant, keep_paired, pairing_card,
-          new_messengers, newest_version, opus_valid, notifications_off, folder_lost,
+          new_messengers, newest_version, opus_valid, notifications_off, folder_lost, folder_out_of_reach,
           killed_mid_save, power_cut, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check
@@ -11227,7 +11322,7 @@ TAGS = {
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
              "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough",
-             "aftercall_delete_undo"),
+             "aftercall_delete_undo", "folder_out_of_reach"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules",
                "answer_during_voip", "mute_after_app_call",
@@ -11253,9 +11348,10 @@ TAGS = {
                   "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
-             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
+             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "killed_mid_save", "reinstall",
+             "early_end", "power_cut"),
     "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
-                "new_messengers", "pairing_card"),
+                "new_messengers", "pairing_card", "folder_out_of_reach"),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -13228,12 +13324,9 @@ def _emulator_fault(error):
         except TimeoutError:
             return "adb_lost", FAULTS["adb_lost"]
     window = KEEPER.since() if KEEPER else {"radio": [], "logcat": []}
-    race = radio_race(window["radio"] + window["logcat"])
-    if race:
-        return "radio_race", race[1]
-    lost = dial_lost(window["radio"])
-    if lost:
-        return "dial_lost", lost[1]
+    radio = radio_fault(window["radio"] + window["logcat"])
+    if radio:
+        return radio
     at = None
     if AUDIOSERVER_NAMED:
         now = sh("date +'%m-%d %H:%M:%S.%3N'").strip()
@@ -13440,8 +13533,10 @@ def history_row(stamp, tree, sdk, name, tries, tier):
     """One check's line in HISTORY, tab-separated: the run's time, tree and
     API level; the check; its first try (PASS, FAIL, EMU - an emulator fault,
     handled - or LOST, the emulator ended); the last try after it, or "-";
-    the first try's seconds, its fault and its message's first line; the
-    run's tier (core, changed or full); and the last try's fault, when a
+    the first try's seconds, its fault (two, joined by "+", where a try that
+    passed but for one also had the radio's put right) and its message's
+    first line; the run's tier (core, changed or full); and the last try's
+    fault, when a
     try came after the first, or "-": a check that passed its rerun and
     then left a call up said "left_up" nowhere in its row (review round 3
     of 1.13.5). Rows before 2026-11-29 have the first six alone, and their
@@ -14173,12 +14268,26 @@ def _tries(check, tries, previous, seen, no_rerun):
                                   passed=isinstance(e, FaultInPass)))
                 # Passed but for the fault: a radio race in it too is put
                 # right as after a pass, or its call is found at the loop's
-                # top and laid at the check's door (review round 2).
-                if isinstance(e, FaultInPass) and race_put_right("the same try")[1]:
+                # top and laid at the check's door (review round 2) - and
+                # named on the try's row beside the fault, as a pass's row
+                # names it (1.19.1's review, round 2).
+                found, fresh = race_put_right("the same try") if isinstance(e, FaultInPass) else (None, False)
+                if found:
+                    tries[-1]["fault"] = f"{kind}+{found}"
+                if fresh:
                     previous, seen = None, None
                 if no_rerun:
+                    # The check's last try, and that repair's boot after
+                    # it: said to the run, which hands the next check no
+                    # call this one left (1.19.1's review). Run again, the
+                    # check's try after it says its own.
+                    booted_after = booted_after or fresh
                     break
-                if faults_before == SAME_BOOT_RERUNS:
+                # Booted afresh by that already: no second boot, for the
+                # third fault or a repair that boots (1.19's lows, F4).
+                if fresh:
+                    pass
+                elif faults_before == SAME_BOOT_RERUNS:
                     boot_afresh(f"{kind} a third time")
                     previous, seen = None, None
                 elif not repair(kind):
@@ -14210,6 +14319,21 @@ def _tries(check, tries, previous, seen, no_rerun):
     return previous, seen, booted_after
 
 
+def radio_fault(lines):
+    """The radio's fault in [lines], as (kind, what it was), or None. A dial
+    dropped first: its repair boots the emulator afresh, which puts a race
+    beside it right too, where the race's repair neither ends a call
+    dialled out nor reads a list after one - and the try's row names what
+    was put right (1.19's lows, F2; 1.19.1's review). Then a race."""
+    lost = dial_lost(lines)
+    if lost:
+        return "dial_lost", lost[1]
+    race = radio_race(lines)
+    if race:
+        return "radio_race", race[1]
+    return None
+
+
 def race_put_right(where):
     """A radio race, or a dial dropped (dial_lost), in the try just ended -
     one that passed, or passed but for another fault of the emulator's
@@ -14219,11 +14343,11 @@ def race_put_right(where):
     (The fault found or None, whether the repair booted the emulator
     afresh.)"""
     lines = KEEPER.since()["radio"] + KEEPER.since()["logcat"] if KEEPER else []
-    race = radio_race(lines)
-    kind, found = ("radio_race", race) if race else ("dial_lost", dial_lost(lines))
-    if not found:
+    named = radio_fault(lines)
+    if not named:
         return None, False
-    print(f"     ({found[1]}, in {where}: put right before the next)")
+    kind, what = named
+    print(f"     ({what}, in {where}: put right before the next)")
     try:
         return kind, not repair(kind)
     except BootFailed:

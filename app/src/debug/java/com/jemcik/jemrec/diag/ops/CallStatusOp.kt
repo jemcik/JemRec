@@ -37,8 +37,9 @@ internal object CallStatusOp : DiagOp {
         while (SystemClock.elapsedRealtime() - start < forMs) {
             // In the tab's own order (CallHistory.Before).
             val before = CallHistory.before(appContext)
-            val (recordings, trashed) = RecordingLibrary.read(appContext)
-            val newest = CallHistory.load(appContext, before, recordings, trashed).firstOrNull { it.at >= since }
+            val library = RecordingLibrary.read(appContext)
+            val (recordings, trashed) = library
+            val newest = CallHistory.load(appContext, before, recordings, trashed, library.answered).firstOrNull { it.at >= since }
             val now = newest?.status?.name ?: "none"
             if (now != last) {
                 changes += "${SystemClock.elapsedRealtime() - start} $now"

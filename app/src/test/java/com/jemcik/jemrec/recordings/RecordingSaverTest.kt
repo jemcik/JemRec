@@ -124,7 +124,7 @@ class RecordingSaverTest {
         assertArrayEquals(content(0 until 50), fakes.file(name).readBytes())
         assertEquals(listOf(file), fakes.deleted)
         // Noted before the recorder's copy goes, for the missed-call check.
-        assertEquals(listOf(Recorded(t, true, 1)), ledgerAtDelete!!.recordings)
+        assertEquals(listOf(Recorded(t, true, 1, place = "app")), ledgerAtDelete!!.recordings)
         assertEquals(listOf(name), announced)
         assertTrue(logged("save: wrote 50 packets, 1.0s from $file"))
         assertTrue("the work file is gone", workFiles().isEmpty())
@@ -273,7 +273,7 @@ class RecordingSaverTest {
         val saved = save(file, incoming = false) as Outcome.Saved
         assertEquals(dateName(t, false), saved.name)
         assertFalse(saved.incoming)
-        assertEquals(listOf(Recorded(t, false, 0)), ledger().recordings)
+        assertEquals(listOf(Recorded(t, false, 0, place = "app")), ledger().recordings)
     }
 
     @Test fun aNameWithNoStartIsSavedAsNow() {
@@ -532,7 +532,8 @@ class RecordingSaverTest {
         assertEquals(Outcome.NotAnswered, save(file, incoming = false))
         assertTrue(fakes.fetched.isEmpty())
         assertEquals(listOf(file), fakes.deleted)
-        assertEquals(listOf(Recorded(t, false, 0)), ledger().recordings)
+        // No recording anywhere: no place to ask whether it is gone (1.19.1).
+        assertEquals(listOf(Recorded(t, false, 0, place = PlacesAnswered.GONE)), ledger().recordings)
         assertEquals(listOf(file), announced)
         assertTrue(logged("save: $file was never answered - only ringing, not saved"))
     }
@@ -706,7 +707,7 @@ class RecordingSaverTest {
         val saved = save(file, incoming = false) as Outcome.Saved
         assertArrayEquals(content(250 until 450), fakes.file(saved.name).readBytes())
         assertEquals(4.0, saved.seconds, 1e-9)
-        assertEquals(listOf(Recorded(t, false, 4)), ledger().recordings)
+        assertEquals(listOf(Recorded(t, false, 4, place = "app")), ledger().recordings)
     }
 
     @Test fun callWaitingIsSavedOneFilePerCall() {
@@ -728,7 +729,7 @@ class RecordingSaverTest {
         // The last part is what the save says it saved.
         assertEquals(other, saved.name)
         assertEquals(t + 10_000, saved.startMillis)
-        assertEquals(setOf(Recorded(t, true, 10), Recorded(t + 10_000, true, 5)), ledgerAtDelete!!.recordings.toSet())
+        assertEquals(setOf(Recorded(t, true, 10, place = "app"), Recorded(t + 10_000, true, 5, place = "app")), ledgerAtDelete!!.recordings.toSet())
         assertEquals(listOf(first, other), announced)
         assertEquals(listOf(file), fakes.deleted)
         assertTrue(logged("save: wrote 500 packets, 10.0s from $file"))
@@ -796,7 +797,7 @@ class RecordingSaverTest {
         assertTrue(saved.message)
         assertArrayEquals(content(100 until 500), fakes.file(saved.name).readBytes())
         assertEquals(setOf(saved.name), MessageMarks.all(context))
-        assertEquals(listOf(Recorded(t, true, 8)), ledger().recordings)
+        assertEquals(listOf(Recorded(t, true, 8, place = "app")), ledger().recordings)
     }
 
     @Test fun aCallTakenOverIsSavedFromThereAsAnOrdinaryCall() {
@@ -1585,7 +1586,7 @@ class RecordingSaverTest {
         assertEquals(listOf(file, file), fakes.fetched)
         assertTrue(other in fakes.published)
         assertEquals(listOf(file), fakes.deleted)
-        assertEquals(setOf(Recorded(t, true, 10), Recorded(t + 10_000, true, 5)), ledger().recordings.toSet())
+        assertEquals(setOf(Recorded(t, true, 10, place = "app"), Recorded(t + 10_000, true, 5, place = "app")), ledger().recordings.toSet())
     }
 
     @Test fun aCopyTheRecorderWouldNotDeleteIsSavedAndLeftForNextTime() {

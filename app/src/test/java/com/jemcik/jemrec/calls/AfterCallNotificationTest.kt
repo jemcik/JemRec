@@ -70,6 +70,25 @@ class AfterCallNotificationTest {
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
     private fun Notification.buttons() = actions.map { it.title.toString() }
+
+    /** Delete on [call]'s notice, as its button sends it: the recording
+     *  ([listed]) moved to Recently deleted, the Moved notice up in its
+     *  notice's place. What that notice's Undo carries. An Undo puts the
+     *  call's notice back only over its own Moved notice - one the app's
+     *  Restore took down stays away (1.19.1) - so each Undo here follows a
+     *  real Delete: with none, those tests passed without reaching what
+     *  they test. */
+    private fun deleted(call: AfterCall.Call): List<AfterCall.Moved> {
+        // Its row by the call's own uri, which the trash moves by.
+        val id = call.uri.lastPathSegment!!.toLong()
+        com.jemcik.jemrec.recordings.FakeMediaStore.rows.replaceAll {
+            if (it.name == call.name) com.jemcik.jemrec.recordings.FakeMediaStore.Row(id, it.name) else it
+        }
+        AfterCall.delete(context, call)
+        val moved = manager.activeNotifications.map { it.notification }
+            .single { n -> n.actions.orEmpty().any { it.title.toString() == "Undo" } }
+        return AfterCall.movedOn(shadowOf(moved.button("Undo")).savedIntent)
+    }
     private fun Notification.button(label: String): PendingIntent = actions.single { it.title.toString() == label }.actionIntent
     private fun messageId(name: String) = 3400 + (name.hashCode() and 0xffff)
 
@@ -112,7 +131,12 @@ class AfterCallNotificationTest {
             assertEquals(request, shadow.requestCode)
             assertEquals(MainActivity::class.java.name, shadow.savedIntent.component?.className)
             assertEquals(c.name, shadow.savedIntent.identifier)
-            assertSameLink(DeepLink.intent(context, kind, c.name), shadow.savedIntent)
+            // With the place it was saved in, which a link to a recording
+            // in a place that did not answer is told by (1.19.1).
+            assertSameLink(
+                DeepLink.intent(context, kind, c.name, com.jemcik.jemrec.recordings.PlacesAnswered.placeOf(c.uri, c.filePath)),
+                shadow.savedIntent,
+            )
         }
         opens(n.contentIntent, 3300, DeepLink.Kind.PLAY)
         opens(n.button("Play"), 3301, DeepLink.Kind.PLAY)
@@ -377,14 +401,14 @@ class AfterCallNotificationTest {
 
     /** Undone after Delete, a message cut short is shown again - and a newer
      *  call's early notice, up by then, stays (review round 2 of 1.4, then
-     *  for Keep). Nothing to bring back here: what Undo shows is tested. */
+     *  for Keep). */
     @Test fun undoOnAMessageCutShortLeavesANewerEarlyNotice() {
         val c = call(message = true, seconds = 17.9).copy(missedMs = 12_000)
         listed(c.name)
         AfterCall.show(context, c)
         earlyNoticeUp()
-        manager.cancel(messageId(c.name))
-        AfterCall.undo(context, c, emptyList())
+        val moved = deleted(c)
+        AfterCall.undo(context, c, moved)
         assertNotNull("the message shown again", posted(messageId(c.name)))
         assertEquals("Recording stopped early", posted(37)!!.title())
     }
@@ -408,8 +432,9 @@ class AfterCallNotificationTest {
         listed("early.ogg")
         val early = call(name = "early.ogg").copy(missedMs = 40_000)
         AfterCall.show(context, early)
+        val moved = deleted(early)
         AfterCall.show(context, call(name = "newer.ogg", caller = "Bob").copy(startMillis = start + 120_000))
-        AfterCall.undo(context, early, emptyList())
+        AfterCall.undo(context, early, moved)
         assertEquals("Bob", posted(33)!!.title())
         assertEquals("Recording stopped early", posted(37)!!.title())
     }
@@ -504,14 +529,18 @@ class AfterCallNotificationTest {
     /** Undo on an older call, a newer silent call's warning at the id
      *  since: the newer warning stays. The older call was the last at its
      *  save, so only a look at Undo's time tells (1.14's review of round 2's
-     *  fixes; round 2, B n3: Keep, before Undo, cancelled by id). */
+     *  fixes; round 2, B n3: Keep, before Undo, cancelled by id). Since
+     *  1.19.1 the newer warning has taken the Moved notice's place, and Undo
+     *  puts back nothing where that is gone; both guards taken out, it was
+     *  replaced (planted). */
     @Test fun undoOnAnOlderSilentCallLeavesTheNewerCallsWarning() {
         val now = System.currentTimeMillis()
         listed("20261121_100500_in.ogg")
         told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.SILENT)
         val older = AfterCall.Call.from(shadowOf(posted(40)!!.button("Delete")).savedIntent)!!
+        val moved = deleted(older)
         told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.SILENT)
-        AfterCall.undo(context, older, emptyList())
+        AfterCall.undo(context, older, moved)
         assertTrue(posted(40)!!.text()!!, posted(40)!!.text()!!.startsWith("Incoming call, 40 s."))
     }
 
@@ -522,8 +551,9 @@ class AfterCallNotificationTest {
         listed("20261121_100500_in.ogg")
         told("20261121_100500_in.ogg", 30.0, at = now - 300_000, verdict = AudioCheck.Verdict.FINE)
         val older = AfterCall.Call.from(shadowOf(posted(33)!!.button("Delete")).savedIntent)!!
+        val moved = deleted(older)
         told("20261121_101000_in.ogg", 40.0, at = now - 60_000, verdict = AudioCheck.Verdict.FINE)
-        AfterCall.undo(context, older, emptyList())
+        AfterCall.undo(context, older, moved)
         assertEquals("Recorded, 40 s", posted(33)!!.text())
     }
 

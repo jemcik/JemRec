@@ -146,8 +146,8 @@ internal object FolderRecordings {
     /** The same, or null if the folder could not be listed - which an
      *  empty list would hide from a pass that marks the folder gone through
      *  (OldRecordingPages; review, 2026-11-18). Empty with none chosen. */
-    fun listing(context: Context): List<Document>? = runCatching {
-        val tree = RecordingStore.treeUri(context) ?: return emptyList()
+    fun listing(context: Context, chosen: android.net.Uri? = RecordingStore.treeUri(context)): List<Document>? = runCatching {
+        val tree = chosen ?: return emptyList()
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             tree, DocumentsContract.getTreeDocumentId(tree),
         )

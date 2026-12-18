@@ -2,6 +2,7 @@ package com.jemcik.jemrec.ui
 
 import android.app.Application
 import android.os.SystemClock
+import android.util.Log
 import com.jemcik.jemrec.recordings.Recordings
 import com.jemcik.jemrec.recordings.Waveforms
 import kotlinx.coroutines.CoroutineScope
@@ -105,9 +106,14 @@ internal class WaveformFill(
         val now = state.value
         // Not over a list that is not the phone's: the debug build's
         // invented calls, or none for want of the audio permission -
-        // every waveform would go, to be worked out again.
-        if (Recordings.override == null && now.canReadAudio) {
+        // every waveform would go, to be worked out again. Nor over one a
+        // place did not answer: a chosen folder lost a while had every
+        // waveform of its recordings worked out again when it came back
+        // (1.19's lows, E1).
+        if (Recordings.override == null && now.canReadAudio && now.everyPlaceAnswered) {
             Waveforms.prune(app, (now.recordings + now.trashed).map { it.name })
+        } else if (!now.everyPlaceAnswered) {
+            Log.i("JemRec", "waveforms: none forgotten, a place did not answer")
         }
         for (recording in now.recordings) {
             if (!keepGoing()) break

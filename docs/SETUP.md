@@ -659,25 +659,28 @@ The **Calls** tab, beside Recordings, is your phone's call log, under the same
 day headings. A call that was recorded has the ▶ beside its length and plays on
 a tap; one the answering machine took says **Message**. A call that was not
 says why, where JemRec knows: **In Recently deleted**, **Recording deleted**,
-**Left out by your settings**, **Too short**, **Recorded, not saved yet**
-(still on the recorder, collected when it can be - and right after a call, for
-the seconds until it is saved), **Recording was off**, **Ask first, not
-recorded**, **Hung up during the greeting**, **You hung up at the greeting**,
-**Answering machine test**. **Not recorded**, in red, means recording was on
-and automatic and nothing was saved, or that no call audio came through in a
-call you recorded — run the self-test. **Recording was off** is also said for a
-call that ended with recording switched off. **Greeting could not play**, in
-red too, means the answering machine answered and hung up without taking a
-message - the greeting would not play, or your microphone would not mute — run
-its test call. JemRec remembers deleted and left-out calls for a week, so it
-says this only for the last week. **No recording** is an older call, or one
-from before JemRec kept track, with no guess at why. Missed, declined and
-blocked calls are marked as such. A call the answering machine took that left
-no message, unless you hung up yourself, is missed too, as your phone's call
-log has it, with what came of it: **Hung up during the greeting** or **Greeting
-could not play**. One that left a message shows as its message, as any
-recording does. Calls Google Meet puts in the call log are not phone calls and
-are not listed: see Messenger calls.
+**Recording out of reach** (the folder it was saved in could not be reached -
+moved, deleted, on a drive taken out, its access taken back, or no longer the
+folder chosen: the recording may be there still), **Left out by your
+settings**, **Too short**, **Recorded, not saved yet** (still on the recorder,
+collected when it can be - and right after a call, for the seconds until it is
+saved), **Recording was off**, **Ask first, not recorded**, **Hung up during
+the greeting**, **You hung up at the greeting**, **Answering machine test**.
+**Not recorded**, in red, means recording was on and automatic and nothing was
+saved, or that no call audio came through in a call you recorded — run the
+self-test. **Recording was off** is also said for a call that ended with
+recording switched off. **Greeting could not play**, in red too, means the
+answering machine answered and hung up without taking a message - the greeting
+would not play, or your microphone would not mute — run its test call. JemRec
+remembers deleted and left-out calls for a week, so it says this only for the
+last week. **No recording** is an older call, or one from before JemRec kept
+track, with no guess at why. Missed, declined and blocked calls are marked as
+such. A call the answering machine took that left no message, unless you hung
+up yourself, is missed too, as your phone's call log has it, with what came of
+it: **Hung up during the greeting** or **Greeting could not play**. One that
+left a message shows as its message, as any recording does. Calls Google Meet
+puts in the call log are not phone calls and are not listed: see Messenger
+calls.
 
 Its chips work as the Recordings tab's, with **Not recorded** for the calls
 that connected and were not recorded; its search finds a name or a number. When

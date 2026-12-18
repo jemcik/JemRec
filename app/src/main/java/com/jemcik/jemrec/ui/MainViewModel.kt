@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -302,6 +303,17 @@ class MainViewModel @JvmOverloads constructor(
                     // (HonorRenames).
                     val recording = _state.value.recordings.firstOrNull { it.name == link.name }
                         ?: link.name?.let(FileNames::honorRenamed)?.let { renamed -> _state.value.recordings.firstOrNull { it.name == renamed } }
+                    if (recording == null && !_state.value.placesAnswered.answered(link.place)) {
+                        // Maybe in a place that did not answer - a chosen
+                        // folder's access lost: its notice and Share copy
+                        // stay, for when it answers again (1.19's lows, E1).
+                        // Its own place, which the link says: one place
+                        // silent kept every gone recording's notice up
+                        // (1.19.1's review).
+                        Log.i("JemRec", "link: ${link.kind} for a recording not listed while a place did not answer; its notice kept")
+                        tell("JemRec could not reach the folder that holds that recording")
+                        return@launch
+                    }
                     if (recording == null) {
                         // Gone by another way than JemRec's: a file manager's.
                         link.name?.let { Trash.left(app, it) }

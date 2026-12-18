@@ -49,6 +49,47 @@ class HonorRenamesTest {
         assertFalse(old in RecordingMarks.Directions.all(app))
     }
 
+    /**
+     * The renames' lock is let go before an old name's notice goes: its going
+     * can wait for a Delete or Undo under way (AfterCall.oneAtATime), whose
+     * own read of the folder comes through here. With the notice going inside
+     * it, the two took their locks the other way round, and a Delete reading
+     * the folder and a rename stopped each other for good (1.19.1's review,
+     * round 4). Here a notice a Delete left names the old name, a Delete is
+     * under way, and a read of the folder must not wait on the rename.
+     */
+    @Test fun aRenameLetsItsLockGoBeforeANoticeWaitsForADelete() {
+        FakeFolder.file(old)
+        val listedBefore = FolderRecordings.documents(app)
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val moved = android.os.Bundle().apply {
+            putStringArrayList("com.jemcik.jemrec.aftercall.MOVED", arrayListOf(com.jemcik.jemrec.calls.AfterCall.tag(old)))
+        }
+        manager.notify(7, android.app.Notification.Builder(app, "test").addExtras(moved).build())
+        val holding = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val delete = Thread { com.jemcik.jemrec.calls.AfterCall.oneAtATime { holding.countDown(); release.await() } }.apply { start() }
+        assertTrue(holding.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        val renaming = Thread { HonorRenames.fix(app, listedBefore) }.apply { start() }
+        val reading = try {
+            val until = System.currentTimeMillis() + 5_000
+            while (renaming.state != Thread.State.BLOCKED && System.currentTimeMillis() < until) Thread.sleep(10)
+            assertEquals("the rename's notice waits for the Delete", Thread.State.BLOCKED, renaming.state)
+            assertTrue(File(dir, new).exists())
+            Thread { HonorRenames.fix(app, FolderRecordings.documents(app)) }.apply {
+                start()
+                join(2_000)
+                assertFalse("a read of the folder waited on the rename's lock", isAlive)
+            }
+        } finally {
+            release.countDown()
+        }
+        for (t in listOf(renaming, delete, reading)) {
+            t.join(5_000)
+            assertFalse(t.isAlive)
+        }
+    }
+
     @Test fun aNameThePhoneAppReadsIsLeftAlone() {
         FakeFolder.file("Priya Shah@+447700900123_20261020165705.ogg")
         FakeFolder.file("20261020_170000_in_+447700900123.ogg")

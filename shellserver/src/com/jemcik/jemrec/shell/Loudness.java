@@ -325,6 +325,18 @@ final class Loudness {
 
         /** Over its last [windowS] seconds; the whole recording for 0. */
         Meter(int rate, double windowS) {
+            this(rate, windowS, true);
+        }
+
+        /** Over its last [windowS] seconds, its loudness alone: no noise
+         *  floor and no way decided (decideSilence) - for a meter read only
+         *  for its level and length, which until 1.19.1 did that work every
+         *  FLOOR_S unread (#198's N7). */
+        static Meter levelOnly(int rate, double windowS) {
+            return new Meter(rate, windowS, false);
+        }
+
+        private Meter(int rate, double windowS, boolean noise) {
             left = new MicLevel.KWeight(rate);
             right = new MicLevel.KWeight(rate);
             stepFrames = (int) Math.round(rate * STEP_S);
@@ -332,7 +344,7 @@ final class Loudness {
             keptBin = new int[blocks];
             keptZ = new double[blocks];
             pieceFrames = (int) Math.round(rate * FLOOR_S);
-            pieces = new double[(int) Math.round(windowS / FLOOR_S)];
+            pieces = new double[noise ? (int) Math.round(windowS / FLOOR_S) : 0];
             mutedFrames = Math.max(1, (int) Math.round(rate * MUTED_S));
             pauseFrames = (int) Math.round(rate * PAUSE_S);
             paused = new boolean[pieces.length];
@@ -470,6 +482,11 @@ final class Loudness {
             return kept * STEP_S;
         }
 
+        /** Whether the call is taken as often silent (decideSilence). */
+        boolean oftenSilent() {
+            return oftenSilent;
+        }
+
         /** The last SHORT_S, or as much as there is, ungated, LUFS: EBU's
          *  short-term loudness; -Infinity for none or silence. */
         double shortTerm() {
@@ -574,6 +591,8 @@ final class Loudness {
     /** As it goes into the file: the report's, the whole recording and
      *  its last WINDOW_S since the last move. */
     private final Meter saved;
+    /** As it goes into the file, its last WINDOW_S: Copy a report's
+     *  level, read for nothing else (levelOnly). */
     private final Meter lately;
     /** Where the gain goes, dB; held while the measure is too short. */
     private double wantDb;
@@ -622,7 +641,7 @@ final class Loudness {
         now = new Meter(rate, WINDOW_S);
         came = new Meter(rate);
         saved = new Meter(rate);
-        lately = new Meter(rate, WINDOW_S);
+        lately = Meter.levelOnly(rate, WINDOW_S);
         look = Math.max(1, (int) Math.round(rate * LOOK_S));
         lookL = new short[look];
         lookR = new short[look];
@@ -856,7 +875,7 @@ final class Loudness {
 
     /** Whether the noise rule takes the call as often silent: LONG_S. */
     synchronized boolean oftenSilent() {
-        return now.oftenSilent;
+        return now.oftenSilent();
     }
 
     /** The share of the recording the limiter took peaks down in. */

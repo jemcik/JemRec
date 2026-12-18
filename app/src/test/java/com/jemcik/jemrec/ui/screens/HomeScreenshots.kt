@@ -240,6 +240,34 @@ class HomeScreenshots : ScreenTest() {
         snap("multitrack-calls")
     }
 
+    /** A recording in neither list while a place did not answer - a chosen
+     *  folder's access lost: out of reach, not deleted (1.19.1). Olivia's
+     *  call, at the top, in each look. */
+    private fun outOfReach(): UiState = Fixtures.ready().let { ready ->
+        ready.copy(
+            homeTab = HomeTab.CALLS,
+            placesAnswered = com.jemcik.jemrec.recordings.PlacesAnswered(folder = false),
+            calls = ready.calls.mapIndexed { i, call ->
+                if (i == 0) call.copy(recording = null, status = com.jemcik.jemrec.calls.CallHistory.Status.OUT_OF_REACH) else call
+            },
+        )
+    }
+
+    @Test fun callsOutOfReach() {
+        home(outOfReach())
+        snap("calls-out-of-reach")
+    }
+
+    @Test fun deckCallsOutOfReach() {
+        home(outOfReach(), look = deck)
+        snap("deck-calls-out-of-reach")
+    }
+
+    @Test fun multitrackCallsOutOfReach() {
+        home(outOfReach(), look = multitrack)
+        snap("multitrack-calls-out-of-reach")
+    }
+
     /** The Calls tab's own chip on: the calls that were not recorded. */
     @Test fun callsNotRecorded() {
         home(Fixtures.ready().copy(homeTab = HomeTab.CALLS, callsNarrowing = CallsNarrowing(notRecorded = true)))

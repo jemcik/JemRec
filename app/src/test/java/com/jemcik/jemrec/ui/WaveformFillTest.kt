@@ -48,6 +48,28 @@ class WaveformFillTest {
         sizeLabel = "1.0 MB",
     )
 
+    /** A waveform whose recording is in neither list stays while a place
+     *  did not answer - a chosen folder lost had all of its recordings'
+     *  worked out again when it came back - and goes once every place
+     *  answers (1.19's lows, E1). */
+    @Test fun aPlaceThatDidNotAnswerPrunesNoWaveform() {
+        val cached = com.jemcik.jemrec.recordings.WaveformCache.cacheFile(app, "20261020_101010_in.ogg").apply {
+            parentFile?.mkdirs()
+            writeBytes(ByteArray(com.jemcik.jemrec.recordings.Waveforms.LEVELS))
+            setLastModified(0L)
+        }
+        Waveforms.override = { listOf(0.5f) }
+        fun runOver(state: UiState) {
+            val ended = CountDownLatch(1)
+            WaveformFill(app, scope, MutableStateFlow(state), afterRun = { ended.countDown() }).start()
+            assertTrue("a run over the list", ended.await(10, TimeUnit.SECONDS))
+        }
+        runOver(UiState(canReadAudio = true, placesAnswered = com.jemcik.jemrec.recordings.PlacesAnswered(folder = false)))
+        assertTrue("kept while a place did not answer", cached.exists())
+        runOver(UiState(canReadAudio = true))
+        org.junit.Assert.assertFalse("gone once every place answered", cached.exists())
+    }
+
     @Test fun aRequestAsARunEndsIsNotLost() {
         val first = recording("20261021_160200")
         val second = recording("20261021_152400")

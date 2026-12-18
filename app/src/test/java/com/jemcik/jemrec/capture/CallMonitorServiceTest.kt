@@ -2708,7 +2708,7 @@ class CallMonitorServiceTest {
             assertEquals(1, fakes.published.size)
             assertEquals(listOf(file), fakes.deleted)
             assertNull("nothing to report", notRecorded())
-            assertEquals(listOf(CallLedger.Recorded(start, true, 1)), CallLedger.read(context).recordings)
+            assertEquals(listOf(CallLedger.Recorded(start, true, 1, place = "app")), CallLedger.read(context).recordings)
             eventually("the service stands down") { stopped }
         }
     }

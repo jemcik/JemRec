@@ -266,6 +266,64 @@ class ReadingTest : ScreenTest() {
         assertNull(s.waveform)
     }
 
+    /** Missing from a reading its own place did not answer - MediaStore
+     *  silent, it saved there: it may be there still, so it plays on
+     *  (1.19's lows, E1). */
+    @Test fun aRecordingMissingWhileAPlaceDidNotAnswerPlaysOn() {
+        com.jemcik.jemrec.recordings.FakeStorage.forgetFileProviderFolders()
+        com.jemcik.jemrec.recordings.FakeMediaStore.install()
+        com.jemcik.jemrec.recordings.FakeMediaStore.answers = false
+        val marcus = marcus.copy(uri = com.jemcik.jemrec.recordings.FakeMediaStore.uriOf(5))
+        try {
+            val vm = viewModel(
+                UiState(
+                    recordings = listOf(marcus),
+                    playingName = marcus.name,
+                    playing = true,
+                    positionMs = 60_000,
+                    durationMs = 120_000,
+                    waveform = Fixtures.waveform(),
+                ),
+            )
+            refreshed(vm)
+            val s = vm.state.value
+            assertFalse(s.everyPlaceAnswered)
+            assertEquals(marcus.name, s.playingName)
+            assertEquals(60_000, s.positionMs)
+        } finally {
+            com.jemcik.jemrec.recordings.FakeMediaStore.answers = true
+        }
+    }
+
+    /** Missing from MediaStore, which answered, while the chosen folder
+     *  did not: its own place says it is gone, and it stops. Until 1.19.1
+     *  any place silent kept it playing, asked of every place. */
+    @Test fun aRecordingGoneFromItsOwnPlaceStopsWhileAnotherDidNotAnswer() {
+        com.jemcik.jemrec.recordings.FakeStorage.forgetFileProviderFolders()
+        com.jemcik.jemrec.recordings.FakeMediaStore.install()
+        com.jemcik.jemrec.recordings.FakeFolder.install(RuntimeEnvironment.getApplication())
+        com.jemcik.jemrec.recordings.FakeFolder.listing = java.io.IOException("the provider went away")
+        val marcus = marcus.copy(uri = com.jemcik.jemrec.recordings.FakeMediaStore.uriOf(5))
+        try {
+            val vm = viewModel(
+                UiState(
+                    recordings = listOf(marcus),
+                    playingName = marcus.name,
+                    playing = true,
+                    positionMs = 60_000,
+                    durationMs = 120_000,
+                    waveform = Fixtures.waveform(),
+                ),
+            )
+            refreshed(vm)
+            val s = vm.state.value
+            assertFalse(s.everyPlaceAnswered)
+            assertNull(s.playingName)
+        } finally {
+            com.jemcik.jemrec.recordings.FakeFolder.listing = null
+        }
+    }
+
     /** ...and one still there plays on, where it was, and gets the waveform
      *  it was missing - one that played on while the screen was away. */
     @Test fun aRecordingStillThereKeepsPlayingAndGetsItsWaveform() {

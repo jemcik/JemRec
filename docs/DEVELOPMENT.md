@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3883 JVM tests, no device needed - 2981 for the app, 890 for the daemon and
+3935 JVM tests, no device needed - 3032 for the app, 891 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -457,7 +457,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 332 tests cover the picks it would have made for releases on main (1.10
+Those 340 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -605,7 +605,9 @@ put right.
 
 Every check's tries are kept across runs (`~/.cache/jemrec/emulator-checks.tsv`,
 with the tree, the first try's seconds, its fault and its message's first
-line, the run's tier, and the last try's fault after a rerun; a
+line, the run's tier, and the last try's fault after a rerun; a try that
+passed but for one fault and had the radio's put right too names both,
+joined by "+" (1.19.1); a
 `--no-retry` run is not kept) - Android's guide:
 "keep track of and fix flaky tests". Three past "flakes" here were bugs
 (answer_during_voip on Android 12 failed 4 runs of 5, 0.24).
@@ -631,7 +633,10 @@ ends the run, every check reported:
   afresh. The two numbers are cancelled before every check too, and a race in
   a check that passed is put right before the next - in one that passed but
   for the audio server's crash too, before its rerun, where its call was
-  laid at the check's door (1.16.1's review round 2).
+  laid at the check's door (1.16.1's review round 2). A dial dropped in the
+  same try (below) is named before the race and put right as it is, by a
+  boot, which ends both: the race's repair neither ends a call dialled out
+  nor reads a list after one (1.19.1).
 - **The audio server's crash** (`audioserver_patchtrack`, the 17 image):
   SIGSEGV in `PatchTrack::getNextBuffer` as a call ends, Telecom giving up
   its audio focus - 25 times in 66 minutes of 1.13.1's run - or under it a
@@ -714,7 +719,9 @@ ends the run, every check reported:
   nothing to the radio, and the list then holds the call, a HANGUP after
   it. The repair: the AVD booted afresh, as the console ends no call
   dialled out - after a check that passed with one too, before the next,
-  as for the race.
+  as for the race. Found in a try with a race too, it is the one named in
+  the try's row - beside the fault, where the try passed but for one - and
+  put right, the boot ending the race's call as well (1.19.1).
 - **A save line lost** (`save_line_lost`): logcat never kept the app's line
   saying it wrote a recording, the line the checks read a save by. On the
   Android 16 AVD, 2026-11-30, in `battery_restricted`: the same thread's
@@ -1299,7 +1306,13 @@ app op) said in Ask first - and not while they are allowed - its Turn on on
 their own page (`notifications_off`,
 Android 13 and later); a picked folder
 deleted, the next call saved in the standard folder with a notification and
-home's notice saying so (`folder_lost`); and the recorder ended mid-call,
+home's notice saying so (`folder_lost`); a picked folder moved away
+after a call, the notification's Play keeping the notice - the app's log
+saying it kept it for a place that did not answer - the Calls tab reading
+the call out of reach and its waveform's file untouched, then the folder
+moved back: the recording listed and not in Recently deleted, the call
+read as recorded, its waveform the same file (`folder_out_of_reach`,
+1.19.1); and the recorder ended mid-call,
 brought back while the call is up by the call's own watch, said in the call's
 notification, both parts saved and neither said to have stopped early, the
 call's one notification saying it is in two parts -

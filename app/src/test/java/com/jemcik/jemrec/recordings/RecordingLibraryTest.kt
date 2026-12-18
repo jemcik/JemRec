@@ -1,8 +1,10 @@
 package com.jemcik.jemrec.recordings
 
+import android.provider.DocumentsContract
 import com.jemcik.jemrec.recordings.FakeStorage.appFile
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,13 +60,37 @@ class RecordingLibraryTest {
         assertEquals(apart.second, library.trashed)
     }
 
+    /** Whether every place answered, for the readers that take a missing
+     *  name for a deleted one (1.19's lows, E1). */
+    @Test fun itSaysWhetherEveryPlaceAnswered() {
+        onePerPlace()
+        assertTrue(RecordingLibrary.read(app).whole)
+        FakeFolder.children = java.io.IOException("the provider went away")
+        try {
+            org.junit.Assert.assertFalse(RecordingLibrary.read(app).whole)
+        } finally {
+            FakeFolder.children = null
+        }
+        FakeMediaStore.answers = false
+        try {
+            org.junit.Assert.assertFalse(RecordingLibrary.read(app).whole)
+        } finally {
+            FakeMediaStore.answers = true
+        }
+        assertTrue(RecordingLibrary.read(app).whole)
+    }
+
     @Test fun aChosenFolderIsListedOnceForBoth() {
         onePerPlace()
         RecordingLibrary.read(app)
         assertEquals(1, FakeFolder.listed)
     }
 
-    @Test fun aPassOfAutoDeleteListsAChosenFolderOnce() {
+    /** A pass of auto-delete lists a chosen folder once for the purge and
+     *  its rules together, and once more, only where it moved one, for the
+     *  names still listed after the moves: read before them, a copy moved
+     *  was still in the list and its notice left up (1.19.1's review). */
+    @Test fun aPassOfAutoDeleteListsAChosenFolderOnceAndAgainAfterAMove() {
         FakeFolder.install(app)
         val old = RecordingStore.nameFor(Date(System.currentTimeMillis() - 40 * day), incoming = true)
         FakeFolder.file(old)
@@ -72,8 +98,50 @@ class RecordingLibraryTest {
         Retention.setMaxAgeDays(app, 30)
         val result = Retention.run(app)
         assertEquals(1, result.deleted)
-        assertEquals(1, FakeFolder.listed)
+        assertEquals(2, FakeFolder.listed)
         assertTrue(!expired.exists())
+    }
+
+    @Test fun aPassOfAutoDeleteWithNothingDueListsAChosenFolderOnce() {
+        FakeFolder.install(app)
+        FakeFolder.file(RecordingStore.nameFor(Date(System.currentTimeMillis() - 2 * day), incoming = true))
+        Retention.setMaxAgeDays(app, 30)
+        assertEquals(0, Retention.run(app).deleted)
+        assertEquals(1, FakeFolder.listed)
+    }
+
+    /** Where a recording was saved, said short and asked back: app storage
+     *  always answers, MediaStore by its own answer, a folder only where it
+     *  is the one read - a folder chosen before is not (1.19.1's review). A
+     *  place not said - a link or a ledger entry from before - asks every
+     *  place; a reading that names no folder (a stand-in list) takes any
+     *  folder's as answered. */
+    @Test fun aPlaceIsAnsweredByItsOwnReading() {
+        val tree = DocumentsContract.buildTreeDocumentUri("com.example.docs", "primary:Calls")
+        val other = DocumentsContract.buildTreeDocumentUri("com.example.docs", "primary:Other")
+        val doc = DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Calls/20261020_101010_in.ogg")
+        val place = checkNotNull(PlacesAnswered.placeOf(doc, null))
+        assertEquals(tree.toString(), place)
+        assertFalse("no file name is kept", "20261020" in place)
+        assertEquals("app", PlacesAnswered.placeOf(doc, "/data/x/20261020_101010_in.ogg"))
+        assertEquals("media", PlacesAnswered.placeOf(FakeMediaStore.uriOf(3), null))
+        // A document with no tree in its uri: no place, never its uri and
+        // the name in it.
+        assertEquals(null, PlacesAnswered.placeOf(DocumentsContract.buildDocumentUri("com.example.docs", "primary:Calls/20261020_101010_in.ogg"), null))
+
+        val read = PlacesAnswered(folder = true, standard = true, tree = tree, treeRead = true)
+        assertTrue(read.answered(place))
+        assertTrue(read.answered(RecordingLocation.of(doc, null)))
+        assertFalse(PlacesAnswered(tree = other, treeRead = true).answered(place))
+        assertFalse(PlacesAnswered(tree = other, treeRead = true).answered(RecordingLocation.of(doc, null)))
+        assertFalse("none chosen now", PlacesAnswered(tree = null, treeRead = true).answered(place))
+        assertFalse(PlacesAnswered(folder = false, tree = tree, treeRead = true).answered(place))
+        assertTrue(PlacesAnswered().answered(place))
+        assertTrue(PlacesAnswered(folder = false, standard = false).answered("app"))
+        assertFalse(PlacesAnswered(standard = false).answered("media"))
+        assertTrue(PlacesAnswered(folder = false).answered("media"))
+        assertFalse(PlacesAnswered(folder = false).answered(null))
+        assertTrue(PlacesAnswered().answered(null))
     }
 
     @Test fun theDebugBuildsInventedListHasNoTrashAndReadsNoPlace() {
