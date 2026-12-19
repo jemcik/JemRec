@@ -486,8 +486,13 @@ class MainViewModelRecorderTest {
         recorder = FakeRecorder(context)
         RecorderSwitch.set(context, false)
         until("off") { !state.enabled }
+        // Seen in every state as it is set, not looked for between turns of
+        // the main looper: one turn can take Starting through, with a
+        // reading that answers at once.
+        var starting = false
+        vm.viewModelScope.launch(Dispatchers.Unconfined) { vm.state.collect { if (it.enabled && it.starting) starting = true } }
         RecorderSwitch.set(context, true)
-        until("on, starting") { state.enabled && state.starting }
+        until("on, starting") { starting }
         until("the recorder read") { !state.starting && state.daemonRunning }
     }
 

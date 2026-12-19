@@ -35,6 +35,7 @@ this one is - or to check that it does what it says.
   [messenger apps read from their code](#messenger-apps-read-from-their-code) ·
   [phone calls through the mixer](#phone-calls-that-play-through-the-mixer) ·
   [your side's level](#your-sides-level) ·
+  [the call-type microphone](#the-call-type-microphone-tried-and-not-taken) ·
   [the other side's level](#the-other-sides-level) ·
   [their voice in your microphone](#their-voice-in-your-microphone) ·
   [their side lined up with its echo](#their-side-lined-up-with-its-echo) ·
@@ -3527,7 +3528,9 @@ So since 1.18 the recorder levels your side before the file is written
   as their copy. After they stop it stays there for 0.4 s, or 0.1 s if your
   microphone has gone quiet since, and comes back over 0.2 s. On the speaker
   their voice comes into your microphone and the room echoes it; without the
-  call app's echo cancellation the recorder cannot take it out, and while it
+  call app's echo cancellation the recorder cannot take it out (with it, your
+  own voice suffers: [the call-type
+  microphone](#the-call-type-microphone-tried-and-not-taken)), and while it
   lasts your microphone is not quiet: this way it is not raised as yours.
   Where none of it comes in, a reply as quick as most - a tenth of a second
   after them (Stivers et al., PNAS 106(26), 2009, face to face) - is raised
@@ -3611,6 +3614,52 @@ fail. The emulators have no sound (`-no-audio`), so `quiet_side` feeds the
 recorder's microphone a voice at -40 dBFS through an audio policy's injector
 (`MicFeedProbe`), in a phone call moved to the mixer: raised with the other
 side silent, as it came with their tone playing.
+
+## The call-type microphone, tried and not taken
+
+Android's call-type microphone (`VOICE_COMMUNICATION`) comes with echo
+cancellation where the phone has it, and ShizuCallRecorder records your side
+of app calls from it (5753bdb, 2026-12-16). Compared with the plain one on the
+Honor, 2026-12-19, in two WhatsApp calls, one at the ear and one on the
+speaker: `VoipProbe` gave each microphone two turns of 30 seconds in each call.
+The phone lay on a desk, a Mac beside it spoke as you, and the other person
+counted aloud in another room. These are the microphones as they came, without
+`MicLevel`:
+
+| | Plain, ear | Call-type, ear | Plain, speaker | Call-type, speaker |
+|---|---|---|---|---|
+| Their voice in your side, dBFS | -27 | -94 to -96 | -16 to -19 | -62 to -67 |
+| Your voice alone, dBFS | -26 to -27 | -36 | -27 to -28 | -33 |
+| 20 ms blocks of your speech under -60 dBFS | none | 6-8% | none | 8% |
+
+So it takes their voice out almost whole, and takes some of yours with it: 9
+dB quieter at the ear and 6 on the speaker, with gaps of up to 60 and 80 ms.
+Played back at one loudness, the speaker's call-type turn sounded "a bit
+muffled sometimes" to the phone's owner and the plain one good; at the ear the
+call-type one had no fault they named. The limits, set before the calls, were
+6 dB quieter and 3 dB more cut while both talk. The first was missed at the
+ear. The second measured nothing: the plain microphone's level while both talk
+has their voice in it. Quiet can be raised, gaps cannot be filled, and
+their voice in the plain microphone is already [brought
+down](#their-voice-in-your-microphone), so your side stays the plain one. On
+the speaker the plain microphone's second turn is in the table but not in the
+differences: the counting in it was too loud for the script to be sure of the
+Mac's words. Not measured: the two beside each other after `MicLevel`,
+another phone, a phone held to the head, a headset.
+
+What a later try needs to know:
+
+- **The private mark must be off** (`setPrivacySensitive(false)`). Android
+  sets it for this source, and of two private captures in a call the call
+  app's wins: ours read all zeros on the Android 14 and 17 emulators with it
+  on, and was live with it off. CallVault leaves it on, and its
+  comment says the source is "zero-filled for the whole call"
+  (`VoipCaptureSession.kt`, bcfab70).
+- **It shares the call app's stream**, at the app's 16 kHz on the Honor. While
+  ours was open, Android paused WhatsApp's own echo cancellation and noise
+  suppression there and ran ours; WhatsApp's was back on in the plain turn
+  after. Its microphone was never silenced, and the other person noticed no
+  echo of themselves in either call.
 
 ## The other side's level
 
