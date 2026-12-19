@@ -11,6 +11,7 @@ import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecord;
 import android.media.AudioRecordingConfiguration;
+import android.media.AudioTimestamp;
 import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Looper;
@@ -31,7 +32,17 @@ import java.util.Locale;
  * jar by probe/build-probe.sh and run by hand as the shell user.
  *
  *   CLASSPATH=/data/local/tmp/voip-probe.jar app_process / \
- *       com.jemcik.jemrec.probe.VoipProbe [minutes] [mic|vc|vr|none]
+ *       com.jemcik.jemrec.probe.VoipProbe [minutes] [mic|vc|vc-private|vr|none] \
+ *       [secondsPerTurn] [secondsBeforeTheFirst] [folder]
+ *
+ * Several microphones, comma-separated, take turns in one call, each alone
+ * while it records: "mic,vc,mic,vc" 30 30 (2026-12-19: is the call-type
+ * microphone better for your side than the plain one? ARCHITECTURE, "The
+ * call-type microphone, tried and not taken"). The turns have a file each;
+ * the far side is one file for the whole call.
+ * "vc-private" leaves the private mark Android gives VOICE_COMMUNICATION by
+ * default - for an emulator only: it is the one that may cost the call its
+ * microphone.
  *
  * It answers one question per messenger: can the shell user, with the
  * permissions it already holds, record both sides of that app's call without
@@ -53,16 +64,17 @@ import java.util.Locale;
  * unable to hear you is worse than none. Whether the call app's own capture
  * stays live is logged from the active recording configurations
  * (isClientSilenced) - that is "can they still hear you", from the phone's
- * side.
+ * side. Silenced, it ends this process's microphone for the rest of the call.
  *
  * A call is the audio mode at MODE_IN_COMMUNICATION, which every VoIP app
  * sets and TelephonyCallback never reports. Each call is written to
- * /data/local/tmp/voip/<time>_far.wav and _near.wav, with a level per second
- * in the log.
+ * /data/local/tmp/voip/<time>_far.wav and _near<turn>_<microphone>.wav, with
+ * a level per second in the log, and each stream's clock (frame, monotonic
+ * ns) to lay the turns over the far side.
  */
 public final class VoipProbe {
 
-    private static final String DIR = "/data/local/tmp/voip";
+    private static String dir = "/data/local/tmp/voip";
     private static final int RATE = 48000;
 
     private VoipProbe() {
@@ -71,6 +83,11 @@ public final class VoipProbe {
     public static void main(String[] args) throws Exception {
         int minutes = args.length > 0 ? Integer.parseInt(args[0]) : 30;
         String near = args.length > 1 ? args[1] : "mic";
+        long turnMs = args.length > 2 ? Integer.parseInt(args[2]) * 1000L : Long.MAX_VALUE;
+        long waitMs = args.length > 3 ? Integer.parseInt(args[3]) * 1000L : 0;
+        if (args.length > 4) {
+            dir = args[4];
+        }
         // Before ANY mention of Workarounds: its static block builds an
         // ActivityThread, which needs a Looper (see Main.prepareMainLooper).
         Looper.prepare();
@@ -78,9 +95,9 @@ public final class VoipProbe {
         mainLooper.setAccessible(true);
         mainLooper.set(null, Looper.myLooper());
         Workarounds.apply();
-        File dir = new File(DIR);
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("cannot create " + DIR);
+        File folder = new File(dir);
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            throw new IOException("cannot create " + dir);
         }
         AudioManager audio = (AudioManager) FakeContext.get().getSystemService(Context.AUDIO_SERVICE);
         log("probe: sdk=" + Build.VERSION.SDK_INT + " " + Build.MANUFACTURER + " " + Build.MODEL
@@ -102,7 +119,7 @@ public final class VoipProbe {
             if (inCall) {
                 leftAt = 0;
                 if (session == null) {
-                    session = Session.start(policy, audio, near);
+                    session = Session.start(policy, audio, near, turnMs, waitMs);
                 }
             } else if (session != null) {
                 // A moment out of the mode is not the end: some apps flip it
@@ -243,49 +260,104 @@ public final class VoipProbe {
         }
     }
 
-    /** One call: two streams, two files. */
+    /** One call: the far side, and the microphones in their turns. */
     static final class Session {
         private final String stamp;
         private final Stream far;
-        private final Stream near;
+        private final String[] turns;
+        private final long turnMs;
+        private final long waitMs;
         private final long startedAt = SystemClock.elapsedRealtime();
+        private Stream near;
+        /** The turn being recorded, -1 before the first. */
+        private int turn = -1;
+        /** The call app's microphone was silenced: no more of ours. */
+        private boolean gaveUp;
         private long lastReport;
         private boolean reportedApps;
 
-        private Session(String stamp, Stream far, Stream near) {
+        private Session(String stamp, Stream far, String near, long turnMs, long waitMs) {
             this.stamp = stamp;
             this.far = far;
-            this.near = near;
+            this.turns = near.split(",");
+            this.turnMs = turnMs;
+            this.waitMs = waitMs;
         }
 
-        static Session start(Policy policy, AudioManager audio, String near) {
+        static Session start(Policy policy, AudioManager audio, String near, long turnMs, long waitMs) {
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
             log("call: start " + stamp);
             Stream far = null;
             try {
                 AudioRecord sink = policy.sink();
-                far = Stream.start("far", sink, 2, new File(DIR, stamp + "_far.wav"));
+                far = Stream.start("far", sink, 2, new File(dir, stamp + "_far.wav"));
             } catch (Throwable t) {
                 log("far: could not start: " + t);
             }
-            Stream mine = null;
-            if (!"none".equals(near)) {
-                try {
-                    mine = Stream.start("near", mic(near), 1, new File(DIR, stamp + "_near.wav"));
-                } catch (Throwable t) {
-                    log("near: could not start: " + t);
-                }
-            }
-            Session session = new Session(stamp, far, mine);
+            Session session = new Session(stamp, far, near, turnMs, waitMs);
+            session.takeTurns(audio);
             session.report(audio);
             return session;
+        }
+
+        /** The microphone whose turn it is, opened once the one before it is
+         *  closed: two open at once could change each other's path. */
+        private void takeTurns(AudioManager audio) {
+            long t = SystemClock.elapsedRealtime() - startedAt - waitMs;
+            int due = t < 0 ? -1 : (int) Math.min(t / turnMs, turns.length);
+            if (gaveUp || due == turn) {
+                return;
+            }
+            closeNear();
+            turn = due;
+            if (due < 0 || due == turns.length) {
+                log("turn: over");
+                return;
+            }
+            String which = turns[due];
+            log("turn " + (due + 1) + " of " + turns.length + ": " + which);
+            if ("none".equals(which)) {
+                return;
+            }
+            try {
+                near = Stream.start("near", mic(which), 1,
+                        new File(dir, stamp + "_near" + (due + 1) + "_" + which + ".wav"));
+            } catch (Throwable e) {
+                log("near: could not start: " + e);
+            }
+            reportedApps = false;
+        }
+
+        private void closeNear() {
+            if (near != null) {
+                near.stop();
+                near = null;
+            }
+        }
+
+        /** Another app's capture silenced while ours is open: ours goes at
+         *  once, for good. As the recorder does it (Voip.Watch.guard). */
+        private void guard(AudioManager audio) {
+            if (near == null) {
+                return;
+            }
+            for (AudioRecordingConfiguration r : audio.getActiveRecordingConfigurations()) {
+                Object uid = hidden(r, "getClientUid");
+                if (r.isClientSilenced() && uid instanceof Integer && (Integer) uid != android.os.Process.myUid()) {
+                    log("GUARD: uid " + uid + "'s microphone was silenced while ours was open - closing ours for good");
+                    gaveUp = true;
+                    closeNear();
+                    return;
+                }
+            }
         }
 
         @SuppressLint({"WrongConstant", "MissingPermission"})
         private static AudioRecord mic(String which) {
             int source;
             switch (which) {
-                case "vc": source = MediaRecorder.AudioSource.VOICE_COMMUNICATION; break;
+                case "vc":
+                case "vc-private": source = MediaRecorder.AudioSource.VOICE_COMMUNICATION; break;
                 case "vr": source = MediaRecorder.AudioSource.VOICE_RECOGNITION; break;
                 default: source = MediaRecorder.AudioSource.MIC; break;
             }
@@ -297,26 +369,34 @@ public final class VoipProbe {
             AudioRecord.Builder builder = new AudioRecord.Builder()
                     .setAudioSource(source)
                     .setAudioFormat(format)
-                    // Not privacy-sensitive: never take the input from the call.
-                    .setPrivacySensitive(false)
                     .setBufferSizeInBytes(8 * AudioRecord.getMinBufferSize(
                             RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
+            // Not privacy-sensitive: never take the input from the call. Left
+            // alone, VOICE_COMMUNICATION is, by Android's default.
+            if (!which.endsWith("-private")) {
+                builder.setPrivacySensitive(false);
+            }
             if (Build.VERSION.SDK_INT >= 31) {
                 builder.setContext(FakeContext.get());
             }
-            log("near: source=" + which + " (" + source + "), privacy-sensitive=false");
-            return builder.build();
+            AudioRecord record = builder.build();
+            log("near: source=" + which + " (" + source + "), privacy-sensitive=" + record.isPrivacySensitive()
+                    + " session=" + record.getAudioSessionId());
+            return record;
         }
 
         void tick(AudioManager audio) {
+            guard(audio);
+            takeTurns(audio);
             long now = SystemClock.elapsedRealtime();
             if (now - lastReport >= 1000) {
                 lastReport = now;
                 long t = (now - startedAt) / 1000;
                 log(String.format(Locale.US, "level t=%3ds far %s | near %s", t,
                         far == null ? "-" : far.takeLevel(), near == null ? "-" : near.takeLevel()));
-                // Again once the call has settled, then every ten seconds: who
-                // plays, who records, and whether Android silenced anyone.
+                // Again once the call has settled and at each turn, then every
+                // ten seconds: who plays, who records, and whether Android
+                // silenced anyone.
                 if ((!reportedApps && t >= 3) || t % 10 == 0) {
                     reportedApps = true;
                     report(audio);
@@ -348,9 +428,7 @@ public final class VoipProbe {
             if (far != null) {
                 far.stop();
             }
-            if (near != null) {
-                near.stop();
-            }
+            closeNear();
         }
     }
 
@@ -441,6 +519,12 @@ public final class VoipProbe {
                 double rms = Math.sqrt(sumSquares / samples);
                 level = String.format(Locale.US, "rms %6.1f dB peak %6.1f dB%s",
                         db(rms), db(peak), zeroReads == reads ? " (all zeros)" : "");
+            }
+            AudioRecordingConfiguration config = record.getActiveRecordingConfiguration();
+            level += config == null ? " no-config" : config.isClientSilenced() ? " SILENCED" : " live";
+            AudioTimestamp at = new AudioTimestamp();
+            if (record.getTimestamp(at, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS) {
+                level += " @" + at.framePosition + "/" + at.nanoTime;
             }
             sumSquares = 0;
             peak = 0;
