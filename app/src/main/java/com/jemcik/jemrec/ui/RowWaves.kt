@@ -17,6 +17,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.Waveforms
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
@@ -29,8 +34,31 @@ import kotlin.math.max
 internal val LocalInventedLevels = staticCompositionLocalOf<((name: String) -> List<Float>)?> { null }
 
 /**
+ * The recordings whose rows are on screen and have no waveform to draw, in
+ * the order their rows found that out: what the fill-in works out
+ * (WaveformFill). A row is in it from the cache having nothing for it until
+ * it has, or is scrolled away.
+ */
+internal object RowsWithoutWaveform {
+    private val _rows = MutableStateFlow<List<Recording>>(emptyList())
+    val rows: StateFlow<List<Recording>> = _rows.asStateFlow()
+
+    /** [recording]'s row is without, for as long as this is let run. */
+    suspend fun ask(recording: Recording): Nothing {
+        _rows.update { it + recording }
+        try {
+            awaitCancellation()
+        } finally {
+            // One of them: two calls can share a recording, a row each.
+            _rows.update { it - recording }
+        }
+    }
+}
+
+/**
  * A row's waveform: the recording's levels from the cache, or null while it
- * has none - the row then draws none, rather than a made-up shape. Looked
+ * has none - the row then draws none, rather than a made-up shape, and asks
+ * for them while it is on screen (RowsWithoutWaveform). Looked
  * for again each time one is kept, by anyone (Waveforms.kept) - asked here,
  * by the row, where it was handed down five composables from the screen.
  * Held per recording: a row's place can come to hold
@@ -44,8 +72,9 @@ internal fun rememberRowLevels(recording: Recording): List<Float>? {
     val context = LocalContext.current
     val version by Waveforms.kept.collectAsStateWithLifecycle()
     val levels by key(recording.name) {
-        produceState(Waveforms.peek(recording.name), version) {
+        produceState(Waveforms.peek(recording.name), version, recording.uri) {
             if (value == null) value = withContext(Dispatchers.IO) { Waveforms.cached(context, recording.name) }
+            if (value == null) RowsWithoutWaveform.ask(recording)
         }
     }
     return levels

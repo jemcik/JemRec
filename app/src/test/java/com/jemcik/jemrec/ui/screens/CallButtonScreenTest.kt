@@ -22,6 +22,8 @@ import com.jemcik.jemrec.calls.NotificationHealth
 import com.jemcik.jemrec.calls.RecordPrompt
 import com.jemcik.jemrec.capture.FakeRecorder
 import com.jemcik.jemrec.capture.RecordingMode
+import com.jemcik.jemrec.recordings.FakeFolder
+import com.jemcik.jemrec.recordings.Recordings
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.CallButtonPill
 import com.jemcik.jemrec.ui.RecordThisCallDialog
@@ -263,46 +265,59 @@ class CallButtonScreenTest : ScreenTest() {
     }
 
     /** What the switch said of the permission while [run], from the flip on:
-     *  a reading stalled on the recorder for [readingMs], the recorder's own
-     *  answer to the flip [answerMs] on its way. */
-    private fun said(readingMs: Long, answerMs: Long, run: (com.jemcik.jemrec.ui.MainViewModel, FakeRecorder) -> Unit): List<Boolean?> {
+     *  a reading stalled for [readingMs] at the folder chosen, which it asks
+     *  after the permission, the recorder's own answer to the flip [answerMs]
+     *  on its way. */
+    private fun said(readingMs: Long, answerMs: Long, run: (com.jemcik.jemrec.ui.MainViewModel) -> Unit): List<Boolean?> {
         val fake = recorder()
         val allow = fake.stall
-        fake.replies["U"] = "USB default 0"
-        val stalled = java.util.concurrent.atomic.AtomicBoolean(true)
         fake.stall = { key ->
-            if (key == "U" && stalled.compareAndSet(true, false)) Thread.sleep(readingMs)
             if (key == "M") Thread.sleep(answerMs)
             allow(key)
         }
+        FakeFolder.install(app)
+        Recordings.override = { emptyList() }
         val vm = viewModel(askFirst())
+        FakeFolder.asked = {
+            if (theReading.count > 0) {
+                theReading.countDown()
+                Thread.sleep(readingMs)
+            }
+        }
         val said = java.util.concurrent.CopyOnWriteArrayList<Boolean?>()
         val watching = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch {
             vm.state.collect { said += it.overlayAllowed }
         }
-        run(vm, fake)
-        settle(vm)
+        try {
+            run(vm)
+            settle(vm)
+        } finally {
+            FakeFolder.asked = {}
+            Recordings.override = null
+        }
         watching.cancel()
         assertEquals(true, vm.state.value.overlayAllowed)
         return said
     }
 
-    private fun awaitTheReading(fake: FakeRecorder) {
+    private val theReading = java.util.concurrent.CountDownLatch(1)
+
+    private fun awaitTheReading() {
         val until = System.currentTimeMillis() + 5_000
-        while (fake.heard.none { it.key == "U" } && System.currentTimeMillis() < until) {
+        while (theReading.count > 0 && System.currentTimeMillis() < until) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
-        assertTrue("the reading waits on the recorder", fake.heard.any { it.key == "U" })
+        assertEquals("the reading waits on the folder", 0L, theReading.count)
     }
 
     /** A reading that found it off before the flip, landing while the
      *  recorder is asked: not for a moment said to be off, the red words of a
      *  refusal. */
     @Test fun aReadingBegunBeforeTheFlipSaysNothingOfIt() {
-        val said = said(readingMs = 700, answerMs = 1_500) { vm, fake ->
+        val said = said(readingMs = 700, answerMs = 1_500) { vm ->
             vm.refresh()
-            awaitTheReading(fake)
+            awaitTheReading()
             vm.setCallButton(true)
         }
         assertFalse("$said", false in said)
@@ -311,12 +326,37 @@ class CallButtonScreenTest : ScreenTest() {
     /** One begun after the flip, before the recorder's answer, landing after
      *  it: what it found was not yet allowed. */
     @Test fun aReadingBegunBeforeTheAnswerSaysNothingOfIt() {
-        val said = said(readingMs = 2_000, answerMs = 1_000) { vm, fake ->
+        val said = said(readingMs = 2_000, answerMs = 1_000) { vm ->
             vm.setCallButton(true)
             vm.refresh()
-            awaitTheReading(fake)
+            awaitTheReading()
         }
         assertFalse("$said", false in said)
+    }
+
+    /** One begun after the flip and landing before the recorder's answer: it
+     *  found it not yet allowed, and said so (1.19.2). */
+    @Test fun aReadingLandingBeforeTheAnswerSaysNothingOfIt() {
+        val said = said(readingMs = 0, answerMs = 1_500) { vm ->
+            vm.setCallButton(true)
+            vm.refresh()
+            awaitTheReading()
+        }
+        assertFalse("$said", false in said)
+    }
+
+    /** Asked for and answered, a reading says what Android says again: taken
+     *  back on Android's page, the button reads as not shown. */
+    @Test fun takenBackOnAndroidsPageLaterTheNextReadingSaysSo() {
+        recorder()
+        val vm = viewModel(askFirst())
+        vm.setCallButton(true)
+        settle(vm)
+        assertEquals(true, vm.state.value.overlayAllowed)
+        ShadowSettings.setCanDrawOverlays(false)
+        vm.refresh()
+        settle(vm)
+        assertEquals(false, vm.state.value.overlayAllowed)
     }
 
     @Test fun onOffAndOnAgainOpensAndroidsPageOnce() {

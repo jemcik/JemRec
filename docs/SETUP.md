@@ -571,8 +571,8 @@ Recordings are listed newest first, under **Today**, **Yesterday** and
 it - says on each part which it is: **Part 1 of 2**. Tap a recording to play it
 inside the app. Its waveform appears under the row - tall where someone is
 talking, flat where it is quiet - and a tap or a drag on it goes to that place.
-A call's waveform is worked out as it is saved, and an older recording's while
-the app is open; one played before then has a plain slider for a moment - about
+A call's waveform is worked out as it is saved, and an older recording's once
+it is on screen; one played before then has a plain slider for a moment - about
 two and a half seconds for a 30-minute call. The chevron beside it folds the
 player away. The share button offers the original file or a converted copy that
 plays anywhere - with both sides in both ears, as JemRec plays it, while that
@@ -949,7 +949,7 @@ The header is the honest indicator:
 | **Cannot record** · Battery Restricted · tap to allow | Ask first, with JemRec's battery use set to Restricted and exact call tracking off: Android does not let JemRec put its question up, so no call is recorded. Tap the line for App info, and allow its background use on its battery page. |
 | **Cannot record** · Tap to turn on notifications | Ask first asks in a notification, and JemRec's notifications - or that one, Record this call? - are off in Android's settings, so no call is being recorded. Tap the line to turn them on - or switch on Record button over calls, which asks without them. |
 | **Starting...** | Rebuilding the recorder. A few seconds. |
-| **Checking...** | JemRec has just opened and is looking at the recorder and your recordings. No mark is lit until it knows: a moment, or a few seconds with the recorder down or a folder you chose. |
+| **Checking...** | JemRec has just opened and is looking at the recorder and your recordings. No mark is lit until it knows: a moment, or a few seconds with the recorder down - longer the first time it reads a large folder of your own. Your recordings show as soon as they are read, without waiting for the recorder. |
 | **Off** · Tap the button to record calls | You turned the switch off. |
 | **Off** · Debugging off · turn on over Wi-Fi | You turned the switch off with When JemRec is off set to Turn all debugging off. Turning it on needs Wi-Fi, unless a debugging port has been opened (by Start without Wi-Fi, or by a computer or another app); then the line is the plain one above. |
 

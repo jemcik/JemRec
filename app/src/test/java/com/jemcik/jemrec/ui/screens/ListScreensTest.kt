@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui.screens
 
 import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -14,38 +15,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import com.jemcik.jemrec.ui.LocalNow
-import com.jemcik.jemrec.ui.theme.JemRecTheme
-import com.jemcik.jemrec.ui.theme.LookChoice
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.Recordings
+import com.jemcik.jemrec.recordings.WaveformCache
+import com.jemcik.jemrec.recordings.Waveforms
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.CallsNarrowing
 import com.jemcik.jemrec.ui.HomeTab
+import com.jemcik.jemrec.ui.LocalNow
 import com.jemcik.jemrec.ui.MainViewModel
 import com.jemcik.jemrec.ui.RecordingsNarrowing
+import com.jemcik.jemrec.ui.RowsWithoutWaveform
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.StillReading
 import com.jemcik.jemrec.ui.UiState
+import com.jemcik.jemrec.ui.rememberRowLevels
+import com.jemcik.jemrec.ui.theme.JemRecTheme
+import com.jemcik.jemrec.ui.theme.LookChoice
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -733,7 +741,7 @@ class ListScreensTest : ScreenTest() {
         }
     }
 
-    /** Nothing read yet, the other screens wait blank rather than draw
+    /** Nothing read yet, the other screens wait rather than draw
      *  defaults they have not read: Settings, Recently deleted, the Calls
      *  tab - and the Calls tab says nothing of an empty call log until it
      *  has read it (review, 2026-11-18). */
@@ -766,6 +774,74 @@ class ListScreensTest : ScreenTest() {
         state = unread.copy(listUnread = false)
         compose.waitForIdle()
         compose.onNodeWithText("Quality").performScrollTo().assertExists()
+    }
+
+    /** A first reading that takes a while says it is at it, where what it
+     *  reads will be - on both tabs, and the screens that wait for it: it was
+     *  a blank (issue #211). Not in the first half second, and not once it is
+     *  in. */
+    @Test fun aFirstReadingThatTakesAWhileSaysSo() {
+        Recordings.override = { emptyList() }
+        val unread = Fixtures.ready().copy(recordings = emptyList(), calls = emptyList(), canReadCallLog = true, listUnread = true, callsUnread = true)
+        var state by mutableStateOf(unread)
+        val vm = viewModel(unread)
+        compose.mainClock.autoAdvance = false
+        show { AppScaffold(state, vm) }
+        fun said() = compose.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().size
+        for ((where, given) in listOf(
+            "Recordings" to unread,
+            "Calls" to unread.copy(homeTab = HomeTab.CALLS),
+            "the call log, after the recordings" to unread.copy(homeTab = HomeTab.CALLS, listUnread = false),
+            "Settings" to unread.copy(screen = Screen.SETTINGS),
+            "Recently deleted" to unread.copy(screen = Screen.TRASH),
+        )) {
+            // Another screen first, so each starts its half second anew.
+            // Idle between a change and the clock: it is seen only then.
+            state = unread.copy(listUnread = false, callsUnread = false)
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(100)
+            assertEquals("$where, nothing out", 0, said())
+            state = given
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(400)
+            assertEquals("$where, not at once", 0, said())
+            compose.mainClock.advanceTimeBy(300)
+            assertEquals("$where, half a second on", 1, said())
+        }
+        state = unread.copy(listUnread = false, callsUnread = false)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(0, said())
+        // The Calls tab tapped in the first reading: one wait, not two, the
+        // circle gone for half a second as the recordings land.
+        state = unread.copy(homeTab = HomeTab.CALLS)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(700)
+        assertEquals(1, said())
+        state = unread.copy(homeTab = HomeTab.CALLS, listUnread = false)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        assertEquals("still there", 1, said())
+    }
+
+    /** Settings is up before the recorder is found to be down, and says so
+     *  of it: not "not running" from a default, and no start offered. */
+    @Test fun settingsSaysTheRecorderIsBeingChecked() {
+        Recordings.override = { emptyList() }
+        val unread = Fixtures.ready().copy(screen = Screen.SETTINGS, daemonRunning = false, recorderUnread = true)
+        var state by mutableStateOf(unread)
+        val vm = viewModel(unread)
+        show { AppScaffold(state, vm) }
+        compose.onNodeWithText("Checking the recorder").performScrollTo().assertExists()
+        compose.onAllNodesWithText("Recorder not running").assertCountEquals(0)
+        state = unread.copy(screen = Screen.DIAGNOSTICS)
+        compose.waitForIdle()
+        compose.onNodeWithText("Checking the recorder").assertExists()
+        compose.onNodeWithText("Start recorder").assertIsNotEnabled()
+        state = state.copy(recorderUnread = false)
+        compose.waitForIdle()
+        compose.onNodeWithText("Recorder not running").assertExists()
+        compose.onNodeWithText("Start recorder").assertIsEnabled()
     }
 
     @Test fun turnOnAsksForTheNotificationPermission() {
@@ -909,5 +985,51 @@ class ListScreensTest : ScreenTest() {
         settle(vm)
         compose.waitForIdle()
         assertEquals(0f, scrolled())
+    }
+
+    /** The circle's place has its size, and is a live region, before the
+     *  circle is there: the words then change in a place a screen reader
+     *  knows. One of no size is not known to it, and a place that comes with
+     *  its words is not announced (the review of 1.19.2's fixes). */
+    @Test fun theCirclesPlaceIsThereBeforeIt() {
+        compose.mainClock.autoAdvance = false
+        // In a box, as the lists have it: the screen's own surface would give
+        // it a size of its own.
+        show { Box { StillReading() } }
+        fun place() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).fetchSemanticsNodes().single()
+        val before = place()
+        assertTrue("${before.size}", before.size.width > 0 && before.size.height > 0)
+        assertFalse(SemanticsProperties.ContentDescription in before.config)
+        compose.mainClock.advanceTimeBy(700)
+        val after = place()
+        assertEquals(before.id, after.id)
+        assertEquals("the circle its size, nothing moved", before.size, after.size)
+        assertEquals(listOf("Loading"), after.config[SemanticsProperties.ContentDescription])
+    }
+
+    /** A row without a waveform asks for it (WaveformFill works out what is
+     *  asked for) while it is on screen: by the address its recording has
+     *  now, not the one it had when the row was first drawn - another folder
+     *  can hold the same name - until it is kept, or the row is gone. */
+    @Test fun aRowAsksForItsWaveformWhileItHasNone() {
+        val (first, second) = Fixtures.recordings()
+        var shown by mutableStateOf<Recording?>(first)
+        show { shown?.let { rememberRowLevels(it) } }
+        fun asked(what: String, expected: List<Recording>) {
+            // Idle each time: a change is seen by the screen only then.
+            val end = System.nanoTime() + 10_000_000_000L
+            do compose.waitForIdle() while (RowsWithoutWaveform.rows.value != expected && System.nanoTime() < end)
+            assertEquals(what, expected, RowsWithoutWaveform.rows.value)
+        }
+        asked("a row without", listOf(first))
+        val moved = first.copy(uri = android.net.Uri.parse("content://elsewhere/1"))
+        shown = moved
+        asked("its file somewhere else now", listOf(moved))
+        WaveformCache.keep(app, first.name, List(Waveforms.LEVELS) { 0.5f })
+        asked("kept", emptyList())
+        shown = second
+        asked("another row", listOf(second))
+        shown = null
+        asked("the row gone", emptyList())
     }
 }

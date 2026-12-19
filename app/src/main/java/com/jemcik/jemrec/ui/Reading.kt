@@ -33,11 +33,13 @@ import com.jemcik.jemrec.recordings.Retention
 import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.ShellGrant
+import com.jemcik.jemrec.system.UsbDefault
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.Looks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -74,7 +76,7 @@ internal fun <T> read(get: suspend (Application) -> T, put: UiState.(T) -> UiSta
  * - Everything the screen saves and shows at once, without a reading of its
  *   own: every choice Settings saves from its rows, the tile's answer, the
  *   selection tip seen, the call-log offer dismissed, the two permissions'
- *   answers. A reading waits seconds on the recorder; one made then -
+ *   answers. A reading can take seconds, a large folder's; one made then -
  *   "Play recordings", file names, the rules, the tile - came back as it was
  *   before (the 1.1 review, 2026-11-15).
  *
@@ -118,17 +120,29 @@ internal fun asSaved(app: Application, state: UiState): UiState = state.copy(
     // the reading found Android saying, and preferences.
     notificationsOff = com.jemcik.jemrec.calls.NotificationHealth.notice(app, state.notificationSwitches, state.overlayAllowed == true),
     batteryNotice = com.jemcik.jemrec.system.BatteryHealth.notice(app, state.batteryRestricted),
-    usbDefaultNotice = com.jemcik.jemrec.system.UsbDefault.notice(app, state.usbDefaultFunctions, state.secureLock),
-    usbDefaultDidNotStay = com.jemcik.jemrec.system.UsbDefault.didNotStay(app, state.usbDefaultFunctions),
+    // The recorder's last answer: its answer now is in the other half.
+    usbDefaultFunctions = UsbDefault.stored(app),
+).withUsbNotice(app)
+
+/** What home says of the Default USB configuration, from the recorder's word
+ *  on it and whether the lock is secure: each in its own half of a reading,
+ *  so decided as either lands. */
+private fun UiState.withUsbNotice(app: Application): UiState = copy(
+    usbDefaultNotice = UsbDefault.notice(app, usbDefaultFunctions, secureLock),
+    usbDefaultDidNotStay = UsbDefault.didNotStay(app, usbDefaultFunctions),
 )
 
+/** Whether the phone is on Wi-Fi, in both halves: the header needs it as the
+ *  recorder is found down, and the setup report beside what it read of the
+ *  settings. */
+private val ON_WIFI: Read = read(NetworkRevive::onWifi) { copy(onWifi = it) }
+
 /**
- * Everything a reading takes in besides the lists and the settings read as
- * it lands ([asSaved]), in the order it is read: each once, its read beside
- * the field it fills. A new one is one line here - or in [asSaved], for a
- * setting saved from the screen.
+ * What the recorder says, and what the header says when it does not answer:
+ * the half of a reading that lands on its own ([Reading.now]). In the order
+ * it is read: why it is down is asked once it is known to be.
  */
-private val SETTINGS: List<Read> = listOf(
+private val RECORDER: List<Read> = listOf(
     // CONFIRMED, because this reading decides whether to revive.
     //
     // A single ping is a health check; here it was a death certificate. One
@@ -139,12 +153,6 @@ private val SETTINGS: List<Read> = listOf(
     // the phone stays awake, the ping never misses, and none of it happens;
     // that is what made it look like a mystery rather than a timeout.
     read(CaptureDaemon::isRunningConfirmed) { copy(daemonRunning = it) },
-    // Read alongside the daemon check: if the recorder is down, the header
-    // needs to know whether the ADB channel is even open before it tells the
-    // user to wait for Wi-Fi.
-    read(Setup::wirelessDebuggingOn) { copy(wirelessDebuggingOn = it) },
-    read(Setup::usbDebugging) { copy(usbDebugging = it) },
-    read(Setup::developerOptionsHidden) { copy(developerOptionsHidden = it) },
     // Why the recorder is down, once for both of the header's readings of it.
     read(RecorderHealth::cause) {
         copy(
@@ -152,7 +160,27 @@ private val SETTINGS: List<Read> = listOf(
             pairingRefused = it == RecorderHealth.Problem.CANNOT_CONNECT,
         )
     },
-    read(NetworkRevive::onWifi) { copy(onWifi = it) },
+    // With it: if the recorder is down, the header needs to know whether the
+    // phone is on Wi-Fi before it tells the user to join one.
+    ON_WIFI,
+    // The Default USB configuration, asked of the recorder: whether a lock
+    // stops it (UsbDefault). The last answer kept where none comes.
+    read(UsbDefault::read) { copy(usbDefaultFunctions = it) },
+)
+
+/**
+ * Everything else a reading takes in besides the lists and the settings read
+ * as it lands ([asSaved]), in the order it is read: each once, its read
+ * beside the field it fills. A new one is one line here - or in [asSaved],
+ * for a setting saved from the screen. Nothing here may ask the recorder: the
+ * lists land with these ([Reading.now]), and one that hangs would hold them
+ * 3 s a question. (The Calls tab's reading does ask it, for what is being
+ * saved, and waits: CallHistory.Before.)
+ */
+private val SETTINGS: List<Read> = listOf(
+    read(Setup::wirelessDebuggingOn) { copy(wirelessDebuggingOn = it) },
+    read(Setup::usbDebugging) { copy(usbDebugging = it) },
+    read(Setup::developerOptionsHidden) { copy(developerOptionsHidden = it) },
     read(PairingNotification::blocked) { copy(pairingNotificationsBlocked = it) },
     // What Android says is off of JemRec's notifications: questions to its
     // notification service, so here, off the main thread; what the notice
@@ -161,17 +189,18 @@ private val SETTINGS: List<Read> = listOf(
     // And whether it lets the button over calls show: a question to its app
     // ops, so here too.
     read({ CallButton.changes.get() to CallButton.allowed(it) }) { (changes, allowed) ->
-        // Asked for or taken back since it was read: that is what it says.
-        if (changes == CallButton.changes.get()) copy(overlayAllowed = allowed) else this
+        // Asked for or taken back since it was read, or just now: that is
+        // what it says. Until 1.19.2 a reading that landed before the
+        // recorder's answer said it was off, the red words of a refusal.
+        if (overlayAsked || changes != CallButton.changes.get()) this else copy(overlayAllowed = allowed)
     },
     // The Battery setting Restricted: a question to Android's activity
     // manager, so here; the notice is decided as the reading lands.
     read(com.jemcik.jemrec.system.BatteryHealth::read) { copy(batteryRestricted = it) },
-    // The Default USB configuration, asked of the recorder (the last answer
-    // kept where none comes), and whether the lock is secure: together they
-    // decide whether a lock stops the recorder (UsbDefault), as it lands.
-    read(com.jemcik.jemrec.system.UsbDefault::read) { copy(usbDefaultFunctions = it) },
-    read(com.jemcik.jemrec.system.UsbDefault::secureLock) { copy(secureLock = it) },
+    ON_WIFI,
+    // Whether the lock is secure: with the Default USB configuration
+    // (RECORDER) it decides whether a lock stops the recorder (UsbDefault).
+    read(UsbDefault::secureLock) { copy(secureLock = it) },
     // Only until setup is done: a getprop, on the phones that may have the
     // switch.
     read({ !Setup.isComplete(it) && ShellGrant.switchMayBeOff() }) { copy(systemOptimizationSwitch = it) },
@@ -214,16 +243,29 @@ private val SETTINGS: List<Read> = listOf(
 )
 
 /**
- * The screen's reading of everything it shows from outside itself: the
- * recordings and the trash, the call log while its tab is up, Multitrack's
- * caller colours, the recorder's state and every setting (SETTINGS) - read
- * together, off the main thread, and put into the state at once, with the
- * switches the screen watches as they are saved then ([asSaved]).
+ * The screen's reading of everything it shows from outside itself, off the
+ * main thread, in two halves read side by side and each put into the state
+ * at once:
  *
- * After each reading is put in, in this order: the selection keeps only the
+ * - what the phone holds: the recordings and the trash, the call log while
+ *   its tab is up, Multitrack's caller colours and every setting (SETTINGS),
+ *   with the switches the screen watches as they are saved then ([asSaved]);
+ * - what the recorder says (RECORDER).
+ *
+ * Until 1.19.2 they were one, and the lists waited for the recorder: 2.4 s at
+ * every start and every return to the app while it was down or switched off
+ * - the five pings that tell a dead recorder from a slow one
+ * (DaemonLauncher.isRunningConfirmed) - with the list itself read in 15 to
+ * 20 ms (the OnePlus 13, 2026-12-18; issue #211). Android's guide to the UI
+ * layer says it of any state: where its parts are unrelated, or one changes
+ * more often than another, the cost of bundling them may outweigh the good of
+ * it (developer.android.com, UI layer, read 2026-12-18). Only the header needs
+ * both, and it says Checking until both are in (recorderStatus).
+ *
+ * After the first half is put in, in this order: the selection keeps only the
  * rows still shown, the answering machine reads its own settings again,
- * playback hears of the list (Playback.listRead), and the waveform fill-in
- * goes over it.
+ * playback hears of the list (Playback.listRead), and the waveforms of what
+ * is no longer kept go (WaveformFill.prune).
  */
 internal class Reading(
     private val app: Application,
@@ -233,9 +275,11 @@ internal class Reading(
     private val playback: Playback,
     private val fill: WaveformFill,
 ) {
-    /** Readings begun, and the latest whose list is on screen. Main thread. */
+    /** Readings begun, and the latest whose lists, and whose word from the
+     *  recorder, are on screen. Main thread. */
     private var started = 0L
-    private var applied = 0L
+    private var listsApplied = 0L
+    private var recorderApplied = 0L
 
     /**
      * Fire and forget, for callers that only want the screen to catch up.
@@ -247,19 +291,57 @@ internal class Reading(
      */
     fun refresh(): Job = scope.launch { now() }
 
-    /** A reading, put into the state before it returns. */
-    suspend fun now() {
-        // Readings overlap - a resume, a save announced, a keep toggled - and
-        // each reads the list, then waits on the recorder for seconds. One
+    /** A reading, both halves put into the state before it returns - each as
+     *  soon as it is in. [onRecorder] runs as the recorder's word is in, on
+     *  the main thread, before anything is drawn of it: what is to be done
+     *  about a recorder that is down does not wait for the lists. */
+    suspend fun now(onRecorder: () -> Unit = {}) = coroutineScope {
+        // Readings overlap - a resume, a save announced, a keep toggled. One
         // started earlier and finishing later must not put back a list from
         // before the other: a recording just saved vanished until the next
-        // resume.
+        // resume. Nor what the recorder said before.
         val generation = ++started
+        val recorder = launch {
+            recorder(generation)
+            onRecorder()
+        }
+        try {
+            phone(generation)
+        } finally {
+            // The recorder's word is put in whatever became of the lists:
+            // lost with them, the header stayed at Checking and nothing
+            // brought a lost recorder back.
+            recorder.join()
+        }
+    }
 
+    /** A reading, returned from once its lists are in: for what needs only
+     *  them - a notification's Play is not to come 2.4 s after the list,
+     *  over whatever the user has begun in it since. */
+    suspend fun lists() {
+        val generation = ++started
+        scope.launch { recorder(generation) }
+        phone(generation)
+    }
+
+    /** The recorder's word, and why it gives none. */
+    private suspend fun recorder(generation: Long) {
+        val said = withContext(Dispatchers.IO) { RECORDER.map { it(app) } }
+        if (generation < recorderApplied) return
+        recorderApplied = generation
+        state.update { now ->
+            said.fold(now) { s, put -> put(s) }.copy(connected = AdbTransport.lastKnownConnected, recorderUnread = false)
+                .withUsbNotice(app)
+        }
+    }
+
+    /** The lists and the settings. */
+    private suspend fun phone(generation: Long) {
         // ALL of this is file I/O and it must not run on the main thread.
         // The screen's scope dispatches on Main, and listing recordings
-        // queries MediaStore and opens every file with MediaMetadataRetriever
-        // to read its duration. On the UI thread that freezes the app - and
+        // queries MediaStore, asks a chosen folder's provider for its files
+        // and opens each whose length is not known yet (RecordingLengths). On
+        // the UI thread that freezes the app - and
         // because the activity had been brought to the front over the dialer,
         // it froze the dialer's touches with it. An unresponsive phone right
         // after a call is about the worst thing this app could do.
@@ -282,7 +364,7 @@ internal class Reading(
             // before(), for the whole reading: a grant since is read as no
             // grant, and the next reading reads the log (review round 2).
             val calls = before?.let { CallHistory.load(app, it, recordings, trashed, library.answered) }
-            val callsRead = calls != null && before?.withLog == true
+            val callsRead = calls != null && before.withLog
             // Before the lists reach the screen, so no row shows a colour and
             // then changes it; and given only in Multitrack, the one look that
             // has them - a look never chosen keeps nothing. Once given, they
@@ -300,8 +382,8 @@ internal class Reading(
         }
         val (lists, settings) = reading
 
-        if (generation < applied) return
-        applied = generation
+        if (generation < listsApplied) return
+        listsApplied = generation
         // The row playing, as the list before this one had it: where it was
         // saved, should this list not have it (Playback.listRead).
         val wasPlaying = state.value.let { now -> now.recordings.firstOrNull { it.name == now.playingName } }
@@ -312,7 +394,6 @@ internal class Reading(
                 placesAnswered = lists.answered,
                 calls = lists.calls ?: now.calls,
                 callerColours = lists.colours,
-                connected = AdbTransport.lastKnownConnected,
                 listUnread = false,
                 callsUnread = now.callsUnread && !lists.callsRead,
             ).let { next ->
@@ -324,7 +405,7 @@ internal class Reading(
         }
         answer.reload()
         playback.listRead(lists.recordings, lists.answered, wasPlaying)
-        fill.start()
+        fill.prune()
     }
 
     /** The lists a reading takes in. */

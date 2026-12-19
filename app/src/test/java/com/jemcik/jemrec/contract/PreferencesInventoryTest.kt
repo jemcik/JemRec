@@ -69,6 +69,7 @@ class PreferencesInventoryTest {
         assertTrue("private const val PREFS = \"jemrec_colours\"" in Repo.app)
         assertTrue("private const val READ_FILE = \"jemrec_tags_read\"" in Repo.app)
         assertTrue("private const val FILE = \"jemrec_starts\"" in Repo.app)
+        assertTrue("private const val FILE = \"jemrec_lengths\"" in Repo.app)
         // The one key that was written as a literal twice, with no owner of
         // its own, has one now (SelectHint), and is written nowhere else.
         assertEquals(1, Regex("\"select_hint_seen\"").findAll(Repo.app).count())

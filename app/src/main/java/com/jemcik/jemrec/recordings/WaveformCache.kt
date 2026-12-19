@@ -86,15 +86,17 @@ internal object WaveformCache {
     fun read(context: Context, name: String): List<Float>? =
         runCatching { fromBytes(cacheFile(context, name).readBytes()) }.getOrNull()
 
-    /** Keep [levels] for [name], in memory and on the disk, and say so ([kept]). */
+    /** Keep [levels] for [name], in memory and on the disk, and say so
+     *  ([kept]) - also where the disk took none, full: the rows draw them
+     *  from memory. */
     fun keep(context: Context, name: String, levels: List<Float>) {
         remember(name, levels)
         val cached = cacheFile(context, name)
         runCatching {
             cached.parentFile?.mkdirs()
             cached.writeBytes(toBytes(levels))
-        }.onSuccess { _kept.update { it + 1 } }
-            .onFailure { Log.w(TAG, "waveform: could not keep it: $it") }
+        }.onFailure { Log.w(TAG, "waveform: could not keep it: $it") }
+        _kept.update { it + 1 }
     }
 
     /** Whether [name]'s levels are kept, without reading them. */

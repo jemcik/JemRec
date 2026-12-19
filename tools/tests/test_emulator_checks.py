@@ -2308,6 +2308,72 @@ class StartWithoutWifiOffInFile(unittest.TestCase):
         self.assertEqual(source.count("close_left_open()"), 1)
 
 
+class StopForGood(unittest.TestCase):
+    """JemRec stopped until no process of it comes: a job Android had in
+    hand starts it again 17 to 150 ms after a stop (the full run of
+    2026-12-19). On a clock of its own."""
+
+    def _run(self, back_after, adb_from=0.0):
+        """The stops made, and how long after the last it returned. A process
+        comes [back_after](n) s after stop n, None: never. Until [adb_from]
+        adb gives nothing back, whatever is asked."""
+        now, stops = [0.0], []
+
+        def sh(command):
+            if command == f"am force-stop {ec.PKG}":
+                stops.append(now[0])
+                return ""
+            self.assertEqual(command, f"pidof {ec.PKG}; echo asked")
+            if now[0] < adb_from:
+                return ""
+            after = back_after(len(stops) - 1)
+            return ("4711\n" if after is not None and now[0] >= stops[-1] + after else "") + "asked\n"
+
+        def sleep(seconds):
+            now[0] += seconds
+        with unittest.mock.patch.object(ec, "sh", sh), \
+                unittest.mock.patch.object(ec.time, "monotonic", lambda: now[0]), \
+                unittest.mock.patch.object(ec.time, "sleep", sleep):
+            ec.stop_for_good()
+        return len(stops), now[0] - stops[-1]
+
+    def test_one_stop_is_enough_where_nothing_comes(self):
+        stops, quiet = self._run(lambda n: None)
+        self.assertEqual(stops, 1)
+        self.assertGreaterEqual(quiet, ec.STAYS_STOPPED_S)
+
+    def test_a_process_a_job_brought_is_stopped_too(self):
+        stops, quiet = self._run(lambda n: 0.1 if n == 0 else None)
+        self.assertEqual(stops, 2)
+        self.assertGreaterEqual(quiet, ec.STAYS_STOPPED_S)
+
+    def test_one_that_comes_after_every_stop_is_said(self):
+        with self.assertRaises(TimeoutError):
+            self._run(lambda n: 0.1)
+
+    def test_an_adb_that_does_not_answer_is_not_a_stopped_app(self):
+        with self.assertRaises(TimeoutError):
+            self._run(lambda n: None, adb_from=60.0)
+        # Back after 5 s: stopped again, and watched from there.
+        stops, quiet = self._run(lambda n: None, adb_from=5.0)
+        self.assertGreater(stops, 1)
+        self.assertGreaterEqual(quiet, ec.STAYS_STOPPED_S)
+
+    def test_wifi_back_reads_the_log_from_after_the_stop(self):
+        source = inspect.getsource(ec.wifi_back)
+        at = [source.index(step) for step in ("    stop_for_good()", "log_before = revive_log()", "wifi_on(False)",
+                                              "log_off = revive_log()", "wifi_on(True)", "in revive_since(log_off)")]
+        self.assertEqual(at, sorted(at))
+
+    def test_folder_of_many_forgets_the_lengths_with_no_jemrec_left(self):
+        source = inspect.getsource(ec.folder_of_many)
+        at = [source.index(step) for step in ("do cp ", "stop_for_good()", "jemrec_lengths.xml.bak", 'opened("first")',
+                                              'opened("second")', "touch -t", 'opened("one written")')]
+        self.assertEqual(at, sorted(at))
+        self.assertLess(source.index('opened("second")'), source.rindex("stop_for_good()"))
+        self.assertLess(source.rindex("stop_for_good()"), source.index("touch -t"))
+
+
 class DiskFill(unittest.TestCase):
     """early_end's full disk: an app's or the shell's room, the reserve left
     to system_server (the 1.13.5 full run, 2026-12-02)."""

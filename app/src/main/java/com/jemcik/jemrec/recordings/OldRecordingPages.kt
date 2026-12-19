@@ -75,8 +75,11 @@ internal object OldRecordingPages {
             if (changed) mended++
         }
         // Lost while this pass ran, or its listing failed: not gone through,
-        // so it is again (review, 2026-11-18).
-        if (place != STANDARD && (!scan.folderListed || RecordingStore.folderReachable(context) != true)) {
+        // so it is again (review, 2026-11-18). Nor if another was chosen
+        // meanwhile: the one chosen now answers for itself, and this one's
+        // files could not be opened once it was let go (1.19.2's review).
+        val chosenStill = listOf(scan.tree, RecordingStore.treeUri(context)).all { it?.toString() == place }
+        if (place != STANDARD && (!scan.folderListed || !chosenStill || RecordingStore.folderReachable(context) != true)) {
             Log.i(TAG, "pages: $mended given Ogg Opus positions; the folder chosen out of reach, gone through again later")
             return
         }

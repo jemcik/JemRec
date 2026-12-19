@@ -713,6 +713,34 @@ def follow_left_open():
                             f"boot it with --wipe")
 
 
+STAYS_STOPPED_S = 2  # no process for so long after a stop: none is coming
+
+
+def stop_for_good():
+    """JemRec stopped, and no process of it since: for a check that next
+    changes its files, or counts what it does. One force-stop is not that:
+    a job or a broadcast Android had in hand as the stop came starts the app
+    again for it. In the full run of 2026-12-19 a job did 16 times, on the
+    12, 14, 16 and 17 AVDs, 17 to 150 ms after the stop; in folder_of_many
+    that process read six files on 16 and seven on 17, and the first opening
+    had as many fewer to read. Stopped again then, until none comes. An adb
+    that does not answer is not "no process"."""
+    end = time.monotonic() + 30
+    none_since = None
+    sh(f"am force-stop {PKG}")
+    while time.monotonic() < end:
+        said = sh(f"pidof {PKG}; echo asked").split()
+        if said != ["asked"]:
+            none_since = None
+            sh(f"am force-stop {PKG}")
+        elif none_since is None:
+            none_since = time.monotonic()
+        elif time.monotonic() - none_since >= STAYS_STOPPED_S:
+            return
+        time.sleep(0.1)
+    raise TimeoutError("JemRec not seen stopped for good in 30 s: started again after each stop, or adb not answering")
+
+
 def start_without_wifi_off_in_file(prefs=f"{APP_DIR}/{PREFS}", tmp="/data/local/tmp/jemrec-prefs.xml"):
     """Start without Wi-Fi switched off in JemRec's own preferences file,
     the app stopped first, for set_up before it opens the app: no diag
@@ -3631,7 +3659,8 @@ def decoder_pause():
         """The list opened from nothing kept: the first ten waveforms it
         writes - the ones a stop breaks into, the list going from its top -
         or, given [want], those again. An AVD keeps thousands of the checks'
-        recordings (2,532 on the 12 AVD), more than a fill-in works out in
+        recordings (2,532 on the 12 AVD); since 1.19.2 the list works out
+        those whose rows are on screen, until then all of them, for
         minutes."""
         sh(f"am force-stop {PKG}")
         su(f"rm -rf {cache}")
@@ -8927,7 +8956,12 @@ def folder_out_of_reach():
     tab reads the call OUT_OF_REACH, and the waveform worked out for it is
     not forgotten - aged first past the cache's 10 minutes of grace, so the
     guard, not the grace, is what keeps it. Brought back: listed again, the
-    call RECORDED, the waveform the same file. Until 1.19.1 Play said "no
+    call RECORDED, the waveform the same file. On Android 17 the access goes
+    as the folder is moved, and does not come back with it (the 17 AVD, 1.19.1
+    and 1.19.2 alike, 2026-12-19; 12 and 16 keep it): the call reads
+    OUT_OF_REACH still - for that reason, by the app's log - home says the
+    folder cannot be reached, and it reads RECORDED once it is chosen again.
+    Until 1.19.1 Play said "no
     longer there" and took the notice down, the call read "Recording
     deleted", and the waveform went, to be worked out again. The Calls tab's
     readings by the debug build's callstatus (calls_tab_readings)."""
@@ -8994,7 +9028,19 @@ def folder_out_of_reach():
         assert stamp(lvl) == aged, f"the waveform went with the folder away: {stamp(lvl)!r}, was {aged!r}"
         while_away = readings("OUT_OF_REACH")
         sh(f"mv {away} {folder}")
-        back = readings("RECORDED")
+        if int(sh("getprop ro.build.version.sdk").strip()) >= 37:
+            still = readings("OUT_OF_REACH")
+            assert re.search(r"Permission Denial: opening provider com\.android\.externalstorage", log()), \
+                "out of reach with the folder back, and not for its access taken away"
+            sh("cmd statusbar collapse")
+            sh(f"am force-stop {PKG}")
+            sh(f"am start -n {PKG}/.MainActivity")
+            wait_for(lambda: on_screen("Your recordings folder cannot be reached"), 20, "home's notice that the folder is lost")
+            pick_folder(PICKED)
+            again = f"{still} still, chosen again: "
+        else:
+            again = ""
+        back = again + readings("RECORDED")
         place, said = trash_place(name)
         assert place == (True, False), f"not listed with the folder back: {said}"
         assert stamp(lvl) == aged, f"the waveform not the same with the folder back: {stamp(lvl)!r}, was {aged!r}"
@@ -9007,6 +9053,89 @@ def folder_out_of_reach():
         start_recorder_after()
     return (f"away: Play kept the notice, the waveform kept, the Calls tab read {while_away}; "
             f"back: listed, the same waveform, read {back}")
+
+
+MANY = 300  # folder_of_many's copies
+
+
+def folder_of_many():
+    """A chosen folder with many recordings in it (1.19.2, issue #211): a
+    call saved there, and MANY copies of its file under other calls' names.
+    The first opening reads each file's length, the second none of them,
+    and after one file is written again only that one - by the app's own
+    log of what it opened, the list on screen each time. And of the
+    waveforms, with none kept, only those of the rows on screen are worked
+    out, not the folder's. Until 1.19.2 every opening read every file: 14.6
+    ms each on the OnePlus 13, 29 s for 2,000 (2026-12-18). How soon the
+    list is there is not held: an emulator beside another has no time of
+    its own."""
+    folder = f"/sdcard/{PICKED}"
+    cache = f"{APP_DIR}/cache/waveforms-v2"
+    sh(f"rm -rf {folder}; mkdir -p {folder}")
+
+    def opened(how):
+        """The list opened by a new process, on screen: (files whose length
+        it read, ms) by its log - every line of it, as a save or the pass
+        over older recordings reads the list beside it."""
+        sh(f"am force-stop {PKG}")
+        sh("logcat -c")
+        sh(f"am start -n {PKG}/.MainActivity")
+        # The call's own day, over the copies' in January 2020.
+        wait_for(lambda: on_screen("Today"), 60, f"{how}: the list on screen")
+        read = re.findall(r"lengths: (\d+) of (\d+) read from their files in (\d+) ms(.*)", log())
+        assert not [rest for *_, rest in read if rest.strip()], f"{how}: a length not found: {read}"
+        return sum(int(n) for n, *_ in read), sum(int(ms) for _, _, ms, _ in read)
+
+    try:
+        pick_folder(PICKED)
+        sh(f"am force-stop {PKG}")
+        start_recorder()
+        sh("logcat -c")
+        dial(STRANGER_OUT, ring_s=2, talk_s=4)
+        _, _, name = saved(folder)
+        assert name.endswith(".ogg"), f"not saved in {folder}: newest there {name!r}"
+        wait_log(r"aftercall: posted for", 20, "the call's after-call notification")
+        sh(f"i=0; while [ $i -lt {MANY} ]; do cp '{folder}/{name}' "
+           f"$(printf '{folder}/20200101_00%02d%02d_out.ogg' $((i / 60)) $((i % 60))); i=$((i + 1)); done")
+        there = sum(f.endswith(".ogg") for f in lines_in(folder))
+        assert there >= MANY, f"{there} files in {folder}, not {MANY} and more"
+        # Nothing known of any file, and no JemRec left to read one before
+        # the first opening does: its list, open behind the call, or a
+        # process a job brought reads the copies as they are made
+        # (stop_for_good). The store's backup too, which Android reads in its
+        # place where a stop cut a write short (settings_written).
+        stop_for_good()
+        su(f"rm -f {APP_DIR}/shared_prefs/jemrec_lengths.xml {APP_DIR}/shared_prefs/jemrec_lengths.xml.bak")
+        first = opened("first")
+        assert MANY <= first[0] <= there, f"the first opening read {first[0]} files' lengths, of {there} there"
+        second = opened("second")
+        assert second[0] == 0, f"the second opening read {second[0]} files again"
+        stop_for_good()  # nor one to read it before the third opening does
+        sh(f"touch -t 202002020000 {folder}/20200101_000007_out.ogg")
+        third = opened("one written")
+        assert third[0] == 1, f"one file written since, and the list read {third[0]}"
+        # The waveforms, with none kept: a screen's rows, then no more.
+        sh(f"am force-stop {PKG}")
+        su(f"rm -rf {cache}")
+        sh(f"am start -n {PKG}/.MainActivity")
+        kept = lambda: int(su(f"ls {cache} 2>/dev/null | grep -c '[.]lvl$'").strip() or 0)
+        wait_for(lambda: kept() >= 3, 60, "the waveforms of the rows on screen")
+        last, since, end = kept(), time.monotonic(), time.monotonic() + 120
+        while time.monotonic() - since < 10:
+            assert time.monotonic() < end, f"still working waveforms out after two minutes: {last} of {MANY}"
+            time.sleep(1)
+            now = kept()
+            if now != last:
+                last, since = now, time.monotonic()
+        assert last < 40, f"{last} waveforms worked out for one screen of rows"
+    finally:
+        quietly(leave_androids_screens)
+        quietly(set_prefs, recordings_tree_uri=None)
+        sh(f"am force-stop {PKG}")
+        sh(f"rm -rf {folder}")
+        start_recorder_after()
+    return (f"{first[0]} lengths read in {first[1]} ms at the first opening, none at the second, 1 after one file was "
+            f"written; {last} waveforms for the rows on screen")
 
 
 def stopped_early():
@@ -10502,9 +10631,11 @@ def wifi_back():
     ("Delaying execution ... because it is being executed before schedule",
     WorkerWrapper)."""
     set_prefs(start_without_wifi=False)
-    log_before = revive_log()
     try:
-        sh(f"am force-stop {PKG}")
+        # For good, and the log read after: the tries counted below are the
+        # kick's, not those of a process a job brought.
+        stop_for_good()
+        log_before = revive_log()
         wifi_on(False)
         wait_wifi_off()
         sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
@@ -10545,13 +10676,16 @@ def wifi_back():
             said = sh(f"cmd jobscheduler run -f {f'-n {namespace} ' if namespace else ''}{PKG} {job_id}").strip()
             failed = wait_for(failed_retry, 60, f"the kick's retry, run once it was due, to fail off "
                               f"Wi-Fi (run -f said: {said[:80] or 'nothing'})", step=2)
+        # The watch's run counts from here: one queued before Wi-Fi went off,
+        # its process stopped, can run at the kick's start, Wi-Fi still off.
+        log_off = revive_log()
         wifi_on(True)
         on_at = time.monotonic()
         wait_wifi_connected()
         wait_for(recorder_answers, 45, "the recorder back while the kick waits out its retry", step=1)
         took = time.monotonic() - on_at
         since = revive_since(log_before)
-        assert "keepalive: Wi-Fi run" in since, "not started by the Wi-Fi watch's run"
+        assert "keepalive: Wi-Fi run" in revive_since(log_off), "not started by the Wi-Fi watch's run"
         assert f"keepalive: run (attempt {failed + 1})" not in since, "brought back by the kick's next try"
         return f"back {took:.0f} s after Wi-Fi, before the kick's next try"
     finally:
@@ -11255,7 +11389,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           refused_grant,
           listener_grant, keep_paired, pairing_card,
           new_messengers, newest_version, opus_valid, notifications_off, folder_lost, folder_out_of_reach,
-          killed_mid_save, power_cut, early_end, doze,
+          folder_of_many, killed_mid_save, power_cut, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check
           # after them - so the checks after them start the recorder themselves.
@@ -11348,10 +11482,11 @@ TAGS = {
                   "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
     "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
-             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "killed_mid_save", "reinstall",
+             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
+             "killed_mid_save", "reinstall",
              "early_end", "power_cut"),
     "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
-                "new_messengers", "pairing_card", "folder_out_of_reach"),
+                "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many"),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -11383,7 +11518,7 @@ VERSIONED = {
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
     "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
-    "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
+    "power_cut": (37,), "folder_out_of_reach": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
     "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
     "off_after_call": (37,),
 }

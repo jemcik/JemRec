@@ -31,6 +31,7 @@ class SetupStepTest {
         var paired: Boolean = false,
     ) : Setup.Probe {
         var connectAttempts = 0
+        var recorderAsked = 0
         var retired = 0
         var markedComplete = 0
 
@@ -42,7 +43,7 @@ class SetupStepTest {
         override fun isComplete() = complete
         override fun markComplete() { markedComplete++; complete = true }
         override fun hasIdentity() = identity
-        override suspend fun daemonRunning() = daemon
+        override suspend fun daemonRunning(): Boolean { recorderAsked++; return daemon }
         override suspend fun retireDaemon() { retired++; daemon = false }
         override fun adbConnected() = connected
         override suspend fun connect() { connectAttempts++; if (connectSucceeds) connected = true }
@@ -153,6 +154,22 @@ class SetupStepTest {
         val world = World(identity = true, complete = true, daemon = false, wirelessDebugging = true)
         assertEquals(SetupStep.READY, stepOf(world))
         assertEquals(0, world.connectAttempts)
+    }
+
+    /** Paired and set up is READY with the recorder up or down, so it is not
+     *  asked: one that is down takes 2.4 s to be found so, and held the
+     *  checking card over the recordings for it (issue #211). Where its word
+     *  decides - no identity, or setup never finished - it is. */
+    @Test fun aPhonePairedAndSetUpIsNotKeptWaitingForTheRecorder() {
+        for (up in listOf(true, false)) {
+            val world = World(identity = true, complete = true, daemon = up)
+            assertEquals(SetupStep.READY, stepOf(world))
+            assertEquals("recorder up: $up", 0, world.recorderAsked)
+        }
+        for (world in listOf(World(daemon = true, identity = true), World(daemon = true, complete = true), World(daemon = true))) {
+            stepOf(world)
+            assertEquals(1, world.recorderAsked)
+        }
     }
 
     @Test fun noConnectIsAttemptedWhileWirelessDebuggingIsOff() {

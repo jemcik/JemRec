@@ -43,6 +43,38 @@ internal fun settle(vm: MainViewModel) =
     }
 
 /**
+ * What a test started that outlives the screen - an action, a send - let
+ * end, for an @After: one left running fails the test by its own name. Left
+ * over, an action never ends, and every later settle() in the run waits for
+ * it in vain (ScreenTest.stopViewModels; and 1.19.2, a test of
+ * MainViewModelRecorderTest, which did not look).
+ */
+internal fun outlivingEnds() {
+    val outliving = listOf(com.jemcik.jemrec.ui.OUTLIVING, com.jemcik.jemrec.ui.AnswerController.outliving)
+    fun running() = outliving.flatMap { it.coroutineContext.job.children.filter { child -> !child.isCompleted } }
+    val main = shadowOf(Looper.getMainLooper())
+    val sendsUntil = System.currentTimeMillis() + 15_000
+    while (running().isNotEmpty() && System.currentTimeMillis() < sendsUntil) {
+        main.idle()
+        Thread.sleep(5)
+    }
+    // One still running after the cap is cancelled before the test fails
+    // by name: left, it would call into a context already gone during
+    // the next test, M1's failure with the blame moved (1.14's second
+    // review of fixes, n7).
+    val left = running()
+    if (left.isNotEmpty()) {
+        left.forEach { it.cancel() }
+        val cancelledUntil = System.currentTimeMillis() + 5_000
+        while (running().isNotEmpty() && System.currentTimeMillis() < cancelledUntil) {
+            main.idle()
+            Thread.sleep(5)
+        }
+    }
+    check(left.isEmpty()) { "a send this test started outlived it: $left" }
+}
+
+/**
  * The screen busy until [release]: Settings' auto-delete, its closing
  * refresh held in its reading of the list (Recordings.override), which then
  * reads as [list]. Each opening's setup check holds busy for seconds on a

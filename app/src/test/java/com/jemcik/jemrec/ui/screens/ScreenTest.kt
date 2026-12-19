@@ -151,27 +151,7 @@ abstract class ScreenTest {
             main.idle()
             Thread.sleep(5)
         }
-        val outliving = listOf(com.jemcik.jemrec.ui.OUTLIVING, com.jemcik.jemrec.ui.AnswerController.outliving)
-        fun running() = outliving.flatMap { it.coroutineContext.job.children.filter { child -> !child.isCompleted } }
-        val sendsUntil = System.currentTimeMillis() + 15_000
-        while (running().isNotEmpty() && System.currentTimeMillis() < sendsUntil) {
-            main.idle()
-            Thread.sleep(5)
-        }
-        // One still running after the cap is cancelled before the test fails
-        // by name: left, it would call into a context already gone during
-        // the next test, M1's failure with the blame moved (1.14's second
-        // review of fixes, n7).
-        val left = running()
-        if (left.isNotEmpty()) {
-            left.forEach { it.cancel() }
-            val cancelledUntil = System.currentTimeMillis() + 5_000
-            while (running().isNotEmpty() && System.currentTimeMillis() < cancelledUntil) {
-                main.idle()
-                Thread.sleep(5)
-            }
-        }
-        check(left.isEmpty()) { "a send this test started outlived it: $left" }
+        outlivingEnds()
     }
 
     /**

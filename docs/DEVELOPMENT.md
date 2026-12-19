@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3935 JVM tests, no device needed - 3032 for the app, 891 for the daemon and
+3982 JVM tests, no device needed - 3079 for the app, 891 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -243,10 +243,13 @@ a picker's answer is taken at once
 its session answers, Share, and the log (`PlaybackAndShareTest`); the four
 Allow buttons for the call log, the narrowing line, the search's focus and
 the list's next page and its place when the phone is turned
-(`ListScreensTest`). Two moments no reading reaches: a waveform fill-in's
-run ending, stood in for by a seam (`WaveformFillTest`), and the view
-model's own end, through a `ViewModelStore` as an activity ends it
-(`GreetingPreviewClosedTest`).
+(`ListScreensTest`). A reading's two halves, each on screen without the
+other - a recorder that keeps its answer, a list that takes its time
+(`ReadingTest`); the rows on screen asking for their waveforms, newest
+first (`WaveformFillTest`); and which files a reading opens for their
+lengths, by its own log line (`RecordingLengthsTest`). One moment no
+reading reaches: the view model's own end, through a `ViewModelStore` as an
+activity ends it (`GreetingPreviewClosedTest`).
 
 **The recorder's decisions and its protocol** (from 0.31, in
 `shellserver/tests`): when a call is recorded, asked about or left out, the
@@ -457,7 +460,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 340 tests cover the picks it would have made for releases on main (1.10
+Those 346 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -937,7 +940,7 @@ ended mid-call and brought back by the call's own watch, both parts saved as
 one call and told once, and a call ended while its recorder is down ended
 from the audio mode (1.5 s out), what the recorder left saved as a part
 (`messenger_recorder_lost`, Android 14 and later). Then a call's waveform, kept as it is
-saved; the list working out its waveforms with the app stopped 4 s mid-decode,
+saved; the list working out its rows' waveforms with the app stopped 4 s mid-decode,
 its decoders' reads and output held from then - on Android 12 and 13 until Android's codec
 watchdog has taken a decoder away five times, 40 stops at most - the app living
 through each and, opened afresh, working its first waveforms out again
@@ -1310,9 +1313,13 @@ home's notice saying so (`folder_lost`); a picked folder moved away
 after a call, the notification's Play keeping the notice - the app's log
 saying it kept it for a place that did not answer - the Calls tab reading
 the call out of reach and its waveform's file untouched, then the folder
-moved back: the recording listed and not in Recently deleted, the call
-read as recorded, its waveform the same file (`folder_out_of_reach`,
-1.19.1); and the recorder ended mid-call,
+moved back - and on Android 17, which takes the access away with the
+folder, chosen again: the recording listed and not in Recently deleted, the
+call read as recorded, its waveform the same file (`folder_out_of_reach`,
+1.19.1); a picked folder of 300 recordings, the first opening of the list
+reading each file's length, the next none, one more after a file was
+written, and waveforms worked out for the rows on screen only
+(`folder_of_many`, 1.19.2); and the recorder ended mid-call,
 brought back while the call is up by the call's own watch, said in the call's
 notification, both parts saved and neither said to have stopped early, the
 call's one notification saying it is in two parts -

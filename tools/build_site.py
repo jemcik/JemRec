@@ -2149,7 +2149,7 @@ SETUP = [
           "Tap a recording to play it inside the app. Its waveform appears under "
           "the row - tall where someone is talking, flat where it is quiet - and "
           "a tap or a drag on it goes to that place. A call's waveform is worked "
-          "out as it is saved, and an older recording's while the app is open; "
+          "out as it is saved, and an older recording's once it is on screen; "
           "one played before then has a plain slider for a moment - about two "
           "and a half seconds for a 30-minute call. The chevron beside it folds "
           "the player away. "
@@ -2542,8 +2542,10 @@ SETUP = [
          "them."),
         ("STARTING", None, "Rebuilding the recorder. A few seconds."),
         ("CHECKING", None, "JemRec has just opened and is looking at the recorder "
-         "and your recordings. No mark is lit until it knows: a moment, or a few "
-         "seconds with the recorder down or a folder you chose."),
+         "and your recordings. No mark is lit until it knows: a moment, or a "
+         "few seconds with the recorder down - longer the first time it reads "
+         "a large folder of your own. Your recordings show as soon as they are "
+         "read, without waiting for the recorder."),
         ("OFF", "SWITCH_ON", "You turned the switch off."),
         ("OFF", "SWITCH_ON_OVER_WIFI", "You turned the switch off with When JemRec "
          "is off set to Turn all debugging off. Turning it on needs Wi-Fi, "
@@ -4753,10 +4755,19 @@ PRIVACY_DATA = [
      "or kept."),
     ("Waveforms", "the app&rsquo;s cache", "until the recording is deleted", "every recording",
      "For each recording, its loudness: 800 numbers, no sound, worked out from "
-     "the file to draw its waveform - when a call is saved, or while the app is "
-     "open. In the app&rsquo;s cache, under a code made from the file&rsquo;s "
+     "the file to draw its waveform - when a call is saved, or while the recording is "
+     "on screen. In the app&rsquo;s cache, under a code made from the file&rsquo;s "
      "name rather than the name itself, until the recording is deleted; Android "
      "may clear it sooner."),
+    ("Recordings&rsquo; lengths", "the app&rsquo;s private storage", "while the recording is listed", "only with a folder of your own, or app storage",
+     "How long each recording plays, for those in a folder you chose or in the "
+     "app&rsquo;s own storage, where Android does not tell JemRec with the list. "
+     "So JemRec opens each file once to ask, and again only if the file changes, "
+     "not at every look at the list. The number alone, "
+     "under a code made from the file&rsquo;s name, size and date rather than "
+     "the name itself. It goes once the recording is no longer in the list or "
+     "in Recently deleted, when the list is next read and the folder answers, "
+     "and with JemRec when it is uninstalled."),
     ("Settings", "the app&rsquo;s private storage", "until you uninstall", "always",
      "The app&rsquo;s own private storage: whether recording is on, whether to "
      "ask before each call, whether to show each call when it ends, where to "

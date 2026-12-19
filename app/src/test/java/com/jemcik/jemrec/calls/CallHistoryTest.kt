@@ -606,9 +606,9 @@ class CallHistoryTest {
         val history = "app/src/main/java/com/jemcik/jemrec/calls/CallHistory.kt"
         assertTrue(body(history, "suspend fun before(").contains("CallLogLookup.granted("))
         assertTrue("load asks again", "granted(" !in body(history, "suspend fun load("))
-        val reading = body("app/src/main/java/com/jemcik/jemrec/ui/Reading.kt", "suspend fun now()")
+        val reading = body("app/src/main/java/com/jemcik/jemrec/ui/Reading.kt", "private suspend fun phone(")
         assertTrue("the reading asks again", "CallLogLookup.granted(" !in reading)
-        assertTrue(reading.contains("before?.withLog == true"))
+        assertTrue(reading.contains("before.withLog"))
     }
 
     /** The recorder's name for a call's file begun at [at] (Calls.java). */

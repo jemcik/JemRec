@@ -45,7 +45,8 @@ this one is - or to check that it does what it says.
   [the answering machine](#the-answering-machine) ·
   [whether a message would be kept](#whether-a-message-would-be-kept) ·
   [a call you did not take](#a-call-you-did-not-take-is-a-missed-call) ·
-  [the Calls tab](#the-calls-tab) · [playing a recording](#playing-a-recording) ·
+  [the Calls tab](#the-calls-tab) · [reading the lists](#reading-the-lists) ·
+  [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
   [both sides in both ears](#both-sides-in-both-ears) · [three looks](#three-looks) ·
@@ -1055,7 +1056,9 @@ data mode after a tap - the recorder unable to ask Android, Android refusing
 the write after the recorder had answered, a phone that did not keep it, or
 the user's choice since - the card adds the way by hand: Developer options,
 *Default USB configuration*, *No data transfer*; a snackbar's words go in
-seconds.
+seconds. As the recorder answers before it writes, the reading after a tap
+waits until it reads none, for about a second (`UsbDefault.settle`, 1.19.2): one
+in between took the mode before for one that did not stay.
 
 The cost: with *No data transfer*, a phone plugged into a computer only
 charges until *File transfer* is chosen in the USB notification.
@@ -5563,6 +5566,117 @@ nothing recorded before it - is not numbered: there is no other to count it
 against. Until 1.14 the parts were rows with nothing to tie them; the mark
 was kept and never drawn (1.4).
 
+## Reading the lists
+
+The recordings and Recently deleted are read again each time JemRec comes to
+the front, after a save, and as the Calls tab is opened; the call log with
+them while that tab is up. They are read from the phone itself - Android's
+media index, the chosen folder's provider, app storage - and never from a
+stored copy, which could show a recording whose file is gone. Until 1.19.2
+that took 32.6 s with 2,000 recordings in a chosen folder, at every opening
+and every return (issue #211; the OnePlus 13, Android 16, the shrunk build,
+the recorder switched off, 2026-12-18).
+
+| Recordings | 1.19.1 | 1.19.2 | 1.19.2, the first time |
+|---|---|---|---|
+| 22, the standard folder | 2.6 s | 0.16 s | - |
+| 100, a chosen folder | 4.1 s | 0.2 s | - |
+| 500, a chosen folder | 10.1 s | 0.4 s | 0.8 s |
+| 1,000, a chosen folder | 17.5 s | 0.6 s | 1.3 s |
+| 2,000, a chosen folder | 32.6 s | 1.2 s | 2.4 s |
+| 2,000, the Calls tab opened | 43.9 s | 1.1 s | - |
+
+From JemRec's process starting to its list on screen, the mean of two
+openings or more; the first time for 1,000 and both of the Calls tab's once.
+The Calls tab's are from the tab being opened, in 1.19.1 with waveforms being
+worked out beside it, as they were after every opening. Each chosen folder
+had the standard folder's 22 beside it. The first time is of files Android's
+media scanner knew already, as it does a recording JemRec saved (below). A
+slower phone takes longer throughout; how much was not measured.
+
+**Each recording's length is read once.** Android's media index gives the
+length of a recording in the standard folder with the listing. A chosen
+folder's provider does not, nor does app storage, and JemRec opened every
+file there at every reading, one after another, with Android's
+`MediaMetadataRetriever`: 14.6 ms a file. Now the length is remembered
+(`RecordingLengths`), in a preferences file of its own under a hash of the
+recording's name, size and date: a file written since - the keep mark writes
+its file - is another to it and is read again, and no name is kept, which can
+hold a caller's. Moved to Recently deleted and back a recording keeps all
+three, so nothing is read. A length not found is not kept, and is asked for
+again at the next reading; what is no longer listed is forgotten, but not
+while the folder does not answer.
+
+A new one is read from the file's last page: its position, less the first
+page's pre-skip, is how long it plays (RFC 7845, 4.3; `OggPages.millis`), so
+the first page and the last 64 KB do, however long the call. Android's own
+reader goes over every page of the file to say the same (AOSP,
+`OggExtractor.cpp`, `buildTableOfContents`). Four files are read at once
+(`sideBySide`), most of the time being another process's: Android's own
+folder provider hands each file to the media scanner before it opens it
+(AOSP, `FileSystemProvider.openFileForRead`), which passes over one whose
+size and date it knows (`ModernMediaScanner`). One it does not know, as in a
+folder copied to the phone and not scanned yet, is scanned then, 11 ms a
+file: the first opening of 2,000 such took 23 s, once. A recording JemRec
+saves there is scanned as it is saved. For 500 recordings: 7.0 s as it was,
+3.3 s by the last page, 0.33 s by the last page four at once.
+
+The number is Android's own, rounded as Android rounds it: the same for those
+500, and for five files paged as JemRec pages a recording, now and before
+1.2, which end on half a millisecond (1013.5 is 1014) where the 500 end on a
+whole one. A recording from before 1.2 says where its last packet starts, 20
+ms short, and is given as that, as Android gives it: no row's length changes
+by who read it. What the last page does not settle - another kind of file,
+one cut short or damaged, a place that gives no file to look at the end of -
+Android's reader is asked, as before. New lengths are kept 200 at a time, so
+a first reading cut short goes on from there, and two readings at once open
+each file once between them. The tags of recordings JemRec has not met yet,
+all of them after a reinstall, are read four at once too.
+
+**The lists do not wait for the recorder.** A reading took in the lists, the
+settings and whether the recorder runs, and put them on screen together.
+With the recorder down or switched off the last takes 2.4 s: five tries, so
+that one slow answer is not taken for a recorder that is gone
+(`DaemonLauncher.isRunningConfirmed`). Now it is two halves side by side
+(`Reading`), each on screen as it comes: what the phone holds, and what the
+recorder says. With JemRec on the header needs both, and says **Checking...**
+until both are in; nothing is started over a recorder not asked yet, and one
+found down is started again at once, whether the lists are in or not. Nothing
+in the lists' half asks the recorder anything, but the Calls tab's, which has
+to know what is being saved: one that hangs holds that tab a few seconds. An
+older reading's half never goes over a newer one's. And setup's check, for a
+phone already paired and set up, no
+longer asks whether the recorder runs: it is the same answer either way.
+
+**Waveforms only for the rows on screen.** After each reading the list went
+on to work out a waveform for every recording without one, newest first: 0.05
+to 2.6 s each, 0.3 s on average, so ten minutes and more for 2,000, up to
+four decoders at a time. It came after the list, so it held back no first
+opening, but while it ran the next reading's opening of the files took 43%
+longer (40.2 s against 28.2), and a row scrolled to waited behind every newer
+recording. Now a row with none asks while it is on screen
+(`RowsWithoutWaveform`), and those are worked out, newest first, one at a
+time (`WaveformFill`). One that cannot be decoded, or not kept for want of
+room, waits half an hour and holds up no other.
+
+**A chosen folder is asked for less**: which files have Android's restore
+flag, only from Android 17, where it means something
+([keeping and deleting](#keeping-deleting-and-cleaning-up)). The
+listing of 2,000 files went from 1.1 s to 0.8 s.
+
+**A reading that does take a while says so**: after half a second a progress
+circle stands where the list will be, where it was a blank. Material has no
+indicator for what takes under 200 ms (m3.material.io, Progress indicators,
+read 2026-12-18).
+
+**Not a stored list.** CallVault keeps every recording in a database and
+shows that at once (bcfab70). It would win what is left, the folder's own
+listing - about a second at 2,000 - for a second copy on the phone of who
+called and when, and rules for a row whose file was moved or is gone.
+Android's media index knows lengths in a chosen folder as well, in 20 ms for
+500, but only with the audio permission, and not on a memory card it has not
+indexed, in a cloud folder or a hidden one.
+
 ## Playing a recording
 
 A recording plays inside the app, never handed to another: the first version
@@ -5577,8 +5691,9 @@ seeks; to a screen reader it is a slider, read as a time. The loudness is
 worked out from the file itself, decoded by Android's own decoder - the one
 the silence check after each call already uses - so there is no library, no
 native code, and nothing new for the reproducible build to match. It is
-worked out as a call is saved, an older recording's while the list is on
-screen (one at a time, stopping with the screen), or one played before
+worked out as a call is saved, an older recording's once its row is on
+screen (the rows there without one, newest first, one at a time, stopping
+with the screen: [reading the lists](#reading-the-lists)), or one played before
 then - with a plain slider until it is there - and kept in the app's cache: 800
 levels, a byte each, under a hash of the file name, which can hold a
 caller's, until the recording is deleted. A recording in no list is taken
@@ -5973,9 +6088,10 @@ Records every call. Messenger calls is on. Ready to record.* (TalkBack 17.1
 on the Honor, 2026-11-20) - so Memo's words sit in a cleared box, as Deck's
 and Multitrack's do (1.4), and one setting on takes its own verb. A look
 draws nothing that is not data: no meter moves between calls,
-no LED is lit for show. Opened, until its first look at the recorder lands,
-the header says *Checking* and draws it still, no mark lit and none spoken:
-nothing is starting, and nothing it marks has been read. Until 1.2 it showed
+no LED is lit for show. Opened, until its first reading of the phone and its
+first look at the recorder are both in, the header says *Checking* and draws
+it still, no mark lit and none spoken: nothing is starting, and nothing it
+marks has been read. Until 1.2 it showed
 the defaults for that moment - *Cannot record*, seconds with the recorder
 down - and in 1.2's first rework *Starting*, its animation running and the
 answering machine's and messengers' marks growing as the reading landed
@@ -6265,7 +6381,14 @@ the window again from its saved state with a view model made new
   the call out of reach; the waveform's file is untouched. Then it moves
   the folder back: the call is listed again and read as recorded, its
   waveform the one kept. The snackbar's words, Share and a recording
-  playing on are held by unit tests.
+  playing on are held by unit tests. On Android 17 the folder moved back is
+  not enough: the access goes as it is moved away, and does not come back
+  with it (the 17 emulator, 1.19.1 and 1.19.2 alike, 2026-12-19). So
+  Android documents it for every version - an app "doesn't retain access"
+  to what is moved or deleted (developer.android.com, "Access documents and
+  other files from shared storage") - but the emulators of 12 to 16 kept it. The call stays
+  out of reach, home asks for the folder, and once it is chosen again all is
+  as it was, the waveform too.
 
 ## Marks inside the recording
 
@@ -6436,8 +6559,9 @@ on its home screen, where a notification cannot.
   of them does, by each one's own expiry, a minute at least, where until
   1.19.1 it lasted from the note as long as the call's notice would have,
   or 30 days where that had no end. Delete and Undo find the recording by name in one look at every
-  place, no file opened for its length: the list's own read opens every
-  file of a chosen folder for that, in a broadcast's time. A place that
+  place, no file opened for its length: the list's own read opens each
+  file whose length it does not know yet, a chosen folder's every one the
+  first time, in a broadcast's time. A place that
   does not answer - MediaStore giving no cursor among them, which
   `ContentResolver.query` does when the provider crashes - is never read
   by Delete or Undo as the recording deleted for good, and a copy Undo
@@ -6917,8 +7041,8 @@ on its home screen, where a notification cannot.
   second notice beside it (1.4's review round 2).
 - **Recording saved elsewhere** (1.2) - once, at the first call saved away from
   the folder chosen in Settings because JemRec can no longer reach it: moved,
-  deleted, its drive taken out, or its access taken back (Android lets a folder's grant go when the
-  folder moves). Home says the same while it lasts, with *Choose again*, and
+  deleted, its drive taken out, or its access taken back (Android may let a folder's grant go when
+  the folder moves, and 17 does). Home says the same while it lasts, with *Choose again*, and
   Settings' *Saving to* with *Change* - the causes in one wording
   (`FolderAccess.WHY_LOST`), as two of the three had lost the drive. Choosing a folder Android would not let JemRec keep is
   refused, and said, rather than taken and fallen back from at every call; a
@@ -7728,7 +7852,7 @@ anything reads it (`PcmCopy`). Share's conversion mixes both sides on its own
 copy, and copies each encoded frame out before the muxer, which keeps a buffer
 until its writer's thread has taken it (`MediaAdapter::pushBuffer`). A release
 now gives an exception, handled as a file that could not be decoded: the
-waveform comes at its next turn, the silence check says nothing for that call,
+waveform comes at its row's next turn, the silence check says nothing for that call,
 or Share says it could not prepare the recording. The samples, the levels, the
 silence check's numbers and Share's AAC frames are the same as 1.9's, byte for
 byte (40 recordings, and five shared both ways, on the 12 and 17 emulators,
@@ -7761,7 +7885,7 @@ both debug builds; `decoder_pause` passed on 12 and 13 on the shrunk build (the
 watchdog fired 5 times on each, the app lived).
 
 **Checked.** The release check `decoder_pause` stops the app for 4 s while the
-list works out its waveforms, and holds its decoders' reads, and each chunk
+list works out its rows' waveforms, and holds its decoders' reads, and each chunk
 before it goes on, from then (the debug build's hold), until on 12 and 13 the
 watchdog has fired five times, 40 stops at most (three stops on 14 to 17,
 which have no such test): a thread of 1.9's parks there with a buffer out,
