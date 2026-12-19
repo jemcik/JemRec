@@ -201,13 +201,17 @@ internal class SettingsActions(
             // Being asked for: not known till the recorder has answered, and
             // not said to be off meanwhile - ten seconds at most.
             val known = it.overlayAllowed.takeUnless { allowed -> on && allowed != true }
-            it.copy(callButton = on, overlayAllowed = known).let { now -> now.copy(notificationsOff = notificationsNotice(now)) }
+            it.copy(callButton = on, overlayAllowed = known, overlayAsked = true).let { now -> now.copy(notificationsOff = notificationsNotice(now)) }
         }
         actions.run(Action.CALL_BUTTON) {
             // One at a time, and what is wanted read once it is its turn: two
             // quick flips are two connections to the recorder, whose order is
             // anyone's, and the last word is the preference's.
-            overlayTurns.withLock { matchOverlay(newest = { flip == flips }) }
+            try {
+                overlayTurns.withLock { matchOverlay(newest = { flip == flips }) }
+            } finally {
+                if (flip == flips) state.update { it.copy(overlayAsked = false) }
+            }
         }
     }
 

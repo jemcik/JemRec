@@ -2,7 +2,6 @@ package com.jemcik.jemrec.recordings
 
 import android.content.Context
 import android.content.IntentSender
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.minutesSeconds
@@ -223,16 +222,6 @@ internal object Recordings {
         )
     }
 
-    /** The same, for a source that does not know the duration: the file is
-     *  opened to ask. */
-    internal fun describe(
-        context: Context,
-        name: String,
-        uri: Uri,
-        sizeBytes: Long,
-        whenMillis: Long = 0L,
-    ) = describe(name, uri, sizeBytes, durationOf(context, uri), whenMillis)
-
     /** "Today 16:53" reads better than a date for the common case, which is a
      *  call from the last few minutes. In Latin digits and English words in
      *  any language, as the app's other times are (the looks' fonts have no
@@ -251,20 +240,6 @@ internal object Recordings {
     internal fun duration(millis: Long): String {
         if (millis <= 0) return "--:--"
         return minutesSeconds(millis / 1000)
-    }
-
-    /** For sources that do not already know the duration, in milliseconds.
-     *  Opens the file, so callers must be off the main thread - and they are. */
-    private fun durationOf(context: Context, uri: Uri): Long = try {
-        MediaMetadataRetriever().use { retriever ->
-            retriever.setDataSource(context, uri)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                ?.toLongOrNull() ?: 0L
-        }
-    } catch (t: Throwable) {
-        // A recording whose duration cannot be read still plays, and is still
-        // worth listing: it shows "--:--" rather than being hidden.
-        0L
     }
 
     private fun size(bytes: Long): String = when {

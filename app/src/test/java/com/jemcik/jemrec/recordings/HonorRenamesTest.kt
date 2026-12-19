@@ -140,6 +140,16 @@ class HonorRenamesTest {
         assertTrue("renamed all the same", File(dir, new).exists())
     }
 
+    /** Another folder's files, read as the folder was changed to Honor's:
+     *  the names there are left (1.19.2's review). */
+    @Test fun anotherFoldersFilesAreLeftThoughHonorsIsChosenMeanwhile() {
+        FakeFolder.file(old)
+        val other = android.provider.DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Other")
+        HonorRenames.fix(app, FolderRecordings.documents(app), other)
+        assertTrue(File(dir, old).exists())
+        assertFalse(File(dir, new).exists())
+    }
+
     @Test fun outsideHonorsFolderNothingIsRenamed() {
         dir = FakeFolder.install(app)
         FakeFolder.file(old)

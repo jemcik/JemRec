@@ -12,17 +12,27 @@ import com.jemcik.jemrec.capture.HeldWork.Companion.NOW
 import com.jemcik.jemrec.capture.HeldWork.Companion.PERIODIC
 import com.jemcik.jemrec.capture.HeldWork.Companion.USB_WATCH
 import com.jemcik.jemrec.capture.TestPhone
+import com.jemcik.jemrec.recorder.DaemonLauncher
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.OffMode
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
+import com.jemcik.jemrec.recordings.Recordings
 import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.setup.SetupStep
+import com.jemcik.jemrec.system.UsbDefault
+import com.jemcik.jemrec.ui.screens.outlivingEnds
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +48,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.shadows.ShadowLog
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The home screen's part in the recorder's lifecycle (MainViewModel), as it
@@ -70,12 +79,20 @@ class MainViewModelRecorderTest {
 
     /** Its work stopped and waited for, turning the main looper, before the
      *  app goes (as ScreenTest does). A connect's look is not cut short, and
-     *  takes up to 6 s. */
+     *  takes up to 6 s. Each step whatever the one before did: a port or a
+     *  job left over fails the tests after this one. */
     @After fun closeAll() {
         vm.viewModelScope.cancel()
-        until("the view model's work to stop", seconds = 10) { vm.viewModelScope.coroutineContext.job.isCompleted }
-        recorder?.close()
-        work.close()
+        try {
+            until("the view model's work to stop", seconds = 10) { vm.viewModelScope.coroutineContext.job.isCompleted }
+        } finally {
+            try {
+                outlivingEnds()
+            } finally {
+                recorder?.close()
+                work.close()
+            }
+        }
     }
 
     private fun until(what: String, seconds: Long = 15, done: () -> Boolean) {
@@ -121,7 +138,9 @@ class MainViewModelRecorderTest {
         // The Wi-Fi watch too, which opening the app (MainActivity) does not arm.
         assertEquals(setOf(PERIODIC, USB_WATCH, NOW, wifiWatch), armed())
         // The mode and the rest of pushMode, first thing, recorder up or not.
-        assertEquals(listOf("E", "V", "T", "Z", "f", "GQ", "N"), recorder!!.heard.map { it.key }.take(7))
+        // Beside the reading's own questions.
+        val pushed = listOf("E", "V", "T", "Z", "f", "GQ", "N")
+        assertEquals(pushed, recorder!!.heard.map { it.key }.filter { it in pushed }.take(7))
         // The quality as its rate: Standard's 32 kbps.
         assertEquals("32000", String(recorder!!.heard.first { it.key == "Z" }.payload))
         // Phone calls in stereo until Phone calls in mono is turned on.
@@ -283,6 +302,113 @@ class MainViewModelRecorderTest {
         assertFalse(said.toString(), "reviving the recorder failed" in said)
     }
 
+    /** JemRec opened with a recorder that takes the connection and then says
+     *  nothing: home and its list are there. Its settings were sent before
+     *  anything was read, seven waits of 1.5 to 10 s (1.19.2's review). */
+    @Test fun openedOverARecorderThatHangsTheListIsThere() {
+        pastTheQuestions()
+        val go = CountDownLatch(1)
+        Recordings.override = { emptyList() }
+        recorder = FakeRecorder(context).apply { stall = { go.await(30, TimeUnit.SECONDS) } }
+        try {
+            over(UiState(enabled = true, listUnread = true, recorderUnread = true))
+            vm.refreshSetup()
+            until("the list") { !state.listUnread }
+            assertEquals(SetupStep.READY, state.step)
+            assertFalse("not after the last setting was sent", recorder!!.heard.any { it.key == "N" })
+            assertTrue(state.recorderUnread)
+            go.countDown()
+            until("the check over") { !state.busy }
+        } finally {
+            go.countDown()
+            Recordings.override = null
+        }
+    }
+
+    /** Back in JemRec with its recorder down and a large folder still being
+     *  read: the restart begins as the recorder is found down, so the header
+     *  goes to Starting - not to a red "Cannot record" that stands until the
+     *  list is in (1.19.2's review). */
+    @Test fun theRestartDoesNotWaitForTheLists() {
+        pastTheQuestions()
+        val gap = DaemonLauncher.pingGapMs
+        DaemonLauncher.pingGapMs = 10
+        val go = CountDownLatch(1)
+        Recordings.override = { go.await(30, TimeUnit.SECONDS); emptyList() }
+        try {
+            over(UiState(step = SetupStep.READY, enabled = true, daemonRunning = true))
+            val shown = java.util.Collections.synchronizedSet(mutableSetOf<RecorderStatus>())
+            // As the screen sees it: at its own turn of the main thread, not
+            // inside the change.
+            vm.viewModelScope.launch(Dispatchers.Main) { vm.state.collect { shown += recorderStatus(it) } }
+            vm.refreshSetup()
+            until("the restart") { state.starting }
+            assertEquals("the lists still out", 1L, go.count)
+            assertFalse("no red word of it: $shown", RecorderStatus.CANNOT in shown)
+            // Over, and the recorder found down again: Starting still, as
+            // the restart has not let go - Tap to start again, offered now,
+            // would do nothing (1.19.2's review).
+            until("the restart's own end") { TestPhone.reviveLog(context).any { "recorder down" in it } }
+            turnFor(1_000)
+            assertTrue("until the lists are in too", state.starting)
+            go.countDown()
+            until("the check over") { !state.busy && !state.starting }
+            vm.startAgain()
+            assertTrue("and a tap starts it", state.starting)
+            until("that one over") { !state.starting }
+        } finally {
+            DaemonLauncher.pingGapMs = gap
+            go.countDown()
+            Recordings.override = null
+        }
+    }
+
+    /** A Keep JemRec paired that waited for a recorder, and that one refuses
+     *  it after the reading looked: read once more, so Settings says it was
+     *  refused, not that it waits for a recorder (1.19.2's review). */
+    @Test fun aWaitingChoiceRefusedAfterTheReadingIsSaidSo() {
+        pastTheQuestions()
+        Settings.Global.putString(context.contentResolver, KeepPaired.SETTING, null)
+        assertEquals(KeepPaired.Outcome.WAITING, runBlocking { KeepPaired.choose(context, true) })
+        val go = CountDownLatch(1)
+        recorder = FakeRecorder(context).apply {
+            replies["J"] = "PAIRING failed"
+            stall = { if (it == "J") go.await(30, TimeUnit.SECONDS) }
+        }
+        try {
+            over(UiState(enabled = true, listUnread = true, recorderUnread = true))
+            vm.refreshSetup()
+            until("the reading, the choice still out") {
+                !state.listUnread && !state.recorderUnread && recorder!!.heard.any { it.key == "J" }
+            }
+            assertFalse(state.keepPairedRefused)
+            go.countDown()
+            until("the check over") { !state.busy }
+            assertTrue(state.keepPairedRefused)
+        } finally {
+            go.countDown()
+        }
+    }
+
+    /** The USB card's tap, the recorder's write landing a moment after its
+     *  answer: the reading after it finds none, not the mode before - which
+     *  kept the card up with the way by hand (1.19.2's review). */
+    @Test fun aTapOnTheUsbCardWaitsForTheWrite() {
+        pastTheQuestions()
+        UsbDefault.keep(context, 4L)
+        var asked = 0
+        recorder = FakeRecorder(context).apply {
+            replies["U"] = "USB setting"
+            // The line of each answer is taken before this runs: the next's.
+            stall = { if (it == "U") replies["U"] = if (++asked < 3) "USB default 4" else "USB default 0" }
+        }
+        over(UiState(step = SetupStep.READY, enabled = true, daemonRunning = true, usbDefaultFunctions = 4L))
+        ran { vm.setUsbDefaultNone() }
+        assertEquals(0L, state.usbDefaultFunctions)
+        assertFalse("the card says it did not stay", state.usbDefaultDidNotStay)
+        assertFalse("it stayed", UsbDefault.didNotStay(context, 4L))
+    }
+
     /** A view model over [given], in place of the one set up above. */
     private fun over(given: UiState) {
         vm.viewModelScope.cancel()
@@ -372,9 +498,9 @@ class MainViewModelRecorderTest {
             UiState(step = SetupStep.READY, enabled = true, daemonRunning = true),
             UiState(step = SetupStep.READY, enabled = false, daemonRunning = false),
             UiState(step = SetupStep.NEEDS_CONNECTION, enabled = true, daemonRunning = false),
-            // Nothing read yet: daemonRunning is its default, not the
-            // recorder's word (review, 2026-11-18).
-            UiState(step = SetupStep.READY, enabled = true, daemonRunning = false, listUnread = true),
+            // The recorder not asked yet: daemonRunning is its default, not
+            // its word (review, 2026-11-18).
+            UiState(step = SetupStep.READY, enabled = true, daemonRunning = false, recorderUnread = true),
         )) {
             over(given)
             vm.onWifiAvailable()

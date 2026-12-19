@@ -359,6 +359,14 @@ internal class FakeFolder : ContentProvider() {
          *  null makes none, and the provider says so with no uri. */
         var creates: (String) -> String? = { it }
 
+        /** What opening a document gives in its file's place - a pipe, a
+         *  failure thrown; null, the file. */
+        var opens: (File) -> ParcelFileDescriptor? = { null }
+
+        /** Run as the folder's own document is asked for - whether it is
+         *  there - before the answer. */
+        var asked: () -> Unit = {}
+
         /** How many times the folder has been listed. */
         var listed = 0
 
@@ -372,6 +380,8 @@ internal class FakeFolder : ContentProvider() {
             listing = null
             children = null
             creates = { it }
+            opens = { null }
+            asked = {}
             listed = 0
             byId.clear()
             Robolectric.setupContentProvider(FakeFolder::class.java, AUTHORITY)
@@ -405,6 +415,7 @@ internal class FakeFolder : ContentProvider() {
         // The folder's own document - asked whether it is there - one row,
         // while the folder is.
         if (uri.lastPathSegment != "children" && DocumentsContract.getDocumentId(uri) == treeId) {
+            asked()
             if (dir.isDirectory) cursor.addRow(columns.map { if (it == Document.COLUMN_DOCUMENT_ID) treeId else null }.toTypedArray<Any?>())
             return cursor
         }
@@ -474,6 +485,7 @@ internal class FakeFolder : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         granted()
         val file = byId[DocumentsContract.getDocumentId(uri)] ?: throw FileNotFoundException("$uri")
+        opens(file)?.let { return it }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
     }
 

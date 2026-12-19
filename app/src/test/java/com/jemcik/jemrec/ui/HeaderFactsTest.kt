@@ -115,10 +115,46 @@ class HeaderFactsTest {
         assertEquals(RecorderStatus.CHECKING, recorderStatus(unread))
         assertEquals(null, instruction(unread))
         assertEquals(RecorderStatus.OFF, recorderStatus(unread.copy(enabled = false)))
-        assertEquals(RecorderStatus.STARTING, recorderStatus(unread.copy(starting = true)))
+        // Nor while it is started again, found down before the lists are in:
+        // its marks would come up as they land.
+        assertEquals(RecorderStatus.CHECKING, recorderStatus(unread.copy(starting = true)))
+        assertEquals(RecorderStatus.STARTING, recorderStatus(unread.copy(starting = true, listUnread = false, recorderUnread = true)))
         val marks = marks(unread, answering = true)
         assertEquals(emptyList<HeaderMark>(), litMarks(marks, RecorderStatus.CHECKING))
         assertEquals("Checking.", headerSpeech(unread, marks))
+    }
+
+    /** A setting's own row in Settings is marked as it is set, the recorder
+     *  heard from or not: dark beside a switch that is on until the header
+     *  had its answer (1.19.2's review). And with JemRec off the machine's
+     *  mark is there with the lists, not when the recorder is found down. */
+    @Test fun aSettingsRowIsMarkedWithoutTheRecordersWord() {
+        val asked = ready.copy(daemonRunning = false, recorderUnread = true)
+        for (marked in listOf(Marked.MODE, Marked.ANSWERING)) {
+            assertTrue("$marked", headerMark(marked, marks(asked, answering = true), rowStatus(asked)).lit)
+        }
+        val off = asked.copy(enabled = false)
+        assertTrue(headerMark(Marked.ANSWERING, marks(off, answering = true), recorderStatus(off)).lit)
+        assertFalse("off, no mode applies", headerMark(Marked.MODE, marks(off, answering = true), rowStatus(off)).lit)
+        assertFalse("nothing read", marks(off.copy(listUnread = true), answering = true).answering)
+    }
+
+    /** The lists and settings in and the recorder not heard from yet, or the
+     *  other way round: still Checking, no mark lit - the header changes once,
+     *  when both are in (1.19.2). Off is the switch's own word, and said. */
+    @Test fun theHeaderWaitsForBothHalvesOfAReading() {
+        for (half in listOf(
+            ready.copy(daemonRunning = false, recorderUnread = true),
+            ready.copy(daemonRunning = true, listUnread = true),
+        )) {
+            assertEquals(RecorderStatus.CHECKING, recorderStatus(half))
+            assertEquals(null, instruction(half))
+            assertEquals(emptyList<HeaderMark>(), litMarks(marks(half, answering = true), recorderStatus(half)))
+            assertEquals("Checking.", headerSpeech(half, marks(half, answering = true)))
+            assertEquals(RecorderStatus.OFF, recorderStatus(half.copy(enabled = false)))
+            assertFalse("no pairing screen over a recorder not asked", pairingLostOnHome(half.copy(pairingRefused = true)))
+        }
+        assertEquals(RecorderStatus.READY, recorderStatus(ready.copy(daemonRunning = true)))
     }
 
     /** Nothing read yet, in any state: the answering machine's and the

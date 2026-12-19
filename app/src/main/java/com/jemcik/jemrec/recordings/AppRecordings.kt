@@ -101,31 +101,35 @@ internal object AppRecordings {
             ?: emptyList()
 
     /** The files there, less the empty and the trashed. */
-    fun list(context: Context, files: List<File>): List<Recording> =
-        files.filter(::listed)
-            .mapNotNull { file ->
-                runCatching {
-                    Recordings.describe(context, file.name, uriOf(context, file), file.length(), whenMillis = file.lastModified())
-                        .copy(filePath = file.absolutePath)
-                }.getOrNull()
-            }
+    fun list(context: Context, files: List<Pair<File, RecordingLengths.Asked>>): List<Recording> =
+        described(context, files.filter { listed(it.first) }, durations = true)
+
+    /** What [file]'s length is asked by (RecordingLengths) - its own name,
+     *  trashed or not - with the file; null for one FileProvider has no uri
+     *  for. */
+    fun asked(context: Context, file: File): Pair<File, RecordingLengths.Asked>? = runCatching {
+        val name = TrashNames.parse(file.name)?.first ?: file.name
+        file to RecordingLengths.Asked(name, uriOf(context, file), file.length(), file.lastModified())
+    }.getOrNull()
+
+    private fun described(context: Context, files: List<Pair<File, RecordingLengths.Asked>>, durations: Boolean): List<Recording> {
+        val lengths = if (durations) RecordingLengths.of(context, files.map { it.second }) else LongArray(files.size)
+        return files.mapIndexed { i, (file, asked) ->
+            Recordings.describe(asked.name, asked.uri, asked.sizeBytes ?: 0L, lengths[i], asked.modifiedMillis)
+                .copy(filePath = file.absolutePath)
+        }
+    }
 
     /** Whether [list] lists [file]. */
     fun listed(file: File): Boolean = file.isFile && file.length() > 0 && TrashNames.parse(file.name) == null
 
     /** What is in the trash there. With no [durations], no file is opened
      *  to ask for its length (RecordingLibrary.whereabouts). */
-    fun trashed(context: Context, files: List<File>, durations: Boolean = true): List<Recording> =
-        files.mapNotNull { file ->
-            val (name, expires) = TrashNames.parse(file.name) ?: return@mapNotNull null
-            runCatching {
-                val uri = uriOf(context, file)
-                (
-                    if (durations) Recordings.describe(context, name, uri, file.length(), whenMillis = file.lastModified())
-                    else Recordings.describe(name, uri, file.length(), durationMillis = 0L, whenMillis = file.lastModified())
-                    ).copy(filePath = file.absolutePath, expiresAtMillis = expires)
-            }.getOrNull()
-        }
+    fun trashed(context: Context, files: List<Pair<File, RecordingLengths.Asked>>, durations: Boolean = true): List<Recording> {
+        val trashed = files.filter { TrashNames.parse(it.first.name) != null }
+        return described(context, trashed, durations)
+            .mapIndexed { i, it -> it.copy(expiresAtMillis = TrashNames.parse(trashed[i].first.name)?.second) }
+    }
 
     /** Delete for good what has waited its time, by [now]. How many went. */
     fun purgeExpired(files: List<File>, now: Long): Int = files.count { file ->

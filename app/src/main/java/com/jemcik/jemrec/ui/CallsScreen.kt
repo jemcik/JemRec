@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
@@ -57,9 +58,10 @@ fun CallsScreen(
     // Nothing read yet: the calls are not known. Whether the call log may be
     // read is - the view model reads it as it is made - so the card asking
     // for it shows at once where it is not allowed, and no card or list
-    // where it is (reviews, 2026-11-18).
-    if (state.listUnread && state.canReadCallLog) {
-        Box(modifier.fillMaxSize())
+    // where it is (reviews, 2026-11-18). One wait whether the recordings are
+    // in or not: two had the circle go and come back as they landed.
+    if (state.canReadCallLog && (state.listUnread || state.calls.isEmpty() && state.callsUnread)) {
+        Box(modifier.fillMaxSize().padding(top = 56.dp), contentAlignment = Alignment.TopCenter) { StillReading() }
         return
     }
     // The tab is the call log; without it there is nothing to show but the
@@ -135,7 +137,7 @@ fun CallsScreen(
                     )
                 }
             }
-            if (state.calls.isEmpty() && !state.listUnread && !state.callsUnread) {
+            if (state.calls.isEmpty()) {
                 item {
                     Text(
                         "No calls in the call log yet.",

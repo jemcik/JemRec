@@ -21,6 +21,7 @@ import com.jemcik.jemrec.system.AutoStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -229,7 +230,7 @@ internal class RecorderAndSetup(
             // or home stayed at Checking and the other screens blank until
             // the next return to the app (review, 2026-11-18). The failure
             // still goes on to be said (holdingBusy).
-            if (t !is CancellationException && state.value.listUnread) {
+            if (t !is CancellationException && (state.value.listUnread || state.value.recorderUnread)) {
                 try {
                     reading.now()
                 } catch (r: Throwable) {
@@ -241,7 +242,7 @@ internal class RecorderAndSetup(
         }
     }
 
-    private suspend fun checkSetup() {
+    private suspend fun checkSetup(): Unit = coroutineScope {
         // DELIBERATELY NOT BLANKING THE STEP.
         //
         // This set CHECKING first, so every return to the app replaced the card
@@ -261,7 +262,11 @@ internal class RecorderAndSetup(
         // Keep the daemon's recording mode in step with the app's settings, even
         // when the daemon was already up (so revive did not run). Cheap, and it
         // is how the daemon learns automatic vs ask-first after a plain reopen.
-        CaptureDaemon.pushMode(app)
+        // Beside the rest, not before it: seven questions, and a recorder
+        // that takes the connection and says nothing is waited for 1.5 to 10
+        // s at each - no list, no home even, until the last (1.19.2's review).
+        val keepPaired = KeepPaired.waiting(app) to KeepPaired.refused(app)
+        val told = launch { CaptureDaemon.pushMode(app) }
         val step = Setup.currentStep(app)
         val background = if (step == SetupStep.NEEDS_BACKGROUND_CHOICE) {
             withContext(Dispatchers.IO) { AutoStart.screen(app) }
@@ -292,7 +297,6 @@ internal class RecorderAndSetup(
         }
 
         if (step == SetupStep.FINISHING) finishSetupInternal()
-        reading.now()
 
         // THE SCREEN MUST NOT KEEP A READING IT ALREADY KNOWS IS BEING FIXED.
         //
@@ -305,10 +309,18 @@ internal class RecorderAndSetup(
         // "sometimes it says the recorder is not running" half of the app
         // starting inconsistently.
         //
-        // So bring it up here and say so while it happens.
-        if (step == SetupStep.READY && state.value.enabled && !state.value.daemonRunning) {
-            reviveInBackground()
+        // So bring it up here and say so while it happens - as the recorder's
+        // word is in, not once the lists are too: a large folder's take
+        // longer, and the red sentence stood meanwhile (1.19.2's review).
+        reading.now {
+            if (step == SetupStep.READY && state.value.enabled && !state.value.daemonRunning) {
+                reviveInBackground()
+            }
         }
+        told.join()
+        // A Keep JemRec paired that waited for a recorder goes with them, and
+        // may have been carried out, or refused, after the reading read it.
+        if (KeepPaired.waiting(app) to KeepPaired.refused(app) != keepPaired) reading.now()
     }
 
     /**
@@ -329,9 +341,9 @@ internal class RecorderAndSetup(
 
     private fun reviveIfDown(request: CaptureDaemon.Request) {
         val s = state.value
-        // Not before anything is read: daemonRunning is then its default,
-        // not the recorder's word (review, 2026-11-18).
-        if (s.step == SetupStep.READY && s.enabled && !s.daemonRunning && !s.listUnread) reviveInBackground(request)
+        // Not before the recorder is asked: daemonRunning is then its
+        // default, not the recorder's word (review, 2026-11-18).
+        if (s.step == SetupStep.READY && s.enabled && !s.daemonRunning && !s.recorderUnread) reviveInBackground(request)
     }
 
     private var pairingWatch: Job? = null
@@ -653,7 +665,7 @@ internal class RecorderAndSetup(
             } finally {
                 // Whatever happened: "Starting..." outranks "Ready" in the
                 // header, and left set it stays there with the recorder up -
-                // unless another start is still under way (startingEnded).
+                // unless another start is still under way (StartsUnderWay.end).
                 if (on) starts.end()
             }
         }
@@ -704,6 +716,7 @@ internal class RecorderAndSetup(
     fun setUsbDefaultNone() = actions.run(Action.USB_DEFAULT_NONE) {
         val outcome = com.jemcik.jemrec.system.UsbDefault.setNone(app)
         log.tell(com.jemcik.jemrec.system.UsbDefault.said(outcome, RecorderHealth.cause(app)))
+        if (outcome == com.jemcik.jemrec.system.UsbDefault.Outcome.SETTING) com.jemcik.jemrec.system.UsbDefault.settle(app)
         reading.now()
     }
 

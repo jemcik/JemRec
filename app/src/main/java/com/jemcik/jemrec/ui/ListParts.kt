@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,10 +14,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,8 +35,10 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +54,7 @@ import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookFonts
 import com.jemcik.jemrec.ui.theme.multitrackColors
+import kotlinx.coroutines.delay
 
 /**
  * What time it is, for the lists' day headings. The clock, except in the
@@ -117,6 +127,41 @@ internal fun YieldingRow(gap: Dp, content: @Composable () -> Unit) {
                 x += it.width + gapPx
             }
         }
+    }
+}
+
+/** How long a first reading may take before [StillReading] says so. */
+private const val SAID_AFTER_MS = 500L
+
+/** A CircularProgressIndicator's own size (Material 3's tokens). */
+private val CIRCLE = 40.dp
+
+/**
+ * A first reading still out, where what it reads will be: the two lists, and
+ * the screens that wait for it. It was a blank, for as long as it took - the
+ * list of issue #211's picture. Not at once: most are in before half a
+ * second, and Material has no indicator for what takes under 200 ms
+ * (m3.material.io, Progress indicators, read 2026-12-18). Said to a screen
+ * reader as it comes, not only where a finger finds it (WCAG 2.2, 4.1.3):
+ * its place, at its size, is there from the start, as Compose announces a
+ * change in a live region, not one that appears with its words - and a place
+ * of no size is not one to it
+ * (AndroidComposeViewAccessibilityDelegateCompat, ui 1.13.1, 2026-12-18).
+ */
+@Composable
+internal fun StillReading(modifier: Modifier = Modifier) {
+    var said by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SAID_AFTER_MS)
+        said = true
+    }
+    Box(
+        modifier.defaultMinSize(CIRCLE, CIRCLE).semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            if (said) contentDescription = "Loading"
+        },
+    ) {
+        if (said) CircularProgressIndicator()
     }
 }
 

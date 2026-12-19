@@ -138,7 +138,7 @@ internal object Waveforms {
         WaveformDecoder.workOut(name, context, uri, { true }, workers, join)
 
     /** Whether [name]'s levels are kept, without reading them: the list's
-     *  fill-in asks it of every recording, each time the list is read. */
+     *  fill-in asks it of the rows on screen. */
     fun has(context: Context, name: String): Boolean =
         override?.invoke(name) != null || WaveformCache.has(context, name)
 

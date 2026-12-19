@@ -57,6 +57,9 @@ object DaemonLauncher {
     private const val PING_ATTEMPTS = 5
     private const val PING_RETRY_GAP_MS = 600L
 
+    /** The wait between two of them; the tests' own, shorter. */
+    internal var pingGapMs = PING_RETRY_GAP_MS
+
     /** Up to three seconds for a pkill-ed daemon to let go of the port. */
     private const val PORT_FREE_ATTEMPTS = 20
     private const val PORT_FREE_GAP_MS = 150L
@@ -133,7 +136,7 @@ object DaemonLauncher {
     internal suspend fun probeConfirmed(context: Context): DaemonClient.Answer? {
         repeat(PING_ATTEMPTS) { attempt ->
             DaemonClient.probe(context)?.let { return it }
-            if (attempt < PING_ATTEMPTS - 1) delay(PING_RETRY_GAP_MS)
+            if (attempt < PING_ATTEMPTS - 1) delay(pingGapMs)
         }
         return null
     }

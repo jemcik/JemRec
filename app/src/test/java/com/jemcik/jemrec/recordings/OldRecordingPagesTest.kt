@@ -129,6 +129,26 @@ class OldRecordingPagesTest {
         assertFalse("not marked through", OldRecordingPages.goneThrough(app))
     }
 
+    /** Another folder chosen while the pass ran: the new one answers, but
+     *  for itself - the old one's files could no longer be opened, and it is
+     *  gone through should it be chosen again (1.19.2's review). */
+    @Test fun aFolderChangedWhileThePassRanIsNotMarkedThrough() {
+        File(dir, ours).writeBytes(OggSamples.recording())
+        val before = FakeFolder.tree.toString()
+        val shown = FakeFolder.shows
+        FakeFolder.shows = { file ->
+            val row = shown(file)
+            FakeFolder.install(app, "primary:Other")
+            row
+        }
+        OldRecordingPages.runIfDue(app)
+        assertEquals("the new one is there", true, RecordingStore.folderReachable(app))
+        assertFalse(before in Prefs.of(app).getStringSet("old_pages_done_in", emptySet()).orEmpty())
+        // The new one's turn is its own.
+        OldRecordingPages.runIfDue(app)
+        assertTrue(OldRecordingPages.goneThrough(app))
+    }
+
     /** A listing of the folder that failed lists nothing: not taken for
      *  the folder gone through. The folder itself still answers - failed
      *  whole, the pass stopped at the folder unreachable, before this was

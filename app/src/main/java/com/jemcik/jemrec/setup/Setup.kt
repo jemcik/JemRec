@@ -560,6 +560,31 @@ object Setup {
             return SetupStep.READY
         }
 
+        // A RECORDER THAT IS MERELY DOWN IS NOT AN UNCONFIGURED PHONE.
+        //
+        // The same rule as the switch above, for the same reason. Every check
+        // past the recorder's is about ADB, and ADB is deliberately turned off
+        // between calls - so a phone whose daemon happened to be down answered
+        // "needs Wireless debugging" and was shown step 2 of the setup wizard,
+        // days after setup finished. Reported as the app starting "very
+        // inconsistently": the home screen, a stopped recorder, or the wizard,
+        // decided by nothing but whether the daemon was up at that instant.
+        //
+        // Both facts are required. A keypair says pairing happened; the granted
+        // permission says setup FINISHED, since finish() is the only thing that
+        // grants it - and it is also exactly what revive() needs to re-arm
+        // Wireless debugging on its own. Being able to repair this without the
+        // user is what makes it not their problem. Bringing the daemon back is
+        // the keep-alive job's business, which recheckSetup() has already
+        // kicked, and the home screen says whether the recorder is running.
+        //
+        // And so before the recorder is asked: up or down, such a phone is
+        // READY, and a recorder that is down takes 2.4 s to be found so
+        // (DaemonLauncher.isRunningConfirmed). Asked first until 1.19.2, it held
+        // setup's checking card over the recordings for that long at every
+        // start without a recorder (issue #211).
+        if (world.hasIdentity() && world.isComplete()) return SetupStep.READY
+
         // THE RECORDER RUNNING IS WHAT "SET UP" MEANS. Asked before anything
         // about ADB, and that order is the whole point of the architecture.
         //
@@ -596,28 +621,6 @@ object Setup {
             }
             Log.i(TAG, "setup: found our recorder with no identity to go with it, retiring it")
             world.retireDaemon()
-        }
-
-        // A RECORDER THAT IS MERELY DOWN IS NOT AN UNCONFIGURED PHONE.
-        //
-        // The same rule as the switch above, for the same reason. Every check
-        // past this point is about ADB, and ADB is deliberately turned off
-        // between calls - so a phone whose daemon happened to be down answered
-        // "needs Wireless debugging" and was shown step 2 of the setup wizard,
-        // days after setup finished. Reported as the app starting "very
-        // inconsistently": the home screen, a stopped recorder, or the wizard,
-        // decided by nothing but whether the daemon was up at that instant.
-        //
-        // Both facts are required. A keypair says pairing happened; the granted
-        // permission says setup FINISHED, since finish() is the only thing that
-        // grants it - and it is also exactly what revive() needs to re-arm
-        // Wireless debugging on its own. Being able to repair this without the
-        // user is what makes it not their problem. Bringing the daemon back is
-        // the keep-alive job's business, which recheckSetup() has already
-        // kicked, and the home screen says whether the recorder is running.
-        if (world.hasIdentity() && world.isComplete()) {
-            Log.i(TAG, "setup: set up, recorder down - leaving it to the keep-alive")
-            return SetupStep.READY
         }
 
         // Only worth attempting once Wireless debugging is on: adb over the

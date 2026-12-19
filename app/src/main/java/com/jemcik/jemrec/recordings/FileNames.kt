@@ -87,7 +87,10 @@ object FileNames {
     val honorFolderUri: Uri get() = DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE, HONOR_FOLDER_ID)
 
     /** Whether recordings are going to [HONOR_FOLDER] now. */
-    fun inHonorFolder(context: Context): Boolean = RecordingStore.treeUri(context)
+    fun inHonorFolder(context: Context): Boolean = isHonorFolder(RecordingStore.treeUri(context))
+
+    /** Whether [tree], a folder chosen, is [HONOR_FOLDER]. */
+    fun isHonorFolder(tree: Uri?): Boolean = tree
         ?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
         .equals(HONOR_FOLDER_ID, ignoreCase = true)
 

@@ -13,8 +13,9 @@ internal enum class RecorderStatus {
     /** Switched on and not yet finished starting: the recorder being
      *  rebuilt, a few seconds. */
     STARTING,
-    /** Switched on, and nothing read yet: the window just opened
-     *  (UiState.listUnread), its first look at the recorder out. Said as
+    /** Switched on, and not everything read yet: the window just opened, its
+     *  first look at the recorder out (UiState.recorderUnread) or at the
+     *  settings that say whether it can ask (listUnread). Said as
      *  that and drawn still, no mark lit, since nothing is starting and no
      *  setting it marks has been read: the defaults said "Cannot record"
      *  until the first reading landed, seconds on a phone with the recorder
@@ -30,11 +31,21 @@ internal enum class RecorderStatus {
 
 internal fun recorderStatus(state: UiState): RecorderStatus = when {
     !state.enabled -> RecorderStatus.OFF
-    state.starting -> RecorderStatus.STARTING
+    // Before Starting: the recorder is started again as it is found down,
+    // the lists in or not, and the answering machine's and messengers' marks
+    // would come up beside the animation as they land.
     state.listUnread -> RecorderStatus.CHECKING
+    state.starting -> RecorderStatus.STARTING
+    state.recorderUnread -> RecorderStatus.CHECKING
     state.daemonRunning -> if (cannotAsk(state)) RecorderStatus.CANNOT else RecorderStatus.READY
     else -> RecorderStatus.CANNOT
 }
+
+/** The status a setting's own row draws its mark by, in Settings: what is set
+ *  is known once the screen is drawn, whatever the recorder says - the
+ *  header's Checking would have each mark dark beside a switch that is on,
+ *  until it is in. */
+internal fun rowStatus(state: UiState): RecorderStatus = recorderStatus(state.copy(recorderUnread = false))
 
 /** In Ask first, its question cannot show, so no call is recorded, the
  *  recorder up or not: JemRec's notifications off, or the question's own
@@ -77,10 +88,10 @@ internal fun marks(state: UiState, answering: Boolean) = Marks(
     // The machine is the recorder's, and off with all debugging there is no
     // recorder: set, but not answering, so not lit. Neither it nor the
     // messengers before anything is read: the machine's settings and the
-    // apps installed come with the first reading, and their marks grew as
-    // it landed, in every state and in what a screen reader heard (reviews,
-    // 2026-11-18). The mode and auto-delete are the preferences', there from
-    // the first frame.
+    // apps installed come with the first reading's lists, and their marks
+    // grew as they landed, in every state and in what a screen reader heard
+    // (reviews, 2026-11-18). The recorder has no say in either. The mode and
+    // auto-delete are the preferences', there from the first frame.
     answering = answering && !state.debuggingOff && !state.listUnread,
     messengers = !state.listUnread && state.voipSupported && state.voipInstalled.any { it.pkg in state.voipEnabled },
     autoDeleteDays = state.autoDeleteAfterDays,

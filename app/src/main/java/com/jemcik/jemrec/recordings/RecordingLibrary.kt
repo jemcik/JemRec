@@ -123,6 +123,9 @@ internal object RecordingLibrary {
     ) {
         private val app = context.applicationContext
         private val stored by lazy { MediaStoreRecordings.listings(app) }
+
+        /** App storage's [files], each with what its length is asked by. */
+        val inApp: List<Pair<File, RecordingLengths.Asked>> by lazy { files.mapNotNull { AppRecordings.asked(app, it) } }
         val inStandard: List<Recording> get() = stored?.kept.orEmpty()
         val inStandardTrash: List<Recording> get() = stored?.trashed.orEmpty()
         val standardListed: Boolean get() = stored != null
@@ -133,7 +136,7 @@ internal object RecordingLibrary {
      *  right first (HonorRenames) - app storage's, and MediaStore's. */
     fun scan(context: Context): Scan {
         val tree = RecordingStore.treeUri(context)
-        val listed = FolderRecordings.listing(context, tree)?.let { HonorRenames.fix(context, it) }
+        val listed = FolderRecordings.listing(context, tree)?.let { HonorRenames.fix(context, it, tree) }
         return Scan(listed ?: emptyList(), AppRecordings.files(context), folderListed = listed != null, context, tree)
     }
 
@@ -148,13 +151,20 @@ internal object RecordingLibrary {
         val scan = scan(context)
         val recordings = list(context, scan)
         val trashed = trashed(context, scan)
+        // Only from a listing the folder answered: lost a while, it would
+        // have every recording's length read again when it came back. And
+        // only the folder chosen still: a reading of the one before, ending
+        // after the new one's, would forget the new one's (1.19.2's review).
+        if (scan.folderListed && scan.tree == RecordingStore.treeUri(context)) {
+            RecordingLengths.prune(context, scan.documents.map { it.asked } + scan.inApp.map { it.second })
+        }
         return Library(recordings, trashed, scan.answered)
     }
 
     /** Every copy [scan] found outside Recently deleted, a row each, as
      *  found: the list below keeps one a name. */
     internal fun copies(context: Context, scan: Scan): List<Recording> =
-        scan.inStandard + FolderRecordings.list(context, scan.documents) + AppRecordings.list(context, scan.files)
+        scan.inStandard + FolderRecordings.list(context, scan.documents) + AppRecordings.list(context, scan.inApp)
 
     /** Every recording, newest first. */
     fun list(context: Context, scan: Scan = scan(context), withCallers: Boolean = true): List<Recording> {
@@ -198,7 +208,7 @@ internal object RecordingLibrary {
         val found = (
             inMediaStore +
                 FolderRecordings.trashed(context, scan.documents).filter { (it.name to it.expiresAtMillis) !in sameFile } +
-                AppRecordings.trashed(context, scan.files)
+                AppRecordings.trashed(context, scan.inApp)
             )
             .sortedWith(compareBy(nullsLast()) { it.expiresAtMillis })
         return RecordingMarks.withCallers(context, RecordingMarks.Starts.onto(context, found))
@@ -225,9 +235,9 @@ internal object RecordingLibrary {
      * [Whereabouts] from one [Scan], no file opened for its length - only an
      * empty one, to tell a save under way, as [list] does: what the
      * after-call notice's Delete and Undo ask, in a broadcast (AfterCall).
-     * [list] opens every file of a chosen folder and app storage for its
-     * length and reads the marks of any it has not heard of - all of them
-     * after a reinstall - and goAsync's work is still to be "relatively
+     * [list] opens each file of a chosen folder and app storage whose length
+     * it does not know yet (RecordingLengths), and reads the marks of any it
+     * has not heard of - all of them after a reinstall - and goAsync's work is still to be "relatively
      * responsive", blocking the broadcasts after it until done
      * (BroadcastReceiver.goAsync, developer.android.com, read 2026-12-17).
      * Listed as [list] lists, less its other filters: a file still being
@@ -244,7 +254,7 @@ internal object RecordingLibrary {
             scan.inStandardTrash +
                 FolderRecordings.trashed(context, scan.documents, durations = false)
                     .filter { (it.name to it.expiresAtMillis) !in sameFile } +
-                AppRecordings.trashed(context, scan.files, durations = false)
+                AppRecordings.trashed(context, scan.inApp, durations = false)
             ).groupBy { it.name }
         return Whereabouts(listed, trashed, scan.answered)
     }

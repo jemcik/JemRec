@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.job
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,10 +55,21 @@ class AnswerTestCallTest {
     @After fun closeAll() {
         scope.cancel()
         recorder.close()
-        // The one-arming flag is the process's: an arming a failed test left
-        // in flight would refuse the next test's. So is a take's mark.
-        eventually("no arming in flight") { !testArming.get() }
-        Greeting.letGoOfAnyTake()
+        try {
+            // The one-arming flag is the process's: an arming a failed test
+            // left in flight would refuse the next test's.
+            eventually("no arming in flight") { !testArming.get() }
+        } finally {
+            // The microphone's hold too, which a test leaves running: up to
+            // 31 s, into the classes after this one, where outlivingEnds
+            // finds it. Until none is left: a stop cut short as it asks
+            // begins a hold of its own.
+            eventually("nothing left past the screen") {
+                AnswerController.outliving.coroutineContext.job.run { cancelChildren(); children.all { it.isCompleted } }
+            }
+            // A take's mark is the process's too.
+            Greeting.letGoOfAnyTake()
+        }
     }
 
     private fun eventually(what: String, done: () -> Boolean) {

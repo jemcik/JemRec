@@ -323,7 +323,8 @@ internal object AfterCall {
         if (late && verdict != AudioCheck.Verdict.SILENT) {
             Log.i(TAG, "aftercall: ${FileNames.forLog(saved.name)} is from a while ago, not announcing it")
             // Not announced, but drawn: its waveform as any saved call's, or
-            // it waited for the list's fill-in - the app open, its turn come.
+            // it waited for the list's fill-in - the app open, its row on
+            // screen.
             parts.forEach { Waveforms.levels(context, it.name, it.uri) }
             return
         }
@@ -772,7 +773,8 @@ internal object AfterCall {
      * at a time ([acting]): two, each looking before the other moved, would
      * both move. Where it is, by name, from one look at every place, no file
      * opened for its length (RecordingLibrary.whereabouts): the list's own
-     * read opens every file of a chosen folder, in a broadcast's time.
+     * read opens each file it has no length of yet - a chosen folder's every
+     * one, the first time - in a broadcast's time.
      */
     fun delete(context: Context, call: Call) {
         synchronized(acting) {

@@ -497,6 +497,77 @@ class OggPagesTest {
         assertEquals(false, endsTheStream(mended(file(40)).first, size = -1))
     }
 
+    // --- the length from the first page and the last --------------------------
+
+    /** [file] as the app's encoder has it: a pre-skip of 312 samples. */
+    private fun recorded(count: Int): ByteArray = file(count).also {
+        ByteBuffer.wrap(it, 28 + 10, 2).order(ByteOrder.LITTLE_ENDIAN).putShort(312)
+    }
+
+    private fun millis(file: ByteArray, size: Long = file.size.toLong()) = OggPages.millis(
+        { offset, into, at, length ->
+            val n = minOf(length.toLong(), file.size - offset).toInt()
+            if (n > 0) file.copyInto(into, at, offset.toInt(), offset.toInt() + n)
+            n
+        },
+        size,
+    )
+
+    /** [samples] as Android says them: microseconds, then to the nearest
+     *  millisecond (StagefrightMetadataRetriever: (maxDurationUs + 500) / 1000). */
+    private fun android(samples: Long) = (samples * 1_000_000 / 48_000 + 500) / 1000
+
+    /** The last page's position less the pre-skip, in whole milliseconds:
+     *  100 packets of 20 ms less 312 samples. A recording from before 1.2
+     *  says where its last packet starts, and Android gives that: a packet
+     *  less, and not put right here - a row's length does not change by who
+     *  read it. */
+    @Test fun aFilesLengthIsItsLastPagesPosition() {
+        val before = recorded(count = 100)
+        assertEquals(1974L, millis(before))
+        assertEquals(android(99 * 960L - 312), millis(before))
+        val since = mended(before).first
+        assertEquals(android(100 * 960L - 312), millis(since))
+        // Shorter than the pre-skip: nothing, not less than nothing.
+        assertEquals(0L, millis(recorded(count = 1)))
+    }
+
+    /** "OggS" inside the last page's packet, and a page that starts there:
+     *  not the file's last page, whatever position it says. */
+    @Test fun aPageInsideThePacketIsNotTheLast() {
+        val inside = page(seq = 9, position = 48_000_000L, body = ByteArray(20))
+        val packet = packet(1, 400).also { inside.copyInto(it, 100) }
+        val file = recorded(count = 3) + page(seq = 5, position = 4 * 960L, body = packet, type = 4)
+        assertEquals(android(4 * 960L - 312), millis(file))
+    }
+
+    /** What two pages do not settle is Android's to say. */
+    @Test fun aLengthTheLastPageDoesNotSettleIsNotTold() {
+        val whole = recorded(count = 10)
+        assertEquals("cut short", null, millis(whole.copyOf(whole.size - 5)))
+        assertEquals("more after it", null, millis(whole + ByteArray(40)))
+        assertEquals("damaged", null, millis(whole.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }))
+        assertEquals("no packet ends on it", null, millis(whole + page(seq = 12, position = -1L, body = ByteArray(255), lacing = byteArrayOf(-1))))
+        val other = page(seq = 12, position = 960_000L, body = ByteArray(40)).also {
+            ByteBuffer.wrap(it, 14, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(serial + 1)
+            OggPages.sealed(it)
+        }
+        assertEquals("another stream's", null, millis(whole + other))
+        assertEquals("not Ogg", null, millis(ByteArray(400) { it.toByte() }))
+        assertEquals("nothing", null, millis(ByteArray(0)))
+        assertEquals("a size not known", null, millis(whole, size = -1))
+        val vorbis = whole.copyOf().also { "xpusHead".toByteArray().copyInto(it, 28) }
+        assertEquals("not Opus", null, millis(vorbis))
+        assertEquals("and whole, it is", android(9 * 960L - 312), millis(whole))
+    }
+
+    /** The longest page a file can end with is still found. */
+    @Test fun aLastPageAsLongAsOneCanBeIsFound() {
+        val body = ByteArray(255 * 255 - 1) { (it * 3).toByte() }
+        val last = page(seq = 5, position = 96_000L, body = body, type = 4, lacing = ByteArray(255) { if (it < 254) -1 else 254.toByte() })
+        assertEquals(android(96_000L - 312), millis(recorded(count = 3) + last))
+    }
+
     private companion object {
         const val TOC_20_MS = 0xFC
     }

@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -55,7 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.calls.CallLogLookup
@@ -96,15 +99,16 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         onPauseOrDispose { }
     }
 
-    // Out of sight, the scrubber is not driven and the fill-in stops; a
-    // recording plays on, under the system's media controls. Back in sight,
+    // Out of sight, the scrubber is not driven and the waveform fill-in stops;
+    // a recording plays on, under the system's media controls. Back in sight,
     // the screen shows what played on meanwhile. See Playback.hidden and
     // WaveformFill.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        vm.screenHidden()
-        vm.stopFillingIn()
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.screenHidden() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.screenShown() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.fillInWaveforms() }
+    }
 
     // Listening at the ear only while JemRec is in front: in a pocket, or
     // under a call's screen, the proximity sensor moves nothing (EarWatch).
@@ -409,13 +413,13 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                 }
             } else if (ready && state.listUnread) {
                 // Nothing read yet - the window just opened, or made again
-                // after the process ended: no screen drawn from defaults it
+                // after the process ended: that, and no screen drawn from defaults it
                 // has not read - Recently deleted said "Nothing here", and
                 // Settings' rows read with the rest (the recorder, the folder,
                 // the earpiece) would show defaults - nor its place, brought
                 // back, laid out over them and lost. Home is the exception,
                 // above: its header is the app's state (reviews, 2026-11-18).
-                Box(Modifier.fillMaxSize().padding(padding))
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { StillReading() }
             } else if (inTrash) {
                 // A list too, with its own scroll, for the same reason.
                 TrashScreen(state, vm, modifier = Modifier.padding(padding))
