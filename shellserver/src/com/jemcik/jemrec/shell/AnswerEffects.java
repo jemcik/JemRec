@@ -133,6 +133,11 @@ final class AnswerEffects implements AnswerMachine.Effects {
     }
 
     @Override
+    public boolean anyCallsMode() {
+        return CallDecisions.callMode(callAudio.getMode());
+    }
+
+    @Override
     public int callPath() {
         return Checks.phoneCallPath(callAudio.getMode(), Build.VERSION.SDK_INT);
     }

@@ -499,6 +499,10 @@ internal object SavePlan {
         /** Packets placed by their stamps from the first packet's
          *  (PacketClock), as a message's start is reckoned. */
         val fromFirst: Boolean = false,
+        /** Calls the takeover's start left nothing of: a message's caller who
+         *  said no word and had gone before the call that the user took, in
+         *  the same file. */
+        val wordless: List<RecordingSaver.Part> = emptyList(),
     )
 
     /**
@@ -525,13 +529,15 @@ internal object SavePlan {
         val trimFrom = messageStart ?: file.takenFromMs
         val own = decision.parts.filter { it.startMillis == startedAt }
         val kept = if (messageStart != null && own.isNotEmpty()) own else decision.parts
+        val parts = if (trimFrom != null) kept.map { it.from(trimFrom / CallTracking.PACKET_MS) } else kept
         return Cut(
-            parts = if (trimFrom != null) kept.map { it.from(trimFrom / CallTracking.PACKET_MS) } else kept,
+            parts = parts,
             message = messageStart != null,
             clockOffset = if (trimFrom == null) tracked.firstOrNull()?.clockOffset else null,
             orWhole = if (trimFrom == null) wholeIfNothingFits(decision, tracked) else null,
             notKept = decision.parts.size - kept.size,
             fromFirst = trimFrom != null,
+            wordless = if (file.takenFromMs != null) parts.filter { it.packets.isEmpty() } else emptyList(),
         )
     }
 

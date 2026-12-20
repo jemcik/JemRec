@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
@@ -40,13 +41,14 @@ import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.answering.EmergencyPause
 import com.jemcik.jemrec.answering.Greeting
+import com.jemcik.jemrec.calls.CallRules
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** Which of the answering machine's dialogs is open. Saved by name. */
-private enum class AnswerDialog { DELAY, DND, LONGEST, NO_LIMIT, SIM, TEST, CARRIER, RESUME }
+private enum class AnswerDialog { DELAY, DND, STRANGERS, LONGEST, NO_LIMIT, SIM, TEST, CARRIER, RESUME }
 
 /**
  * THE ANSWERING MACHINE: it answers the phone calls you do not take, plays your own
@@ -56,7 +58,12 @@ private enum class AnswerDialog { DELAY, DND, LONGEST, NO_LIMIT, SIM, TEST, CARR
  * how a phone goes from "possible" to "works".
  */
 @Composable
-fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
+fun AnsweringMachineScreen(
+    state: UiState,
+    vm: MainViewModel,
+    askForCallLog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val a by vm.answer.state.collectAsState()
     // A take holding the microphone, this screen's or another window's: the
     // greeting takes no tap - a preview would go into the take - and Record
@@ -103,13 +110,15 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
         )
         AnswerDialog.DND -> ChoiceDialog(
             title = "With Do Not Disturb on",
-            intro = "For callers Do Not Disturb would silence. Callers it lets through ring as usual.",
+            intro = "For callers Do Not Disturb would silence. Callers it lets through ring as usual." +
+                if (strangersAtOnce(a, state)) " Callers you don't know are answered at once either way." else "",
             choices = listOf(true, false),
             selected = a.dndShort,
             label = { if (it) "After 2 rings (about ${AnsweringMachine.DND_DELAY} seconds)" else "The same delay" },
             onChoose = vm.answer::setDndShort,
             onDismiss = { dialog = null },
         )
+        AnswerDialog.STRANGERS -> StrangersDialog(a, state, vm, allow = askForCallLog, dismiss = { dialog = null })
         AnswerDialog.LONGEST -> ChoiceDialog(
             title = "Longest message",
             intro = "How long a caller can speak after the beep before JemRec hangs up and " +
@@ -204,6 +213,8 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
                     summary = when {
                         blocked != null && !a.enabled -> blocked
                         paused != null -> "Paused after an emergency call, until ${pauseEnd(paused)}"
+                        a.enabled && strangersAtOnce(a, state) ->
+                            "Answers callers you don't know at once, others after ${a.delay} seconds"
                         a.enabled -> "Answers the phone calls you don't take, after ${a.delay} seconds"
                         else -> "Off"
                     },
@@ -258,6 +269,20 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
                     summary = if (a.dndShort) "After 2 rings" else "The same delay",
                     icon = Icons.Filled.Notifications,
                     onClick = { dialog = AnswerDialog.DND },
+                )
+            }
+            row {
+                val strangers = strangersSummary(a, state)
+                SettingsRow(
+                    title = "Numbers not in your contacts",
+                    summary = strangers.text,
+                    summaryColor = if (strangers.problem) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    icon = Icons.Filled.Person,
+                    onClick = { dialog = AnswerDialog.STRANGERS },
                 )
             }
             if (a.sims.size >= 2) {
@@ -460,6 +485,63 @@ fun AnsweringMachineScreen(state: UiState, vm: MainViewModel, modifier: Modifier
     }
 }
 
+/**
+ * When callers the user does not know are answered (KnownCallers). Without the
+ * call log and the contacts nobody can be told from a contact, so the dialog
+ * then stays open after a choice, and offers them - as File names does.
+ */
+@Composable
+private fun StrangersDialog(
+    a: AnswerUi,
+    state: UiState,
+    vm: MainViewModel,
+    allow: () -> Unit,
+    dismiss: () -> Unit,
+) {
+    // Left out of what is recorded, they are not answered whatever is chosen
+    // here, and allowing nothing would change that.
+    val leftOut = !state.ruleOtherNumbers
+    val needs = needsToTellStrangers(a, state) && !leftOut
+    // As the dialog opened: allowed while it is up, it keeps Done, the choice
+    // made already, and not a lone Cancel.
+    val closes = rememberSaveable { canTellStrangers(state) }
+    ChoiceDialog(
+        title = "Numbers not in your contacts",
+        intro = "Hidden numbers too. Answered at once, your phone may still ring for a moment. " +
+            "Numbers you have called ring as usual. Spam callers hear your greeting too.",
+        choices = listOf(false, true),
+        selected = a.strangersAtOnce,
+        label = { if (it) "At once" else "The same delay" },
+        onChoose = vm.answer::setStrangersAtOnce,
+        onDismiss = dismiss,
+        closeOnChoose = closes,
+        footer = if (needs || leftOut) {
+            {
+                Text(
+                    when {
+                        leftOut -> "Not answered now: Whose calls to record leaves these callers out."
+                        state.ruleContacts == CallRules.Contacts.ALL ->
+                            "Needs your call log and contacts, to know who is calling. Until then, " +
+                                "these callers ring as long as everyone else."
+                        // As in strangersSummary.
+                        else ->
+                            "Needs your call log and contacts, to know who is calling. Until then, nobody is answered."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (leftOut) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
+            }
+        } else {
+            null
+        },
+        action = if (needs) {
+            { TextButton(onClick = allow) { Text("Allow") } }
+        } else {
+            null
+        },
+    )
+}
+
 @Composable
 private fun TakeTimer(since: Long) {
     // The app's clock, which the screen tests fix.
@@ -624,11 +706,41 @@ internal fun testedSummary(a: AnswerUi): String {
     }
 }
 
-/** The answering machine in a few words, for its row in Settings. Tested in
+private fun canTellStrangers(state: UiState): Boolean = state.canReadCallLog && state.canReadContacts
+
+/** Chosen, and waiting for the call log or the contacts. */
+private fun needsToTellStrangers(a: AnswerUi, state: UiState): Boolean = a.strangersAtOnce && !canTellStrangers(state)
+
+/** Whether callers the user does not know are answered at once as things
+ *  are: chosen, able to be told, and not left out of what is recorded - and
+ *  so answered - altogether. */
+internal fun strangersAtOnce(a: AnswerUi, state: UiState): Boolean =
+    a.strangersAtOnce && canTellStrangers(state) && state.ruleOtherNumbers
+
+internal class StrangersSummary(val text: String, val problem: Boolean = false)
+
+/** The row *Numbers not in your contacts*: what happens to them now, which
+ *  is not always what was chosen. Tested in AnswerSummaryTest. */
+internal fun strangersSummary(a: AnswerUi, state: UiState): StrangersSummary = when {
+    // Whatever is chosen here: the rules decide who is answered at all.
+    !state.ruleOtherNumbers -> StrangersSummary("Not answered: Whose calls to record leaves them out")
+    // With some contacts left out there, nobody can be answered until then:
+    // any caller may be one of them (CallRules.verdict).
+    needsToTellStrangers(a, state) -> StrangersSummary(
+        "Needs your call log and contacts. " +
+            (if (state.ruleContacts == CallRules.Contacts.ALL) "The same delay until then." else "Not answered until then."),
+        problem = true,
+    )
+    a.strangersAtOnce -> StrangersSummary("At once")
+    else -> StrangersSummary("The same delay")
+}
+
+/** The answering machine in a few words, for its row in Settings;
+ *  [strangersAtOnce] as the function of that name has it. Tested in
  *  AnswerSummaryTest. */
-internal fun answerSummary(a: AnswerUi): String = when {
+internal fun answerSummary(a: AnswerUi, strangersAtOnce: Boolean = false): String = when {
     a.paused != null -> "Paused after an emergency call"
-    a.enabled -> "After ${a.delay} seconds" + when {
+    a.enabled -> "After ${a.delay} seconds" + (if (strangersAtOnce) ", callers you don't know at once" else "") + when {
         a.cleared != null -> " - test again after the update"
         a.results.isEmpty() -> " - not tested on this phone yet"
         else -> ""

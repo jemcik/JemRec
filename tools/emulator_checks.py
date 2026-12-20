@@ -80,6 +80,13 @@ through the real app and daemon, checking what each one leaves behind:
               is saved as a message, the recorder started again gives back
               its mute
   answer-rules  with Other numbers off, a stranger's call rings on unanswered
+  answer-strangers  with Numbers not in your contacts at once, a stranger is
+              answered as the phone rings, JemRec's process up or not; a
+              contact, a number called before and, with the call log taken
+              back, a stranger ring the usual delay (1.20)
+  answer-after-call  a call that rings as the one before ends, the user's or
+              a message, is answered; picked up by hand as a message ends,
+              the microphone is open (1.20)
   answer-during-voip  a phone call ringing over a messenger or meeting call
               rings on unanswered (a stand-in call from shellserver/probe,
               built here if need be)
@@ -437,6 +444,10 @@ PREFS = "shared_prefs/jemrec.xml"
 CONTACT = "5557777"      # made a contact here, as "TestKept"
 STRANGER_IN = "5554321"  # rings in; no contact
 STRANGER_OUT = "5551234"  # dialled; no contact
+# Rings in, and never dialled by any check, so a stranger to *Numbers not in
+# your contacts* too. STRANGER_IN was not: an AVD keeps its call log, and a
+# call to it there made it a number the user had called (16, 2026-12-19).
+NEVER_CALLED = "5557766"
 CALLER_ID = ("3034997111", "NIST Radio Station WWV")  # issue #30's call
 # A contact, made here as "TestNumbered": a number Android takes for a valid US
 # one (libphonenumber's own example), so it can be given its +1.
@@ -2277,6 +2288,229 @@ def answer_rules():
     return "rang on, unanswered"
 
 
+def answer_strangers():
+    """*Numbers not in your contacts* on *At once* (1.20, discussion #104). A
+    contact's call, one from a number the user has called, and - the call log
+    taken back, so that nobody can be told from a stranger - a stranger's
+    wait the usual five seconds, as the app decides and the recorder's timer
+    says. With the permission given again the stranger is answered at once,
+    and hears the whole greeting; and again with JemRec's process ended in
+    the background, as Android ends one for the memory, so that the call has
+    to start it. Printed: how long the phone rang each time, which is what
+    the user hears of such a call.
+
+    The calls that wait come first and are never answered, so no call has
+    just ended when the stranger's rings. Who else is a stranger, a hidden
+    number among them, is KnownCallersTest's."""
+    called = "5559191"
+    answering_on()
+
+    def tracker_let_go():
+        # Telecom keeps an in-call service bound some seconds past the last
+        # call, and on Android 12 does not bind one that died meanwhile to
+        # the next (2026-12-19): the process is ended only after that.
+        return "CallTracker" not in sh(f"dumpsys activity services {PKG}/.capture.CallTracker")
+
+    def ring(number, seconds, what):
+        sh("logcat -c")
+        adb("emu", "gsm", "call", number)
+        wait_log(rf"answering machine - answer after {seconds} s", 15, f"{what} to be answered after {seconds} s")
+        armed = r"answer: go-ahead\b.* - answering in (\d+) ms"
+        wait_log(armed, 5, f"the recorder to take the go-ahead for {what}")
+        wait = int(re.search(armed, log()).group(1))
+        assert seconds * 1000 - 3000 < wait <= seconds * 1000, f"{what}: the recorder waits {wait} ms"
+
+    def rings_on(number, what):
+        ring(number, 5, what)
+        assert not re.search(r"answer: answering\b(?! in)", log()), f"{what} was answered at once"
+        adb("emu", "gsm", "cancel", number)
+        wait_for(phone_idle, 10, f"the call of {what} to end")
+
+    def said_at(pattern):
+        line = next(l for l in log().splitlines() if re.search(pattern, l))
+        return datetime.datetime.strptime("2000-" + line[:18], "%Y-%m-%d %H:%M:%S.%f")
+
+    def answered_at_once(what, ended=False):
+        past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
+        ring(NEVER_CALLED, 0, what)
+        if ended:
+            # Started since the ring (logcat cleared just before it), not
+            # some other way in the moment between.
+            assert re.search(rf"Start proc \d+:{re.escape(PKG)}/", adb("logcat", "-d", "-s", "ActivityManager:I")), \
+                "the call did not start JemRec's process: it was up already"
+        assert "the caller is a stranger" in log(), log()[-2000:]
+        wait_log(r"answer: answering\b(?! in)", 5, f"{what} to be answered")
+        rang = (said_at(r"answer: answering\b(?! in)") - said_at(r"callwatch: ringing")).total_seconds()
+        wait_log(r"answer: greeting played", 20, f"the greeting to play to {what}")
+        time.sleep(3)
+        adb("emu", "gsm", "cancel", NEVER_CALLED)
+        wait_log(r"save: wrote", 40, f"the message of {what} to be saved")
+        wait_for(mic_unmuted, 10, "the microphone to be given back")
+        wait_for(mute_given_back, 10, "the recorder to give back the mute")
+        return rang
+
+    def process_ended():
+        # Asked again while it works: `am kill` leaves one that is in use.
+        assert sh(f"pidof {PKG}").strip(), "no process to end"
+        past_recent_end()
+        sh("input keyevent KEYCODE_HOME")
+        wait_for(tracker_let_go, 30, "Telecom to let go of the call tracker")
+
+        def gone():
+            sh(f"am kill {PKG}")
+            return not sh(f"pidof {PKG}").strip()
+        wait_for(gone, 30, "JemRec's process to end")
+
+    try:
+        set_prefs(answer_strangers_at_once=True)
+        # Called a month ago, and logged with its country code: the ring gives
+        # the number without one.
+        sh(f"content insert --uri content://call_log/calls --bind number:s:+1555{called} --bind type:i:2 "
+           f"--bind date:l:{device_ms() - 30 * 86_400_000} --bind duration:i:0")
+        rings_on(CONTACT, "a contact")
+        rings_on(called, "a number the user has called")
+        wait_for(tracker_let_go, 30, "Telecom to let go of the call tracker")
+        sh(f"pm revoke {PKG} android.permission.READ_CALL_LOG")
+        rings_on(NEVER_CALLED, "a stranger, with no call log to tell them by")
+        assert "the caller is not to be told from a stranger" in log(), log()[-2000:]
+        sh(f"pm grant {PKG} android.permission.READ_CALL_LOG")
+        rang = answered_at_once("a stranger")
+        process_ended()
+        started = answered_at_once("a stranger, JemRec's process ended", ended=True)
+    finally:
+        for number in (CONTACT, called, NEVER_CALLED):
+            quietly(adb, "emu", "gsm", "cancel", number)
+        quietly(sh, f"pm grant {PKG} android.permission.READ_CALL_LOG")
+        quietly(sh, f"content delete --uri content://call_log/calls --where \"number LIKE '%{called}'\"")
+        quietly(set_prefs, answer_strangers_at_once=False)
+        quietly(diag, "answer", "--ez", "on", "false")
+    return (f"a stranger answered after {rang:.2f} s of ringing, and after {started:.2f} s with JemRec's process "
+            f"ended, the greeting whole; a contact, a called number and, "
+            f"with no call log, a stranger after 5 s")
+
+
+class RangTooLate(Exception):
+    """answer_after_call: the call before was confirmed over before the next
+    one rang, so nothing was shown."""
+
+
+def answer_after_call():
+    """A call that rings as the one before ends is a call of its own (1.20).
+    The recorder confirms a call's end two seconds on (CallStates
+    .END_CHECK_MS), and until 1.20 took a ring in that time for call
+    waiting, never to be answered: on the 12 and 16 AVDs no call that rang
+    within a second of another's end was, at any delay (2026-12-19). Now the
+    ring, with the audio mode out of the call, is that confirmation.
+
+    Each call rings as the one before ends: a stranger's after a call the
+    user was in, and after a message the machine took, both answered; and a
+    contact's after a message, picked up by hand - theirs, with the
+    microphone open, where the recorder went on with the message, muted them,
+    and would have hung up at its limit (12 and 16, the same day). Not a call
+    that rings while a message is still being left, picked up once that
+    caller is gone (AnswerMachineTest has it): the emulated modem says OK to
+    a second call and never rings it (12 and 16, the same day). A call that
+    rings too late, the Mac being slow, shows nothing, and the calls are made
+    again, at most three times. Printed: how long the first two rang."""
+    answering_on()
+    answered = r"answer: answering\b(?! in)"
+    ended_by_the_ring = r"callwatch: end confirmed \(another call rings"
+    ended_by_the_check = r"callwatch: end confirmed \(audio mode left in-call"
+
+    def times(pattern):
+        return [datetime.datetime.strptime("2000-" + line[:18], "%Y-%m-%d %H:%M:%S.%f")
+                for line in log().splitlines() if re.search(pattern, line)]
+
+    def rings_into_the_end_of(ending, number, what):
+        rings, by_ring, by_check = count(r"callwatch: ringing"), count(ended_by_the_ring), count(ended_by_the_check)
+        adb("emu", "gsm", "cancel", ending)
+        wait_for(phone_idle, 10, f"{what} to end", step=0.05)
+        adb("emu", "gsm", "call", number)
+        wait_more(r"callwatch: ringing", rings, 10, f"a call to ring as {what} ends")
+        wait_for(lambda: count(ended_by_the_ring) > by_ring or count(ended_by_the_check) > by_check, 5,
+                 f"the end of {what} to be confirmed")
+        if count(ended_by_the_ring) == by_ring:
+            raise RangTooLate(f"the end of {what} was confirmed before the next call rang")
+
+    def message(ring, what):
+        answers, greetings = count(answered), count(r"answer: greeting played")
+        ring()
+        wait_more(answered, answers, 15, f"{what} to be answered")
+        rang = (times(answered)[-1] - times(r"callwatch: ringing")[-1]).total_seconds()
+        wait_more(r"answer: greeting played", greetings, 20, f"the greeting to play to {what}")
+        time.sleep(2)
+        return rang
+
+    def off_hook_by_hand(what):
+        offhooks = count(r"off-hook \(incoming\)")
+        answer_ring(what)
+        wait_more(r"off-hook \(incoming\)", offhooks, 4, f"the user to answer {what}")
+
+    def stays_open(what):
+        for _ in range(6):
+            time.sleep(0.5)
+            assert mic_unmuted(), f"muted in {what}:\n" + log()[-3000:]
+
+    def all_saved():
+        # Every recording stopped is one saved, or one with nothing to keep:
+        # a caller hung up on in the greeting, where the calls are made again -
+        # whose line going down can pass for a word of theirs (RecordingSaver).
+        nothing = r"hung up during the greeting; nothing to keep|nothing after the message's start"
+        wait_for(lambda: count(r"save: wrote") + count(nothing) >= count(r"recording: stopped -> ") > 0, 60,
+                 "the calls to be saved")
+
+    def calls():
+        past_recent_end()
+        sh("logcat -c")
+        adb("emu", "gsm", "call", CONTACT)
+        # The recorder's word for it, after Telecom's: the registry's alone
+        # came 2 ms before Telecom had the ring (12, 2026-12-19), the call
+        # key went to the launcher, and the machine took this call too.
+        wait_log(r"callwatch: ringing", 15, "the first call to ring")
+        off_hook_by_hand("the first call")
+        time.sleep(2)
+        after_a_call = message(lambda: rings_into_the_end_of(CONTACT, NEVER_CALLED, "the user's call"),
+                               "the call that rang as the user's ended")
+        after_a_message = message(lambda: rings_into_the_end_of(NEVER_CALLED, NEVER_CALLED, "a message"),
+                                  "the call that rang as a message ended")
+        rings_into_the_end_of(NEVER_CALLED, CONTACT, "the second message")
+        off_hook_by_hand("the call that rang as a message ended")
+        stays_open("a call the user picked up as a message ended")
+        adb("emu", "gsm", "cancel", CONTACT)
+        wait_for(phone_idle, 10, "the last call to end")
+        wait_more(r"recording: stopped -> ", 3, 15, "the last recording to end")
+        all_saved()
+        started = count(r"recording: started at ")
+        assert started == 4, f"{started} recordings of four calls"
+        wait_for(mute_given_back, 10, "the recorder to give back the mute")
+        return after_a_call, after_a_message
+
+    def hang_both_up():
+        for number in (CONTACT, NEVER_CALLED):
+            quietly(adb, "emu", "gsm", "cancel", number)
+
+    try:
+        set_prefs(answer_strangers_at_once=True)
+        for attempt in (1, 2, 3):
+            try:
+                after_a_call, after_a_message = calls()
+                break
+            except RangTooLate as late:
+                if attempt == 3:
+                    raise
+                print(f"     answer_after_call: {late}; the calls again")
+                hang_both_up()
+                wait_for(phone_idle, 10, "the calls to end")
+                time.sleep(3)  # past the end check, whose recording is the last to stop
+                all_saved()
+    finally:
+        hang_both_up()
+        quietly(set_prefs, answer_strangers_at_once=False)
+        quietly(diag, "answer", "--ez", "on", "false")
+    return (f"rung as the user's call ended: answered after {after_a_call:.2f} s; as a message ended: after "
+            f"{after_a_message:.2f} s; picked up by hand as a message ended: the microphone open")
+
+
 PROBE_DIR = os.path.join(ROOT, "shellserver", "probe")
 PROBE_JAR = os.path.join(PROBE_DIR, "voip-probe.jar")
 FAKE_CALL_LOG = "/data/local/tmp/fakecall.txt"
@@ -2865,12 +3099,20 @@ def speaker_leak():
 EAR_ECHO_DB = 14
 EAR_ECHO_MS = 250
 # Where the second call's echo is aimed, from the first's: their side 150 ms
-# later where the first lined up yours or nothing, yours 70 ms where it lined
-# up theirs. The emulator's paths moved 78 ms later between two calls of one
-# boot (Android 16, 2026-12-15): aimed so, a move of -100 to +130 ms still
-# lands in the range, or within 20 ms of their copy, where nothing moves.
+# later where the first lined up yours, yours 70 ms where it lined up theirs.
+# The emulator's paths moved 78 ms later between two calls of one boot
+# (Android 16, 2026-12-15): aimed so, a move of -100 to +130 ms still lands
+# in the range, or within 20 ms of their copy, where nothing moves. Where the
+# first moved nothing the second must, and is aimed at yours 40 ms, in the
+# middle of where the paths go: their delay was 14 to 334 ms in the 26 calls
+# kept, and up to 111 ms apart from one call to the next (2026-12-19). Aimed at
+# theirs 150 ms, as it was up to 1.19.2, the 13 of them under 150 ms land
+# beyond the range: on 16 the first landed 5 ms off and the second nowhere in
+# reach, each allowed, and the check failed. Aimed so, only one of 190 to
+# 230 ms moves nothing, and none was: 178 and 249 were the nearest.
 EAR_ECHO_THEIRS_MS = 150
 EAR_ECHO_YOURS_MS = 70
+EAR_ECHO_AFTER_NONE_MS = 40
 
 
 def ear_echo():
@@ -2896,7 +3138,7 @@ def ear_echo():
     their copy, nothing moved, the report's closest copy then standing over
     its best further one. The second call is aimed at the other side of
     their copy from where the first landed, by the paths' delay the first
-    showed (their side 150 ms later where the first moved nothing), and one
+    showed (your side 40 ms later where the first moved nothing), and one
     call at least must be lined up. No search may fail. Before Android 14
     the shell may not copy a call's audio, and no call goes through the
     mixer."""
@@ -3020,10 +3262,10 @@ def ear_echo():
 
     recorded, report, moves, fails = call(EAR_ECHO_MS)
     first = held(report, moves, fails, True)
-    # The other side of their copy from the first, or after it where the
-    # first found nothing: the paths took EAR_ECHO_MS - first off it.
+    # The other side of their copy from the first, or a little before it
+    # where the first found nothing: the paths took EAR_ECHO_MS - first off it.
     lag1 = first[0] if first else 0
-    aim = EAR_ECHO_THEIRS_MS if lag1 <= 0 else -EAR_ECHO_YOURS_MS
+    aim = -EAR_ECHO_AFTER_NONE_MS if not first else EAR_ECHO_THEIRS_MS if lag1 <= 0 else -EAR_ECHO_YOURS_MS
     second_ms = round(EAR_ECHO_MS - lag1 + aim)
     second_recorded, second_report, second_moves, second_fails = call(second_ms)
     second = held(second_report, second_moves, second_fails, False)
@@ -7045,6 +7287,16 @@ def framework_restart_reads():
                   f"echo \"err=$(head -c 120 {out}.e)\"; rm -f {out}.o {out}.e")
         return " ".join(l.strip() for l in said.splitlines() if l.strip())
 
+    def caller_hangs_up():
+        """Not the end key: where Telecom missed the one notice of the
+        radio's call (framework_restart_message) the key ends nothing and
+        puts the screen out. On the 12 AVD, 2026-12-19, the notice was 72 ms
+        early; the call and the fresh recorder's part of it went on past
+        parts_collected's wait, and the Wi-Fi's question was not found on
+        the dark screen."""
+        adb("emu", "gsm", "cancel", CONTACT)
+        wait_for(phone_idle, 10, "the call to end as the caller hung up")
+
     daemon_log = "/data/local/tmp/jemrec-capture.out"
     set_prefs(recording_quality=None)
     start_recorder()
@@ -7093,7 +7345,7 @@ def framework_restart_reads():
         back = bool(quietly(came_back))
         if back:
             kept = quietly(lambda: not phone_idle())
-            quietly(end_any_call)
+            quietly(caller_hangs_up)
         else:
             # Not as the next check expects it: booted afresh first.
             boot_after_check("Android not back as the checks expect it after the framework's stop")
@@ -7138,6 +7390,10 @@ def framework_restart_reads():
         assert re.search(r"recording: quality 64 kbps\s*$", text, re.M), \
             "the fresh recorder did not start at the 64 kbps the app had sent"
         joined = bool(re.search(r"callwatch: off-hook \(joined mid-call\)\s*$", text, re.M))
+        # Telecom slow with the call tells a second off-hook as it takes it
+        # up; missed, it never does (framework_restart_message).
+        none_held = "callwatch: Telecom holds no call for it; its end is looked for on the SIMs' own state" in text
+        taken_late = none_held and len(re.findall(r"callwatch: off-hook \(", text)) > 1
         # The call's part before the stop, and every recording the fresh
         # recorder made by then (parts_collected), collected - by the app's
         # own reconcile at the call's end, or the keep-alive's run. Read
@@ -7169,6 +7425,7 @@ def framework_restart_reads():
         f"{name}: {said}" for name, said in measured.items())
         + f"; the call's recording closed; its parts saved ({', '.join(saved_now)}), the radio "
         + ("kept the call through the restart" if kept else "did not keep the call" if kept is False else "kept: unread")
+        + (", Telecom taking it up late" if taken_late else ", Telecom never holding it" if none_held else "")
         + f"; a fresh recorder at 64 kbps{', which joined the call' if joined else ''}"
         + f"; Android's call log: {logged or 'nothing'}; the next call recorded: {heard}")
 
@@ -11375,7 +11632,7 @@ def self_test():
 
 CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
-          answer_during_voip, mute_after_app_call,
+          answer_strangers, answer_after_call, answer_during_voip, mute_after_app_call,
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
@@ -11458,7 +11715,7 @@ TAGS = {
              "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough",
              "aftercall_delete_undo", "folder_out_of_reach"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
-               "answer_rules",
+               "answer_rules", "answer_strangers", "answer_after_call",
                "answer_during_voip", "mute_after_app_call",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
                "side_capture", "framework_restart_message", "framework_restart_own_call"),
@@ -11685,9 +11942,11 @@ FILE_TAGS = [
     # framework restart), the commands' (Commands: skip, Ask first's start),
     # a start's (Launch: the mode) and a quit's or debugging off's (busy).
     (_S + "CallDecisions.java", ("core", "call", "answer", "revive", "debugging")),
+    # A call's start and end: what the answering machine may answer too
+    # (answer_after_call, 1.20).
+    *[(_S + f + ".java", ("call", "answer")) for f in ("CallStates", "CallWatch")],
     *[(_S + f + ".java", ("call",)) for f in ("AudioScene", "CallCapture", "CallForm", "CallPath",
-                                               "CallReport", "CallStates", "CallWatch", "Arrivals",
-                                               "LevelTap", "CallSides",
+                                               "CallReport", "Arrivals", "LevelTap", "CallSides",
                                                "MonoCallCapture", "Pcm", "PhoneCapture", "Quality", "RecordingLoss",
                                                "RecordingSession", "StallWatch", "Syncer", "Tracking", "Upsampler")],
     # The recorder's other decisions, by their callers: the call's
@@ -11717,6 +11976,10 @@ FILE_TAGS = [
     # answering machine's checks read (test_call_wifi, missed calls).
     *[(_A + f"calls/{f}.kt", ("call", "answer")) for f in ("CallHistory", "CallMatch", "CallLedger",
                                                             "CoverageHistory", "MissedCalls")],
+    # Who a caller is, asked by the answering machine too: whether it answers
+    # them (answer_rules), and when (answer_strangers, 1.20).
+    *[(_A + f"calls/{f}.kt", ("call", "answer")) for f in ("CallRules", "KnownCallers", "CallLogLookup",
+                                                            "CallLogRows", "PhoneNumbers")],
     (_A + "calls/*", ("call",)),
     (_A + "capture/MessageHangUp.kt", ("answer",)),
     (_A + "capture/PlaybackService.kt", ("play",)),

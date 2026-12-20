@@ -78,6 +78,11 @@ final class CallStates {
          *  (TelecomManager.isInCall); null when it cannot be asked. */
         @Nullable Boolean callInTelecom();
 
+        /** A phone call that began to ring after the idle of the one just
+         *  ended - callEnded came first - rings on: what heard it ring while
+         *  that one still counted as up can take it up now (callOver). */
+        void stillRinging();
+
         /** An idle came, and the call is still up after it: whatever else
          *  took that idle for the end can think again. */
         void callGoesOn();
@@ -354,6 +359,27 @@ final class CallStates {
         told = true;
         sawRinging = true;
         effects.log("callwatch: ringing");
+        ringAfterIdle();
+    }
+
+    /**
+     * A call that rings after the idle of the one up, with no call's audio
+     * mode left: the end check's own evidence, there before its two seconds
+     * are - AOSP leaves a live call's mode for a ring's only once no call is
+     * active (CallAudioModeStateMachine) - so that call ends here. Left to
+     * the check, a ring the user picked up inside those seconds went on as
+     * the call before it: after a message of the answering machine's, with
+     * their microphone muted and the message's limit still to hang up on
+     * them (the Android 12 AVD, 2026-12-19), and after any call in its
+     * recording. Not for the two ends the mode alone does not confirm
+     * (endCheck).
+     */
+    private void ringAfterIdle() {
+        if (inCall && endCheckPending && sawRinging && !telecomMissed && !normalModeEnd
+                && !effects.audioInCall()) {
+            cancelEndCheck();
+            callOver("callwatch: end confirmed (another call rings, and the audio mode has left this one)");
+        }
     }
 
     void offHook() {
@@ -643,6 +669,12 @@ final class CallStates {
         stopSimWatch();
         effects.log(line);
         effects.callEnded();
+        // The idle forgot the ended call's own ring, and any idle since would
+        // have forgotten a later one: a ring known here came in the seconds
+        // the end took to confirm, and goes on.
+        if (sawRinging) {
+            effects.stillRinging();
+        }
     }
 
     /**
@@ -663,6 +695,7 @@ final class CallStates {
             joinedPending = false;
             effects.log("callwatch: the call up at the ring is over; the ringing call is one of its own");
         }
+        ringAfterIdle();
         if (!inCall || endCheckPending) {
             return;
         }

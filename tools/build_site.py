@@ -2041,6 +2041,15 @@ SETUP = [
         "**With Do Not Disturb on** — after two rings, about 5 seconds, for "
         "callers Do Not Disturb would silence. Callers it lets through ring as "
         "usual.",
+        "**Numbers not in your contacts** — the same delay as everyone, or **At "
+        "once**. At once, your phone may still ring for a moment. Hidden numbers "
+        "count too; a number you have called from this phone rings as usual, "
+        "while your call log still shows that call. It "
+        "needs your call log and contacts, and asks for them there: without them, "
+        "or when a lookup fails, the phone rings as it does for everyone. Spam "
+        "callers hear your greeting too. With Do Not Disturb on, these numbers "
+        "are still answered at once. If your phone screens unknown callers "
+        "itself, as some Pixels do, use one or the other.",
         "**Answer on** — with two SIMs, which one: your default for calls, or "
         "both.",
         "**Longest message** — how long a caller can speak after the beep: 30 "
@@ -2054,7 +2063,9 @@ SETUP = [
           "**Whose calls to record** leaves out is not answered. "
           "It never answers while you are on another call - a phone call, a "
           "messenger call or a meeting - while roaming, or while recording is "
-          "off, and a caller JemRec cannot identify is left to ring. It needs Exact call tracking: "
+          "off, and where you leave anyone out there, a caller JemRec cannot "
+          "identify is left to ring. A call that "
+          "rings just as another ends is answered too. It needs Exact call tracking: "
           "turning tracking off with the machine on asks first, then turns both off."),
     ("p", "**After you call an emergency number** it stands down for a day, so "
           "an emergency service calling you back - from any number - rings until "
@@ -2704,8 +2715,8 @@ SETUP = [
           "labels each recording with the contact's name and photo, or the number "
           "when they are not in your contacts, and lets JemRec tell you if a call "
           "went by unrecorded. It needs your call log and contacts, and is asked "
-          "for in the app rather than at install. Say no and everything still "
-          "works, with the time as each recording's headline."),
+          "for in the app rather than at install. Say no and calls are still "
+          "recorded, with the time as each recording's headline."),
     ("p", "**Recording**"),
     ("ul", [
         "**Automatic recording** — record without asking, or be asked each time.",
@@ -3677,7 +3688,8 @@ FEATURES = [
     ("Answering machine",
      "Off until you switch it on. Answers a phone call you have not taken after 5 to "
      "30 seconds &mdash; after two rings when Do Not Disturb would silence the "
-     "caller &mdash; plays the greeting you recorded and keeps the message; a "
+     "caller, and at once, if you choose, for numbers that are neither in your "
+     "contacts nor ones you have called &mdash; plays the greeting you recorded and keeps the message; a "
      "caller you left out of recording, it does not answer. Take the call or hang up from its "
      "notification while they speak. Unless you do, a call it took is a "
      "missed call in your phone&rsquo;s call log, and when a caller hangs up "
@@ -3712,8 +3724,9 @@ PRIVACY_POINTS = [
      "Settings opens GitHub in your browser when you tap it; JemRec itself asks "
      "no server anything."),
     ("person", "Calls and contacts only if you allow them",
-     "To name callers, record or leave out calls by who they are with, and notice "
-     "a call that went unrecorded. Everything works without them."),
+     "To name callers, record or leave out calls by who they are with, answer "
+     "strangers at once if you choose that, and notice a call that went "
+     "unrecorded. Everything else works without them."),
     ("missed", "Your call log is changed in one way only",
      "A call the answering machine took, unless you took it over or hung up, is "
      "marked missed, as it would be had the phone rung out. The recorder does "
@@ -3835,6 +3848,16 @@ FAQ = [
      "<em>Phone calls in mono</em> to try. Your microphone is muted while the "
      "greeting plays and the message is left, so the caller hears your greeting "
      "and nothing of your room."),
+    ("Can unknown callers go straight to the answering machine?",
+     "Yes, since 1.20: in <em>Answering machine</em>, set <em>Numbers not in "
+     "your contacts</em> to <em>At once</em>. Your phone may still ring for a "
+     "moment, because JemRec is told of a call only as it starts to ring. "
+     "Contacts ring as usual, and so do numbers you have called from this "
+     "phone, while your call log still shows the call; hidden numbers count as "
+     "unknown. JemRec needs your call log and "
+     "contacts for this, and when it cannot tell who is calling, the phone "
+     "rings as it does for everyone. Spam callers get your greeting too, and "
+     "then know that the number is in use."),
     ("Will I know someone called if they hang up during the greeting?",
      "Yes. Since 1.16 JemRec posts <em>Missed call</em>, with <em>Call "
      "back</em> when the number is known, on its own <em>Missed calls</em> "
@@ -4419,7 +4442,9 @@ HOW_BODY = f"""
   <h3>An answering machine, if you want one</h3>
   <p>Off until you switch it on. It answers a call you have not taken, plays
      your own greeting with your microphone muted, and keeps the caller&rsquo;s
-     message. No app can play sound into a call, so the recorder does it, as the
+     message. Numbers you don&rsquo;t know can go to it at once, if you choose:
+     the app looks the caller up as the phone starts to ring, and tells the
+     recorder not to wait. No app can play sound into a call, so the recorder does it, as the
      shell, through an output Android calls in-call music &mdash; or, for a call
      that goes through the phone&rsquo;s mixer, as Wi-Fi Calling does on a
      Galaxy S23, Android&rsquo;s call-screening route. Android&rsquo;s own
@@ -4503,9 +4528,11 @@ HOW_BODY = f"""
      process does the capturing, your answering-machine greeting included
      &mdash; and a call recorder that asks
      for the microphone anyway is asking for something it does not use. Reading
-     your call log and contacts is optional, offered once, and is used for two
-     things only: labelling a recording with who the call was with, and noticing
-     a call that went unrecorded. It never asks to write the call log: the
+     your call log and contacts is optional, and is used to say who a call was
+     with, in the list, the Calls tab and, if you choose, the file&rsquo;s name;
+     to decide, where you ask it to, by who is calling &mdash; whose calls are
+     recorded, and which the answering machine takes at once; and to notice a
+     call that went unrecorded. It never asks to write the call log: the
      recorder, as the shell, makes one change there, marking a call the
      answering machine took as missed, unless you took it over or hung up
      &mdash; and to find
@@ -4530,7 +4557,7 @@ HOW_BODY = f"""
     <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>A reboot kills the recorder; this is what arms the job that rebuilds it.</td></tr>
     <tr><td><code>READ_MEDIA_AUDIO</code></td><td>To list recordings made before a reinstall. Refusing it only hides those.</td></tr>
     <tr><td><code>READ_EXTERNAL_STORAGE</code></td><td>Android 12 only, which has no <code>READ_MEDIA_AUDIO</code>: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those.</td></tr>
-    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded.</td></tr>
+    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, and, for the call log, to notice a call that went unrecorded.</td></tr>
     <tr><td><code>MANAGE_ONGOING_CALLS</code></td><td>For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine&rsquo;s call if the recorder is lost mid-message. The machine&rsquo;s answering is the recorder&rsquo;s, as the shell. Android also shows it other apps&rsquo; calls that go through its call service, as WhatsApp&rsquo;s and Meet&rsquo;s do; from Android 14 it counts them for the recorder, to know whether one holds the phone&rsquo;s audio, and keeps nothing of them.</td></tr>
     <tr><td><code>USE_FULL_SCREEN_INTENT</code></td><td>Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks.</td></tr>
     <tr><td><code>SYSTEM_ALERT_WINDOW</code></td><td>For Ask first's <em>Record button over calls</em>, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (<em>Display over other apps</em>); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed.</td></tr>
@@ -4684,7 +4711,9 @@ PRIVACY_DATA = [
     ("Contact names and photos", "read where they are", "not copied, unless you choose", "only if you allow it",
      "Read from the phone&rsquo;s own call log and contacts, only if you allow "
      "it, to label a recording, to show the Calls tab, to record or leave out a "
-     "call by who it was with, and to notice a call that was not recorded. Names "
+     "call by who it was with, to notice a call that was not recorded, and, if "
+     "you have the answering machine take strangers at once, to see whether a "
+     "caller is in your contacts or you have called them. Names "
      "and numbers are not copied or stored; the lookup happens each time it is "
      "needed. Two choices change that, and only when you make them: a file name "
      "with the caller or their number in it puts their name or number in the "

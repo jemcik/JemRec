@@ -702,7 +702,7 @@ class BehaviourTest : ScreenTest() {
             val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
             override val lifecycle: Lifecycle get() = registry
         }
-        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm) } }
+        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}) } }
         compose.waitUntil(5_000) { vm.answer.state.value.askHeard == "2G" }
         AnswerDiagnostics.takeQuestion(app, "2G")
         compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
@@ -722,7 +722,7 @@ class BehaviourTest : ScreenTest() {
             val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.CREATED }
             override val lifecycle: Lifecycle get() = registry
         }
-        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm) } }
+        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}) } }
         val take = Any()
         compose.runOnUiThread { Greeting.make(take) }
         compose.waitForIdle()
@@ -752,6 +752,37 @@ class BehaviourTest : ScreenTest() {
         compose.onNodeWithText("No limit").performClick()
         assertEquals(com.jemcik.jemrec.answering.AnsweringMachine.NO_LIMIT, vm.answer.state.value.longest)
         compose.onNodeWithText("No limit - it hangs up after 30 seconds of silence").assertIsDisplayed()
+    }
+
+    /** Numbers not in your contacts: chosen, kept and said in both places;
+     *  without the call log the dialog stays, with the button that asks. */
+    @Test fun strangersAreAnsweredAtOnceWhenChosen() {
+        val app = RuntimeEnvironment.getApplication()
+        val ready = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+        val vm = viewModel(ready, AnswerUi(enabled = true, greetingSeconds = 6.0))
+        var state by mutableStateOf(ready)
+        var asked = 0
+        show { AnsweringMachineScreen(state, vm, askForCallLog = { asked++ }) }
+        compose.onNodeWithText("Answers the phone calls you don't take, after 20 seconds").assertExists()
+        compose.onNodeWithText("Numbers not in your contacts").performClick()
+        compose.onNodeWithText("At once").performClick()
+        assertTrue(vm.answer.state.value.strangersAtOnce)
+        assertTrue("not kept", com.jemcik.jemrec.answering.AnsweringMachine.strangersAtOnce(app))
+        // Closed by the choice, and both rows say it.
+        compose.onNodeWithText("The same delay").assertDoesNotExist()
+        compose.onNodeWithText("At once").assertExists()
+        compose.onNodeWithText("Answers callers you don't know at once, others after 20 seconds").assertExists()
+        // The call log taken back: neither row says "at once" any more.
+        state = ready.copy(canReadCallLog = false)
+        compose.onNodeWithText("Answers the phone calls you don't take, after 20 seconds").assertExists()
+        compose.onNodeWithText("Needs your call log and contacts. The same delay until then.").performClick()
+        compose.onNodeWithText("Allow").performClick()
+        assertEquals(1, asked)
+        // Still open, for what Android's question brings: given, it goes.
+        state = ready
+        compose.onNodeWithText("Allow").assertDoesNotExist()
+        compose.onNodeWithText("The same delay").performClick()
+        assertFalse(com.jemcik.jemrec.answering.AnsweringMachine.strangersAtOnce(app))
     }
 
     @Test fun answeringAgainAfterAnEmergencyCallIsAskedAboutFirst() {

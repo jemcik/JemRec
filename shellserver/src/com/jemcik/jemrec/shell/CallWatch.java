@@ -254,6 +254,14 @@ final class CallWatch extends TelephonyCallback
             }
 
             @Override
+            public void stillRinging() {
+                AnswerMachine machine = Answering.answerMachine;
+                if (machine != null) {
+                    machine.stillRinging();
+                }
+            }
+
+            @Override
             public void callGoesOn() {
                 // The answering machine stopped listening at that idle.
                 AnswerMachine machine = Answering.answerMachine;

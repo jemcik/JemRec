@@ -131,6 +131,15 @@ public class AnswerMachineTest {
             return audioInCall || mixerCall;
         }
 
+        /** A phone call on Wi-Fi before Android 14: communication mode, which
+         *  is no way of a call's there (Checks.phoneCallPath). */
+        boolean wifiCallBefore14;
+
+        @Override
+        public boolean anyCallsMode() {
+            return audioInCall || mixerCall || wifiCallBefore14;
+        }
+
         /** In call is the voice path - the mode is one at a time, so in call
          *  wins over a mixer call left set. */
         @Override
@@ -343,6 +352,666 @@ public class AnswerMachineTest {
         assertDid();
     }
 
+    /** A call that rings as the one before closes: over, its end not yet
+     *  confirmed, so callUp still says yes (CallStates.END_CHECK_MS). */
+    private void ringsAsACallCloses(long delayMs) {
+        world.callUp = true;
+        machine.ringing();
+        machine.goAhead(delayMs, world.now);
+    }
+
+    /** That end confirmed, as CallStates.callOver tells it. */
+    private void theOtherCallIsOver() {
+        world.callUp = false;
+        world.audioInCall = false;
+        machine.callEnded();
+        machine.stillRinging();
+    }
+
+    @Test
+    public void aRingAsTheCallBeforeClosesIsAnsweredOnceThatIsOver() {
+        on();
+        ringsAsACallCloses(5_000L);
+        world.advance(1_500L);
+        theOtherCallIsOver();
+        // The delay counts from the ring, not from when it was taken up.
+        world.advance(3_499L);
+        assertDid();
+        world.advance(1L);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aStrangersRingAsTheCallBeforeClosesIsAnsweredAtItsEnd() {
+        on();
+        ringsAsACallCloses(0L);
+        world.advance(1_999L);
+        assertDid();
+        theOtherCallIsOver();
+        world.advance(0L);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aRingAsItsOwnMessageClosesIsAnsweredToo() {
+        answeredWithGreeting();
+        machine.idleSignal();
+        world.did.clear();
+        ringsAsACallCloses(0L);
+        world.advance(1_000L);
+        assertFalse("answered before the message's end", world.did.contains("answer"));
+        theOtherCallIsOver();
+        world.advance(0L);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertEquals(AnswerMachine.State.GREETING, machine.state());
+        assertTrue("the second caller would hear the room", world.muted);
+    }
+
+    @Test
+    public void aGoAheadForARingHeldLongIsNotForgotten() {
+        // A busy tone holds the call's audio mode some seconds, and the end
+        // with it: the go-ahead is this ring's, however old.
+        on();
+        ringsAsACallCloses(5_000L);
+        world.advance(AnswerMachine.GO_AHEAD_EARLY_MS + 3_000L);
+        theOtherCallIsOver();
+        world.advance(0L);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aGoAheadAfterTheRingIsTakenUpCounts() {
+        on();
+        world.callUp = true;
+        machine.ringing();
+        long rangAt = world.now;
+        world.advance(1_000L);
+        theOtherCallIsOver();
+        world.advance(60_000L);
+        assertDid();
+        machine.goAhead(0L, rangAt);
+        world.advance(0L);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aHeldRingThatStopsIsForgottenWithItsGoAhead() {
+        on();
+        long rangAt = world.now;
+        ringsAsACallCloses(0L);
+        world.advance(500L);
+        machine.idleSignal();
+        theOtherCallIsOver();
+        world.advance(0L);
+        assertDid();
+        // Nor is the next caller, in the same moment, answered on its word,
+        // nor on one that was on its way for it.
+        machine.ringing();
+        machine.goAhead(0L, rangAt);
+        world.advance(60_000L);
+        assertDid();
+    }
+
+    @Test
+    public void aHeldRingTheUserAnswersIsTheirs() {
+        on();
+        ringsAsACallCloses(0L);
+        world.advance(500L);
+        machine.offHook(true);
+        // Whatever comes after, with no call left up to refuse it by.
+        theOtherCallIsOver();
+        assertEquals(AnswerMachine.State.IDLE, machine.state());
+        world.advance(60_000L);
+        assertDid();
+        machine.ringing();
+        world.advance(60_000L);
+        assertDid();
+    }
+
+    @Test
+    public void aGoAheadTakenBackWhileTheRingIsHeldStaysBack() {
+        on();
+        ringsAsACallCloses(0L);
+        machine.cancelGoAhead();
+        theOtherCallIsOver();
+        world.advance(60_000L);
+        assertDid();
+    }
+
+    @Test
+    public void aHeldRingIsRefusedLikeAnyOther() {
+        on();
+        ringsAsACallCloses(0L);
+        world.otherAppCallUp = true;
+        theOtherCallIsOver();
+        world.advance(60_000L);
+        assertDid();
+        // Switched off meanwhile, the same.
+        machine.idleSignal();
+        world.otherAppCallUp = false;
+        ringsAsACallCloses(0L);
+        machine.configure(false, 60_000L);
+        theOtherCallIsOver();
+        world.advance(60_000L);
+        assertDid();
+    }
+
+    @Test
+    public void aHeldRingIsNoTests() {
+        on();
+        ringsAsACallCloses(5_000L);
+        machine.armTest(true, 180_000L);
+        theOtherCallIsOver();
+        assertFalse(machine.testing());
+        // Its own delay, not a test's.
+        world.advance(AnswerMachine.TEST_ANSWER_MS + 500L);
+        assertDid();
+        world.advance(1_500L);
+        assertDid("answer");
+    }
+
+    /** A message being left, its caller gone: telephony's idle, the end not
+     *  confirmed, the mute still there - Telecom takes it off only as a call
+     *  is answered (AOSP CallAudioManager). */
+    private void itsCallerHangsUp() {
+        machine.idleSignal();
+        world.did.clear();
+    }
+
+    @Test
+    public void aRingTheUserAnswersAsAMessageEndsIsNotTheMessages() {
+        // Muted, and hung up at the message's limit (the Android 12 AVD,
+        // 2026-12-19): the off-hook read as the caller back again.
+        on();
+        inMessage();
+        itsCallerHangsUp();
+        machine.ringing();
+        world.advance(300L);
+        world.muted = false;
+        machine.offHook(true);
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.advance(120_000L);
+        assertFalse("muted in the user's own call", world.muted);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertEquals(AnswerMachine.State.TALKING, machine.state());
+    }
+
+    @Test
+    public void aCallPlacedAsAMessageEndsIsTheUsers() {
+        on();
+        inMessage();
+        itsCallerHangsUp();
+        // Telecom's, with no call left; and the user dials within the two
+        // seconds, with no ring.
+        world.muted = false;
+        machine.offHook(false);
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.advance(120_000L);
+        assertFalse("muted in the user's own call", world.muted);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertEquals(AnswerMachine.State.TALKING, machine.state());
+    }
+
+    /** Another call rings while this machine's is up, and then this one's
+     *  caller hangs up: telephony goes on saying ringing, with no idle, and
+     *  only the audio mode moves. */
+    private void itsCallerHangsUpWhileAnotherRings() {
+        itsAudioWasSaid();
+        machine.ringing();
+        world.advance(3_000L);
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.did.clear();
+    }
+
+    /** Android's word that the call's audio came up, as it says of every
+     *  answered call: without it there is nothing for the audio to leave.
+     *  Said here after the greeting began, so the greeting plays again. */
+    private void itsAudioWasSaid() {
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.advance(1_000L);
+        world.did.clear();
+    }
+
+    /** The user picks up the one that rings: Telecom's unmute, the call's
+     *  audio, and then telephony's word. */
+    private void theUserPicksItUp() {
+        world.muted = false;
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.advance(300L);
+        machine.offHook(true);
+    }
+
+    @Test
+    public void aWaitingCallPickedUpOnceTheMessagesCallerLeftIsTheUsers() {
+        on();
+        inMessage();
+        itsCallerHangsUpWhileAnotherRings();
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse("muted in the user's own call", world.muted);
+        assertFalse(world.did.toString(), world.did.contains("mute"));
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertEquals(AnswerMachine.State.TALKING, machine.state());
+    }
+
+    @Test
+    public void aWaitingCallPickedUpOnceTheGreetingsCallerLeftIsTheUsers() {
+        answeredWithGreeting();
+        itsCallerHangsUpWhileAnotherRings();
+        machine.greetingInterrupted();
+        world.advance(2_000L);
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse("muted in the user's own call", world.muted);
+        assertFalse(world.did.toString(), world.did.contains("mute"));
+        assertFalse(world.did.toString(), world.did.contains("greeting"));
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aWaitingCallIsNotRejectedOnceThisOnesCallerLeft() {
+        // Telecom's end call takes the one that rings.
+        answeredWithGreeting();
+        itsCallerHangsUpWhileAnotherRings();
+        machine.greetingInterrupted();
+        world.advance(60_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void norAtTheMessagesLimit() {
+        on();
+        inMessage();
+        itsCallerHangsUpWhileAnotherRings();
+        world.advance(120_000L);
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aWaitingCallPickedUpBeforeTheGreetingBeganIsTheUsers() {
+        on();
+        machine.ringing();
+        machine.goAhead(0L, world.now);
+        world.advance(0L);
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.offHook(true);
+        machine.ringing();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        // Nor rejected meanwhile, as a call whose audio never came.
+        world.advance(20_000L);
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse("muted in the user's own call", world.muted);
+        assertFalse(world.did.toString(), world.did.contains("greeting"));
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aWaitingCallPickedUpJustAfterTheCallMovedIsTheUsers() {
+        // A mute is held for a moment after a move: not into the user's call.
+        on();
+        inMessage();
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.ringing();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.did.clear();
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("mute"));
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aCallThatMovedToWifiWhileAnotherRingsIsNotOver() {
+        // Before Android 14 its mode is no way of a phone call's, and its
+        // caller is still there.
+        on();
+        inMessage();
+        itsAudioWasSaid();
+        machine.ringing();
+        world.audioInCall = false;
+        world.wifiCallBefore14 = true;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.did.clear();
+        world.advance(60_000L);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aCallWhoseModeLeftWithNoOtherRingingKeepsItsLimit() {
+        // Telephony would say idle, had it ended.
+        on();
+        inMessage();
+        itsAudioWasSaid();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.advance(60_000L);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void anAnswerWhoseAudioIsNotUpYetIsNotOver() {
+        // Another rings within the moment between the off-hook and the call's
+        // audio, and Android's word on the mode before it comes late.
+        on();
+        world.audioComes = false;
+        machine.ringing();
+        machine.goAhead(0L, world.now);
+        world.advance(0L);
+        machine.offHook(true);
+        machine.ringing();
+        machine.pathApplied(Checks.PATH_NONE);
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertTrue(world.did.toString(), world.did.contains("mute"));
+        assertTrue(world.did.toString(), world.did.contains("greeting"));
+    }
+
+    /** The user hangs up on a message while another call rings. */
+    private void hungUpWhileAnotherRings() {
+        itsAudioWasSaid();
+        machine.ringing();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        assertDid("hang up");
+        world.did.clear();
+    }
+
+    @Test
+    public void theCallPickedUpAfterHangingUpOnAMessageIsTheUsers() {
+        // The message's limit went on, and hung up on it.
+        on();
+        inMessage();
+        hungUpWhileAnotherRings();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertFalse(world.did.toString(), world.did.contains("mute"));
+        // Theirs, so that it is recorded: of a message, only the message is.
+        assertTrue(machine.callEnded().talked);
+    }
+
+    @Test
+    public void soIsOneWhoseRingLeftTheAudioInTheCallBefore() {
+        // With no word that the audio left; and with no limit, its silence.
+        inMessageWithNoLimit();
+        hungUpWhileAnotherRings();
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertTrue(machine.callEnded().talked);
+    }
+
+    @Test
+    public void aThirdRingThatGivesUpDuringTheUsersCallIsNoNewTakeover() {
+        on();
+        inMessage();
+        hungUpWhileAnotherRings();
+        theUserPicksItUp();
+        machine.ringing();
+        world.advance(5_000L);
+        machine.offHook(true);
+        assertEquals(world.logs.toString(), 1,
+                world.logs.stream().filter(l -> l.contains("a call of the user's as this one ended")).count());
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        assertTrue(machine.callEnded().talked);
+    }
+
+    @Test
+    public void aCallThatRingsOnAfterAHangUpIsNotRejected() {
+        on();
+        inMessage();
+        hungUpWhileAnotherRings();
+        world.advance(120_000L);
+        // Nor by a second tap.
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        assertDid();
+    }
+
+    @Test
+    public void norByTheSilenceWhereThereIsNoLimit() {
+        inMessageWithNoLimit();
+        hungUpWhileAnotherRings();
+        world.advance(120_000L);
+        assertDid();
+    }
+
+    @Test
+    public void aHangUpInTheGreetingStopsItForTheNextCall() {
+        answeredWithGreeting();
+        hungUpWhileAnotherRings();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        theUserPicksItUp();
+        assertTrue(world.did.toString(), world.did.contains("stop greeting"));
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aHangUpThatDidNotTakeIsMadeAgainAtTheLimit() {
+        // No other call rings, and this one goes on.
+        on();
+        inMessage();
+        itsAudioWasSaid();
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        assertDid("hang up");
+        world.advance(60_000L);
+        assertDid("hang up", "hang up");
+    }
+
+    @Test
+    public void aCallerGoneBeforeTheGreetingRejectsNobodyAfterTheRing() {
+        on();
+        machine.ringing();
+        machine.goAhead(0L, world.now);
+        world.advance(0L);
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.offHook(true);
+        machine.ringing();
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.advance(20_000L);
+        machine.idleSignal();
+        world.advance(1_900L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aRingBeforeTheAnswersOffHookEndsNothing() {
+        // The answer's own mode not up yet: the call is still coming.
+        on();
+        world.audioComes = false;
+        machine.ringing();
+        machine.goAhead(0L, world.now);
+        world.advance(0L);
+        machine.ringing();
+        machine.pathApplied(Checks.PATH_NONE);
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertTrue(world.did.toString(), world.did.contains("greeting"));
+    }
+
+    @Test
+    public void aCallerGoneAfterAMoveToWifiLeavesTheNextCallToTheUser() {
+        // Before Android 14 no way was up any more when the mode left.
+        on();
+        inMessage();
+        itsAudioWasSaid();
+        world.audioInCall = false;
+        world.wifiCallBefore14 = true;
+        machine.pathApplied(Checks.PATH_NONE);
+        machine.ringing();
+        world.wifiCallBefore14 = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        theUserPicksItUp();
+        world.advance(120_000L);
+        assertFalse(world.did.toString(), world.did.contains("mute"));
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aCallerHeardAgainHasTheWholeSilenceAnew() {
+        // Unheard while the call was said over, they may have talked on.
+        inMessageWithNoLimit();
+        itsCallerHangsUpWhileAnotherRings();
+        world.advance(40_000L);
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.offHook(true);
+        world.advance(AnswerMachine.SILENCE_HANGUP_MS - 1_500L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        world.advance(3_000L);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aModeThatMovedWhileAnotherRangLeavesTheMessageGoing() {
+        // Out of the call and back, as at a handover, and the one that rang
+        // gives up: telephony says off-hook again, the mute still there.
+        on();
+        inMessage();
+        itsCallerHangsUpWhileAnotherRings();
+        world.audioInCall = true;
+        machine.pathApplied(Checks.PATH_VOICE);
+        machine.offHook(true);
+        assertEquals(AnswerMachine.State.MESSAGE, machine.state());
+        assertTrue(world.muted);
+        world.advance(60_000L);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aHeldRingKeepsItsOwnBeginning() {
+        on();
+        long rang = world.now;
+        ringsAsACallCloses(5_000L);
+        world.advance(1_000L);
+        // Told again: the same ring.
+        machine.ringing();
+        world.advance(500L);
+        theOtherCallIsOver();
+        world.advance(3_499L);
+        assertDid();
+        world.advance(1L);
+        assertDid("answer");
+        machine.offHook(true);
+        AnswerMachine.Outcome outcome = machine.callEnded();
+        assertEquals(rang + WALL_AHEAD_MS, outcome.ringWall);
+    }
+
+    @Test
+    public void aRingThatGaveUpOverAFalseIdleLeavesTheMessageGoing() {
+        // The caller never left, so the mute is still there, and the off-hook
+        // is theirs.
+        on();
+        inMessage();
+        machine.idleSignal();
+        machine.ringing();
+        world.advance(300L);
+        machine.offHook(true);
+        assertEquals(AnswerMachine.State.MESSAGE, machine.state());
+        assertTrue(world.muted);
+        world.advance(60_000L);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aMessagesLimitNeverRejectsTheNextCaller() {
+        on();
+        inMessage();
+        itsCallerHangsUp();
+        machine.ringing();
+        // The audio mode kept through the ring, as on Android 16 silent.
+        for (int i = 0; i < 60; i++) {
+            world.advance(2_000L);
+            machine.callGoesOn();
+        }
+        machine.hangUpNow(AnswerMachine.EndedBy.USER);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void noLimitsSilenceNeverRejectsTheNextCaller() {
+        inMessageWithNoLimit();
+        itsCallerHangsUp();
+        machine.ringing();
+        for (int i = 0; i < 60; i++) {
+            world.advance(2_000L);
+            machine.callGoesOn();
+        }
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aMessageWhoseIdleWasFalseStillEndsAtItsLimit() {
+        on();
+        inMessage();
+        world.advance(59_500L);
+        machine.idleSignal();
+        world.advance(1_000L);
+        assertFalse(world.did.toString(), world.did.contains("hang up"));
+        world.advance(AnswerMachine.FALSE_IDLE_MS);
+        machine.callGoesOn();
+        world.advance(AnswerMachine.SILENCE_CHECK_MS);
+        assertTrue(world.did.toString(), world.did.contains("hang up"));
+    }
+
+    @Test
+    public void aGoAheadBeforeTheRingCountsAsAMessageEnds() {
+        // The app may see the call before telephony tells this machine of it:
+        // by 0.12 s on the Android 16 AVD, 2026-12-19, and it rang on.
+        on();
+        inMessage();
+        itsCallerHangsUp();
+        machine.goAhead(0L, world.now);
+        machine.ringing();
+        theOtherCallIsOver();
+        world.did.clear();
+        world.advance(0L);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aCallsAudioLeftFromTheCallBeforeIsWaitedOut() {
+        // A busy tone's, say: given up on, the caller rang on unanswered.
+        on();
+        world.audioInCall = true;
+        machine.ringing();
+        machine.goAhead(0L, world.now);
+        world.advance(2_000L);
+        assertDid();
+        world.audioInCall = false;
+        world.advance(AnswerMachine.MODE_LOOK_MS);
+        assertDid("answer");
+    }
+
+    @Test
+    public void aCallsAudioAfterTheOneBeforeLeftIsTheUsersAnswer() {
+        on();
+        world.audioInCall = true;
+        machine.ringing();
+        machine.goAhead(5_000L, world.now);
+        world.audioInCall = false;
+        machine.pathApplied(Checks.PATH_NONE);
+        world.advance(4_900L);
+        world.audioInCall = true;
+        world.advance(100L);
+        assertDid();
+        assertEquals(AnswerMachine.State.IDLE, machine.state());
+    }
+
     @Test
     public void aCallUpByTheTimeTheTimerFiresIsNotAnswered() {
         on();
@@ -528,7 +1197,12 @@ public class AnswerMachineTest {
         world.audioInCall = true;
         world.advance(100L);
         assertDid();
+        // For good: the mode may leave the call for a moment before the
+        // off-hook comes, and that is no caller ringing on.
         assertEquals(AnswerMachine.State.IDLE, machine.state());
+        world.audioInCall = false;
+        world.advance(60_000L);
+        assertDid();
     }
 
     @Test

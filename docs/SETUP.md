@@ -470,6 +470,14 @@ hear what you said and then a beep, nothing else.
   answer first.
 - **With Do Not Disturb on** — after two rings, about 5 seconds, for callers Do
   Not Disturb would silence. Callers it lets through ring as usual.
+- **Numbers not in your contacts** — the same delay as everyone, or **At
+  once**. At once, your phone may still ring for a moment. Hidden numbers count
+  too; a number you have called from this phone rings as usual, while your call
+  log still shows that call. It needs your call log and contacts, and asks for
+  them there: without them, or when a lookup fails, the phone rings as it does
+  for everyone. Spam callers hear your greeting too. With Do Not Disturb on,
+  these numbers are still answered at once. If your phone screens unknown
+  callers itself, as some Pixels do, use one or the other.
 - **Answer on** — with two SIMs, which one: your default for calls, or both.
 - **Longest message** — how long a caller can speak after the beep: 30 seconds,
   1 minute or 2 minutes. Then JemRec hangs up, and the message is saved. Or
@@ -480,9 +488,10 @@ hear what you said and then a beep, nothing else.
 **Who it answers** is not a setting of its own: a caller that **Whose calls to
 record** leaves out is not answered. It never answers while you are on another
 call - a phone call, a messenger call or a meeting - while roaming, or while
-recording is off, and a caller JemRec cannot identify is left to ring. It needs
-Exact call tracking: turning tracking off with the machine on asks first, then
-turns both off.
+recording is off, and where you leave anyone out there, a caller JemRec cannot
+identify is left to ring. A call that rings just as another ends is answered
+too. It needs Exact call tracking: turning tracking off with the machine on
+asks first, then turns both off.
 
 **After you call an emergency number** it stands down for a day, so an
 emergency service calling you back - from any number - rings until you can pick
@@ -1005,8 +1014,8 @@ settings the header marks wearing the same mark. Until you allow it, a **Show
 who called** card sits at the top: it labels each recording with the contact's
 name and photo, or the number when they are not in your contacts, and lets
 JemRec tell you if a call went by unrecorded. It needs your call log and
-contacts, and is asked for in the app rather than at install. Say no and
-everything still works, with the time as each recording's headline.
+contacts, and is asked for in the app rather than at install. Say no and calls
+are still recorded, with the time as each recording's headline.
 
 **Recording**
 

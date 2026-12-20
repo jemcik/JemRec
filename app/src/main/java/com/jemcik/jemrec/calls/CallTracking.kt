@@ -139,8 +139,8 @@ object CallTracking {
      *  have gone off-hook to be its own. Measured: 4 to 66 ms. */
     private const val OFF_HOOK_MS = 1_000L
     /** The daemon confirms a call's end this long after telephony's idle
-     *  (CallStates.END_CHECK_MS); a call that goes off-hook before then is
-     *  recorded into the same file. */
+     *  (CallStates.END_CHECK_MS); a call begun before then may be recorded
+     *  into the same file. */
     private const val JOIN_MS = 2_000L
 
     /**
@@ -150,13 +150,22 @@ object CallTracking {
      * first. Empty when Telecom told us nothing, and the recording is then
      * saved as it always was.
      *
-     * The daemon ends a file only when the phone has gone idle for two
-     * seconds (CallStates). So a file holds, besides its own call:
+     * The daemon ends a file when the phone has gone idle for two seconds,
+     * or, from 1.20, when another call rings within them with the audio out
+     * of the one that ended (CallStates). So a file holds, besides its own
+     * call:
      *   - a call answered while those were up - call waiting;
      *   - a call that rang while they were up, answered after they ended -
      *     the phone went from the call to ringing, never idle;
-     *   - a call that went off-hook within two seconds of their end - a
-     *     redial, after a call nobody answered.
+     *   - a call begun within two seconds of their end: a redial, after a
+     *     call nobody answered, or one that rang with the audio still in the
+     *     call before, whenever it was answered - Android 16 with the ringer
+     *     silent.
+     * Not one with a recording of its own, as most that ring so have from
+     * 1.20: [others], the starts of the other recordings known, one of them
+     * begun as that call went off-hook. Taken for a call of this file, with
+     * the rules leaving this file's own out, it left a recording to save
+     * with no audio in it.
      * Each one joined stretches the file's end, so the chain is followed
      * until no more join. Leaving any of them out drops its audio - or, when
      * the own call was never answered, deletes the whole file as unanswered.
@@ -185,7 +194,13 @@ object CallTracking {
      * rounds 10 to 12). Matched as any other, it was no call - kept as an
      * unknown caller's whatever the rules.
      */
-    internal fun callsIn(all: List<Tracked>, start: Long, incoming: Boolean, joined: Boolean = false): List<Tracked> {
+    internal fun callsIn(
+        all: List<Tracked>,
+        start: Long,
+        incoming: Boolean,
+        joined: Boolean = false,
+        others: Collection<Long> = emptyList(),
+    ): List<Tracked> {
         // Not one that had ended before the recording began: that is the
         // call before, and taking it for this one deletes this one as
         // unanswered when the call before was never answered. Joined, none
@@ -229,14 +244,12 @@ object CallTracking {
             val heard = segments(start, listOf(own) + up).mapTo(HashSet()) { it.first }
             chain += up.filter { it in heard }
         }
+        fun hasItsOwn(call: Tracked) = offHookAt(call)?.let { at -> others.any { abs(it - at) <= OFF_HOOK_MS } } == true
         var end = chain.maxOf { endOf(it) }
         while (true) {
             val next = all.filter { call ->
-                call !in chain && call.answered && call.answeredAt >= start && (
-                    call.answeredAt <= end ||
-                        call.id <= end ||
-                        offHookAt(call)?.let { it <= end + JOIN_MS } == true
-                    )
+                call !in chain && call.answered && call.answeredAt >= start &&
+                    (end == Long.MAX_VALUE || call.id <= end + JOIN_MS) && !hasItsOwn(call)
             }
             if (next.isEmpty()) break
             chain += next

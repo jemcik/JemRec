@@ -24,7 +24,6 @@ import com.jemcik.jemrec.calls.AskButton
 import com.jemcik.jemrec.calls.CallButton
 import com.jemcik.jemrec.calls.CallButtonWindow
 import com.jemcik.jemrec.calls.CallLedger
-import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.RecordPrompt
 import com.jemcik.jemrec.calls.deleteChannelWhenSafe
 import com.jemcik.jemrec.recorder.BackgroundKill
@@ -1341,11 +1340,7 @@ class CallMonitorService : Service() {
                 val start = file.start
                 if (file.messenger == null && start != null) {
                     val now = System.currentTimeMillis()
-                    val tracked = if (CallTracking.enabled(this@CallMonitorService)) {
-                        CallTracking.callsIn(CallTracking.calls(this@CallMonitorService), start, file.incoming, joined = file.joined)
-                    } else {
-                        emptyList()
-                    }
+                    val tracked = RecordingSaver.callsHeld(this@CallMonitorService, recfile, start, file)
                     val notes = when {
                         tracked.isNotEmpty() -> SavePlan.switchedOffNotes(tracked, start, file.joined, until = now)
                         file.joined -> emptyList()

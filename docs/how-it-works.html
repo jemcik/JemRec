@@ -179,7 +179,9 @@
   <h3>An answering machine, if you want one</h3>
   <p>Off until you switch it on. It answers a call you have not taken, plays
      your own greeting with your microphone muted, and keeps the caller&rsquo;s
-     message. No app can play sound into a call, so the recorder does it, as the
+     message. Numbers you don&rsquo;t know can go to it at once, if you choose:
+     the app looks the caller up as the phone starts to ring, and tells the
+     recorder not to wait. No app can play sound into a call, so the recorder does it, as the
      shell, through an output Android calls in-call music &mdash; or, for a call
      that goes through the phone&rsquo;s mixer, as Wi-Fi Calling does on a
      Galaxy S23, Android&rsquo;s call-screening route. Android&rsquo;s own
@@ -263,9 +265,11 @@
      process does the capturing, your answering-machine greeting included
      &mdash; and a call recorder that asks
      for the microphone anyway is asking for something it does not use. Reading
-     your call log and contacts is optional, offered once, and is used for two
-     things only: labelling a recording with who the call was with, and noticing
-     a call that went unrecorded. It never asks to write the call log: the
+     your call log and contacts is optional, and is used to say who a call was
+     with, in the list, the Calls tab and, if you choose, the file&rsquo;s name;
+     to decide, where you ask it to, by who is calling &mdash; whose calls are
+     recorded, and which the answering machine takes at once; and to notice a
+     call that went unrecorded. It never asks to write the call log: the
      recorder, as the shell, makes one change there, marking a call the
      answering machine took as missed, unless you took it over or hung up
      &mdash; and to find
@@ -290,7 +294,7 @@
     <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>A reboot kills the recorder; this is what arms the job that rebuilds it.</td></tr>
     <tr><td><code>READ_MEDIA_AUDIO</code></td><td>To list recordings made before a reinstall. Refusing it only hides those.</td></tr>
     <tr><td><code>READ_EXTERNAL_STORAGE</code></td><td>Android 12 only, which has no <code>READ_MEDIA_AUDIO</code>: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those.</td></tr>
-    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded.</td></tr>
+    <tr><td><code>READ_CALL_LOG</code>, <code>READ_CONTACTS</code></td><td>Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, and, for the call log, to notice a call that went unrecorded.</td></tr>
     <tr><td><code>MANAGE_ONGOING_CALLS</code></td><td>For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine&rsquo;s call if the recorder is lost mid-message. The machine&rsquo;s answering is the recorder&rsquo;s, as the shell. Android also shows it other apps&rsquo; calls that go through its call service, as WhatsApp&rsquo;s and Meet&rsquo;s do; from Android 14 it counts them for the recorder, to know whether one holds the phone&rsquo;s audio, and keeps nothing of them.</td></tr>
     <tr><td><code>USE_FULL_SCREEN_INTENT</code></td><td>Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks.</td></tr>
     <tr><td><code>SYSTEM_ALERT_WINDOW</code></td><td>For Ask first's <em>Record button over calls</em>, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (<em>Display over other apps</em>); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed.</td></tr>

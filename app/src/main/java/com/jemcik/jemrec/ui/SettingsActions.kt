@@ -150,7 +150,11 @@ internal class SettingsActions(
         // opens would be nagging, which is what the offer exists to avoid.
         if (CallLogLookup.anythingLeftToOffer(app)) CallLogLookup.dismissBanner(app)
         state.update {
-            it.copy(canReadCallLog = CallLogLookup.granted(app), offerCallLog = false)
+            it.copy(
+                canReadCallLog = CallLogLookup.granted(app),
+                canReadContacts = CallLogLookup.photosGranted(app),
+                offerCallLog = false,
+            )
         }
         reading.refresh()
     }

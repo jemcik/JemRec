@@ -95,7 +95,10 @@ internal object CallLedger {
         val recordings: List<Recorded>,
         val reported: Set<Long>,
         val skipped: List<Recorded> = emptyList(),
-        /** Answering-machine calls where the caller left before the beep. */
+        /** Answering-machine calls where the caller left before the beep -
+         *  or said nothing after it, and the user picked up another call in
+         *  the same file (SavePlan.Cut.wordless): with nothing of it saved,
+         *  the missed-call check told of a call not recorded. */
         val greetingHangUps: List<Recorded> = emptyList(),
         /** The answering machine's test calls: answered, and not the user's
          *  to keep. */

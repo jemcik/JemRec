@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3982 JVM tests, no device needed - 3079 for the app, 891 for the daemon and
+4072 JVM tests, no device needed - 3119 for the app, 941 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -862,8 +862,16 @@ yourself, left answered with no missed-call notification
 (`greeting_hangup_by_user`), the recorder killed mid-message and the message's
 call hung up by the call's own service, its file saved as a message and the
 mute given back by the recorder started again (`message_recorder_lost`), a caller
-the rules leave out left to ring, a phone
-call ringing over a messenger call left to ring (a stand-in call from
+the rules leave out left to ring, a stranger answered at once where that is
+chosen, once more with JemRec's process ended first, while a contact, a
+number the user has called, and a stranger with the call log taken back are
+given the usual five seconds - the app's decision and the recorder's timer
+read, the call then ended (`answer_strangers`, 1.20: it prints how long the
+phone rang), a call that rings as the user's own ends, and one as a message
+ends, each answered, and one that rings as a message ends picked up by hand,
+the microphone open in it, each call recorded on its own (`answer_after_call`,
+1.20; not a call that rings while another is up, which the emulator's modem
+never rings), a phone call ringing over a messenger call left to ring (a stand-in call from
 `shellserver/probe`, built by the script if need be), a caller left to ring
 in the day after an emergency call (the pause set as the call tracker sets it;
 no emergency number is dialled), in Ask first a call taken over: the
@@ -915,8 +923,9 @@ after their copy, yours where before - 20 to 250 ms (200 for your side), the
 last search within 2 ms of that and the move in the recorder's own log (or
 settled on, its move waiting for a quiet moment at the end), or nothing
 found where it can be (within 20 ms of their copy, or its best within 25
-ms, or beyond the range in the second call), then a second call aimed at the other side of
-their copy by the first's delay, one call at least lined up (`ear_echo`,
+ms, or beyond the range in the second call), then a second call aimed at the other
+side of their copy by the first's delay - or, where the first moved nothing, at your
+side, 40 ms - one call at least lined up (`ear_echo`,
 Android 14 and later; 1.18.2); a phone call moved to the mixer for 24 s with a
 voice at -40 dBFS fed to the microphone and the stand-in's talker from 8 s: Copy
 a report saying, read during the call, that its last stretch went into the

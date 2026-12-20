@@ -303,6 +303,10 @@ class FakeContacts : ContentProvider() {
 
     val known = mutableMapOf<String, Pair<Long, String>>()
 
+    /** How many times it was asked. */
+    var asked = 0
+        private set
+
     override fun onCreate(): Boolean = true
 
     override fun query(
@@ -317,6 +321,7 @@ class FakeContacts : ContentProvider() {
             ContactsContract.PhoneLookup.STARRED, ContactsContract.PhoneLookup._ID,
         )
         val cursor = MatrixCursor(columns)
+        asked++
         known[uri.lastPathSegment]?.let { (id, name) ->
             cursor.addRow(
                 columns.map<String, Any?> {

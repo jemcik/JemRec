@@ -3,6 +3,7 @@ package com.jemcik.jemrec.capture
 import android.content.Context
 import android.telecom.Call
 import android.telecom.InCallService
+import android.telecom.TelecomManager
 import android.util.Log
 import com.jemcik.jemrec.answering.AnswerConditions
 import com.jemcik.jemrec.answering.AnsweringMachine
@@ -13,6 +14,7 @@ import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.CoverageHistory
+import com.jemcik.jemrec.calls.KnownCallers
 import com.jemcik.jemrec.calls.PhoneNumbers
 import com.jemcik.jemrec.calls.TelecomAccount
 import com.jemcik.jemrec.recorder.RecorderSwitch
@@ -91,9 +93,17 @@ class CallTracker : InCallService() {
         // Whose calls to record, asked once for both: the contacts lookup is
         // the costly part of each, and the two must judge the caller alike.
         val number = PhoneNumbers.of(call.details.handle)
-        val keeps = lazy { CallRules.verdict(applicationContext, number) }
+        val contacts = mutableMapOf<String, CallLogLookup.Contact>()
+        val keeps = lazy { CallRules.verdict(applicationContext, number, contacts) }
         decideEarly(call, keeps)
-        decideAnswer(call, keeps)
+        // After the rules' own, whose answer it takes from the cache; and
+        // Telecom's name as it is by then, as its own lookup may still run
+        // when the call comes (Call.Details.getContactDisplayName).
+        decideAnswer(call, keeps) {
+            val details = call.details
+            val hidden = details.handlePresentation == TelecomManager.PRESENTATION_RESTRICTED
+            KnownCallers.known(applicationContext, number, hidden, details.contactDisplayName, contacts)
+        }
     }
 
     /**
@@ -103,7 +113,7 @@ class CallTracker : InCallService() {
      * this go-ahead. Off the main thread: the rules and Do Not Disturb both
      * read the contacts.
      */
-    private fun decideAnswer(call: Call, keeps: Lazy<Boolean?>) {
+    private fun decideAnswer(call: Call, keeps: Lazy<Boolean?>, known: () -> Boolean?) {
         val context = applicationContext
         if (!AnsweringMachine.enabled(context)) return
         if (call.details.callDirection != Call.Details.DIRECTION_INCOMING || call.details.state != Call.STATE_RINGING) return
@@ -126,7 +136,7 @@ class CallTracker : InCallService() {
             CaptureDaemon.sims(context)?.let { AnswerConditions.remember(context, it) }
             val decision = runCatching {
                 AnsweringMachine.decide(
-                    ringing(context, others, handle, account, keeps).copy(
+                    ringing(context, others, handle, account, keeps, known).copy(
                         emergencyCallback = emergencyCallback,
                         emergencyPaused = EmergencyPause.pausedUntil(context, telecomLast) != null,
                     ),
@@ -148,7 +158,9 @@ class CallTracker : InCallService() {
         handle: android.net.Uri?,
         account: String?,
         keeps: Lazy<Boolean?>,
+        known: () -> Boolean?,
     ): AnsweringMachine.Ringing {
+        val strangersAtOnce = AnsweringMachine.strangersAtOnce(context)
         return AnsweringMachine.Ringing(
             enabled = AnsweringMachine.enabled(context),
             greeting = Greeting.present(context),
@@ -173,6 +185,25 @@ class CallTracker : InCallService() {
                 context.getSystemService(android.media.AudioManager::class.java).mode ==
                     android.media.AudioManager.MODE_IN_COMMUNICATION
             }.getOrDefault(false),
+            strangersAtOnce = strangersAtOnce,
+            // Asked only where it decides anything: switched off, a call
+            // costs no lookup it did not before.
+            known = if (strangersAtOnce) known().also(::sayKnown) else null,
+        )
+    }
+
+    /** What the caller was taken for, in the log: one answered late where
+     *  *At once* is chosen, or at once where not expected, cannot be told
+     *  from the delay alone. */
+    private fun sayKnown(known: Boolean?) {
+        // Each whole, as the emulator checks read them (LogLinesTest).
+        Log.i(
+            TAG,
+            when (known) {
+                true -> "calltrack: the caller is known - a contact, or called before"
+                false -> "calltrack: the caller is a stranger"
+                null -> "calltrack: the caller is not to be told from a stranger"
+            },
         )
     }
 

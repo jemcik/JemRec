@@ -28,6 +28,9 @@ class FakeCallLog : ContentProvider() {
     @Volatile private var gate: CountDownLatch? = null
     @Volatile private var entered: CountDownLatch? = null
 
+    /** The next queries get no cursor: the provider not answering. */
+    @Volatile var unanswering = false
+
     override fun onCreate(): Boolean {
         db = SQLiteDatabase.create(null)
         db.execSQL(
@@ -95,11 +98,12 @@ class FakeCallLog : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor {
+    ): Cursor? {
         gate?.let { held ->
             entered?.countDown()
             held.await(WAIT_S, TimeUnit.SECONDS)
         }
+        if (unanswering) return null
         return db.query("calls", projection, selection, selectionArgs, null, null, sortOrder)
     }
 
