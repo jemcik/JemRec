@@ -1,7 +1,11 @@
 package com.jemcik.jemrec.capture
 
+import android.Manifest
 import android.telecom.Call
+import android.telecom.TelecomManager
+import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.CallTracking
+import com.jemcik.jemrec.recordings.FakeContacts
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,8 +17,10 @@ import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowLog
 
 /**
  * Telecom's list as CallTracker keeps it: its last call removed ends the call
@@ -49,6 +55,7 @@ class CallTrackerTest {
         made.forEach { LiveCalls.removed(it) }
         CallMonitorService.telecomOutAtMs = 0L
         CallTracking.setEnabled(context, true)
+        ShadowLog.reset()
     }
 
     /** android.telecom.Call has no public constructor: Mockito's inline
@@ -82,6 +89,40 @@ class CallTrackerTest {
         assertEquals(AppCalls.Picture(0, 0, 0), AppCalls.current())
         assertEquals("its end taken for a phone call's", 0L, CallMonitorService.telecomOutAtMs)
         assertTrue("tracked as a phone call", CallTracking.calls(context).isEmpty())
+    }
+
+    /** A phone call rings in with no number to show, the answering machine on
+     *  and tracking too, and what the tracker says of it, [said]. */
+    private fun ringsWithNoNumber(presentation: Int, said: String): List<String> {
+        CallTracking.setEnabled(context, true)
+        AnsweringMachine.setEnabled(context, true)
+        shadowOf(context).grantPermissions(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
+        FakeCallLog.install()
+        FakeContacts.install()
+        val ringing = call(1_000L)
+        `when`(ringing.details.state).thenReturn(Call.STATE_RINGING)
+        `when`(ringing.details.handlePresentation).thenReturn(presentation)
+        tracker.onCallAdded(ringing)
+        // Decided off the main thread.
+        fun lines() = ShadowLog.getLogs().mapNotNull { it.msg }.filter { "calltrack: " in it }
+        val until = System.nanoTime() + 20_000_000_000L
+        while (lines().none { said in it } && System.nanoTime() < until) Thread.sleep(10)
+        tracker.onCallRemoved(ringing)
+        return lines().also { found -> assertTrue("$said: $found", found.any { said in it }) }
+    }
+
+    /** The answering machine's At once: a number the caller hid is a
+     *  stranger's, and one lost on the way may be a contact's. */
+    @Test fun aNumberHiddenIsNotANumberLost() {
+        AnsweringMachine.setStrangersAtOnce(context, true)
+        ringsWithNoNumber(TelecomManager.PRESENTATION_RESTRICTED, "the caller is a stranger")
+        ShadowLog.reset()
+        ringsWithNoNumber(TelecomManager.PRESENTATION_UNKNOWN, "the caller is not to be told from a stranger")
+    }
+
+    @Test fun withTheSameDelayNobodyIsLookedUp() {
+        val said = ringsWithNoNumber(TelecomManager.PRESENTATION_RESTRICTED, "answering machine - ")
+        assertTrue(said.toString(), said.none { "the caller is" in it })
     }
 
     @Test fun anAppsCallsStatesAreFollowed() {

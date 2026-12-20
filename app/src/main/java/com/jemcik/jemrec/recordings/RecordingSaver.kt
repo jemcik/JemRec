@@ -381,11 +381,7 @@ object RecordingSaver {
         // Exact call tracking: Telecom's own account of the calls this
         // recording holds. Without it - switched off, or Telecom told us
         // nothing about this one - the call log is the one way to know.
-        val tracked = if (CallTracking.enabled(context)) {
-            CallTracking.callsIn(CallTracking.calls(context), startedAt.time, incoming, joined = file.joined)
-        } else {
-            emptyList()
-        }
+        val tracked = callsHeld(context, recfile, startedAt.time, file)
         val history = CoverageHistory.read(context)
         if (SavePlan.switchedOff(tracked, history)) {
             Log.i(TAG, "save: recording was switched off during $recfile; discarding it")
@@ -494,6 +490,11 @@ object RecordingSaver {
                 val written = write(
                     context, recfile, cut.parts, phoneCall = true, message = message, clock = clock,
                     orWhole = cut.orWhole, offBy = offBy, part = isPart, skips = skips, emptyNote = emptyNote,
+                    // Answered by the machine and nothing said: accounted for,
+                    // or the missed-call check told of a call not recorded.
+                    savedNote = {
+                        cut.wordless.forEach { CallLedger.noteGreetingHangUp(context, it.startMillis, it.incoming) }
+                    },
                     lastPacket = when {
                         endedAt != null -> { lastSlot -> StoppedEarly.check(startedAt.time, lastSlot, endedAt, others) }
                         missed != null -> { lastSlot -> StoppedEarly.marked(startedAt.time, lastSlot, missed) }
@@ -1077,6 +1078,8 @@ object RecordingSaver {
         skips: List<SaveJournal.Skip> = emptyList(),
         /** Noted with [skips] as an empty file goes. */
         emptyNote: () -> Unit = {},
+        /** Noted with [skips] once every part is published. */
+        savedNote: () -> Unit = {},
         facts: (Part) -> RecordingTags.Facts,
     ): Outcome {
         val fetched = try {
@@ -1151,7 +1154,7 @@ object RecordingSaver {
                 // Decided now, said once published - and written down with
                 // the rest, for a save cut short there (SaveJournal).
                 val early = lastPacket?.invoke(transfer.lastSlot)
-                publish(context, recfile, counts, phoneCall, message, early, part, skips).let {
+                publish(context, recfile, counts, phoneCall, message, early, part, skips, savedNote).let {
                     if (it is Outcome.Saved && early != null) {
                         StoppedEarly.tell(context, early, clock(), it.name)
                         SaveJournal.told(context, recfile)
@@ -1233,6 +1236,7 @@ object RecordingSaver {
         early: StoppedEarly.Early? = null,
         partOf: Boolean = false,
         skips: List<SaveJournal.Skip> = emptyList(),
+        savedNote: () -> Unit = {},
     ): Outcome = withContext(NonCancellable) {
         // Stopped well before its call: shorter than the call, no short call
         // (review round 14) - marked by name, and in the journal.
@@ -1317,8 +1321,10 @@ object RecordingSaver {
                 }
             }
             // And the calls the rules left out, by the same rule: the own
-            // call's entry is the file's start (SaveJournal.Skip).
+            // call's entry is the file's start (SaveJournal.Skip). So the
+            // [savedNote]'s.
             noteSkips(context, skips)
+            savedNote()
         }
         when {
             last == null -> return@withContext Outcome.Failed(UNPUBLISHED)
@@ -1560,17 +1566,37 @@ object RecordingSaver {
     internal suspend fun othersWaiting(context: Context, recfile: String): List<com.jemcik.jemrec.calls.CallLedger.Recorded> =
         CallMatch.pendingRecorded(daemon.pending(context).orEmpty().filter { it != recfile }).filterNot { it.joined }
 
+    /** The calls [recfile], begun at [start], holds by Telecom's account
+     *  (CallTracking.callsIn); empty without exact call tracking. The other
+     *  recordings are read only where it would hold more than one: one of
+     *  them may be that call's own. Recordings alone: a call left out, or
+     *  switched off, is noted by its own start while in another's file - in
+     *  two, where the recorder was lost between them, and the second one's
+     *  save then kept it inside the other call's recording (review of 1.20's
+     *  fixes). */
+    internal suspend fun callsHeld(context: Context, recfile: String, start: Long, file: DaemonFile): List<CallTracking.Tracked> {
+        if (!CallTracking.enabled(context)) return emptyList()
+        val all = CallTracking.calls(context)
+        val held = CallTracking.callsIn(all, start, file.incoming, file.joined)
+        if (held.size < 2) return held
+        val others = otherStarts(context, recfile) { it.accounted - it.skipped.toSet() - it.switchedOff.toSet() }
+        return CallTracking.callsIn(all, start, file.incoming, file.joined, others)
+    }
+
     /** The starts of the recordings known besides [recfile]: those saved
-     *  (CallLedger) and those still waiting on the recorder. */
-    private suspend fun otherStarts(context: Context, recfile: String): List<Long> {
+     *  (CallLedger) and those still waiting on the recorder. [of] the ledger:
+     *  every recording it knows - one left out, a message's, a messenger's
+     *  too; a skipped file shielded nothing (review round 16). */
+    private suspend fun otherStarts(
+        context: Context,
+        recfile: String,
+        of: (CallLedger.Ledger) -> List<CallLedger.Recorded> = { it.accounted + it.messengerRecordings },
+    ): List<Long> {
         // The recorder's list first, then the ledger: a file saved between
         // the two reads leaves the list as it enters the ledger, and read
         // the other way round it would be in neither (1.16.1's review).
         val waiting = (daemon.pending(context).orEmpty() - recfile).mapNotNull { startMillis(it) }
-        val ledger = com.jemcik.jemrec.calls.CallLedger.read(context)
-        // Every recording the ledger knows: one left out, a message's, a
-        // messenger's too - a skipped file shielded nothing (review round 16).
-        return waiting + (ledger.accounted + ledger.messengerRecordings).map { it.startMillis }
+        return waiting + of(CallLedger.read(context)).map { it.startMillis }
     }
 
     /** The call's start time, from the recorder's name for its file. */

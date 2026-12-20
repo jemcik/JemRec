@@ -35,6 +35,11 @@ public class CallStatesTest {
             did.add("end");
         }
 
+        @Override
+        public void stillRinging() {
+            did.add("still ringing");
+        }
+
         /** End checks scheduled and not yet cancelled: never more than one,
          *  or a stale one would end the next call. */
         int checksPending;
@@ -422,11 +427,127 @@ public class CallStatesTest {
         // end then forgot that ring - the incoming call was recorded as
         // outgoing, and the saver took the call before for it.
         states.offHook();
+        world.audioInCall = true;
         states.idle();
         states.ringing();
+        world.audioInCall = false;
         checkDue();
         states.offHook();
-        assertDid("start out", "end", "start in");
+        assertDid("start out", "end", "still ringing", "start in");
+    }
+
+    /** Off-hook, then idle: over, its end not confirmed yet. */
+    private void aCallClosing() {
+        states.ringing();
+        states.offHook();
+        world.audioInCall = true;
+        states.idle();
+        world.did.clear();
+    }
+
+    @Test
+    public void aRingInsideTheEndCheckIsToldOnceTheEndIsConfirmed() {
+        aCallClosing();
+        states.ringing();
+        // The audio still lingers at the first look: nothing yet.
+        states.endCheck();
+        assertFalse(world.did.toString(), world.did.contains("still ringing"));
+        world.audioInCall = false;
+        states.endCheck();
+        // After the end, or whoever hears it would find a call up still.
+        assertEquals(Arrays.asList("end", "still ringing"), world.did.subList(world.did.size() - 2, world.did.size()));
+        assertFalse(states.inCall());
+        // And its answer is an incoming call of its own.
+        states.offHook();
+        assertEquals("start in", world.did.get(world.did.size() - 1));
+    }
+
+    @Test
+    public void aRingAfterTheIdleEndsACallTheAudioHasLeft() {
+        // The user can pick it up before the two seconds are over: taken for
+        // the call before, it went on as that one (the Android 12 AVD).
+        aCallClosing();
+        world.audioInCall = false;
+        states.ringing();
+        assertFalse(states.inCall());
+        assertTrue(world.did.contains("end"));
+        assertFalse("the check would end the next call", world.checkScheduled);
+        states.offHook();
+        assertEquals("start in", world.did.get(world.did.size() - 1));
+    }
+
+    @Test
+    public void theAudioLeavingTheCallWhileAnotherRingsEndsIt() {
+        aCallClosing();
+        states.ringing();
+        states.audioModeChanged();
+        assertTrue("a call waiting leaves the mode where it is", states.inCall());
+        world.audioInCall = false;
+        states.audioModeChanged();
+        assertFalse(states.inCall());
+        assertEquals(Arrays.asList("end", "still ringing"), world.did.subList(world.did.size() - 2, world.did.size()));
+        assertFalse(world.checkScheduled);
+    }
+
+    @Test
+    public void theAudioLeavingACallWithNoRingWaitsForTheCheck() {
+        aCallClosing();
+        world.audioInCall = false;
+        states.audioModeChanged();
+        assertTrue(states.inCall());
+        assertTrue(world.checkScheduled);
+    }
+
+    @Test
+    public void aRingOverACallWithNoIdleEndsNothing() {
+        states.offHook();
+        world.audioInCall = false;
+        states.ringing();
+        states.audioModeChanged();
+        assertTrue(states.inCall());
+    }
+
+    @Test
+    public void aRingEndsNoCallTelecomNeverTook() {
+        // Its mode is normal all through: only the SIMs say it is up.
+        joinCallTelecomNeverTook();
+        states.idle();
+        states.ringing();
+        states.audioModeChanged();
+        assertTrue(states.inCall());
+        assertFalse(world.did.toString(), world.did.contains("end"));
+    }
+
+    @Test
+    public void aRingEndsNoCallTheNormalModeStoodInFor() {
+        // Telecom cannot be asked: a ring's mode is no end of it (endCheck).
+        world.phoneCallInTelecom = null;
+        states.offHook();
+        states.audioModeChanged();
+        assertTrue("the mode back to normal did not stand in for an idle", world.checkScheduled);
+        states.ringing();
+        states.audioModeChanged();
+        assertTrue(states.inCall());
+        assertFalse(world.did.toString(), world.did.contains("end"));
+    }
+
+    @Test
+    public void aRingThatStoppedInsideTheEndCheckIsNotTold() {
+        aCallClosing();
+        states.ringing();
+        states.idle();
+        world.audioInCall = false;
+        states.endCheck();
+        assertFalse(world.did.toString(), world.did.contains("still ringing"));
+        assertTrue(world.did.contains("end"));
+    }
+
+    @Test
+    public void aCallsOwnRingIsNotToldAtItsEnd() {
+        aCallClosing();
+        world.audioInCall = false;
+        states.endCheck();
+        assertFalse(world.did.toString(), world.did.contains("still ringing"));
     }
 
     @Test

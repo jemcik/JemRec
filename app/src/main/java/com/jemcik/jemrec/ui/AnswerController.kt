@@ -46,6 +46,7 @@ data class AnswerUi(
     val enabled: Boolean = false,
     val delay: Int = AnsweringMachine.DEFAULT_DELAY,
     val dndShort: Boolean = true,
+    val strangersAtOnce: Boolean = false,
     val longest: Int = AnsweringMachine.DEFAULT_LONGEST,
     val sim: String = AnsweringMachine.SIM_DEFAULT,
     /** The phone's SIMs, as the recorder lists them; shown with two or more. */
@@ -178,6 +179,7 @@ class AnswerController(
                 enabled = AnsweringMachine.enabled(app),
                 delay = AnsweringMachine.delay(app),
                 dndShort = AnsweringMachine.dndShort(app),
+                strangersAtOnce = AnsweringMachine.strangersAtOnce(app),
                 longest = AnsweringMachine.longest(app),
                 sim = AnsweringMachine.sim(app),
                 defaultSim = AnswerConditions.defaultSim(app),
@@ -326,6 +328,11 @@ class AnswerController(
     fun setDndShort(short: Boolean) {
         AnsweringMachine.setDndShort(app, short)
         _state.update { it.copy(dndShort = short) }
+    }
+
+    fun setStrangersAtOnce(atOnce: Boolean) {
+        AnsweringMachine.setStrangersAtOnce(app, atOnce)
+        _state.update { it.copy(strangersAtOnce = atOnce) }
     }
 
     fun setLongest(seconds: Int) {

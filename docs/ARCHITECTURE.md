@@ -4246,8 +4246,10 @@ standing out, or standing out in a quarter of the searches or fewer, the
 echo beyond the range: taken for noise crossing the recorder's own bar now
 and then (3 of 29 searches, weak, on the Android 15 AVD, 2026-12-17), where
 an echo in reach was found in 17 of 30 or more. A second call is aimed at
-the other side of their copy by the first's delay - which moved 78 ms
-between two calls of one boot - and one call at least must be lined up.
+the other side of their copy by the first's delay - which moved by up to 111 ms
+from one call to the next of one boot - or, where the first moved nothing, 40 ms to
+your side, in the middle of the 14 to 334 ms that delay was seen to be; and one call
+at least must be lined up.
 
 ## A phone call's two sides
 
@@ -4835,8 +4837,8 @@ are not in Telecom, where the recorder answers from. Whether they could be is
 
 **The app decides who; the recorder decides when.** While a call rings, JemRec's
 call tracker knows who it is and applies *Whose calls to record*. Anything it
-cannot be sure of means no answer: a caller it cannot identify, another call
-already up, roaming, recording switched off. So does a messenger or meeting
+cannot be sure of means no answer: a caller it cannot identify where those rules
+leave anyone out, another call already up, roaming, recording switched off. So does a messenger or meeting
 call in progress, which the tracker does not judge - since 1.13.5 Telecom
 shows it apps' calls too, but it counts them for the recorder and nothing
 more (`AppCalls`), and a messenger outside Telecom it never sees - and which
@@ -4855,6 +4857,98 @@ The tracker sends the recorder a go-ahead with the delay - 5 to 30 seconds, abou
 two rings when Do Not Disturb would silence the caller - and the recorder runs
 the timer, because the app can be frozen while the dialer is in front. Without
 a go-ahead for the ring in progress, nothing is answered.
+
+**A stranger can be answered at once** (1.20, discussion #104): *Numbers not in
+your contacts*, off until chosen, sends a delay of 0 for a caller the user does
+not know (`KnownCallers`). A number the caller hid is a stranger's. So is one in no
+contact - neither by JemRec's own lookup nor by the name Telecom hands the call
+screen, which looks in a work profile's contacts too (read in AOSP 12 and 16, not
+tried) - that has no outgoing call in the call log either: somebody the user rang is
+expected to ring back. Up to iOS 18 the iPhone's Silence Unknown Callers let recent
+outgoing calls through
+(support.apple.com/guide/iphone/iphe4b3f7823/18.0/ios/18.0; Apple's later pages no
+longer say so), and the app Silence can be set to (its 88db207). Whatever cannot be
+told - the call log or the contacts not allowed, or held back in app ops, a lookup
+that failed, a provider that gave no cursor, a number the network did not pass on
+(`PRESENTATION_UNKNOWN`, which may be a contact's) - is never taken for a stranger:
+that call waits as long as everyone's. An emergency number is none either. *Whose
+calls to record* still comes first, with every other reason not to answer.
+The outgoing calls are read whole and their numbers compared by JemRec: by the last
+seven digits, and, where a whole number has fewer, with the country code of the call's
+own country put in front. The log's own filter by a number misses some from Android 13 on: its
+provider hands the number over with quote marks inside it (AOSP `CallLogProvider`,
+`CALLS_FILTER`), and a short number, or a Russian one dialled with 8 and calling back
+with +7, then matches nothing (`OldPhoneNumberUtils.cpp`; read, not tried). The log
+forgets too: it keeps the newest 500 calls of a SIM (`CallLog.Calls`), and a number
+called before those is a stranger's.
+
+The phone still rings for a moment, since the tracker learns of a call as it starts
+to ring: 0.02 to 0.04 s on the Android 12 emulator and 0.04 to 0.30 s on 16, and 0.04
+to 0.22 s with JemRec's process ended before the call (shrunk build, 2026-12-19). On
+the Honor Magic 8 Pro (Android 17, the debug build, 2026-12-20, a hidden number) it
+rang for 0.03 and 0.04 s with the phone awake, and 0.05 s locked, with JemRec closed
+from Recents and its process started afresh by Android 25 s before.
+Android can silence a call before it rings, but only for the carrier's app and one
+more: the app holding its call screening role or, with none, the phone app
+(`CallScreeningService`, `setSilenceCall`). JemRec would take that place from Google's
+or the user's own spam filter. SpamBlocker, which holds it, silences and answers that
+way (29e98e1). JemRec does not ask for it.
+
+**A call that rings as another ends is a call of its own** (1.20). Telephony's idle is
+a claim, checked against the audio mode two seconds later (`CallStates`), and until
+then the recorder counts the first call as up. A ring in that time was taken for call
+waiting. The answering machine refused it for good, whatever the delay: on the
+Android 12 and 16 emulators (2026-12-19) no call that rang within a second of
+another's end was ever answered. And picked up by hand just after a message, it was
+taken for the message going on: the microphone muted in the user's own call, on both
+emulators, and the message's limit left to hang up on them. Two things changed:
+
+- A ring after that idle, with the audio mode out of the call, confirms the end there
+  and then. It is the evidence the check waits for: Android leaves a live call's mode
+  for a ring's only with no call active (AOSP `CallAudioModeStateMachine`). Each call
+  is then recorded on its own, too.
+- Where the mode has not left yet, the ring is remembered with the app's go-ahead for
+  it, which can come before telephony's word of the ring (by 0.12 s on 16). Once the
+  end is confirmed, if it still rings, it is a ring like any other, its delay counted
+  from when it began. Until then the message's limit, its silence and *Hang up* end
+  nothing: Telecom's end call would reject the one that rings. And an off-hook with
+  the microphone open is the user's own call, since Telecom takes a mute off as a
+  ringing call is answered (AOSP `CallAudioManager.onIncomingCallAnswered`) and once
+  no call is left: one they dialled just after a message was muted in the same way.
+
+A call that rings while a message is still being left is the same harm by another way
+(review of 1.20, simulated; the release before did it too): once the message's caller
+hangs up, telephony has nothing to say, its one state ringing on, and whoever picked the
+other call up was muted in it. The audio mode leaving the call while another rings now
+says that caller has gone. That call is not answered, as no waiting call is; picked up
+by hand, it goes on in the recorder's file of the message, and the saver, where exact
+call tracking is on, makes each call an ordinary recording of its own, the message among
+them: no longer told as a message, nor marked missed, and one with no word in it not
+kept - in Ask first, the message stays a message and the rest is asked about. The same once the machine, or your *Hang up*, has
+ended the message while another call rings: its limit went on, and hung up on whoever
+was talking when it ran out. Tested in `AnswerMachineTest` alone: the emulator's modem
+says OK to a second call while one is up, and never rings it (12 and 16, 2026-12-19).
+Nor was it seen on a phone: on the Honor, 2026-12-20, the operator told the second
+caller the line was busy and passed nothing on, call waiting switched on with `*43#` -
+which the phone's own IMS service answered in under 11 ms, on 2G only too.
+
+On the same emulators, with callers the user does not know answered at once, a call
+that rings as the user's own ends is now answered after 0.08 s of ringing on 12 and
+0.25 s on 16, one that rings as a message ends after 0.12 and 0.19 s, and one picked
+up by hand as a message ends keeps its microphone open (`answer_after_call`, the
+shrunk build, 2026-12-19).
+
+A call that rings while another is really up is still left alone: the app, which asks
+Telecom how many calls there are, sends no go-ahead for it. One case is left as it was:
+on Android 16 with the ringer silent, a call that rings within half a second of
+another's end rings on, because the first call's audio mode stays for as long as the
+second rings. Picked up by hand, it is the user's, in the recorder's file of the call
+before, and the saver keeps both: until 1.20 it looked there only for a call answered
+within two seconds, and one picked up later was in no recording at all
+(`CallTracking.callsIn`; on 16, 5 s after its ring began, both were saved,
+2026-12-19). ShizuCallRecorder too drops a call that comes while it still follows
+another, and its author has a like cure in mind: keep a list of calls, and go to the
+next when one ends (its issue #167, open on 2026-12-19).
 
 **For a day after a call to an emergency number** it answers nothing, so an
 emergency service calling back rings until the user can pick up. The callback
@@ -7302,7 +7396,7 @@ permission a call recorder does not explain is one its user has to guess at:
 | `RECEIVE_BOOT_COMPLETED` | A reboot kills the recorder; this is what arms the job that rebuilds it. |
 | `READ_MEDIA_AUDIO` | To list recordings made before a reinstall. Refusing it only hides those. |
 | `READ_EXTERNAL_STORAGE` | Android 12 only, which has no `READ_MEDIA_AUDIO`: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those. |
-| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, and, for the call log, to notice a call that went unrecorded. |
+| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, and, for the call log, to notice a call that went unrecorded. |
 | `MANAGE_ONGOING_CALLS` | For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine's call if the recorder is lost mid-message. The machine's answering is the recorder's, as the shell. Android also shows it other apps' calls that go through its call service, as WhatsApp's and Meet's do; from Android 14 it counts them for the recorder, to know whether one holds the phone's audio, and keeps nothing of them. |
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |

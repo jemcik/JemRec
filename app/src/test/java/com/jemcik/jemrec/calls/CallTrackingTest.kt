@@ -179,6 +179,35 @@ class CallTrackingTest {
         assertEquals(b to (1150L until 1900L), segments[1])
     }
 
+    @Test fun aCallThatRangAsTheOneBeforeEndedIsInItsFileWheneverAnswered() {
+        // Android 16, ringer silent: the audio never left the call before,
+        // so the file went on. Only calls answered within two seconds were
+        // joined, and the audio of one picked up later went to no file.
+        val a = call(t, incoming = true, t + 2 * s, ended = t + 20 * s)
+        val b = call(t + 20 * s + 300, incoming = true, t + 25 * s, ended = t + 40 * s)
+        val start = t + 2 * s
+        val calls = CallTracking.callsIn(listOf(a, b), start, incoming = true)
+        assertEquals(listOf(a, b), calls)
+        assertEquals(b to (1150L until 1900L), CallTracking.segments(start, calls)[1])
+        // Nor after a call still up, as far as Telecom has said.
+        val up = a.copy(endedAt = 0L)
+        assertEquals(listOf(up, b), CallTracking.callsIn(listOf(up, b), start, incoming = true))
+    }
+
+    @Test fun aCallWithARecordingOfItsOwnIsInNoOther() {
+        // The same two, the file ended by the ring (1.20): its own began as
+        // it was answered.
+        val a = call(t, incoming = true, t + 2 * s, ended = t + 20 * s)
+        val b = call(t + 20 * s + 300, incoming = true, t + 25 * s, ended = t + 40 * s)
+        val start = t + 2 * s
+        assertEquals(listOf(a), CallTracking.callsIn(listOf(a, b), start, incoming = true, others = listOf(t + 25 * s + 66)))
+        // At once, by the answering machine, within the two seconds.
+        val atOnce = b.copy(activations = listOf(t + 20 * s + 500))
+        assertEquals(listOf(a), CallTracking.callsIn(listOf(a, atOnce), start, incoming = true, others = listOf(t + 20 * s + 566)))
+        // Another call's recording says nothing of it.
+        assertEquals(listOf(a, b), CallTracking.callsIn(listOf(a, b), start, incoming = true, others = listOf(t - 60 * s, t + 50 * s)))
+    }
+
     @Test fun aCallStartedSecondsAfterTheEndIsNotJoined() {
         // Three seconds after: past the end check, so a file of its own.
         val a = call(t, incoming = false, t + 2 * s, ended = t + 20 * s)

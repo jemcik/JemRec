@@ -39,6 +39,38 @@ class AnsweringMachineTest {
         assertEquals(Decision.Answer(5), AnsweringMachine.decide(ringing(dndSilences = true, delay = 5)))
     }
 
+    /** Chosen, only a caller known to be a stranger: one who cannot be told
+     *  from a contact - no permission, a lookup that failed - rings on. */
+    @Test fun aStrangerIsAnsweredAtOnceWhenChosen() {
+        fun answer(strangersAtOnce: Boolean, known: Boolean?, dnd: Boolean = false) =
+            AnsweringMachine.decide(ringing(dndSilences = dnd).copy(strangersAtOnce = strangersAtOnce, known = known))
+        assertEquals(Decision.Answer(0), answer(strangersAtOnce = true, known = false))
+        assertEquals(Decision.Answer(20), answer(strangersAtOnce = true, known = true))
+        assertEquals(Decision.Answer(20), answer(strangersAtOnce = true, known = null))
+        assertEquals(Decision.Answer(20), answer(strangersAtOnce = false, known = false))
+        // Do Not Disturb's two rings are for whoever is left.
+        assertEquals(Decision.Answer(0), answer(strangersAtOnce = true, known = false, dnd = true))
+        assertEquals(Decision.Answer(AnsweringMachine.DND_DELAY), answer(strangersAtOnce = true, known = true, dnd = true))
+        assertEquals(Decision.Answer(AnsweringMachine.DND_DELAY), answer(strangersAtOnce = true, known = null, dnd = true))
+    }
+
+    /** At once changes when, never whether. */
+    @Test fun aStrangerIsStillNotAnsweredWhereNobodyIs() {
+        val stranger = ringing().copy(strangersAtOnce = true, known = false)
+        no(stranger.copy(enabled = false))
+        no(stranger.copy(greeting = false))
+        no(stranger.copy(recorderOn = false))
+        no(stranger.copy(trackingOn = false))
+        no(stranger.copy(otherCalls = 1))
+        no(stranger.copy(otherAppCall = true))
+        no(stranger.copy(emergencyCallback = true))
+        no(stranger.copy(emergencyPaused = true))
+        no(stranger.copy(roaming = true))
+        no(stranger.copy(simAllowed = false))
+        no(stranger.copy(rulesKeep = false))
+        no(stranger.copy(rulesKeep = null))
+    }
+
     @Test fun everyDoubtIsANo() {
         no(ringing(enabled = false))
         no(ringing(greeting = false))

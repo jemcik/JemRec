@@ -92,11 +92,16 @@ object CallRules {
      * Whose calls to record, for [number], while its call rings or is dialled
      * (CallTracker): true if kept - or no rules - false if left out, null
      * when it cannot be told: no call log or contacts, or the lookup failed.
+     * [cache] is the call's own, for what else asks who it is (KnownCallers).
      */
-    fun verdict(context: Context, number: String?): Boolean? = when {
+    internal fun verdict(
+        context: Context,
+        number: String?,
+        cache: MutableMap<String, CallLogLookup.Contact> = mutableMapOf(),
+    ): Boolean? = when {
         !active(context) -> true
         !CallLogLookup.granted(context) || !CallLogLookup.photosGranted(context) -> null
-        else -> CallLogLookup.contactFor(context, number, mutableMapOf())
+        else -> CallLogLookup.contactFor(context, number, cache)
             .let { if (it.failed) null else keeps(context, it.ids) }
     }
 

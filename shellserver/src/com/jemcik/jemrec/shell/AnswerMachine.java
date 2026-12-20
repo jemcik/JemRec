@@ -168,6 +168,11 @@ final class AnswerMachine {
          */
         boolean callAudioUp();
 
+        /** Whether the audio mode is any call's now, in call or communication
+         *  - the second a phone call's on Wi-Fi too, which callAudioUp does
+         *  not count before Android 14. */
+        boolean anyCallsMode();
+
         /** The way the call's audio takes by the mode Telecom asked for
          *  (Checks.phoneCallPath): its voice path, the mixer, or none - none
          *  exactly where callAudioUp is false. */
@@ -397,6 +402,20 @@ final class AnswerMachine {
     /** The ring in progress is one this machine will not answer - it rang
      *  over a messenger or meeting call - so no go-ahead may arm it. */
     private boolean refused;
+    /** When a ring began that came while a call was up, and the wall clock
+     *  then; 0 for none. Kept, with the app's go-ahead for it, until it ends
+     *  or is answered: that call may be over already, its end confirmed only
+     *  CallStates.END_CHECK_MS later, and then this ring is one to answer
+     *  (stillRinging). Until 1.20 it was refused for good, however long it
+     *  went on: on the Android 12 and 16 AVDs (2026-12-19) no call that rang
+     *  within a second of another's end was ever answered. */
+    private long heldRingAt;
+    private long heldRingWall;
+    /** A call's audio mode was up as the ring began, and has not left since:
+     *  the call before this one's, kept by a busy tone (AOSP
+     *  InCallTonePlayer, 4 s), and not the user answering. With the ringer
+     *  on, the ring's own mode takes it at once; silent, nothing does. */
+    private boolean modeKept;
     private long goAheadAt;
     private long goAheadDelayMs;
     private @Nullable Object answerTimer;
@@ -416,6 +435,10 @@ final class AnswerMachine {
     private volatile long beepEndedAt;
     private volatile long firstSoundAt;
     private volatile long lastSoundAt;
+    /** The caller listened to again after the call was said over (overEnds):
+     *  no sound of theirs was counted meanwhile, so the silence counts from
+     *  here. */
+    private long heardAgainAt;
     /** The run of sound under way (see RUN_GAP_MS), and how much sound it
      *  has held; and when the first run long enough to be words began. */
     private volatile long runStartAt;
@@ -515,22 +538,61 @@ final class AnswerMachine {
     }
 
     void ringing() {
-        if (state != State.IDLE) {
+        if (state == State.RINGING || state == State.ARMED || heldRingAt > 0) {
             return;
         }
-        if (effects.callUp()) {
-            // Call waiting. Answering would put the call in progress on hold.
-            effects.log("answer: a call rings during another one; not answering it");
+        if (state != State.IDLE || effects.callUp()) {
+            // Call waiting: answering would put the call in progress on hold.
+            // Or that call has just ended (heldRingAt).
+            heldRingAt = effects.now();
+            heldRingWall = effects.wallNow();
+            effects.log("answer: a call rings while another is up; not answering it unless that one is over");
             return;
         }
-        boolean testRing = testIncoming && effects.now() < testUntil;
+        ring(effects.now(), effects.wallNow(), false);
+    }
+
+    /** The call that was up has ended - callEnded came first - and the ring
+     *  that came meanwhile goes on: from here it is a ring like any other,
+     *  its delay counted from when it began. */
+    void stillRinging() {
+        if (heldRingAt > 0 && state == State.IDLE) {
+            effects.log("answer: the other call is over; taking up the one that rings");
+            ring(heldRingAt, heldRingWall, true);
+        }
+    }
+
+    /** This machine's call is over, by telephony's word, the audio's or its
+     *  own hang-up, and another call rings: a call's audio from here is the
+     *  user's answer to that one, its off-hook on the way (offHook) - nothing
+     *  to mute, and an end call would reject it. */
+    private boolean anotherCallRings() {
+        return (over || ending) && heldRingAt > 0;
+    }
+
+    /** The held ring ended, or the user answered it. */
+    private void dropHeldRing() {
+        if (heldRingAt > 0) {
+            heldRingAt = 0;
+            goAheadAt = 0;
+            ringEndedAt = effects.now();
+        }
+    }
+
+    /** A ring this machine may answer, begun at [at]; [wall], the wall clock
+     *  then. [held]: it came while another call counted as up, so it is no
+     *  test's - a test is armed with no call there, and one armed since would
+     *  take a caller who rang before it. */
+    private void ring(long at, long wall, boolean held) {
+        heldRingAt = 0;
+        boolean testRing = !held && testIncoming && effects.now() < testUntil;
         // Asked only when the answer can matter: three calls into the audio
         // service, on every ring of a machine that is off unless switched on.
         boolean otherAppCall = (enabled || testRing) && effects.otherAppCallUp();
         reset();
         state = State.RINGING;
-        ringAt = effects.now();
-        ringWall = effects.wallNow();
+        ringAt = at;
+        ringWall = wall;
         if (otherAppCall || (!enabled && !testRing)) {
             if (otherAppCall) {
                 effects.log("answer: a call rings during a messenger or meeting call; not answering it");
@@ -544,6 +606,7 @@ final class AnswerMachine {
             goAheadAt = 0;
             return;
         }
+        modeKept = effects.audioInCall();
         if (testRing) {
             testCall = true;
             testUntil = 0;
@@ -553,7 +616,7 @@ final class AnswerMachine {
         boolean early = goAheadAt > 0 && ringAt - goAheadAt <= GO_AHEAD_EARLY_MS;
         goAheadAt = 0;
         if (early) {
-            arm(goAheadDelayMs, "go-ahead came before the ring");
+            arm(goAheadDelayMs, held ? "go-ahead" : "go-ahead came before the ring");
         }
     }
 
@@ -579,7 +642,9 @@ final class AnswerMachine {
             effects.log("answer: a go-ahead for a ring it will not answer, ignored");
         } else if (state == State.RINGING) {
             arm(delayMs, "go-ahead");
-        } else if (state == State.IDLE) {
+        } else if (state == State.IDLE || over) {
+            // For a ring about to be told, or held: the app may see it before
+            // telephony says so, a message's caller just gone (over) too.
             goAheadAt = effects.now();
             goAheadDelayMs = delayMs;
         } else {
@@ -614,7 +679,8 @@ final class AnswerMachine {
         if (state != State.ARMED) {
             return;
         }
-        if (effects.callUp() || effects.audioInCall()) {
+        boolean audioInCall = effects.audioInCall();
+        if (effects.callUp() || (audioInCall && !modeKept)) {
             // Off-hook already: the user answered it, in the moment before -
             // the call's audio comes up a moment before telephony says so,
             // and accepting a call that is no longer ringing does nothing
@@ -627,6 +693,15 @@ final class AnswerMachine {
             // A messenger or meeting call that began while this one rang.
             state = State.IDLE;
             effects.log("answer: a messenger or meeting call is up - not answering");
+            return;
+        }
+        if (audioInCall) {
+            // Up since before the ring (modeKept), so it says nothing of this
+            // call: looked at again, or a caller who rings on would never be
+            // answered. The user's answer meanwhile is an off-hook, which
+            // ends this.
+            answerTimer = effects.schedule(this::answerNow, MODE_LOOK_MS);
+            effects.log("answer: the audio is still in the call before; looking again");
             return;
         }
         if (effects.emergencyCallback()) {
@@ -654,9 +729,17 @@ final class AnswerMachine {
         audioPoll = effects.schedule(this::pollAudio, AUDIO_POLL_MS);
     }
 
+    /** How soon a ring to be answered is looked at again while a call's audio
+     *  mode is up (answerNow). */
+    static final long MODE_LOOK_MS = 500L;
+
     private void pollAudio() {
         audioPoll = null;
         if (state != State.ANSWERING) {
+            return;
+        }
+        if (anotherCallRings()) {
+            audioPoll = effects.schedule(this::pollAudio, AUDIO_POLL_MS);
             return;
         }
         // One look at the mode: whether the audio is up, and its way.
@@ -683,7 +766,9 @@ final class AnswerMachine {
                 }
             }
             startGreeting(path);
-        } else if (effects.now() - answeredAt >= AUDIO_WAIT_MS && !waitingForAndroid(asked, path)) {
+        } else if (!over && effects.now() - answeredAt >= AUDIO_WAIT_MS && !waitingForAndroid(asked, path)) {
+            // Not while telephony says the call is over: its end comes, and
+            // an end call would reject the next one ringing.
             if (!offHookSeen) {
                 // Nothing went off-hook: there was no call left to answer.
                 nothingAnswered("no call came up after answering");
@@ -796,10 +881,28 @@ final class AnswerMachine {
     /** pathApplied's work - [told]: Android's word on it, said in the log;
      *  or not, for the look again at it once Telecom's list has landed. */
     private void modeApplied(int path, boolean told) {
+        // Answered, and its audio perhaps not up yet: a ring's mode, or the
+        // call before's, may be told late.
+        boolean wasUp = state != State.ANSWERING
+                || appliedPath == Checks.PATH_VOICE || appliedPath == Checks.PATH_MIXER;
         appliedPath = path;
         mixerAskedAt = 0;
+        if (path == Checks.PATH_NONE) {
+            modeKept = false;
+        }
         if (told) {
             appliedAt = effects.now();
+        }
+        if (told && path == Checks.PATH_NONE && wasUp && heldRingAt > 0 && offHookSeen && !over
+                && !effects.anyCallsMode()) {
+            // The caller has gone while another call rings: telephony says
+            // nothing, its one state ringing on (AOSP Telecom's
+            // PhoneStateBroadcaster), but Android leaves a live call's mode
+            // only with none active. Taken as an idle is, so that nothing from
+            // here mutes or hangs up the one that rings.
+            over = true;
+            overAt = effects.now();
+            effects.log("answer: the audio left the call while another rings; its caller has gone");
         }
         if (told && (state == State.ANSWERING || state == State.GREETING)) {
             // Whether a greeting waited for it, the log tells.
@@ -1001,7 +1104,8 @@ final class AnswerMachine {
         if (appsCall) {
             interruptedAt = effects.now();
         }
-        if (asked != Checks.PATH_NONE && !appsCall && mutedAt > 0 && !effects.muted()) {
+        if (asked != Checks.PATH_NONE && !appsCall && mutedAt > 0 && !effects.muted()
+                && !anotherCallRings()) {
             // Muted again as soon as the call's audio is up, not counted as
             // muted anew: whether the mute held through the move is the
             // platform's, and the mute watch is off while telephony says the
@@ -1063,7 +1167,8 @@ final class AnswerMachine {
         if ((state != State.GREETING && state != State.MESSAGE) || ending) {
             return;
         }
-        if (mutedAt > 0 && !effects.muted() && effects.callAudioUp() && !appsCall(effects.callPath())) {
+        if (mutedAt > 0 && !effects.muted() && effects.callAudioUp() && !appsCall(effects.callPath())
+                && !anotherCallRings()) {
             effects.setMuted(true);
             if (!effects.muted()) {
                 if (state == State.MESSAGE) {
@@ -1116,7 +1221,12 @@ final class AnswerMachine {
         if (state != State.MESSAGE) {
             return;
         }
-        long quietSince = Math.max(lastSoundAt, beepEndedAt);
+        if (over || anotherCallRings()) {
+            // As in limitReached.
+            silenceWatch = effects.schedule(this::watchSilence, SILENCE_CHECK_MS);
+            return;
+        }
+        long quietSince = Math.max(Math.max(lastSoundAt, beepEndedAt), heardAgainAt);
         if (effects.now() - quietSince >= SILENCE_HANGUP_MS) {
             effects.log("answer: " + SILENCE_HANGUP_MS / 1000 + " s without a sound from the caller, hanging up");
             ending = true;
@@ -1191,7 +1301,12 @@ final class AnswerMachine {
 
     private void limitReached() {
         messageLimit = null;
-        if (state == State.MESSAGE) {
+        if (state == State.MESSAGE && (over || anotherCallRings())) {
+            // The caller has gone, telephony says: Telecom's end call would
+            // take whoever rings since, and reject them (TelecomManager
+            // .endCall). Looked at again, should that idle prove false.
+            messageLimit = effects.schedule(this::limitReached, SILENCE_CHECK_MS);
+        } else if (state == State.MESSAGE) {
             effects.log("answer: longest message reached, hanging up");
             ending = true;
             effects.hangUp();
@@ -1272,7 +1387,10 @@ final class AnswerMachine {
     /** Hang up now, keeping what was said - while a message is taken. A
      *  call the user took over is theirs to end. [by]: who asked. */
     void hangUpNow(EndedBy by) {
-        if (takingMessage()) {
+        if (takingMessage() && anotherCallRings()) {
+            // As in limitReached: the hang-up would be the next caller's.
+            effects.log("answer: not hanging up - the caller has gone, and another call rings");
+        } else if (takingMessage()) {
             ending = true;
             endedBy = by;
             effects.hangUp();
@@ -1281,9 +1399,30 @@ final class AnswerMachine {
 
     /** Off-hook. Before the answer timer fires, that is the user answering. */
     void offHook(boolean incoming) {
+        boolean itsCallIsOver = over || anotherCallRings();
+        dropHeldRing();
         if (answered) {
             offHookSeen = true;
-            if (over) {
+            if (itsCallIsOver && !effects.muted()) {
+                // The user's own call, one that rang since or one they
+                // placed: Telecom takes a mute off as a ringing call is
+                // answered (AOSP CallAudioManager.onIncomingCallAnswered) and
+                // once no call is left. CallStates has mostly ended this
+                // machine's call by the ring; not where the audio mode stays
+                // in it, as measured on Android 16 while the phone rings
+                // silently, nor for a call placed within its two seconds.
+                // Listening on would mute the user in their own call and hang
+                // up on it at the message's limit. Muted still, what rang
+                // gave up and this machine's call goes on. As taken, also
+                // where this machine or its Hang up ended the message: the
+                // two calls are in one file, and of a message's the app
+                // keeps the message alone (SavePlan.cut) - the user's call
+                // would be in no recording.
+                over = false;
+                ending = false;
+                effects.log("answer: a call of the user's as this one ended; leaving it to them");
+                talk();
+            } else if (over) {
                 // Up again after telephony's idle (CallStates takes it for the
                 // same call going on): what is heard is a caller again, and an
                 // unmute the user's - or the limit would hang up a call that
@@ -1324,6 +1463,7 @@ final class AnswerMachine {
     /** An idle from telephony. While ringing: the caller gave up, or the
      *  call was declined. A call's end is {@link #callEnded}. */
     void idleSignal() {
+        dropHeldRing();
         if (state == State.RINGING || state == State.ARMED) {
             cancel(answerTimer);
             answerTimer = null;
@@ -1352,7 +1492,9 @@ final class AnswerMachine {
      * caller is listened to again - and an unmute is the user's again.
      */
     void callGoesOn() {
-        if (over && effects.now() - overAt >= FALSE_IDLE_MS) {
+        // Not while another call rings: the mode may be kept for that one
+        // (answerNow), and to listen on is to time a caller who has gone.
+        if (over && heldRingAt == 0 && effects.now() - overAt >= FALSE_IDLE_MS) {
             overEnds("answer: the idle was not the call's end; listening on");
         }
     }
@@ -1361,6 +1503,7 @@ final class AnswerMachine {
      *  was said over was not looked at (pathApplied), and now it is. */
     private void overEnds(String said) {
         over = false;
+        heardAgainAt = effects.now();
         effects.log(said);
         // A stop told while it was said over, not back: the call goes on
         // without its recording after all.
@@ -1538,6 +1681,7 @@ final class AnswerMachine {
         beepEndedAt = 0;
         firstSoundAt = 0;
         lastSoundAt = 0;
+        heardAgainAt = 0;
         runStartAt = 0;
         runSoundMs = 0;
         speechAt = 0;

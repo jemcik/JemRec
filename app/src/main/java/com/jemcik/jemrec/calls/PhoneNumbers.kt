@@ -8,7 +8,7 @@ import java.util.Locale
  * Phone numbers as JemRec reads and writes them, each way once. Four ideas
  * of "the same number" live side by side, each for its own question: a
  * name's [digits], exact; Telecom's and the call log's spellings, by
- * [sameNumber]'s last seven; the contacts provider's own matching
+ * [sameNumber]'s last seven (KnownCallers' too, and [sameWithCountry]); the contacts provider's own matching
  * (CallLogLookup.contactFor); and Android's own emergency list
  * ([emergencyDigits], EmergencyPause).
  */
@@ -70,6 +70,24 @@ internal object PhoneNumbers {
         if (x.length < MIN_MATCH || y.length < MIN_MATCH) return x == y
         return x.takeLast(MIN_MATCH) == y.takeLast(MIN_MATCH)
     }
+
+    /**
+     * Whether two ways of writing a number are the same once each has its
+     * country code, [country]'s where it has none: what [sameNumber] misses
+     * where a whole number has fewer than seven digits - 312345 dialled on
+     * the Faroe Islands, and +298312345 calling back. Their last digits
+     * first, the same either way: adding the codes costs 0.1 ms a number on a
+     * Mac and more on a phone, and a call log has 500 rows a SIM, gone through
+     * while the phone rings (KnownCallers).
+     */
+    fun sameWithCountry(a: String?, b: String?, country: String?): Boolean =
+        lastDigits(a).let { it.isNotEmpty() && it == lastDigits(b) } &&
+            international(a, country)?.let { it == international(b, country) } ?: false
+
+    /** Too few to lose a number without its area code or country's. */
+    private fun lastDigits(number: String?): String = number?.filter { it.isDigit() }.orEmpty().takeLast(LAST_DIGITS)
+
+    private const val LAST_DIGITS = 3
 
     /** Android's own loose match for numbers looks at the last seven digits. */
     private const val MIN_MATCH = 7

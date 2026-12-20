@@ -6,7 +6,9 @@ import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.answering.EmergencyPause
 import com.jemcik.jemrec.audio.AudioStream
 import com.jemcik.jemrec.calls.CallLogLookup
+import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.CallTracking
+import com.jemcik.jemrec.calls.KnownCallers
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.CaptureDaemon
@@ -479,7 +481,13 @@ object SelfTest {
             ok = CaptureDaemon.watch(context)?.let { it.answer == true && it.greeting == true } == true
             if (!ok) return "the answering machine is on, but the recorder does not have it. $RESTART"
         }
-        lines += "answering: on, after ${AnsweringMachine.delay(context)} s, greeting in the recorder" +
+        lines += "answering: on, after ${AnsweringMachine.delay(context)} s, " +
+            when {
+                // Left out of what is recorded, they are not answered at all.
+                !AnsweringMachine.strangersAtOnce(context) || !CallRules.otherNumbers(context) -> ""
+                KnownCallers.canTell(context) -> "strangers at once, "
+                else -> "strangers the same (no call log or contacts to tell them by), "
+            } + "greeting in the recorder" +
             (EmergencyPause.pausedUntil(context)?.let { ", paused after an emergency call until ${at(it)}" } ?: "")
         return null
     }

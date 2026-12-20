@@ -208,9 +208,9 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppScaffold(state: UiState, vm: MainViewModel) {
-    // The call log and the contacts, asked for from four places - the
-    // Recordings tab's offer, the Calls tab, Settings and Whose calls -
-    // through one request, registered here above them all: the answer is
+    // The call log and the contacts, asked for from five places - the
+    // Recordings tab's offer, the Calls tab, Settings, Whose calls and the
+    // answering machine - through one request, registered here above them all: the answer is
     // read back from Android in each case (onCallLogResult).
     val callLogPermission = rememberPermissionRequest { vm.onCallLogResult() }
     val askForCallLog = { callLogPermission.launch(CallLogLookup.PERMISSIONS) }
@@ -448,7 +448,7 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                             Screen.WHOSE_CALLS -> WhoseCallsScreen(state, vm, askForCallLog, pickContact)
                             Screen.MESSENGER_CALLS -> MessengerCallsScreen(state, vm)
                             Screen.DIAGNOSTICS -> DiagnosticsScreen(state, vm)
-                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm)
+                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm, askForCallLog)
                             Screen.WHEN_OFF -> WhenOffScreen(state, vm)
                             else -> SettingsScreen(state, vm, askForCallLog, pickFolder)
                         }

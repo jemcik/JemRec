@@ -1,9 +1,13 @@
 package com.jemcik.jemrec.ui.screens
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
 import org.junit.Test
@@ -24,8 +28,13 @@ class AnswerScreenshots : ScreenTest() {
         permissions = true, inCallMusic = true, screening = true, describe = "HONOR BKQ-N49 (SM8850) Android API 37",
     )
 
-    private fun answering(answer: AnswerUi, fontScale: Float = 1f, look: LookChoice = LookChoice()) {
-        val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+    private fun answering(
+        answer: AnswerUi,
+        fontScale: Float = 1f,
+        look: LookChoice = LookChoice(),
+        phone: UiState = Fixtures.ready(),
+    ) {
+        val state = phone.copy(screen = Screen.ANSWERING_MACHINE)
         val vm = viewModel(state, answer)
         show(fontScale, look) { AppScaffold(state, vm) }
     }
@@ -141,6 +150,53 @@ class AnswerScreenshots : ScreenTest() {
         )
         snap("answering-messages-none-large-text")
     }
+
+    /** Strangers answered at once (1.20): its row, and the switch that says
+     *  what the machine does. */
+    @Config(qualifiers = "+h1700dp")
+    @Test fun strangersAtOnce() {
+        answering(ready.copy(strangersAtOnce = true))
+        snap("answering-strangers")
+    }
+
+    private val noCallLog = Fixtures.ready().copy(canReadCallLog = false)
+
+    /** Chosen, and the call log not allowed: the row says what is missing.
+     *  Its longest words, in large text. */
+    @Config(qualifiers = "+h1700dp")
+    @Test fun strangersWithNoCallLogInLargeText() {
+        answering(ready.copy(strangersAtOnce = true), fontScale = 2f, phone = noCallLog)
+        snap("answering-strangers-no-call-log-large-text")
+    }
+
+    /** Left out of what is recorded: the choice here changes nothing, nor
+     *  would allowing anything, and the dialog says the first. */
+    @Test fun strangersDialogWhereTheyAreLeftOut() =
+        strangersDialog("dialog-strangers-left-out", noCallLog.copy(ruleOtherNumbers = false))
+
+    private fun strangersDialog(name: String, phone: UiState = Fixtures.ready(), look: LookChoice = LookChoice(), fontScale: Float = 1f) {
+        answering(ready.copy(strangersAtOnce = true), fontScale, look, phone)
+        compose.onNodeWithText("Numbers not in your contacts").performScrollTo().performClick()
+        compose.waitForIdle()
+        snapWithDialog(name)
+    }
+
+    @Test fun strangersDialog() = strangersDialog("dialog-strangers")
+
+    /** The call log not allowed: why, and the button that asks for it. */
+    @Test fun strangersDialogWithNoCallLog() = strangersDialog("dialog-strangers-no-call-log", noCallLog)
+
+    @Test fun strangersDialogWithNoCallLogInDeck() =
+        strangersDialog("dialog-strangers-no-call-log-deck", noCallLog, LookChoice(Look.DECK))
+
+    @Config(qualifiers = "+night")
+    @Test fun strangersDialogWithNoCallLogInMultitrackDark() =
+        strangersDialog("dialog-strangers-no-call-log-multitrack-dark", noCallLog, LookChoice(Look.MULTITRACK))
+
+    // The configuration's scale, which reaches the dialog's own window.
+    @Config(fontScale = 2f)
+    @Test fun strangersDialogWithNoCallLogInLargeText() =
+        strangersDialog("dialog-strangers-no-call-log-large-text", noCallLog, fontScale = 2f)
 
     @Config(qualifiers = "+h1700dp")
     @Test fun largeText() {
