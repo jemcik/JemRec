@@ -9,11 +9,9 @@
 // answer handled before the wait began woke nobody, and the open waited until
 // the connection was closed - the proof of every new connection timed out in
 // 10 s and the connect failed (the Android 16 AVD, 2026-12-04; upstream PR #36,
-// a Honor on Android 17). Upstream's master is where it was on 2025-12-08
-// (what was pushed on 2026-06-02 was force-pushed off an hour later), and
-// that fix waits there as a pull request. Every change to the sources is in
-// PATCHES.md and marked PATCHED at the site; the rest is the tag's, byte for
-// byte (VerbatimTest).
+// a Honor on Android 17). That fix still waits upstream as a pull request
+// (2026-12-21). Every change to the sources is in PATCHES.md and marked
+// PATCHED at the site; the rest is the tag's, byte for byte (VerbatimTest).
 plugins {
     id("com.android.library")
 }

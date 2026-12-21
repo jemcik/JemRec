@@ -32,12 +32,13 @@ held 200 ms after its OPEN waited on (2026-12-04). That rare unheld: OpenTest's
 300 unheld opens passed 30 runs of 30 on upstream's wait (2026-12-05), while
 its held ones fail there every time it is put back. Upstream PR #36
 (2026-10-08) reports the same on a Honor phone on Android 17, with the same
-wait. Upstream's master is where it was on 2025-12-08: #29's merge (8d0007a)
-and a fix of pairing's close on top of it (04a2bbd, below), both pushed on
-2026-06-02, were force-pushed off it about an hour after the merge (00:39
-UTC on 2026-06-03; the repository's activity log, read 2026-12-05). aShellYou,
-which carries a copy of libadb, fixed the same wait in it (its #600,
-2026-10-03).
+wait. Upstream's master was still the tag when this was patched: #29's merge
+(8d0007a) and a fix of pairing's close on top of it (04a2bbd, below), both
+pushed on 2026-06-02, were force-pushed off it about an hour after the merge
+(00:39 UTC on 2026-06-03; the repository's activity log, read 2026-12-05). It
+has moved since, and still has the bare wait ("Upstream's master since the
+tag", below). aShellYou, which carries a copy of libadb, fixed the same wait
+in it (its #600, 2026-10-03).
 
 ## The patches
 
@@ -98,8 +99,9 @@ print fails it), and the far side's close is still printed.
 
 ## Kept as upstream has it, checked against JemRec's use (1.14)
 
-From upstream's open PRs, which list libadb's other unbounded waits, and
-from JemRec's own reading of the code it uses:
+From upstream's PRs, which list libadb's other unbounded waits, and from
+JemRec's own reading of the code it uses (what master has fixed since is in
+the next section):
 
 - **#33, the waits that never time out**, for a peer that goes without
   closing the connection (a Wi-Fi drop): JemRec connects and pairs only to
@@ -142,6 +144,55 @@ from JemRec's own reading of the code it uses:
   (`RSA_SHA_PKCS1_SIGNATURE_PADDING`) before the raw RSA, as adbd checks it
   on a classic port's AUTH (on Wireless debugging's port, TLS takes its place).
 
+## Upstream's master since the tag: looked at, nothing taken (2026-12-21)
+
+Eight commits, `c849886` to `5c2acd4a`, pushed on 2026-12-12 and 2026-12-14,
+with no tag. Nothing in them mends what JemRec meets, and one needs a change
+to JemRec's open:
+
+- **`5c080029`, a peer's CLSE is the end of the stream** (closes #35, which
+  is above): what is queued is read, then EOF. JemRec would gain only where
+  `exec:sh` itself ends in the middle of a command: said at once, not at the
+  command's time limit. But the stream now reads as closed while its output
+  is still unread, where 3.1.1 waited for the reader (`mPendingClose`), and
+  `open` takes a closed stream for a refusal: one that adbd opened, wrote to
+  and closed before the opener looked - as `tcpip:` and `usb:` do
+  (`restart_service.cpp`) - fails "actively rejected". Measured against a
+  fake adbd on the Mac's JVM, 2026-12-21, 10,000 opens each, nothing held
+  back: JemRec's copy, none; with this commit, 5; with this commit and
+  `open` asking `!stream.isOpened()` instead of `stream.isClosed()`, none.
+  Upstream's master as it is: 1. **Taken, it needs that change with it.**
+  aShellYou's copy (349dc8c) and libadb-android-bc 3.6.0 (0d77ee9) end the
+  wait and leave the stream open until it is read.
+- **`d95889f6`, keys and pairing's close**: `SslUtils` no longer keeps one
+  TLS context for the whole process, so a new key is used at once (issue
+  #32). In a process that already had a key, JemRec makes another only after
+  Start fresh, which ends the process for this reason (`Setup.resetSteps`).
+  `AdbConnection.close` no longer destroys the key it was lent: Android's
+  RSA keys do not implement destroy, so none was lost
+  (`JemAdbConnectionManager.close`). And
+  `PairingConnectionCtx.close` checks for what was never set, the first half
+  of pairing's cleanup above; `createAlice` is as it was.
+- **`5c2acd4a`, `Builder.connect`** (closes #37, the reversed check above),
+  which JemRec never calls. The same commit reads the clock once, not twice,
+  in each turn of the connect's wait: read twice, the time left can come to
+  0 between the two, and `wait(0)` has no limit. That takes the wait to end
+  with a millisecond left: the phone's clock set back by about as much
+  during the connect.
+- **`5a86fb64`, an OPEN's length in bytes**, not characters: JemRec's
+  destinations are ASCII (`exec:sh`, `tcpip:<port>`, `usb:`).
+- **`e07f7487`, spaces between `shell:` arguments**: JemRec writes its
+  destinations itself, never through `LocalServices`.
+- **`f6d4dfa7`, dependencies**: BouncyCastle 1.87 is here already.
+  spake2-java 3.0.0 changes its Java code alone (two files of `ed25519`);
+  JemRec takes spake2-android, the C one, where 2.2.1 and 3.0.0 have the
+  same sources. Upstream moved to the Java one; a change of what pairs is a
+  plan of its own.
+- `7aadb4ff` and `54df1579` are its sample app's.
+
+The lost wake (#36), the waits with no limit (#33) and an open with one (#31)
+are open there still.
+
 ## Noticing a new tag
 
 Dependabot never sees a library copied in as source: it reads Gradle's
@@ -169,6 +220,8 @@ for workflow runs" and "Events that trigger workflows", read 2026-12-05).
 1. Copy the new tag's `libadb/src` over this one's; regenerate
    `UPSTREAM.sha256` (its first lines say how).
 2. Re-apply the patches above, each marked in place; `VerbatimTest` lists the
-   files that may differ.
+   files that may differ. A tag with `5c080029` in it: `open`'s check for a
+   refusal becomes `!stream.isOpened()`, with a test of a stream that adbd
+   wrote to and closed before the opener looked (the section above).
 3. `./gradlew :libadb:testDebugUnitTest :libadb:lintDebug`, then the emulator
    checks (the transport: every check).
