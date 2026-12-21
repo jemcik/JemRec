@@ -2,8 +2,8 @@
 # of every file vendored here, as at the tag. VerbatimTest holds the tree to it,
 # but for the files PATCHES.md lists. Made with: shasum -a 256 COPYING LICENSES/*
 # in the tag's root, then shasum -a 256 over src/ in the tag's libadb/.
-# Upstream's newest tag looked at: 3.1.1 (2026-12-05)
-# Upstream's master looked at: c849886ebc6d48e7b46d967e78a6bb65c90c3b74 (2026-12-05), the tag itself.
+# Upstream's newest tag looked at: 3.1.1 (2026-12-21)
+# Upstream's master looked at: 5c2acd4a0b9f6dbca6d10160334ddab8ea2cbd8b (2026-12-21), nothing taken (PATCHES.md).
 # tools/libadb_upstream.py reads these lines weekly (libadb/PATCHES.md).
 dd5314a7504dc2c80aba35db43a8db2f9362bd5768af07e94539a3e2b6fc3275  COPYING
 4557de501c3a82094c239a4d74e2e29993c188f6ebb28b668fedf942938e44f1  LICENSES/Apache-2.0

@@ -8127,10 +8127,8 @@ trigger is known for it on a phone.
 The ADB client inside the app is libadb-android by Muntashir Al-Islam
 (tag 3.1.1). Until 1.14 JemRec took it as JitPack's AAR; since then it is
 built in `libadb/` from that tag's sources, with one fix of JemRec's to its
-open, because upstream's master is where it was on 2025-12-08 (what was
-pushed to it on 2026-06-02 was force-pushed off an hour later). The fix's
-main part, the wait, waits there as a pull request (#36); the rest is
-JemRec's.
+open, which upstream does not have: the fix's main part, the wait, still
+waits there as a pull request (#36, read 2026-12-21); the rest is JemRec's.
 
 **What it fixes.** `AdbConnection.open` sent its OPEN and then waited once on
 the new stream, with no condition. adbd answers an OPEN at once, in the
@@ -8153,11 +8151,12 @@ JemRec's commands run under the watchdog (`watched`).
 **Kept honest.** Every other file is the tag's, byte for byte: a test holds
 them to the tag's hashes (`VerbatimTest`, `UPSTREAM.sha256`), each change is
 marked in place and listed in `libadb/PATCHES.md`, and `OpenTest` hands the
-patched open each answer before its wait. What upstream's open pull requests
+patched open each answer before its wait. What upstream's pull requests
 list besides - waits with no limit (#33, #31), a close racing the reader
 (#35) - and its trust manager that accepts any certificate, its RSA padded by
 hand, and pairing's cleanup after a failed start were checked against
-JemRec's use and kept as upstream has them; `PATCHES.md` says why for each.
+JemRec's use and kept as upstream has them; `PATCHES.md` says why for each,
+and why nothing was taken from what its master has gained since the tag.
 The module's own lint reads its sources, where upstream's suppression of that
 trust manager holds and any other is reported; CodeQL's results leave the
 folder out, as they had none of it before - JemRec's patch there included,
