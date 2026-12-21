@@ -1,12 +1,16 @@
 package com.jemcik.jemrec.setup
 
+import android.app.Notification
+import android.app.NotificationManager
 import com.jemcik.jemrec.adb.AdbIdentity
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.FakeRecorder
 import com.jemcik.jemrec.capture.HeldWork
 import com.jemcik.jemrec.capture.TestPhone
+import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.NetworkRevive
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.system.GlobalSettings
@@ -19,12 +23,14 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import java.util.concurrent.atomic.AtomicBoolean
@@ -64,6 +70,10 @@ class StartFreshTest {
         DebugSwitchesOff.forget(context)
         DebugSwitchesOff.setMode(context, OffMode.HIDE_DEVELOPER_OPTIONS)
         RecorderSwitch.set(context, false)
+        OffReminder.setEnabled(context, false)
+        // Its reminder up, said before Remind me was switched off.
+        val shade = context.getSystemService(NotificationManager::class.java)
+        shade.notify(OffReminder.NOTIFICATION_ID, Notification.Builder(context, "any").setContentTitle(OffReminder.TITLE).build())
         DebugSwitchesOff.switchOff(context)
         assertEquals(0, TestPhone.get(context, TestPhone.DEV))
         // And the user's word that Developer options are on (#208), which a
@@ -89,6 +99,26 @@ class StartFreshTest {
         assertEquals(1, TestPhone.get(context, TestPhone.DEV))
         assertTrue(DebugSwitchesOff.switchedOff(context).isEmpty())
         assertFalse(GlobalSettings.userSaysOn(context))
+        // And JemRec on, as a phone set up for the first time is: until 1.21
+        // it came out of the next setup off. Its reminder's hour over with it.
+        assertTrue(RecorderSwitch.isOn(context))
+        assertTrue(work.unique(HeldWork.OFF_REMINDER).all { it.state.isFinished })
+        assertNull(shadowOf(shade).getNotification(OffReminder.NOTIFICATION_ID))
+        assertTrue(OffReminder.enabled(context))
+        // And nothing of the setup that follows to report: no stop in the
+        // background, no call unrecorded.
+        val prefs = com.jemcik.jemrec.Prefs.of(context)
+        assertFalse(BackgroundKill.KEY_LAST in prefs)
+        assertFalse("calls_covered_since" in prefs)
+        // A call before setup is done again was not recorded on purpose; once
+        // it is done, calls are recorded again.
+        val history = { com.jemcik.jemrec.calls.CoverageHistory.read(context) }
+        assertEquals(com.jemcik.jemrec.calls.CoverageHistory.State.SETUP, history().last().second)
+        Setup.markComplete(context)
+        assertEquals(com.jemcik.jemrec.calls.CoverageHistory.State.AUTOMATIC, history().last().second)
+        val entries = history().size
+        Setup.markComplete(context)
+        assertEquals("noted once, not at every look", entries, history().size)
     }
 
     @Test fun aStartFreshAsksTheRecorderToQuitOnlyOnceARevivesStartIsDone() = runBlocking {

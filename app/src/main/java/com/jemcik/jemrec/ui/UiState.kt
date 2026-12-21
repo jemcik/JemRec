@@ -229,6 +229,8 @@ data class UiState(
     /** What turning JemRec off switches off besides: Settings, When JemRec
      *  is off (DebugSwitchesOff). */
     val offMode: OffMode = OffMode.KEEP_DEBUGGING,
+    /** Settings, When JemRec is off, Remind me (OffReminder). */
+    val offReminder: Boolean = true,
     /** Off with all debugging, so with the recorder gone: On needs Wi-Fi,
      *  unless [portSet]. */
     val debuggingOff: Boolean = false,

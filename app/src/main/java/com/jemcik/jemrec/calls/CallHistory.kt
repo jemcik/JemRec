@@ -26,6 +26,9 @@ import com.jemcik.jemrec.recordings.Recording
  *     known for a week, from the same ledger;
  *   - it was too short to count (the missed-call check's own threshold);
  *   - recording was off, or in ask-first mode, at the time (CoverageHistory);
+ *   - made while setup was being done again after Start fresh, or begun
+ *     recording automatically and ended during that setup: "No recording",
+ *     in grey - the user's reset (CoverageHistory.State.SETUP, 1.21);
  *   - none of those, with recording on and automatic, within that week: NOT
  *     RECORDED, the one the user should worry about, said in the error
  *     colour. Older than the ledger, a recording deleted or a call left out
@@ -311,9 +314,17 @@ object CallHistory {
                 // recording is kept: one lost after reads red (the review of
                 // round 2's fixes). See offAtEnd for its end.
                 offAtEnd(history, call) -> Status.RECORDING_OFF
+                // Begun automatic and cut by Start fresh, nothing kept: the
+                // user's reset, no loss of JemRec's to say in red. Begun off
+                // or in Ask first, it reads as that below.
+                CoverageHistory.stateAt(history, call.at) == CoverageHistory.State.AUTOMATIC &&
+                    undoneAtEnd(history, call) -> Status.NO_RECORDING
                 else -> when (CoverageHistory.stateAt(history, call.at)) {
                     CoverageHistory.State.OFF -> Status.RECORDING_OFF
                     CoverageHistory.State.ASK_FIRST -> Status.ASK_FIRST
+                    // Set up again after Start fresh: nothing owed, nothing
+                    // switched off.
+                    CoverageHistory.State.SETUP -> Status.NO_RECORDING
                     // Only while the ledger still covers it: see above.
                     CoverageHistory.State.AUTOMATIC ->
                         if (call.at > now - CallLedger.KEEP_MS) Status.NOT_RECORDED else Status.NO_RECORDING
@@ -340,10 +351,15 @@ object CallHistory {
      *  - the alarm a user should see (the review of round 5). A drop made
      *  before 1.16.1 whose hang-up read the switch after the stamp reads
      *  red for the rest of its week. */
-    private fun offAtEnd(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean {
-        val slack = if (CallMatch.stamped(call.at, call.seconds, call.logged)) 0L else CallMatch.AFTER_MS
-        return CoverageHistory.offAtEnd(history, CallMatch.endOf(call.at, call.seconds, call.logged), slack)
-    }
+    private fun offAtEnd(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean =
+        CoverageHistory.offAtEnd(history, CallMatch.endOf(call.at, call.seconds, call.logged), slackOf(call))
+
+    /** Setup undone by Start fresh as [call] ended, by [offAtEnd]'s reading. */
+    private fun undoneAtEnd(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean =
+        CoverageHistory.undoneAtEnd(history, CallMatch.endOf(call.at, call.seconds, call.logged), slackOf(call))
+
+    private fun slackOf(call: Logged): Long =
+        if (CallMatch.stamped(call.at, call.seconds, call.logged)) 0L else CallMatch.AFTER_MS
 
     private fun query(context: Context): List<Logged> =
         CallLogRows.read(

@@ -160,7 +160,9 @@ class AppCallsTest {
         AppCalls.start(context)
         waitFor("told once it answered again") { sent.isNotEmpty() }
         assertTrue("pinged $pings times", pings >= 4)
-        val warned = org.robolectric.shadows.ShadowLog.getLogs().filter { it.type == android.util.Log.WARN }
+        // JemRec's own only: Android warns of a database an earlier test left
+        // open whenever it is collected, in this test on CI once (2026-12-21).
+        val warned = org.robolectric.shadows.ShadowLog.getLogsForTag("JemRec").filter { it.type == android.util.Log.WARN }
         assertEquals("warned: ${warned.map { it.msg }}", emptyList<String>(), warned.map { it.msg })
     }
 

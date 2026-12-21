@@ -71,6 +71,10 @@ internal object MissedCalls {
         CoverageHistory.note(context)
     }
 
+    /** Start fresh: what to report begins again at the first check after
+     *  setup, as on a phone new to JemRec ([coveredSince]). */
+    internal fun forget(context: Context) = Prefs.of(context).edit { remove(KEY_COVERED_SINCE) }
+
     private fun coveredSince(context: Context): Long {
         val prefs = Prefs.of(context)
         val stored = prefs.getLong(KEY_COVERED_SINCE, 0L)

@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-4072 JVM tests, no device needed - 3119 for the app, 941 for the daemon and
+4096 JVM tests, no device needed - 3143 for the app, 941 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -923,10 +923,12 @@ after their copy, yours where before - 20 to 250 ms (200 for your side), the
 last search within 2 ms of that and the move in the recorder's own log (or
 settled on, its move waiting for a quiet moment at the end), or nothing
 found where it can be (within 20 ms of their copy, or its best within 25
-ms, or beyond the range in the second call), then a second call aimed at the other
-side of their copy by the first's delay - or, where the first moved nothing, at your
-side, 40 ms - one call at least lined up (`ear_echo`,
-Android 14 and later; 1.18.2); a phone call moved to the mixer for 24 s with a
+ms), or nothing standing out, or only now and then at its 250 ms edge, beyond
+the range (the Android 14 AVD put it 300 ms after their copy once), then a
+second call aimed at the other side of their copy by the first's delay - or,
+where the first moved nothing, at your side, 40 ms, and where it went beyond,
+at their side, 85 ms - one call at least lined up (`ear_echo`, Android 14 and
+later; 1.18.2); a phone call moved to the mixer for 24 s with a
 voice at -40 dBFS fed to the microphone and the stand-in's talker from 8 s: Copy
 a report saying, read during the call, that its last stretch went into the
 file at -18 LUFS within 2, raised by 3 dB or more, and after the move back to
@@ -1108,7 +1110,16 @@ the user's USB debugging off again 3 s after it). Then an
 Off from the background, JemRec 20 s off the
 screen: the app's process lives, where the call service asking for the
 foreground, which Android refuses there, took it on all four AVDs
-(2026-11-05). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
+(2026-11-05). Then *JemRec is still off*, its hour cut to seconds by the debug
+build: it comes, and its Turn on, tapped in the shade, has JemRec on, the
+notification gone and a call recorded; JemRec switched off and opened again
+from Recents stays off, after a Back that ended its window from Android 14 (no
+record of it left in the tasks) and kept it on 12 and 13 (no finish in
+Android's events log); on before its time, or with Remind me
+switched off on its screen, nothing comes; with JemRec's process ended and
+the phone put in Doze it is held, and comes once Doze ends; force-stopped, it
+comes as JemRec is opened; and the phone restarted, it comes after the restart
+(`off_reminder`, 1.21). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
 Android has not allowed (its allowance taken back first, and given back by
 the check's cleanup whatever its start did: one that failed left it taken,
 and the three checks after it failed so on the Android 15 AVD, 2026-12-04;

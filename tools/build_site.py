@@ -2265,7 +2265,9 @@ SETUP = [
           "its test call. JemRec remembers deleted and left-out calls for a "
           "week, so it says this only for the last week. **No recording** is an "
           "older call, or one from before JemRec kept track, with no guess at "
-          "why. Missed, declined and blocked calls are marked as such. A call "
+          "why - or one made while setup was being done again after Start "
+          "fresh, or begun recording automatically and ended while it was being "
+          "done again. Missed, declined and blocked calls are marked as such. A call "
           "the answering machine took that left no message, unless you hung up "
           "yourself, is missed too, as your phone's call log has it, with what "
           "came of it: **Hung up during the greeting** or **Greeting could not "
@@ -2340,6 +2342,15 @@ SETUP = [
           "open while JemRec is off, which a bank may look for too; the second "
           "closes it. Turning JemRec back on puts back what it switched off. A "
           "new choice applies the next time you turn JemRec off."),
+    ("p", "Whichever you choose, JemRec left off for an hour says so in a "
+          "notification, **JemRec is still off**. **Turn on** opens JemRec and "
+          "turns it on; on a locked phone, after your unlock. It comes once "
+          "each time you turn JemRec off, and goes once JemRec is on. On a "
+          "phone lying still with its screen off it can come later than that, at "
+          "one of the moments a sleeping phone lets apps run or as you pick it "
+          "up, and with JemRec's battery "
+          "use set to Restricted, only once you open JemRec. **Remind me**, "
+          "under the choices, switches it off."),
 
     ("h2", "Start without Wi-Fi"),
     ("p", "Starting the recorder takes Wireless debugging, and Android allows that "
@@ -2619,6 +2630,12 @@ SETUP = [
          "and once the call is over it comes again with its sound - unless you "
          "swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once "
          "JemRec is switched off."],
+        ["**JemRec is still off**", "You turned JemRec off an hour ago, or longer, "
+         "and it is off still, so no call is recorded. **Turn on** opens JemRec "
+         "and turns it on. It says so when the answering machine is off with it, "
+         "and when turning on needs Wi-Fi. Once each time you turn JemRec off; it "
+         "goes once JemRec is on. **Remind me**, in Settings → When JemRec "
+         "is off, switches it off."],
         ["**A call was not recorded**", "An answered call in your call log has no "
          "recording. Only with Automatic recording on, and only with call log "
          "access. Tapped, the Calls tab shows the calls not recorded; "
@@ -2782,8 +2799,9 @@ SETUP = [
     ("p", "**Debugging**"),
     ("ul", [
         "**When JemRec is off** — what else goes off when you turn JemRec off: "
-        "nothing, Developer options, or all debugging; "
-        "see Off, and debugging with it.",
+        "nothing, Developer options, or all debugging. And **Remind me** — a "
+        "notification after an hour, if JemRec is still off. "
+        "See Off, and debugging with it.",
         "**Start without Wi-Fi** — opens a debugging port of JemRec's own, so "
         "that the recorder can start with no Wi-Fi until the phone restarts; it "
         "names the port that is open, by its number - also when a computer or "
@@ -2830,7 +2848,7 @@ SETUP = [
         "**Start fresh** — hands back the permissions you allowed (Android 13 "
         "and later; on 12 Android lets no app do that, and says where to), turns "
         "Wireless debugging off, forgets the pairing and stops the recorder, so "
-        "setup runs again from step 1. The app closes when you confirm. "
+        "setup runs again from step 1, after which JemRec is on. The app closes when you confirm. "
         "**Your recordings are not deleted.**",
     ]),
     ("p", "**About**"),
@@ -3369,13 +3387,14 @@ def _variants(name: str):
 # A PART OF A SCREEN, for the rows of What you can do: the rows of a
 # screenshot to show, top and bottom, in the 420x939 copies, per look -
 # Deck's LCD header and Multitrack's lanes put the same things lower or
-# higher. Read off the screenshots of 2026-10-27; light and dark are laid out
-# alike. A new set of screenshots (tools/shoot.py) needs a look at these.
+# higher. Read off the screenshots of 2026-10-27, whenoff's of 2026-12-21;
+# light and dark are laid out alike. A new set of screenshots (tools/shoot.py)
+# needs a look at these.
 CROPS = {
     "home": {"memo": (392, 568), "deck": (425, 642), "multitrack": (388, 555)},
     "calls": {"memo": (418, 765), "deck": (408, 742), "multitrack": (386, 706)},
     "answering": {"memo": (145, 578), "deck": (150, 562), "multitrack": (148, 556)},
-    "whenoff": {"memo": (148, 550), "deck": (148, 494), "multitrack": (145, 468)},
+    "whenoff": {"memo": (138, 612), "deck": (140, 566), "multitrack": (138, 552)},
 }
 
 
@@ -3677,8 +3696,8 @@ FEATURES = [
      "out silent, stopped early or is in parts, and when one saved long after "
      "its call came out silent; and one when the recorder is "
      "down, a call went unrecorded or was saved "
-     "away from your folder, or the phone stopped JemRec or held it back in the "
-     "background. The home screen says so while JemRec's notifications are off, "
+     "away from your folder, the phone stopped JemRec or held it back in the "
+     "background, or JemRec is still off an hour after you turned it off. The home screen says so while JemRec's notifications are off, "
      "its battery use is Restricted, its folder is out of reach, or a screen "
      "lock would stop the recorder &mdash; that one fixed with a tap. A call that "
      "came out wrong? <em>Copy a "
@@ -3706,8 +3725,9 @@ FEATURES = [
      "Some banking apps won&rsquo;t open while Developer options or debugging "
      "is on. Turning JemRec off can hide Developer options too, or switch all "
      "debugging off; turning it on puts back what it switched off &mdash; away "
-     "from Wi-Fi too, with <em>Start without Wi-Fi</em>. Settings &rarr; When "
-     "JemRec is off.",
+     "from Wi-Fi too, with <em>Start without Wi-Fi</em>. Still off an hour "
+     "later, a notification says so, with a button to turn it on. Settings "
+     "&rarr; When JemRec is off.",
      "off-and-debugging-with-it"),
 ]
 
@@ -4037,7 +4057,9 @@ FAQ = [
      "switches it off too. With <em>Start without Wi-Fi</em> on, the first "
      "leaves its debugging port open while JemRec is off, which a bank may look "
      "for too; the second closes it. Turning JemRec back on puts back what it "
-     "switched off. Our own banks open with debugging on, so we could not test "
+     "switched off. Left off for an hour, JemRec says so in a notification, "
+     "with <em>Turn on</em>; <em>Remind me</em>, on the same screen, switches "
+     "that off. Our own banks open with debugging on, so we could not test "
      "one that refuses &mdash; if yours needed the second choice, or neither "
      "worked, say so in <a href=\"https://github.com/jemcik/JemRec/issues/37\">"
      "issue #37</a>."),
@@ -4110,7 +4132,7 @@ FEATURE_ROWS = [
     (shade, ["Hear about problems"]),
     (lambda: crop("answering", "The answering machine&rsquo;s settings"), ["Answering machine"]),
     (trio, ["Three looks"]),
-    (lambda: crop("whenoff", "When JemRec is off: its three choices"), ["Open your banking app"]),
+    (lambda: crop("whenoff", "When JemRec is off: its three choices, and Remind me"), ["Open your banking app"]),
 ]
 
 
@@ -4510,7 +4532,8 @@ HOW_BODY = f"""
      debugging, so it is back
      the moment JemRec is on &mdash; or switch all debugging off, the recorder
      with it, so that turning it on needs Wi-Fi. Turning it on puts back what it
-     switched off. Settings &rarr; When JemRec is off.</p>
+     switched off. Still off an hour later, one notification says so, with a
+     button that turns it on. Settings &rarr; When JemRec is off.</p>
   <p><em>Start without Wi-Fi</em>, off until you switch it on, takes that Wi-Fi
      away until the phone restarts. Android allows Wireless debugging only on a
      Wi-Fi network the phone has joined, but adbd has another way in, its
@@ -4551,7 +4574,7 @@ HOW_BODY = f"""
     <tr><td><code>INTERNET</code></td><td>Not about the internet: Android requires it for any TCP socket, including one to <code>127.0.0.1</code>.</td></tr>
     <tr><td><code>ACCESS_NETWORK_STATE</code></td><td>To tell whether there is Wi-Fi to rebuild the recorder over, instead of trying and failing - and for the background checks to ask Android for a network to run with (from Android 14 a job that asks for one needs it).</td></tr>
     <tr><td><code>WRITE_SECURE_SETTINGS</code></td><td>Granted by the app to itself over its own ADB session. Nothing but a shell can grant it, so no user can be talked into it. It lets JemRec switch Wireless debugging on for each start of the recorder, USB debugging back on when the phone turns it off, and debugging off with JemRec when you ask it to.</td></tr>
-    <tr><td><code>POST_NOTIFICATIONS</code></td><td>The recording notice, the ask-first prompt, the pairing code box.</td></tr>
+    <tr><td><code>POST_NOTIFICATIONS</code></td><td>The recording notice, the notice after a call, of a message taken or of a caller who hung up at the greeting, the ask-first prompt, the pairing code box, and alerts such as a call not recorded or JemRec left off.</td></tr>
     <tr><td><code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>To stay alive while a call is being recorded and while the finished file is collected; while the recorder is restarted after a computer's cable comes out; and for the seconds it takes to warn that the phone stopped JemRec in the background. <code>SPECIAL_USE</code> is the honest type: the microphone type would need a microphone permission this app does not hold.</td></tr>
     <tr><td><code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code></td><td>To play a recording on with the screen off, under the phone's media controls. It plays; it never records.</td></tr>
     <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>A reboot kills the recorder; this is what arms the job that rebuilds it.</td></tr>

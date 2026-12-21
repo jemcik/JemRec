@@ -4,9 +4,9 @@ A call recorder for unrooted Android — phone and messenger calls. No root, no 
 
 In a short ADB session the app starts a shell-privileged daemon that writes each call to a file; the app is never on the audio path. Connections are authenticated both ways.
 
-<b>Recordings</b> are Ogg Opus files, about 12 MB an hour, in Recordings/JemRec, quiet ones made louder. A recording starts at the answer; a call nobody answered is not kept. Automatic mode records every call; ask-first nothing until you tap Record, in a notification or on a button over the call. Messenger calls too, both sides, app by app, Android 14+: WhatsApp, Telegram, Viber, Meet tested, Google Voice by a user; Signal, imo, Messenger, Zoom, WeChat, Jitsi, Teams not yet. It warns of a silent or cut-short recording, a recorder down, an unrecorded call, or a setting in its way.
+<b>Recordings</b> are Ogg Opus files, about 12 MB an hour, in Recordings/JemRec, quiet ones made louder. A recording starts at the answer; a call nobody answered is not kept. Automatic mode records every call; ask-first nothing until you tap Record, in a notification or on a button over the call. Messenger calls too, both sides, app by app, Android 14+: WhatsApp, Telegram, Viber, Meet tested, Google Voice by a user; Signal, imo, Messenger, Zoom, WeChat, Jitsi, Teams not yet. It warns of a silent or cut-short recording, a recorder down, JemRec left off, an unrecorded call, or a setting in its way.
 
-<b>Playing, finding, keeping.</b> A call plays as its waveform, both sides in both ears, through the earpiece at your ear, and goes on with the screen off, its caller off the lock screen. A Calls tab shows each call: its recording, or why not; both lists have search. Deleted recordings wait 30 days in Recently deleted; auto-delete, off by default, clears old and very short ones, never kept ones. Record only some people's calls; name files by caller or number, or as Honor's Phone app plays them.
+<b>Playing, finding, keeping.</b> A call plays as its waveform, both sides in both ears, through the earpiece at your ear, and goes on with the screen off, its caller off the lock screen. A Calls tab shows each call: its recording, or why not; both lists have search. Deleted recordings wait 30 days in Recently deleted; auto-delete, off by default, clears old and short ones, never kept ones. Record only some people's calls; name files by caller or number, or as Honor's Phone app plays them.
 
 <b>Three looks</b>: Memo; Deck, a pocket recorder; Multitrack, a sound editor - each light, dark or as the phone.
 
@@ -16,8 +16,8 @@ In a short ADB session the app starts a shell-privileged daemon that writes each
 
 <b>What stays on.</b> USB debugging, turned back on if it goes off: the recorder needs it. Wireless debugging is on only while JemRec starts the recorder; then a paired computer can connect on Wi-Fi. For banking apps, turning JemRec off can also hide Developer options or turn all debugging off. Uninstall JemRec to turn debugging off for good. Start without Wi-Fi, off by default, opens a debugging port to all networks to start JemRec with no Wi-Fi until reboot.
 
-<b>Requirements.</b> Android 12+, and a phone whose audio hardware hands over the call's audio. Both sides recorded on Honor Magic 8 Pro, Galaxy S20, S23, M34, A17 and OnePlus on LineageOS. Only your voice? Try Phone calls in mono.
+<b>Requirements.</b> Android 12+, and a phone whose hardware hands over the call's audio. Both sides recorded on Honor Magic 8 Pro, Galaxy S20, S23, M34, A17 and OnePlus on LineageOS. Only your voice? Try Phone calls in mono.
 
-<b>Recording calls is your responsibility.</b> Consent law differs by country and state. JemRec warns nobody on your behalf.
+<b>Recording calls is your responsibility.</b> Consent law differs by country and state. JemRec warns nobody for you.
 
 <b>What it does not ask for:</b> no RECORD_AUDIO, no phone state. INTERNET is needed for any TCP socket, even to 127.0.0.1, JemRec's only address. READ_MEDIA_AUDIO (on Android 12, READ_EXTERNAL_STORAGE) is asked only to list recordings made before a reinstall. READ_CALL_LOG and READ_CONTACTS are optional: they tell JemRec who a call was with, and let it notice an unrecorded one. MANAGE_ONGOING_CALLS, allowed by the recorder while exact call tracking is on, tells JemRec when a call is answered and ends. SYSTEM_ALERT_WINDOW, off until asked for, draws that button. Notification access, if you ask, hides Android's debugging notification or names a messenger caller; nothing else.

@@ -945,6 +945,8 @@ object DaemonClient {
     /** The mode the daemon should be in right now, from the app's settings. */
     internal fun currentMode(context: Context): Int = when (CoverageHistory.current(context)) {
         CoverageHistory.State.OFF -> MODE_OFF
+        // Never current: only noted (CoverageHistory.State.SETUP).
+        CoverageHistory.State.SETUP -> MODE_OFF
         CoverageHistory.State.AUTOMATIC -> MODE_AUTOMATIC
         CoverageHistory.State.ASK_FIRST -> MODE_ON_DEMAND
     }

@@ -683,13 +683,14 @@ answering machine answered and hung up without taking a message - the greeting
 would not play, or your microphone would not mute — run its test call. JemRec
 remembers deleted and left-out calls for a week, so it says this only for the
 last week. **No recording** is an older call, or one from before JemRec kept
-track, with no guess at why. Missed, declined and blocked calls are marked as
-such. A call the answering machine took that left no message, unless you hung
-up yourself, is missed too, as your phone's call log has it, with what came of
-it: **Hung up during the greeting** or **Greeting could not play**. One that
-left a message shows as its message, as any recording does. Calls Google Meet
-puts in the call log are not phone calls and are not listed: see Messenger
-calls.
+track, with no guess at why - or one made while setup was being done again
+after Start fresh, or begun recording automatically and ended while it was
+being done again. Missed, declined and blocked calls are marked as such. A call
+the answering machine took that left no message, unless you hung up yourself,
+is missed too, as your phone's call log has it, with what came of it: **Hung up
+during the greeting** or **Greeting could not play**. One that left a message
+shows as its message, as any recording does. Calls Google Meet puts in the call
+log are not phone calls and are not listed: see Messenger calls.
 
 Its chips work as the Recordings tab's, with **Not recorded** for the calls
 that connected and were not recorded; its search finds a name or a number. When
@@ -757,6 +758,14 @@ from Wi-Fi JemRec asks before it does, unless a debugging port is open. With
 JemRec is off, which a bank may look for too; the second closes it. Turning
 JemRec back on puts back what it switched off. A new choice applies the next
 time you turn JemRec off.
+
+Whichever you choose, JemRec left off for an hour says so in a notification,
+**JemRec is still off**. **Turn on** opens JemRec and turns it on; on a locked
+phone, after your unlock. It comes once each time you turn JemRec off, and goes
+once JemRec is on. On a phone lying still with its screen off it can come later
+than that, at one of the moments a sleeping phone lets apps run or as you pick
+it up, and with JemRec's battery use set to Restricted, only once you open
+JemRec. **Remind me**, under the choices, switches it off.
 
 ## Start without Wi-Fi
 
@@ -990,6 +999,7 @@ problem opens JemRec where the problem is shown; its button does the fix:
 | The caller's name, **Moved to Recently deleted** | After Delete on a call's notification, in its place, silently; for a call recorded in parts, **Both parts moved** or **All 3 parts moved** - or **1 of 2 parts moved**, where one was deleted before or could not be, and then why. **Undo** brings the recording back, and the call's notification with it, unless a newer call's notification is up - a new message's aside. Tapped, it opens Recently deleted. It goes once the recording is restored or deleted for good, and after 30 days at most. |
 | **Call recorded, but silent** | The file has the right length and no sound in it. On a phone call, usually Wi-Fi calling or a phone that does not hand calls over at all; with **Phone calls in mono** off, it says that switch may bring the sound back: on some phones it did. Run the self-test, or copy a report for GitHub (Settings → Diagnostics). It names who the call was with, the call's time beside it, and stays when the next call's everyday notification comes; a newer silent call's warning takes its place. Also for a recording saved long after its call, the recorder down for a while. A recording under ten seconds is never called silent: its first seconds often hold no voice yet. |
 | **JemRec is not recording calls** | The recorder has been down for two minutes. The notification says why: it needs a few seconds of Wi-Fi, or this Wi-Fi is not allowed for Wireless debugging (with **Allow this Wi-Fi**), or it cannot connect (with **Pair again**), or it could not start. During a call it comes silently, not as a sound in your ear, and once the call is over it comes again with its sound - unless you swiped it away or opened JemRec. It goes away by itself when the recorder is back, and once JemRec is switched off. |
+| **JemRec is still off** | You turned JemRec off an hour ago, or longer, and it is off still, so no call is recorded. **Turn on** opens JemRec and turns it on. It says so when the answering machine is off with it, and when turning on needs Wi-Fi. Once each time you turn JemRec off; it goes once JemRec is on. **Remind me**, in Settings → When JemRec is off, switches it off. |
 | **A call was not recorded** | An answered call in your call log has no recording. Only with Automatic recording on, and only with call log access. Tapped, the Calls tab shows the calls not recorded; **Self-test** checks the recorder. |
 | **Part of a call not saved** | The recorder was started again during a call, so the call was recorded in two parts, and one of them could not be saved; the notification says why. The other part is saved, and JemRec keeps trying the one left for a week; the notification goes once it is saved. |
 | **Call not recorded** | A call was recorded but could not be saved, or no call audio came through - or the answering machine answered and could not play your greeting, so it hung up. The notification says which; for the greeting, run the answering machine's test call. One that could not be saved is tried again, and the notification goes once it is. |
@@ -1076,7 +1086,9 @@ are still recorded, with the time as each recording's headline.
 **Debugging**
 
 - **When JemRec is off** — what else goes off when you turn JemRec off:
-  nothing, Developer options, or all debugging; see Off, and debugging with it.
+  nothing, Developer options, or all debugging. And **Remind me** — a
+  notification after an hour, if JemRec is still off. See Off, and debugging
+  with it.
 - **Start without Wi-Fi** — opens a debugging port of JemRec's own, so that the
   recorder can start with no Wi-Fi until the phone restarts; it names the port
   that is open, by its number - also when a computer or another app opened it -
@@ -1120,8 +1132,8 @@ are still recorded, with the time as each recording's headline.
 - **Start fresh** — hands back the permissions you allowed (Android 13 and
   later; on 12 Android lets no app do that, and says where to), turns Wireless
   debugging off, forgets the pairing and stops the recorder, so setup runs
-  again from step 1. The app closes when you confirm. **Your recordings are not
-  deleted.**
+  again from step 1, after which JemRec is on. The app closes when you confirm.
+  **Your recordings are not deleted.**
 
 **About**
 

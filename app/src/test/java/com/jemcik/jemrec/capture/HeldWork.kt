@@ -134,6 +134,8 @@ internal class HeldWork(private val context: Context) {
         const val AFTER_CALL = "jemrec.keepalive.aftercall"
         const val USB_WATCH = "jemrec.usbdebugging.watch"
         const val USB_STATE = "jemrec.usbstate.watch"
+        /** Not in [ALL], what keeps the recorder alive: the reminder of an off. */
+        const val OFF_REMINDER = "jemrec.off.reminder"
         val ALL = listOf(PERIODIC, NOW, WIFI, AFTER_CALL, USB_WATCH, USB_STATE)
 
         const val KEEP_ALIVE = "com.jemcik.jemrec.capture.RecorderKeepAlive"

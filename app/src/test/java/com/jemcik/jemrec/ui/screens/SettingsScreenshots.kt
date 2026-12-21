@@ -320,6 +320,8 @@ class SettingsScreenshots : ScreenTest() {
                 enabled = false,
                 offMode = OffMode.ALL_DEBUGGING_OFF,
                 debuggingOff = true,
+                // And the reminder switched off.
+                offReminder = false,
             ),
         )
         snap("when-off-while-off")

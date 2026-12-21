@@ -160,7 +160,7 @@ SECTIONS = [
          phrases=[
              ("b1", "Some banking apps won't open while debugging is on.", None),
              ("b2", "When you turn JemRec off, it can hide Developer options, or switch "
-                    "all debugging off.", ("mark", (55, 750, 1196, 1430))),
+                    "all debugging off.", ("mark", (55, 750, 1196, 1360))),
              ("b3", "Turn it back on, and it puts back what it switched off.", None)]),
     dict(key="looks", min=6, tape="theme", lines=["THREE", "LOOKS"],
          chapter="Three looks",

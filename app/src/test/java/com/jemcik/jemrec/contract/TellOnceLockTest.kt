@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.contract
 
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.RecorderHealth
 import com.jemcik.jemrec.recordings.FolderAccess
 import com.jemcik.jemrec.system.BatteryHealth
@@ -32,6 +33,9 @@ class TellOnceLockTest {
         // the main thread, must not wait on); the telling is under it.
         FolderAccess::class.java to listOf("tellOnce", "reached"),
         RecorderHealth::class.java to listOf("judge", "callOverLocked", "seen", "standingDown", "pairingAgain"),
+        // Told once by its one job; the lock is for an On that comes as it
+        // is posted.
+        OffReminder::class.java to listOf("post", "takeDown"),
     )
 
     @Test fun eachToldOnceNotificationIsSaidAndTakenBackUnderItsObjectsLock() {
@@ -58,6 +62,7 @@ class TellOnceLockTest {
             BatteryHealth::class.java to listOf("tellIfRestricted", "refresh"),
             FolderAccess::class.java to listOf("savedElsewhere"),
             RecorderHealth::class.java to listOf("onRevive", "callOver"),
+            OffReminder::class.java to listOf("tell", "build"),
         )
         val held = free.flatMap { (type, names) ->
             names.mapNotNull { name ->
@@ -80,6 +85,7 @@ class TellOnceLockTest {
             UsbDefault::class.java to listOf("postLocked"),
             BatteryHealth::class.java to listOf("postOnce", "repost"),
             FolderAccess::class.java to listOf("tellOnce"),
+            OffReminder::class.java to listOf("post"),
         )
         val building = tellings.flatMap { (type, names) ->
             names.mapNotNull { name ->

@@ -10,6 +10,8 @@ import com.jemcik.jemrec.diag.TurnOnLater
 // Turn all debugging off, whose off takes adb away with it
 // (tools/emulator_checks.py, debugging_off):
 //   --es op switch --ez on false [--ei back_after_s 30]
+// And an off whose reminder (OffReminder) comes after seconds, not the hour,
+// for off_reminder: [--ei remind_after_s 20]
 internal object SwitchOp : DiagOp {
     override suspend fun run(appContext: Context, intent: Intent) {
         val on = intent.getBooleanExtra("on", true)
@@ -22,6 +24,9 @@ internal object SwitchOp : DiagOp {
                 ", with ${com.jemcik.jemrec.recorder.DebugSwitchesOff.mode(appContext)}",
         )
         com.jemcik.jemrec.recorder.RecorderSwitch.set(appContext, on)
+        // In place of the hour's, which set has just queued.
+        val remindAfter = intent.getIntExtra("remind_after_s", 0)
+        if (!on && remindAfter > 0) com.jemcik.jemrec.recorder.OffReminder.schedule(appContext, remindAfter * 1_000L)
         com.jemcik.jemrec.recorder.RecorderSwitch.turn(appContext, on)
     }
 }

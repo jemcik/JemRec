@@ -19,6 +19,7 @@ import com.jemcik.jemrec.playback.PlayThroughSetting
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.NetworkRevive
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.RecorderHealth
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
@@ -97,6 +98,7 @@ internal fun asSaved(app: Application, state: UiState): UiState = state.copy(
     playThrough = PlayThroughSetting.of(app),
     bothEars = BothEarsSetting.of(app),
     offMode = DebugSwitchesOff.mode(app),
+    offReminder = OffReminder.enabled(app),
     startWithoutWifi = StartWithoutWifi.enabled(app),
     autoDeleteAfterDays = Retention.maxAgeDays(app),
     autoDeleteShorterThan = Retention.minSeconds(app),
