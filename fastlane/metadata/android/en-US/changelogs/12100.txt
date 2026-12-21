@@ -1,0 +1,5 @@
+1.21: JemRec reminds you when you left it off. An hour after you turn it off, one notification says it is still off, and Turn on opens JemRec and turns it on. Don't want it? Switch off Remind me in Settings, When JemRec is off.
+
+Fixed: Start fresh while JemRec was off left it off after setup. Now it is on.
+
+Fixed: opened from Recents, JemRec could repeat something you had tapped in a notification (Android 14 and later).

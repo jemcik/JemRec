@@ -59,6 +59,8 @@ object RecorderSwitch {
         // A stop while the switch was off cost no call: from here on only
         // newer ones count, however the switch was flipped (app or tile).
         if (on && !wasOn) BackgroundKill.recordingSwitchedOn(context)
+        // "JemRec is still off", an hour after an off, unless it is on again.
+        OffReminder.switched(context, wasOn, on)
         // The Quick Settings tile shows this switch; ask it to look again, so
         // a change made in the app is not contradicted the next time the
         // panel is pulled down.
@@ -108,9 +110,10 @@ object RecorderSwitch {
      * [turn], in the process's own scope, for a switch the caller has just
      * saved: the tile's (turnInBackground) and the app's record control,
      * whose screen goes when JemRec is closed from Recents - an Off lost
-     * with it never switched debugging off. (Back only moves it to the
-     * background, since Android 12.) Its job, for a caller still there to
-     * wait for it.
+     * with it never switched debugging off. (Back does it too from
+     * Android 14, for a window the launcher did not open; one it opened Back
+     * only moves to the background, since 12.) Its job, for a caller still
+     * there to wait for it.
      */
     fun turnLater(context: Context, on: Boolean): Job {
         val app = context.applicationContext

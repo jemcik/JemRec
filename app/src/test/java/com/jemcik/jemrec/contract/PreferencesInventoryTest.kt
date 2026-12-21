@@ -18,6 +18,7 @@ import com.jemcik.jemrec.recorder.DebugSwitch
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.RecorderHealth
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
@@ -84,7 +85,7 @@ class PreferencesInventoryTest {
         assertEquals(listOf("ALL", "ALL_BUT", "ONLY", "NONE"), CallRules.Contacts.entries.map { it.name })
         assertEquals(listOf("KEEP_DEBUGGING", "HIDE_DEVELOPER_OPTIONS", "ALL_DEBUGGING_OFF"), OffMode.entries.map { it.name })
         assertEquals(listOf("DEVELOPER_OPTIONS", "WIRELESS_DEBUGGING", "USB_DEBUGGING"), DebugSwitch.entries.map { it.name })
-        assertEquals(listOf("OFF", "ASK_FIRST", "AUTOMATIC"), CoverageHistory.State.entries.map { it.name })
+        assertEquals(listOf("OFF", "ASK_FIRST", "AUTOMATIC", "SETUP"), CoverageHistory.State.entries.map { it.name })
         assertEquals(
             listOf("NEEDS_WIFI", "NETWORK_NOT_ALLOWED", "CANNOT_CONNECT", "CANNOT_START"),
             RecorderHealth.Problem.entries.map { it.name },
@@ -114,6 +115,7 @@ class PreferencesInventoryTest {
         assertEquals(RecordingQuality.STANDARD, QualitySetting.of(context))
         assertEquals(OffMode.KEEP_DEBUGGING, DebugSwitchesOff.mode(context))
         assertEquals(emptySet<DebugSwitch>(), DebugSwitchesOff.switchedOff(context))
+        assertTrue("reminded of an off", OffReminder.enabled(context))
         assertTrue("after-call notice on", AfterCall.enabled(context))
         assertEquals(PlayThrough.LOUDSPEAKER_AND_EAR, PlayThroughSetting.of(context))
         assertTrue("both sides in both ears", BothEarsSetting.of(context))
@@ -152,7 +154,8 @@ class PreferencesInventoryTest {
          *  part_recordings (1.2), usb_default_functions,
          *  usb_default_dismissed, usb_default_told_words and usb_default_set_from
          *  (1.7), call_button and call_button_place (1.8), phone_calls_mono
-         *  (1.13), answer_messages_ (1.15), answer_strangers_at_once (1.20):
+         *  (1.13), answer_messages_ (1.15), answer_strangers_at_once (1.20),
+         *  off_reminder (1.21):
          *  preference keys, plus the few key-named constants that are file
          *  and extra names, which a rename breaks just the same. */
         val KEYS = listOf(
@@ -165,7 +168,7 @@ class PreferencesInventoryTest {
             "daemon_token", "debug_notification_snoozed", "debug_off_pending", "debug_switched_off",
             "emergency_call_at", "emergency_resumed_at", "file_names", "folder_lost_told", "heartbeat_port", "heartbeat_version", "hide_debug_notification",
             "keep_paired_asked", "keep_paired_refused", "keep_paired_wish", "kept_recordings", "light_dark", "link_token", "look", "lost_messages", "message_recordings", "missed_seen_until",
-            "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",
+            "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "off_reminder", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",
             "part_recordings", "phone_calls_mono", "port_failed_boot", "port_opened_boot", "prompt_ticket", "play_through", "qs_tile_added", "recorder_down_alerted",
             "recorder_down_cause", "recorder_down_since", "recorder_enabled", "recording_mode", "recording_quality",
             "recordings_tree_uri", "rules_chosen", "rules_contacts", "rules_other_numbers", "save_failing", "save_journal", "save_write_failed",

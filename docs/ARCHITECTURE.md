@@ -1646,8 +1646,12 @@ new one started, Wireless debugging on and, once the recorder is up, off
 again - and one cut between
 the two, by a worker stopped or a screen closed from Recents, left the first
 half alone (shown in the unit tests on a stand-in phone; what that left behind
-is read from the code). Closing from Recents is what ends the screen: Back
-only moves it to the background, since Android 12. Measured on the Honor,
+is read from the code). Closing from Recents ends the screen; from Android 14
+so does Back, for a window the launcher did not open - one a notification, the
+tile or App info's *Open* opened (AOSP, `ActivityClientController`; seen on the
+Android 16 emulator, 2026-12-20). Back moved it to the background on 12 and 13,
+as it does a window the launcher opened.
+Measured on the Honor,
 2026-11-04: Start without Wi-Fi switched off and JemRec closed from Recents
 6 seconds into the revive, with adbd's restart having taken the recorder: the
 screen went, the process stayed, the revive ran on, and the recorder was back
@@ -5591,7 +5595,11 @@ recording says why, where JemRec knows:
   messenger's file not at all, as no phone call's. Until 1.16.1 it was
   noted as a recording of 0 s, by the file's start, and read **Recording
   deleted**.
-- **No recording** - from before that record began, with no guess at why.
+- **No recording** - from before that record began, with no guess at why;
+  or made while setup was being done again after Start fresh, or begun
+  recording automatically and ended while it was being done again, its end
+  read as for **Recording was off** (`CoverageHistory.State.SETUP`, 1.21);
+  one begun off or in Ask first reads as it began.
 
 **Right after a call.** The recorder writes the call's file until it has
 seen the call end; then the app saves it: the recording published, the
@@ -7205,12 +7213,15 @@ on its home screen, where a notification cannot.
   set by hand, or the lock no longer secure, it goes at the tap or the next
   reading; *Not now* on home takes it away too. See [A screen lock and the
   USB default](#a-screen-lock-and-the-usb-default).
+- **JemRec is still off** (1.21) - once, an hour after JemRec is switched off
+  and left so, with *Turn on* (`OffReminder`). It goes once JemRec is on. See
+  [Off, and debugging with it](#off-and-debugging-with-it).
 
 **A tap, and a button.** A problem's tap opens JemRec where the problem is
 shown - home's card or header, the Calls tab narrowed to the calls not
 recorded, Settings with its row for the phone's background settings brought
 into view for a phone stopping JemRec in the background - and its one button does the
-fix: *Open App info*, *Set to No data transfer*, *Choose again* (Android's folder picker at once),
+fix: *Open App info*, *Set to No data transfer*, *Turn on*, *Choose again* (Android's folder picker at once),
 *Self-test*, the phone maker's screen, *Allow this Wi-Fi* or *Pair again*.
 Each tap and button names JemRec's own activity - a deep link, which then
 opens Android's screen - never an implicit intent: one in a notification's
@@ -7390,7 +7401,7 @@ permission a call recorder does not explain is one its user has to guess at:
 | `INTERNET` | Not about the internet: Android requires it for any TCP socket, including one to `127.0.0.1`. |
 | `ACCESS_NETWORK_STATE` | To tell whether there is Wi-Fi to rebuild the recorder over, instead of trying and failing - and for the background checks to ask Android for a network to run with (from Android 14 a job that asks for one needs it). |
 | `WRITE_SECURE_SETTINGS` | Granted by the app to itself over its own ADB session. Nothing but a shell can grant it, so no user can be talked into it. It lets JemRec switch Wireless debugging on for each start of the recorder, USB debugging back on when the phone turns it off, and debugging off with JemRec when you ask it to. |
-| `POST_NOTIFICATIONS` | The recording notice, the ask-first prompt, the pairing code box. |
+| `POST_NOTIFICATIONS` | The recording notice, the notice after a call, of a message taken or of a caller who hung up at the greeting, the ask-first prompt, the pairing code box, and alerts such as a call not recorded or JemRec left off. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | To stay alive while a call is being recorded and while the finished file is collected; while the recorder is restarted after a computer's cable comes out; and for the seconds it takes to warn that the phone stopped JemRec in the background. `SPECIAL_USE` is the honest type: the microphone type would need a microphone permission this app does not hold. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | To play a recording on with the screen off, in `PlaybackService` ([playing in the background](#playing-in-the-background)). It plays; it never records. |
 | `RECEIVE_BOOT_COMPLETED` | A reboot kills the recorder; this is what arms the job that rebuilds it. |
@@ -7822,7 +7833,66 @@ off lands, could tell those apart.
 
 Switched off, JemRec takes down the recorder-down alert at once,
 and again whenever it stands down: a recorder down is no problem then. Start fresh puts Developer options back,
-since setup sends the user there.
+since setup sends the user there - and, since 1.21, JemRec on: until then one
+started fresh while off came out of the next setup off, recording nothing. The
+Calls tab's history notes the setup undone until it is done again
+(`CoverageHistory.State.SETUP`), so a call meanwhile reads *No recording*, not
+*Not recorded* in red. Not as an Off, by which the saver drops a recording: a
+recorder Start fresh could not stop goes on recording, and setup's end starts
+one before setup is noted done.
+
+**Left off, it says so once, an hour later** (1.21, discussion #137,
+`OffReminder`): *JemRec is still off*, on *Recording problems*, with *Turn
+on*. Off is the user's choice, so everything else goes quiet with it - the
+alert above, and the missed recordings, which are never counted for a time
+JemRec was off - and whoever switched it off for a bank's app and forgot was
+told by nothing but the header, the tile and the Calls tab. An hour is a guess
+at how long that takes, not a measurement. It is said once per off: an On ends
+the hour or takes the notification down, an Off saved over an Off does not
+begin it again, and *Remind me*, on the same screen, switches it off. That is
+read as the hour ends, so switched on again before then, the reminder still
+comes. Someone already off when 1.21 is installed hears nothing until their
+next off: some leave it off on purpose.
+
+- *A WorkManager job with a delay, not an alarm.* WorkManager puts its jobs
+  back after a restart of the phone, where an alarm has to be set again: on
+  the Android 12 and 16 emulators, 2026-12-20, it came 0 to 30 s after its
+  time across a restart. It asks for no network, unlike the keep-alive's run.
+  It can come later than the hour: a sleeping phone puts jobs and plain
+  alarms off alike, to its next maintenance window or until its screen is on,
+  it is moved or it is plugged in (Doze: developer.android.com, "Optimize for
+  Doze and App Standby", read 2026-12-20); an app unused for days may have
+  its jobs run once a day ([Stopped in the
+  background](#stopped-in-the-background)); and with battery use *Restricted*
+  it waits until JemRec is opened. On the Honor Magic 8 Pro (MagicOS 11,
+  Android 17), locked and lying still off the cable, it came 1 h 2 min 35 s
+  after the off, in a maintenance window and 86 s before the screen was
+  turned on (2026-12-21).
+- *The button opens JemRec and turns it on there*, rather than in the
+  background as the tile does. After *Turn all debugging off* a start takes 10
+  to 16 s, with no service of JemRec's up to keep its process for it; and the
+  header then says how it went. The link carries the secret every other does
+  (`DeepLink`), so another app cannot turn JemRec on with it, and does nothing
+  where JemRec is on already or setup is to be done again. Nor does it, or
+  any link, when JemRec is opened from Recents: from Android 14 Back ends a
+  window the launcher did not open, and Recents starts its task again with
+  the same link. Until that was refused, a JemRec turned on so, left with Back
+  and turned off again for the bank, came on by itself (the 16 emulator,
+  2026-12-20); on the Honor, handed the same link by MagicOS's Recents, it
+  now stays off (2026-12-21). On a locked phone Android asks for the unlock
+  first (AOSP, `StatusBarRemoteInputCallback.handleRemoteViewClick`,
+  android16-release).
+- *JemRec never turns itself on.* AdGuard 4.15 ends a pause so; here it could
+  bring debugging back with the bank still open.
+- *In a call it is posted silent*, and stays so: Android mutes notifications
+  in a phone call, and in an app's call outside Telecom would play it as a
+  tone in the ear. The recorder-down alert comes again with its sound once the
+  call is over; this one does not, as no call is at risk that was not before.
+
+The emulator check `off_reminder` cuts the hour to seconds: the reminder comes
+and its *Turn on*, tapped in the shade, has a call recorded; nothing comes
+after an On or with *Remind me* off; and it outlives JemRec's process, Doze, a
+force stop and a restart of the phone.
 
 Not measured: a banking app that refuses. Ours open with debugging on, so what
 any one bank looks at is not known here; the order to try is the order above.
@@ -7912,9 +7982,9 @@ there to take its answer:
   (`Actions`, `Playback`, `Sharing`, `WaveformFill`, `Reading`,
   `RecordingsList`, `RecorderAndSetup`, `AnswerController`), and the view
   model's own watch of which screen shows, ended with it. They end when the
-  view model is cleared - JemRec closed from Recents; Back only moves it to
-  the background since Android 12 - and with them anything only the screen
-  would have shown.
+  view model is cleared - JemRec closed from Recents, or left with Back from
+  Android 14 on where the launcher did not open it - and with them
+  anything only the screen would have shown.
 - **A component's own.** `CallMonitorService`, `PairingService` and the
   Quick Settings tile (`RecorderTile`) each make a scope as they start and
   cancel it in `onDestroy`.

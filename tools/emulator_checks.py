@@ -214,6 +214,12 @@ through the real app and daemon, checking what each one leaves behind:
   off-just-left  Off from the background, JemRec 20 s off the screen and
               no call up: the process lives (the call service is not sent
               to the foreground, which Android refused)
+  off-reminder  "JemRec is still off", with the hour cut to seconds: it
+              comes, once, and its Turn on in the shade has JemRec on again
+              and a call recorded; on before its time, or with Remind me
+              off, nothing comes; with JemRec's process ended and in Doze it
+              waits, and comes after; force-stopped, at the next start; the
+              phone restarted, after it
   adbd-stopped  a revive that finds adbd stopped with both debugging switches
               on, as an Honor's restart left it, switches Wireless debugging
               off and on and has the recorder back
@@ -3109,10 +3115,24 @@ EAR_ECHO_MS = 250
 # theirs 150 ms, as it was up to 1.19.2, the 13 of them under 150 ms land
 # beyond the range: on 16 the first landed 5 ms off and the second nowhere in
 # reach, each allowed, and the check failed. Aimed so, only one of 190 to
-# 230 ms moves nothing, and none was: 178 and 249 were the nearest.
+# 230 ms moves nothing, and none of the 26 was: 178 and 249 were the nearest.
+# By 2026-12-21: -15 to 369 ms in the 73 calls kept that lined up, and the
+# second of the 28 pairs from 2026-12-16 59 ms earlier to 157 ms later than
+# the first (EAR_ECHO_BEYOND_MS).
 EAR_ECHO_THEIRS_MS = 150
 EAR_ECHO_YOURS_MS = 70
 EAR_ECHO_AFTER_NONE_MS = 40
+# Where the first landed out past 250 ms, later than asked (BEYOND): the
+# second at their side 85 ms, as if the paths took nothing off. In the 28
+# pairs kept from 2026-12-16 to 21 that both lined up (the three the
+# emulator's fault may have reached left out), the second landed 59 ms earlier to 157 ms
+# later than the first, each by its aim: from 85 that is 26 to 242 ms, all in
+# the range and clear of the 20 to 25 ms edge, where the first came just past
+# 250; where it came 50 ms past, as on the Android 14 AVD (2026-12-21), 3 of
+# the 28 land beyond again (150 would leave 5).
+EAR_ECHO_BEYOND_MS = 85
+# held()'s word for a call whose echo landed out of the range.
+BEYOND = ("beyond", False)
 
 
 def ear_echo():
@@ -3203,26 +3223,46 @@ def ear_echo():
         report = diag("callreport") + f"\n(the feed: {fed.group(0) if fed else 'no echo on line'})"
         return recorded, report, moves, fails
 
-    def held(report, moves, fails, first_call):
+    def held(report, moves, fails):
         """The call held to what its echo asked, by the report: (the lag
         lined up or settled on in ms, + their side later, - yours; whether
-        it moved), or None where nothing was found where it can be. Lined
+        it moved), None where nothing was found where it can be, or BEYOND
+        where nothing stood out, the echo out of the range. Lined
         up: the last search within 2 ms of it, in the range, found in 4
         searches or more, the move in the recorder's log. Settled on with
         the move still waiting for a quiet moment at the call's end - your
         side waits on the feed's own voice, which never pauses, 10 s - the
         same but the move. Nothing: the closest copy within 20 ms of their
-        side over the best further one, or that best within 25 ms (on the
-        floor's edge searches come and go); in the second call also a best
-        under 8 times the rest, or found in a quarter of the searches or
-        fewer - nothing standing out for long, the echo landed beyond the
-        range, as the paths' move between calls can put it. Taken for
-        noise crossing the recorder's own 8 times (LagSearch.MIN_PROMINENCE)
-        now and then - inferred, not measured: on the Android 15 AVD 3 of
-        29 searches, the last among them, at 0.03 and 30 ms off where 150
-        was aimed (2026-12-17), where an echo in reach was found in 17 of 30
-        searches or more in the reports kept. Each part as the report writes
-        it whole (LogLinesTest)."""
+        side over the best further one, as the recorder's own search weighs
+        the two (LagSearch.Estimate), or that best within 25 ms (on the
+        floor's edge searches come and go). With nothing anywhere both are
+        noise, 0.00 to 0.05 in the reports kept, and either may be the
+        larger: an echo beyond then reads as nothing near in about 1 call of
+        10, by how many lags each side covers, its second call aimed for
+        that and out of reach - a failure to trace, never a pass. A cut
+        such as twice the best could fail a real echo near their copy: a
+        report that lines one up prints no peak, but new_messengers' echoes,
+        found further in 16 and 18 of 20 searches, peaked at 0.04 and 0.05
+        (2026-12-21). Beyond: found in a quarter of the searches or fewer,
+        or found in under half, the last found within 5 ms of the 250 the
+        search reaches - at that edge searches come and go too, and the last
+        one's best may be elsewhere: loud_enough's calls at 247 to 250 ms
+        were found in 6 to 8 of 17 or 18, one's last best at 36.2 ms
+        (2026-12-21), where an echo in reach was found in 17 of 30 or more.
+        A best at the edge alone is not taken: one found often in reach and
+        never lined up would pass so - nothing standing out for long,
+        the echo landed out of the range, as the paths can put it, in either
+        call: on the Android 14 AVD the first, aimed 250 ms, came 300 ms
+        after their copy in the file (its level rising and falling with
+        theirs at r 0.95 there, 2026-12-21), the first in the calls kept to
+        come later than asked by more than 15 ms; searching to 250 ms, the
+        recorder found noise in 1 of 29 searches, at -23.7 ms, the last
+        one's best at -156.3 ms and 6.9 times the rest. Noise crosses the
+        recorder's own 8 times (LagSearch.MIN_PROMINENCE) now and then: on
+        the Android 15 AVD 3 of 29 searches, the last among them, at 0.03 and
+        30 ms off where 150 was aimed (2026-12-17), where an echo in reach
+        was found in 17 of 30 searches or more in the reports kept. Each part
+        as the report writes it whole (LogLinesTest)."""
         assert not fails and "the search failed" not in report, f"a search failed:\n{report}"
         assert not re.search(r"(?:, going to )(?:none)", report) and "dropped by a change" not in report \
             and "nothing now, the two as captured" not in report, \
@@ -3253,28 +3293,40 @@ def ear_echo():
         assert nothing and seen, f"the report says nothing of the line-up:\n{report}"
         best, peak, over, closest, near = (float(seen.group(1)), abs(float(seen.group(2))), float(seen.group(3)),
                                            float(seen.group(4)), float(seen.group(5)))
-        searches = re.search(r"found in (\d+) of (\d+) searches", report)
+        searches = re.search(r"found in (\d+) of (\d+) searches(?:, the last at (-?[\d.]+) ms)?", report)
         seldom = bool(searches) and 4 * int(searches.group(1)) <= int(searches.group(2))
-        assert near > peak or abs(best) < 25 or (not first_call and (over < 8 or seldom)), \
+        edge = bool(searches and searches.group(3) and float(searches.group(3)) >= 245
+                    and 2 * int(searches.group(1)) < int(searches.group(2)))
+        if near > peak or abs(best) < 25:
+            return None
+        assert seldom or edge, \
             (f"their voice not found: the last search's best {best} ms off at {peak}, {over} times the rest, the "
              f"closest copy {closest} ms off at {near}:\n{report}")
-        return None
+        return BEYOND
 
     recorded, report, moves, fails = call(EAR_ECHO_MS)
-    first = held(report, moves, fails, True)
+    first = held(report, moves, fails)
     # The other side of their copy from the first, or a little before it
     # where the first found nothing: the paths took EAR_ECHO_MS - first off it.
-    lag1 = first[0] if first else 0
-    aim = -EAR_ECHO_AFTER_NONE_MS if not first else EAR_ECHO_THEIRS_MS if lag1 <= 0 else -EAR_ECHO_YOURS_MS
-    second_ms = round(EAR_ECHO_MS - lag1 + aim)
+    # Beyond the range, the first came later than asked, out past 250 ms:
+    # the most the paths took off in the calls kept, 369 ms, leaves it at
+    # -119, short of the 200 before. The second as EAR_ECHO_BEYOND_MS says.
+    if first is BEYOND:
+        second_ms = EAR_ECHO_BEYOND_MS
+    else:
+        lag1 = first[0] if first else 0
+        aim = -EAR_ECHO_AFTER_NONE_MS if not first else EAR_ECHO_THEIRS_MS if lag1 <= 0 else -EAR_ECHO_YOURS_MS
+        second_ms = round(EAR_ECHO_MS - lag1 + aim)
     second_recorded, second_report, second_moves, second_fails = call(second_ms)
-    second = held(second_report, second_moves, second_fails, False)
-    assert (first and first[1]) or (second and second[1]), \
+    second = held(second_report, second_moves, second_fails)
+    assert any(h not in (None, BEYOND) and h[1] for h in (first, second)), \
         f"neither call lined up, a move made:\n{report}\n{second_report}"
 
     def said(held_as):
         if held_as is None:
             return "nothing lined up, none found where it can be"
+        if held_as is BEYOND:
+            return "nothing lined up, none standing out: out of the range"
         lag, moved = held_as
         return f"{'their' if lag > 0 else 'your'} side {abs(lag)} ms later{'' if moved else ', the move waiting'}"
 
@@ -4967,10 +5019,11 @@ def raise_to_listen():
             "the button moves it; Earpiece in Settings opens it there")
 
 
-def windows():
-    """How many of JemRec's main screens Android holds, in any task."""
+def windows(dump=None):
+    """How many of JemRec's main screens Android holds, in any task: in
+    [dump], `dumpsys activity activities` as read, or read now."""
     return len(re.findall(r"Hist\s+#\d+: ActivityRecord\{[^}]*" + re.escape(PKG) + r"/\S*MainActivity",
-                          sh("dumpsys activity activities")))
+                          sh("dumpsys activity activities") if dump is None else dump))
 
 
 # MainActivity.open's flags: NEW_TASK, CLEAR_TOP and SINGLE_TOP, as the tile,
@@ -10741,12 +10794,17 @@ def dump_seconds(text):
 
 
 def keepalive_retry_job(within_s):
-    """The keep-alive's first retry, just queued in JobScheduler: (its
+    """The keep-alive's first retry, just queued in JobScheduler
+    (delayed_job): its delay the first backoff (RETRY_BACKOFF_S)."""
+    return delayed_job("RecorderKeepAlive", RETRY_BACKOFF_S - 5, RETRY_BACKOFF_S + 1, within_s)
+
+
+def delayed_job(worker, least_s, most_s, within_s):
+    """A work of [worker]'s with a delay, just queued in JobScheduler: (its
     namespace, or None before Android 14, its job id, and the seconds until
     it is due by JobScheduler's "Run time: earliest", or None if it does not
-    say) - WorkManager's job
-    for RecorderKeepAlive with a minimum latency of the first backoff
-    (RETRY_BACKOFF_S) and queued in the last [within_s] seconds. Both, as
+    say) - WorkManager's job for [worker] with a minimum latency between
+    [least_s] and [most_s] and queued in the last [within_s] seconds. Both, as
     neither alone is the retry's: the heartbeat, put anew with a latency of
     whatever is left of its 15 minutes when wifi_back force-stops the app
     (SystemJobInfoConverter), can be queued as recently, or have the latency.
@@ -10771,7 +10829,7 @@ def keepalive_retry_job(within_s):
     # @androidx.work.systemjobscheduler@com.jemcik.jemrec/androidx.work...", 16
     # and 17 "... abcc588 #RecorderKeepAlive#@androidx.work...". Until then
     # this read only 12, 13, 16 and 17's, and wifi_back failed on 14 and 15.
-    for m in re.finditer(r"JOB (?:([\w.]+):)?#?u\d+a\d+/(\d+): \S+ (?:#RecorderKeepAlive#|(?:@[\w.]+@)?"
+    for m in re.finditer(r"JOB (?:([\w.]+):)?#?u\d+a\d+/(\d+): \S+ (?:#" + worker + r"#|(?:@[\w.]+@)?"
                          r"com\.jemcik\.jemrec/androidx\.work\.impl\.background\.systemjob\.SystemJobService)", dump):
         block = re.split(r"\n\s+JOB ", dump[m.end():m.end() + 3000])[0]
         latency = re.search(r"Minimum latency: (\S+)", block)
@@ -10779,7 +10837,7 @@ def keepalive_retry_job(within_s):
         due = re.search(r"Run time: earliest=([^,\s]+)", block)
         latency_s = dump_seconds(latency[1]) if latency else None
         queued_s = dump_seconds(queued[1]) if queued else None
-        if latency_s is not None and queued_s is not None and RETRY_BACKOFF_S - 5 <= latency_s <= RETRY_BACKOFF_S + 1 \
+        if latency_s is not None and queued_s is not None and least_s <= latency_s <= most_s \
                 and -queued_s <= within_s:
             found.append((-queued_s, m[1], int(m[2]), dump_seconds(due[1]) if due else None))
     return min(found)[1:] if found else None
@@ -11630,6 +11688,277 @@ def self_test():
     return next(l.split("] ", 1)[1] for l in report.splitlines() if "PASS" in l)
 
 
+def reminder_up():
+    """OffReminder's notification, by its ID."""
+    return re.search(rf"NotificationRecord\(.*pkg={PKG} .*id=41 ", sh("dumpsys notification --noredact")) is not None
+
+
+def off_reminded(after_s):
+    """JemRec switched off, its reminder due in [after_s] seconds and not the
+    hour: when that is, by this Mac's clock, and the target `cmd
+    jobscheduler` takes for its job. Read once, while the delay runs
+    (delayed_job)."""
+    diag("switch", "--ez", "on", "false", "--ei", "remind_after_s", str(after_s))
+
+    def queued():
+        # Timed from before the dump, whose word the delay is: a slow one
+        # would put the due time late.
+        read_at = time.monotonic()
+        found = delayed_job("OffReminderWork", after_s - 10, after_s + 1, after_s)
+        return found and (read_at, found)
+    read_at, (namespace, job, due_in) = wait_for(queued, 10, "the reminder queued in JobScheduler")
+    return read_at + (after_s if due_in is None else due_in), f"{f'-n {namespace} ' if namespace else ''}{PKG} {job}"
+
+
+def off_reminder():
+    """"JemRec is still off" (OffReminder, 1.21), its hour cut to seconds by
+    the debug build - but for one off as the app's own, whose job is read to
+    be an hour away. JemRec left off, it comes - not before its time, and no
+    job is left or queued to say it again - and Turn on, tapped in the shade,
+    opens JemRec, has it on and the notification gone, the recorder the same,
+    and a call recorded. Left with Back - which from Android 14 ends a window
+    the launcher did not open, its task left in Recents with the link as its
+    first intent - switched off and opened from Recents, it stays off: before
+    DeepLink.offer refused a link from Recents, it came on by itself (the 16
+    AVD, 2026-12-20). On again before the time, nothing comes and no job is
+    left; with Remind me switched off on its screen, nothing either. Then
+    what Android does to a job: force-stopped, it comes at JemRec's next start
+    (WorkManager's ForceStopRunnable); JemRec's process ended and the phone in
+    Doze, it waits, and comes once Doze ends; and the phone restarted before
+    its time, it comes after the restart. That one last, as JemRec is set up
+    again after it; and not near the force stop: Android writes that an app
+    is stopped no more up to 10 s later (PackageManagerService,
+    WRITE_SETTINGS_DELAY), and `adb reboot`, which ends the phone without
+    Android's own shutdown, 3 s after JemRec was opened again left it stopped
+    after the boot - never started, no reminder in 5 min, on the 12 and 16
+    AVDs, 2026-12-20. `svc power reboot` shuts down as a user's restart does.
+
+    JobScheduler keeps a delay loosely (wifi_back), so a job past its time
+    that has not run is run with Android's own tool - but not the three
+    after Doze, a force stop and a restart, where that it runs by itself is
+    the point."""
+    def comes(due_at, target):
+        time.sleep(max(0.0, due_at - 5 - time.monotonic()))
+        assert not reminder_up(), "the reminder before its time"
+        time.sleep(max(0.0, due_at + 3 - time.monotonic()))
+        try:
+            wait_for(reminder_up, 5, "")
+        except TimeoutError:
+            sh(f"cmd jobscheduler run -f {target}")
+            wait_for(reminder_up, 30, "the reminder, its job run once it was due")
+
+    def in_front():
+        return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity:'")
+
+    def tasks():
+        """JemRec's tasks in Recents: each one's number, and its first intent."""
+        return re.findall(rf"Task\{{\S+ #(\d+) [^\n]*A=\d+:{re.escape(PKG)}\b[^\n]*\n(?:[^\n]*\n){{0,6}}?\s*intent=\{{([^}}]*)\}}",
+                          sh("dumpsys activity recents"))
+
+    def switched_off():
+        return 'name="recorder_enabled" value="false"' in app_file(PREFS)
+
+    set_prefs(off_mode=None, off_reminder=None)
+    start_recorder()
+    recorder = daemon_pid()
+    said = []
+    restarted = False
+    settled = True
+    try:
+        sh("input keyevent KEYCODE_HOME")
+        # No window of JemRec's: Turn on's begins a task of its own, the link
+        # its first intent, as on a phone where JemRec was not open. Its
+        # process goes with them, as by a swipe from Recents.
+        for number, _ in tasks():
+            sh(f"am stack remove {number}")
+        due_at, target = off_reminded(20)
+        comes(due_at, target)
+        notes = sh("dumpsys notification --noredact")
+        assert "Calls are not being recorded." in notes, "the reminder without its words"
+        # "unknown" to `get-job-state`: gone, not waiting for another hour.
+        wait_for(lambda: "unknown" in sh(f"cmd jobscheduler get-job-state {target}"), 10,
+                 "no job left once it was said")
+        assert not delayed_job("OffReminderWork", 3590, 3601, 60), "another hour queued once it was said"
+        wait_for(lambda: not in_front(), 10, "JemRec off the screen before the tap")
+        sh("cmd statusbar expand-notifications")
+
+        def turned_on():
+            if in_front():
+                return True
+            if not shade_button(lambda text: text == "JemRec is still off", "Turn on"):
+                return False
+            try:
+                return wait_for(in_front, 5, "")
+            except TimeoutError:
+                return False
+        try:
+            wait_for(turned_on, 30, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"JemRec not opened by Turn on; on screen then: {_screen_words()}")
+        wait_for(lambda: header_says("Ready to record"), 30, "JemRec on, by its header")
+        assert not reminder_up(), "the reminder still up with JemRec on"
+        assert daemon_pid() == recorder, "the recorder was restarted for nothing"
+        sh("logcat -c")
+        ring_in(STRANGER_IN, ring_s=2, talk_s=6)
+        _, seconds, _ = saved()
+        assert seconds > 4, f"after Turn on: saved {seconds:.1f} s of a 6 s call"
+        said.append(f"it came, and Turn on had a call recorded, {seconds:.1f} s")
+
+        assert any("com.jemcik.jemrec.OPEN" in intent for _, intent in tasks()), \
+            f"no task of JemRec's begun by the link: {tasks()}"
+        # Back in JemRec, not in the call's screen.
+        wait_for(in_front, 10, "JemRec in front before Back")
+        # Android's own word for a window ended, in the events log from here.
+        sh("logcat -b events -c")
+        sh("input keyevent KEYCODE_BACK")
+        wait_for(lambda: not in_front(), 10, "JemRec left with Back")
+        # From 14 Back ends the window; before, it moves it back, and Recents
+        # brings that window as it was (ActivityClientController).
+        ends = int(sh("getprop ro.build.version.sdk").strip()) >= 34
+        if ends:
+            # Ended once the launcher is idle; Android's own timeouts for
+            # it are 10 s, more on a loaded Mac. Read in the tasks' own
+            # records: on 14, 15 and 17 the rest of the dump still named
+            # the window 30 s after Android had ended it and removed its
+            # task, 0.2 s after Back (2026-12-21). A dump with no header,
+            # adb lost, holds no record either: not taken for an end.
+            def ended():
+                dump = sh("dumpsys activity activities")
+                return "ACTIVITY MANAGER ACTIVITIES" in dump and windows(dump) == 0
+            wait_for(ended, 30, "JemRec's window ended by Back")
+        else:
+            # A window ended stays in the records until it is destroyed:
+            # the event says at once whether Back ended it.
+            assert not re.search(rf"wm_finish_activity: \[[^\]]*{re.escape(PKG)}/\.MainActivity",
+                                 sh("logcat -b events -d")), "Back ended JemRec's window, where 12 and 13 keep it"
+            assert windows() == 1, f"{windows()} windows of JemRec's after Back, where 12 and 13 keep one"
+        diag("switch", "--ez", "on", "false")
+        sh("input keyevent KEYCODE_HOME")
+        width, height = (int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+
+        def from_recents():
+            # Its card is the newest, in the middle; a tap can be lost.
+            if in_front():
+                return True
+            sh("input keyevent KEYCODE_APP_SWITCH")
+            time.sleep(2)
+            sh(f"input tap {width // 2} {height // 2}")
+            try:
+                return wait_for(in_front, 5, "")
+            except TimeoutError:
+                return False
+        try:
+            wait_for(from_recents, 30, "", step=1)
+        except TimeoutError:
+            raise TimeoutError(f"JemRec not opened from Recents; on screen then: {_screen_words()}")
+        time.sleep(3)
+        assert switched_off(), "opened from Recents, JemRec turned itself on: the link was taken again"
+        said.append("opened from Recents, still off" + ("" if ends else " (Back keeps the window before 14)"))
+        diag("switch", "--ez", "on", "true")
+
+        # As the app's own off has it, an hour; and On again takes it.
+        diag("switch", "--ez", "on", "false")
+        wait_for(lambda: delayed_job("OffReminderWork", 3590, 3601, 15), 10, "a reminder an hour away at an off")
+        diag("switch", "--ez", "on", "true")
+        wait_for(lambda: not delayed_job("OffReminderWork", 3590, 3601, 60), 10, "the hour's job gone with an On")
+        due_at, target = off_reminded(15)
+        diag("switch", "--ez", "on", "true")
+        wait_for(lambda: "unknown" in sh(f"cmd jobscheduler get-job-state {target}"), 10, "the job gone with an On")
+        time.sleep(max(0.0, due_at + 5 - time.monotonic()))
+        assert not reminder_up(), "a reminder with JemRec on"
+        said.append("on before its time, none")
+
+        open_settings_row("When JemRec is off", "Remind me", "When JemRec is off, its screen")
+        tap_until("Remind me", lambda: 'name="off_reminder" value="false"' in app_file(PREFS), 15, "Remind me saved off")
+        due_at, target = off_reminded(15)
+        time.sleep(max(0.0, due_at + 3 - time.monotonic()))
+        if "offreminder: nothing to say" not in log():
+            sh(f"cmd jobscheduler run -f {target}")
+        wait_log(r"offreminder: nothing to say", 30, "the reminder's job to end with nothing said")
+        assert not reminder_up(), "a reminder with Remind me off"
+        set_prefs(off_reminder=None)
+        diag("switch", "--ez", "on", "true")
+        said.append("with Remind me off, none")
+
+        due_at, _ = off_reminded(15)
+        stop_for_good()
+        time.sleep(max(0.0, due_at + 5 - time.monotonic()))
+        assert not reminder_up(), "the reminder of a force-stopped JemRec"
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        wait_for(reminder_up, 60, "the reminder at the start after a force stop")
+        said.append("force-stopped, at the next start")
+        diag("switch", "--ez", "on", "true")
+        wait_for(lambda: not reminder_up(), 10, "the reminder gone with an On")
+
+        sh("input keyevent KEYCODE_HOME")
+        wait_for(lambda: not in_front(), 10, "JemRec off the screen")
+        # Android stops the activity first: before that `am kill` leaves it.
+        time.sleep(2)
+        due_at, _ = off_reminded(25)
+
+        def process_ended():
+            # Asked again while it works: `am kill` leaves one that is in use.
+            sh(f"am kill {PKG}")
+            return not sh(f"pidof {PKG}").strip()
+        # Its process ended: WorkManager's own timer runs in it, where Doze
+        # does not reach while the process is up and not frozen.
+        wait_for(process_ended, 10, "JemRec's process ended")
+        sh("dumpsys battery unplug")
+        sh("input keyevent KEYCODE_SLEEP")
+        forced = sh("dumpsys deviceidle force-idle")
+        assert sh("dumpsys deviceidle get deep").strip() == "IDLE", f"not put in Doze: {forced.strip()}"
+        time.sleep(max(0.0, due_at + 15 - time.monotonic()))
+        assert sh("dumpsys deviceidle get deep").strip() == "IDLE", "out of Doze before its time"
+        assert not reminder_up(), "the reminder in Doze: the job was not held"
+        sh("dumpsys deviceidle unforce")
+        sh("dumpsys battery reset")
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        out_at = time.monotonic()
+        # Up to 10 min: a job JemRec's keep-alive asked for in 60 s ran after
+        # 299 s on the 17 AVD, its screen on (wifi_back).
+        wait_for(reminder_up, 600, "the reminder once out of Doze", step=2)
+        said.append(f"in Doze held, its process ended, {time.monotonic() - out_at:.0f} s after it")
+
+        diag("switch", "--ez", "on", "true")
+        wait_for(lambda: not reminder_up(), 10, "the reminder gone with an On")
+        due_at, _ = off_reminded(45)
+        restarted = True
+        sh("svc power reboot")
+        wait_for(lambda: not adb_ready(), 90, "the phone to go down")
+        # Read as boot() reads it: early in a boot the shell can hang.
+        wait_for(lambda: adb_ready() and on(serial, "getprop sys.boot_completed", timeout=10).strip() == "1",
+                 BOOT_TIMEOUT_S, "the phone back after a restart", step=2)
+        wait_for(reminder_up, 600, "the reminder after a restart of the phone", step=2)
+        said.append(f"the phone restarted, {time.monotonic() - due_at:+.0f} s against its time")
+        return "; ".join(said)
+    finally:
+        if restarted:
+            # As after any boot: settled, then the radio, Wi-Fi allowed, JemRec
+            # installed and set up, its recorder started.
+            try:
+                settle(home_serial, avd or avd_name())
+                set_up(APK)
+            except Exception as e:
+                settled = False
+                boot_after_check(f"a setup after the phone's restart that failed: {e}")
+        else:
+            # Up first: a force-stopped app takes no diag broadcast.
+            quietly(sh, f"am start -W -n {PKG}/.MainActivity")
+        # Not after a setup that failed: each step would wait out a dead adb,
+        # and the fresh boot asked for puts it all back.
+        if settled:
+            quietly(sh, "dumpsys deviceidle unforce")
+            quietly(sh, "dumpsys battery reset")
+            quietly(sh, "input keyevent KEYCODE_WAKEUP")
+            quietly(sh, "wm dismiss-keyguard")
+            quietly(sh, "cmd statusbar collapse")
+            quietly(no_call_left)
+            quietly(diag, "switch", "--ez", "on", "true")
+            quietly(set_prefs, off_reminder=None)
+            quietly(sh, "input keyevent KEYCODE_HOME")
+
+
 CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
           answer_strangers, answer_after_call, answer_during_voip, mute_after_app_call,
@@ -11639,7 +11968,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
-          debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
+          debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
           framework_restart_message, framework_restart_own_call, unlocking_start,
           wireless_between_starts, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
@@ -11726,7 +12055,7 @@ TAGS = {
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
              "audio_server_restart"),
     "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off",
-               "debugging_off_hidden", "off_after_call", "off_just_left",
+               "debugging_off_hidden", "off_after_call", "off_just_left", "off_reminder",
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
@@ -11743,7 +12072,7 @@ TAGS = {
              "killed_mid_save", "reinstall",
              "early_end", "power_cut"),
     "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
-                "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many"),
+                "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -11778,6 +12107,9 @@ VERSIONED = {
     "power_cut": (37,), "folder_out_of_reach": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
     "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
     "off_after_call": (37,),
+    # Back at 34 (its own read), and its job found in JobScheduler's dump,
+    # which differs at 34 and 36 (delayed_job).
+    "off_reminder": (34, 36),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a

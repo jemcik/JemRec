@@ -1,9 +1,11 @@
 package com.jemcik.jemrec.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.recorder.OffMode
 
 /** A choice's name: the row in Settings shows it as the setting's value, the
@@ -48,7 +50,8 @@ internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, St
  * When JemRec is off (DebugSwitchesOff): what else goes off with it, for the
  * apps - banking ones mostly - that will not open while Developer options or
  * debugging is on (issue #37). Picked in place, as Android's settings
- * guidelines allow a single choice on a screen of its own.
+ * guidelines allow a single choice on a screen of its own. And whether a
+ * JemRec left off says so after an hour (OffReminder).
  */
 @Composable
 fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
@@ -66,6 +69,19 @@ fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifi
                             lines = offModeLines(mode, state.portSet),
                         )
                     }
+                }
+            }
+        }
+        // Its own block: not a fourth choice, and it holds with any of them.
+        Column(Modifier.padding(top = 16.dp)) {
+            SettingsGroup {
+                row {
+                    SwitchRow(
+                        title = "Remind me",
+                        summary = "A notification after an hour, if JemRec is still off",
+                        checked = state.offReminder,
+                        onCheckedChange = vm::setOffReminder,
+                    )
                 }
             }
         }

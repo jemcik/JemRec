@@ -175,6 +175,45 @@ class CallHistoryTest {
         assertEquals(Status.ASK_FIRST, at(t))
     }
 
+    /** After Start fresh, until setup is done again: not owed, so not red,
+     *  and not switched off. Cut by it, the same, read at the call's end as
+     *  offAtEnd reads an off: a loss more than that slack before it stays
+     *  red, and a call begun off or in Ask first reads as that. */
+    @Test fun aCallWhileSetupWasUndoneHasNoRecordingInGrey() {
+        fun status(history: List<Pair<Long, State>>, logged: Long = 0L) =
+            classify(listOf(call(t, seconds = 120, logged = logged)), history = history).single().status
+        val end = t + 120_000
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, t - 60_000 to State.SETUP)))
+        // Cut by Start fresh, nothing kept: grey too.
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, t + 60_000 to State.SETUP)))
+        // No stamp: the log's end may be the ring's, so within the slack.
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, end + 5_000 to State.SETUP)))
+        // Cut, and still up when setup is done again: the recorder then
+        // joins it, so nothing kept is a loss, in red.
+        assertEquals(
+            Status.NOT_RECORDED,
+            status(listOf(0L to State.AUTOMATIC, t + 30_000 to State.AUTOMATIC, t + 30_001 to State.SETUP, t + 90_000 to State.AUTOMATIC)),
+        )
+        // Done after the call: a loss of JemRec's, in red.
+        assertEquals(Status.NOT_RECORDED, status(listOf(0L to State.AUTOMATIC, end + CallMatch.AFTER_MS + 1 to State.SETUP)))
+        // Stamped: its end is known, no slack.
+        assertEquals(Status.NOT_RECORDED, status(listOf(0L to State.AUTOMATIC, end + 1 to State.SETUP), logged = end))
+        // Switched off during it, then Start fresh: switched off, first.
+        // Start fresh while off notes the off again (the mode set, the
+        // switch still off), the on, then the setup undone.
+        fun freshWhileOff(at: Long) = listOf(at to State.OFF, at + 1 to State.AUTOMATIC, at + 2 to State.SETUP)
+        assertEquals(
+            Status.RECORDING_OFF,
+            status(listOf(0L to State.AUTOMATIC, t + 60_000 to State.OFF) + freshWhileOff(end + 5_000)),
+        )
+        // Begun off, or in Ask first, and cut by it: as it began.
+        assertEquals(Status.RECORDING_OFF, status(listOf(0L to State.OFF) + freshWhileOff(t + 60_000)))
+        assertEquals(
+            Status.ASK_FIRST,
+            status(listOf(0L to State.ASK_FIRST, t + 60_000 to State.AUTOMATIC, t + 60_001 to State.SETUP)),
+        )
+    }
+
     /** Switched off during an automatic call and still off at its end, with
      *  no drop noted - made before drops were noted (1.16), or no recording
      *  began: it read "Not recorded", in red, by the switch at its start

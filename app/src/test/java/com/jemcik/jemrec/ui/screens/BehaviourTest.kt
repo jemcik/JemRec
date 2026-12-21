@@ -78,6 +78,7 @@ import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.capture.FakeRecorder
 import com.jemcik.jemrec.playback.SoundPosition
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.Recordings
@@ -847,6 +848,21 @@ class BehaviourTest : ScreenTest() {
         compose.onNodeWithText("Only").assertIsNotSelected().performClick()
         compose.onNodeWithText("Only").assertIsSelected()
         compose.onNodeWithText("All").assertIsNotSelected()
+    }
+
+    /** When JemRec is off, Remind me (1.21): the row shows what is saved, a
+     *  tap saves the other, and a reminder already up goes with an Off. */
+    @Test fun remindMeIsSavedAsItShows() {
+        val app = RuntimeEnvironment.getApplication()
+        val vm = viewModel(Fixtures.ready().copy(screen = Screen.WHEN_OFF))
+        showApp(vm)
+        val row = compose.onNodeWithText("Remind me")
+        row.performScrollTo().assertIsOn().performClick()
+        row.assertIsOff()
+        assertFalse(OffReminder.enabled(app))
+        row.performClick()
+        row.assertIsOn()
+        assertTrue(OffReminder.enabled(app))
     }
 
     @Test fun aSwitchRowIsOneSwitch() = oneSwitch(Look.MEMO)

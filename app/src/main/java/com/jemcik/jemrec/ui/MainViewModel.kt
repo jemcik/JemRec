@@ -26,11 +26,13 @@ import com.jemcik.jemrec.playback.Output
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.SelfTest
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
@@ -412,6 +414,14 @@ class MainViewModel @JvmOverloads constructor(
                     _state.update { it.revealed() }
                     recorder.setUsbDefaultNone()
                 }
+                // "JemRec is still off"'s Turn on: home, and the header's own
+                // tap, so it says Starting and then what came of it. Not with
+                // JemRec on already, from the tile say, nor with setup to do
+                // again, where there is nothing to switch (as the tile).
+                DeepLink.Kind.TURN_ON -> {
+                    _state.update { it.revealed() }
+                    if (Setup.isComplete(app) && !RecorderSwitch.isOn(app)) recorder.setEnabled(true)
+                }
             }
         }
     }
@@ -634,6 +644,7 @@ class MainViewModel @JvmOverloads constructor(
     fun answerTurnOff(turnOff: Boolean) = recorder.answerTurnOff(turnOff)
 
     fun setOffMode(mode: OffMode) = recorder.setOffMode(mode)
+    fun setOffReminder(on: Boolean) = recorder.setOffReminder(on)
 
     fun setStartWithoutWifi(on: Boolean) = recorder.setStartWithoutWifi(on)
 

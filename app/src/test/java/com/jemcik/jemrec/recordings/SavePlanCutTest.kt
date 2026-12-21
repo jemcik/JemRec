@@ -93,6 +93,11 @@ class SavePlanCutTest {
         assertFalse("no history", SavePlan.switchedOff(call(t + 20_000), emptyList()))
         val onAgain = history + (t + 15_000 to State.AUTOMATIC)
         assertFalse("on again before the end", SavePlan.switchedOff(call(t + 20_000), onAgain))
+        // Start fresh is no Off: what a recorder it could not stop goes on
+        // recording is kept.
+        val startedFresh = listOf(0L to State.AUTOMATIC, t + 10_000 to State.SETUP)
+        assertFalse("setup undone", SavePlan.switchedOff(call(t + 20_000), startedFresh))
+        assertFalse("setup undone", SavePlan.offAt(startedFresh, t + 20_000))
     }
 
     private val own = RecordingSaver.Part("own.ogg", true, t, listOf(0L until 500L))
