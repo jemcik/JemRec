@@ -14,6 +14,7 @@ import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.SettingsSpot
 import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
@@ -51,7 +52,7 @@ class SettingsScreenshots : ScreenTest() {
      *  restart" brought into view - asked once the row is laid out (review
      *  round 10). */
     @Test fun theBackgroundTapBringsItsRowIntoView() {
-        settings(Fixtures.ready().copy(autoStartLabel = "Auto-launch", revealBackground = true))
+        settings(Fixtures.ready().copy(autoStartLabel = "Auto-launch", settingsSpot = SettingsSpot.BACKGROUND))
         compose.waitForIdle()
         compose.onNodeWithText("Survive a restart").assertIsDisplayed()
     }

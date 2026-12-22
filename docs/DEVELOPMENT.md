@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-4164 JVM tests, no device needed - 3196 for the app, 956 for the daemon and
+4260 JVM tests, no device needed - 3292 for the app, 956 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1398,6 +1398,11 @@ once and an ended recorder brought back by a kick (`doze`); and the app's
 process ended in the background - `am kill`, which ends an app's process only
 once it is safe to, in the background, as Android does for the memory - and
 JemRec back on the screen and the home tab it was left on (`process_death`).
+And its settings through a file (`settings_file`, 1.23): saved and opened in
+Android's own screens, JemRec's process ended under each, every setting but the
+messenger apps back as it was, those the recorder keeps in it too, the people
+of *Whose calls to record* found by their numbers among contacts made anew, and
+what no file may touch left alone.
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
 page's position where its last packet ends, the last page marked - read from
 its bytes without the app's code, and every recording this install owns so

@@ -54,6 +54,7 @@ this one is - or to check that it does what it says.
   [a tap while it checks](#a-tap-while-the-app-is-checking) · [one window](#one-window) ·
   [keeping and deleting](#keeping-deleting-and-cleaning-up) ·
   [marks inside the recording](#marks-inside-the-recording) ·
+  [settings to a file and back](#settings-to-a-file-and-back) ·
   [notifications](#after-the-call-and-when-something-is-wrong) ·
   [the last call's report](#the-last-calls-report) ·
   [a notification's last words](#a-notifications-last-words)
@@ -6706,6 +6707,134 @@ recording now carries its own marks.
   are deleted with the app. Multitrack's caller colours belong to callers,
   not recordings, and are given out again.
 
+## Settings to a file and back
+
+*Export settings* writes the user's choices to a JSON file they save through
+Android's own save screen, and *Import settings* takes them from one: for a new
+phone, or after a reinstall (1.23,
+[discussion #164](https://github.com/jemcik/JemRec/discussions/164)).
+Android's own backup and its transfer to a new phone stay off for all of
+JemRec: they take the preferences file whole, and it also holds the
+recorder's token, the debugging port and setup's state. The backup would put a
+copy on Google Drive, too; a file goes only where the user puts it.
+
+**What travels is a list** (`SettingsFile.SETTINGS`, and the rules on whose
+calls to record): 21 settings, each under its preference's own name, with how
+it is read, checked, worded and saved. Nothing off the list is written, and
+any other setting in a file is left out and counted: "2 settings in the file are
+not ones this version of JemRec can use". `SettingsFileTest` holds every
+preference JemRec has to one side or the other, so a new one is sorted as it
+is made; CallVault once gave one no import rule, so a file's value for it was
+passed over (c47b442b, 2026-12-03). What stays behind, and why:
+
+- What Android asks about on each phone: the recordings folder, *Show who
+  called* for messenger calls, *Record button over calls*.
+- What is one phone's own: JemRec being on, the pairing, *Keep JemRec paired*
+  and *Hide the debugging notification*, which setup asks about; the greeting,
+  the SIM and the answering machine being on; *Phone calls in mono*.
+- *Start without Wi-Fi*: it opens a port to every network the phone joins, and
+  a file someone else could have edited must not do that.
+
+Of six of these - the folder, the answering machine, the button, *Show who
+called*, *Start without Wi-Fi* and mono - the file says that the phone had them
+on, no more (`by_hand`), so that the other one can list them under *Left to do
+here*. A line goes once its thing is done, wherever that is done; the list is in
+memory only, and *Done* clears it.
+
+**Every value is checked before any is used**, each by its own rule: a choice
+this version has, a number from its own list, a messenger it knows. One it
+does not take is left out and the rest go in. CallVault's was checked only in
+part until its 0ad60a4a (2026-11-29), and a file from another version could stop
+its recording or crash its settings. `format` is raised only for a file an older
+JemRec would misread; a new setting is no reason to.
+
+**An import does what the switches do.** Each setting but the rules on whose
+calls to record, below, is saved by the function its own switch calls, so call
+tracking still takes the answering machine with it and auto-delete runs at
+once; only the recorder is told once for all of them, by `SettingsSync`, which
+sends it whatever it holds otherwise ([settings kept in
+step](#settings-kept-in-step)), and before auto-delete, which can take a while
+over many old recordings. CallVault wrote its preferences alone at first: app
+calls switched on by a file read *On* and were not recorded until the app
+started again (its ee295d48, 2026-11-21). With the recorder out of reach the
+settings are saved, and it gets them at its next start or check, as after any
+change.
+
+**What is shown is what is done.** The lines on the screen and the saves come
+from one look at the phone (`SettingsPlan`). *Import* looks again, and if the
+answer is another - a messenger installed, a contact deleted - shows that
+instead of doing it.
+
+**The people** under *Whose calls to record* are kept as links into this
+phone's contacts, which another may not know: a contact of the same synced
+account is found there, but for one of no account the link is an internal
+number, and there it can come to someone else (AOSP's
+ContactsProvider, read 2026-12-22). So the file has each one's phone numbers,
+with the country code where the phone knows it, as CallVault's does, and only
+while the choice is *only some* or *all but some*. On import:
+
+- Each number is looked up as a caller's is (`CallLogLookup.contactFor`), and
+  everyone in the file comes out in one of three ways (`ChosenPeople.match`): as
+  a contact of their own; missing, by a number of theirs no contact here has; or
+  with each of their numbers in a contact found for someone else, two in the file
+  who are one here. A person's contact is the one with the most of their
+  numbers: a landline two people share does not bring in the other. Where some
+  tie, someone moves over for one who could be nobody else. Three patches for
+  one case each had let the next through (1.23's reviews): two of one number came
+  back as one, one took the only contact another had, and with only Mum in the
+  contacts, Dad of the same landline was neither found nor missing. So it is
+  one rule now, held to by 20,000 made-up cases (`ChosenPeopleTest`).
+- Someone found by one number may have others in the file that no contact found
+  has: a new mobile, or the contact is someone else of the same landline. Calls
+  with those go by whoever has them here, a contact not chosen or the switch for
+  other numbers, so the list says it under the name (`Found.apart`).
+- The choice, the switch for other numbers and the people go in together, in
+  one save, or not at all: *only these* with nobody chosen would record no
+  contact, and saved one after another there was a moment for *all but* the old
+  people and the new, which left out calls that neither rule does (1.23's
+  review). Where they cannot go in - nobody found, the contacts not allowed or
+  not answering - this phone's stay, and the screen says so and why: with
+  nothing said, such an import read as a phone that had the file's settings
+  already (1.23's review).
+- Someone not in this phone's contacts is one of the numbers not in your
+  contacts to the rules, so that switch decides. The list names each such
+  number and says which it comes to.
+- Contacts that stop answering part-way leave the people out of the file, and
+  the export says so: a list short of someone would leave their calls out on
+  the other phone without a word. Reading them with the function the screen
+  uses, which passes over whom it cannot read, did that (its test,
+  2026-12-22). The file then says how many people there were
+  (`people_left_out`), for the other phone to say it too.
+- A file with more than 500 people is taken without them, as each is looked
+  for. A number saved with the caller ID hidden or shown for one call
+  (`#31#`, `*31#`) goes without that code, as in file names.
+
+**The file itself.** Android's pickers do both, so JemRec asks for no storage
+permission. The open one takes files of any type: a cloud or a messenger can
+hand a `.json` back under another type, and Android's picker greys out what
+does not match exactly; what is inside decides. A file over 1 MB, one that is
+no JSON, and one of nothing but brackets, which ends Android's JSON reader
+(`StackOverflowError`), are not JemRec's. A comma too many in a list is no
+error to that reader: it leaves a Java null there, and asking for it throws, so
+the lists are read past it. A provider gets 30 s, as an audio file for the
+greeting does: past that the read is let go and the file closed under it. A
+save goes over a longer file with `wt`, or its old end stays; one that fails
+part-way is deleted, and so is the empty file the picker made.
+
+*When the fault is the file's, the words say what to do*, and the log says
+only the kind of error: a provider's own words may hold the file's name.
+
+`settings_file` does it on the emulators through Android's own screens, with
+JemRec's process ended under each: every setting but the messenger apps
+(Android 12 has no such choice), the file brought back under a type Android
+does not know, two people found again after their contacts were deleted and made
+anew, a third not, entries no file may have left alone, the answering machine
+left off and said to be left to do, and the recorder told its share of it by the
+import. On the Honor (Android 17, debug build, 2026-12-22), through MagicOS's
+pickers: the owner's settings to a file and back again unchanged; in between, a
+file with two contacts chosen, which were found, and one number nobody there
+has, which was named, with the recorder at the file's quality at once.
+
 ## After the call, and when something is wrong
 
 A recorder that stops recording without saying so is worse than none: you find
@@ -7472,7 +7601,7 @@ permission a call recorder does not explain is one its user has to guess at:
 | `RECEIVE_BOOT_COMPLETED` | A reboot kills the recorder; this is what arms the job that rebuilds it. |
 | `READ_MEDIA_AUDIO` | To list recordings made before a reinstall. Refusing it only hides those. |
 | `READ_EXTERNAL_STORAGE` | Android 12 only, which has no `READ_MEDIA_AUDIO`: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those. |
-| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, and, for the call log, to notice a call that went unrecorded. |
+| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, to put the numbers of the people you chose in a settings file and find them from one, and, for the call log, to notice a call that went unrecorded. |
 | `MANAGE_ONGOING_CALLS` | For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine's call if the recorder is lost mid-message. The machine's answering is the recorder's, as the shell. Android also shows it other apps' calls that go through its call service, as WhatsApp's and Meet's do; from Android 14 it counts them for the recorder, to know whether one holds the phone's audio, and keeps nothing of them. |
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |

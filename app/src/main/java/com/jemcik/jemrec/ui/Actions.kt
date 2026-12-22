@@ -122,6 +122,16 @@ internal enum class Action(val label: String, val whenBusy: WhenBusy, val outliv
     RULE_CONTACT_ADDED("add a contact", WhenBusy.BYPASSES),
     FOLDER_CHOSEN("choose a folder", WhenBusy.BYPASSES),
 
+    /** The settings file's two pickers' answers, and its people looked for
+     *  again once the contacts are allowed: its own rows wait meanwhile
+     *  (SettingsFileUi.working). A file being saved is saved past the screen. */
+    EXPORT_SETTINGS("export settings", WhenBusy.BYPASSES, outlivesTheScreen = true),
+    READ_SETTINGS_FILE("read the settings file", WhenBusy.BYPASSES),
+
+    /** Import, said yes to under the list of what it changes: done whole
+     *  once begun, JemRec closed from Recents or not. */
+    IMPORT_SETTINGS("import settings", WhenBusy.QUEUED, outlivesTheScreen = true),
+
     /** A chosen contact's x, in Whose calls: one preference written. */
     RULE_CONTACT_REMOVED("remove a contact", WhenBusy.BYPASSES),
 

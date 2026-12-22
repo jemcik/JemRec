@@ -1,0 +1,5 @@
+1.23: take your settings along, to a new phone or past a reinstall. Settings > Export or import settings saves your choices to a small file, and takes them from one after showing what it would change.
+
+The people chosen in Whose calls to record go by phone number: with them chosen, their numbers are in the file.
+
+Recordings, the greeting, the answering machine being on and what Android asks you about on each phone do not travel. After an import, JemRec lists what is left to do.
