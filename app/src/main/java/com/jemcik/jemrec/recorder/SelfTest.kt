@@ -304,7 +304,7 @@ object SelfTest {
         // still on in the recorder - sent again. The checks below then read
         // the recorder as it is after, and do not put it right twice.
         val sync = keepSettings(context, watch, lines)
-        notTaken(sync, SettingsSync.wanted(context).answeringOn).takeIf { it.isNotEmpty() }?.let { failed ->
+        notTaken(sync, SettingsSync.answeringOn(context)).takeIf { it.isNotEmpty() }?.let { failed ->
             return "the recorder would not take JemRec's ${failed.joinToString { it.word }}. $RESTART"
         }
         val now = if (sync == null || sync.stale.isEmpty()) watch else CaptureDaemon.watch(context) ?: watch

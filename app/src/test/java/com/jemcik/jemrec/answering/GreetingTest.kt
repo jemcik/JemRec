@@ -64,6 +64,78 @@ class GreetingTest {
         assertEquals(Greeting.Take.TooShort, Greeting.process(take(silence = 1.0, speech = 0.2, amplitude = 5_000.0)))
     }
 
+    // A file's sound (discussions #146 and #187): trimmed of silence alone.
+
+    /** [seconds] of a chord at a steady level [amplitude], faded in and out
+     *  over [fade] s. */
+    private fun music(seconds: Double, amplitude: Double, fade: Double = 0.0): ShortArray {
+        val n = (seconds * rate).toInt()
+        val ramp = (fade * rate).toInt()
+        return ShortArray(n) { i ->
+            val gain = if (ramp == 0) 1.0 else minOf(1.0, i.toDouble() / ramp, (n - i).toDouble() / ramp)
+            val chord = sin(2 * PI * 262 * i / rate) + sin(2 * PI * 330 * i / rate) + sin(2 * PI * 392 * i / rate)
+            (amplitude * gain * chord / 3).toInt().toShort()
+        }
+    }
+
+    private fun silence(seconds: Double) = ShortArray((seconds * rate).toInt())
+
+    private fun ofFile(samples: ShortArray) = Greeting.ofFile(samples) as Greeting.Take.Usable
+
+    /** A take's rule takes music for the room: nothing 10 dB over its own
+     *  quietest part. */
+    @Test fun musicAtASteadyLevelIsAGreeting() {
+        val music = music(5.0, 6_000.0)
+        assertEquals(5.0, ofFile(music).seconds, 0.03)
+        assertEquals(Greeting.Take.Silent, Greeting.process(Greeting.toBytes(music)))
+    }
+
+    @Test fun aFadeInAndOutIsKept() {
+        // Under -50 dBFS for its first and last few hundredths of a second.
+        assertEquals(8.0, ofFile(music(8.0, 6_000.0, fade = 2.0)).seconds, 0.05)
+    }
+
+    @Test fun speechOverSoftMusicKeepsTheMusicBeforeIt() {
+        val soft = music(9.0, 500.0)
+        val speech = ShortArray(soft.size) { i ->
+            val said = i in 2 * rate until 7 * rate
+            (soft[i] + if (said) 6_000 * sin(2 * PI * 220 * i / rate) else 0.0).toInt().toShort()
+        }
+        assertEquals(9.0, ofFile(speech).seconds, 0.03)
+    }
+
+    @Test fun aFilesSilentEndsAreTrimmed() {
+        val sound = silence(3.0) + music(4.0, 6_000.0) + silence(5.0)
+        assertEquals(4.45, ofFile(sound).seconds, 0.05)
+    }
+
+    @Test fun aFilesLevelIsEvenedAndNeverClips() {
+        assertEquals(-20.0, rmsDb(ofFile(music(3.0, 1_500.0)).pcm), 0.5)
+        val peak = Greeting.toShorts(ofFile(music(3.0, 32_000.0)).pcm).maxOf { abs(it.toInt()) }
+        assertTrue("peak $peak", peak <= 32768 * 0.71 + 1)
+    }
+
+    @Test fun aFileWithNothingToHearIsSilent() {
+        assertEquals(Greeting.Take.Silent, Greeting.ofFile(silence(5.0)))
+        assertEquals(Greeting.Take.Silent, Greeting.ofFile(ShortArray(0)))
+        // -60 dBFS: hiss, not a greeting.
+        assertEquals(Greeting.Take.Silent, Greeting.ofFile(music(5.0, 60.0)))
+    }
+
+    @Test fun aClickOfAFileIsTooShort() {
+        assertEquals(Greeting.Take.TooShort, Greeting.ofFile(silence(1.0) + music(0.2, 6_000.0) + silence(1.0)))
+    }
+
+    /** Thirty seconds, and the little an MP3's encoder adds; what is trimmed
+     *  does not count. The recorder takes no more than this (its
+     *  Greeting.MAX_BYTES). */
+    @Test fun thirtySecondsIsTheMost() {
+        assertEquals(30.0, ofFile(music(30.0, 6_000.0)).seconds, 0.03)
+        assertTrue(ofFile(music(30.4, 6_000.0)).pcm.size <= 30 * 1_000 * rate / 1_000 * 2 + rate)
+        assertEquals(29.0, ofFile(silence(10.0) + music(28.55, 6_000.0) + silence(10.0)).seconds, 0.05)
+        assertEquals(Greeting.Take.TooLong, Greeting.ofFile(music(30.6, 6_000.0)))
+    }
+
     @Test fun bytesAndSamplesRoundTrip() {
         val samples = shortArrayOf(0, 1, -1, Short.MAX_VALUE, Short.MIN_VALUE, 1234)
         assertTrue(samples.contentEquals(Greeting.toShorts(Greeting.toBytes(samples))))

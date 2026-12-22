@@ -27,6 +27,7 @@ import com.jemcik.jemrec.diag.ops.ExecOp
 import com.jemcik.jemrec.diag.ops.FinishOp
 import com.jemcik.jemrec.diag.ops.ForgetKicksOp
 import com.jemcik.jemrec.diag.ops.GrantListenerOp
+import com.jemcik.jemrec.diag.ops.GreetingFileOp
 import com.jemcik.jemrec.diag.ops.HangUpOp
 import com.jemcik.jemrec.diag.ops.EarpieceOp
 import com.jemcik.jemrec.diag.ops.KeepPairedOp
@@ -135,6 +136,7 @@ class SpikeReceiver : BroadcastReceiver() {
                     "connect" -> ConnectOp.run(appContext, intent)
                     "exec" -> ExecOp.run(appContext, intent)
                     "answer" -> AnswerOp.run(appContext, intent)
+                    "greetingfile" -> GreetingFileOp.run(appContext, intent)
                     "talk" -> TalkOp.run(appContext, intent)
                     "hangup" -> HangUpOp.run(appContext, intent)
                     "selftest" -> SelfTestOp.run(appContext, intent)

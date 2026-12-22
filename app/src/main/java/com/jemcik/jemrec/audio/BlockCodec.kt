@@ -100,7 +100,7 @@ internal class BlockCodec(private val codec: MediaCodec, name: String) {
 
     fun configure(format: MediaFormat, encode: Boolean) {
         val flags = MediaCodec.CONFIGURE_FLAG_USE_BLOCK_MODEL or (if (encode) MediaCodec.CONFIGURE_FLAG_ENCODE else 0)
-        codec.configure(format, null, null, flags)
+        codec.configure(untrimmed(format), null, null, flags)
         room = codec.inputFormat.let { if (it.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) it.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) else 0 }
             .takeIf { it > 0 } ?: DEFAULT_ROOM
         codec.start()
@@ -169,12 +169,27 @@ internal class BlockCodec(private val codec: MediaCodec, name: String) {
         thread.quitSafely()
     }
 
-    private companion object {
+    companion object {
+        /**
+         * [format] with no silence for the codec to cut off the sound's ends.
+         * An MP3 or M4A may say how much its encoder put there, and Android
+         * cuts it in the codec's output where that lies - a frame's own block
+         * in this model, mapped to be read only: on Android 12 to 14 the
+         * process died of SIGSEGV as the first MP3 was decoded (the 12 AVD,
+         * 2026-12-21; AOSP CCodecBufferChannel.cpp, "we're already in array
+         * mode", which holds without a block model alone; 15 copies first).
+         * So that silence, some hundredths of a second, is decoded too.
+         */
+        internal fun untrimmed(format: MediaFormat): MediaFormat = format.apply {
+            removeKey(MediaFormat.KEY_ENCODER_DELAY)
+            removeKey(MediaFormat.KEY_ENCODER_PADDING)
+        }
+
         /** Each block obtained holds this much at least: inputs follow one
          *  another in it, a new one obtained when one would not fit. */
-        const val BLOCK = 64 * 1024
+        private const val BLOCK = 64 * 1024
 
         /** Where a codec says no max-input-size. */
-        const val DEFAULT_ROOM = 8 * 1024
+        private const val DEFAULT_ROOM = 8 * 1024
     }
 }

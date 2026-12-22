@@ -185,6 +185,12 @@ final class Greeting {
         return FILE.isFile() && FILE.length() > 0;
     }
 
+    /** Which greeting is here now, for the app to compare with its own: the
+     *  answer to 'Q', 'P' and 'D'. */
+    static String reply() {
+        return present() ? Wire.greeting(FILE.length(), Checks.sumOf(FILE)) : Wire.greeting(0, null);
+    }
+
     static void delete() {
         FILE.delete();
         TAKE.delete();

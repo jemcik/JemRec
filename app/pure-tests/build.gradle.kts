@@ -27,11 +27,13 @@ plugins {
 
 val pure = listOf(
     "Formats",
+    "answering/FileSound",
     "audio/AudioStream",
     "audio/CodecBuffers",
     "audio/OggPages",
     "audio/OpusHead",
     "audio/OpusPackets",
+    "audio/PlainSound",
     "capture/CallNotice",
     "capture/StandDown",
     "playback/AtTheEar",
@@ -51,11 +53,13 @@ val pure = listOf(
 
 val pureTests = listOf(
     "FormatsTest",
+    "answering/FileSoundTest",
     "audio/AudioStreamTest",
     "audio/CodecBuffersTest",
     "audio/OggPagesTest",
     "audio/OpusHeadTest",
     "audio/OpusPacketsTest",
+    "audio/PlainSoundTest",
     "capture/CallNoticeTest",
     "capture/StandDownTest",
     "playback/AtTheEarTest",

@@ -99,7 +99,12 @@ final class AnswerTest {
         }
     }
 
-    static final long GREETING_ROUTE_CHECK_MS = 3_000L;
+    /** Into a greeting, when its track is up and still playing: the shortest
+     *  a test can play is 2.8 s - one played again after a move, without the
+     *  tone, of 0.8 s of words (the app's Greeting.MIN_MS) and no beep - and
+     *  Android's answer takes a part of what is left. Until 1.22 this was
+     *  3 s: with the beep none was under 3.65. */
+    static final long GREETING_ROUTE_CHECK_MS = 2_000L;
 
     /**
      * The test's greeting, mid-way: is it on the output the caller hears, and

@@ -201,14 +201,14 @@ class AnswerTestCallTest {
     @Test fun theArmingCarriesTheTestsId() {
         assertNull(armedWith("TEST armed"))
         val armed = AnswerDiagnostics.pendingTest(context) as AnswerDiagnostics.PendingTest.Armed
-        val payload = recorder.heard.last { it.key == "XA" }.payload
-        assertEquals(armed.until, ByteBuffer.wrap(payload, payload.size - 8, 8).long)
+        assertEquals(armed.until, sentArming())
     }
 
-    /** The id the recorder was sent with the arming [key] heard last. */
+    /** The id the recorder was sent with the arming heard last: the eight
+     *  bytes before the beep's. */
     private fun sentArming(): Long {
         val payload = recorder.heard.last { it.key == "XA" }.payload
-        return ByteBuffer.wrap(payload, payload.size - 8, 8).long
+        return ByteBuffer.wrap(payload, payload.size - 9, 8).long
     }
 
     /** Sent, and no word back, from a recorder that names its results with

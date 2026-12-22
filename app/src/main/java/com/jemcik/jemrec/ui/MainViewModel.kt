@@ -600,6 +600,9 @@ class MainViewModel @JvmOverloads constructor(
 
     fun onFolderChosen(uri: Uri) = settings.onFolderChosen(uri)
 
+    /** A picker Android found no app for: [what] was to be chosen. */
+    fun noAppToChoose(what: String) = tell("This phone has no app to choose $what with.")
+
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun onTileAddAnswer(result: Int) = settings.onTileAddAnswer(result)
 

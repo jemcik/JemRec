@@ -142,7 +142,8 @@ internal class FakeRecorder(
     /** The payload each command carries, as the app writes it (CaptureDaemon). */
     private fun payload(command: Char, input: DataInputStream): ByteArray = when (command) {
         'O', 'E', 'T', 'K', 'H', 'J', 'U', 'M' -> ByteArray(1).also(input::readFully)
-        'Y' -> ByteArray(12).also(input::readFully)
+        // The delay, when the app saw the ring, and the beep (since 1.22).
+        'Y' -> ByteArray(4 + 8 + 1).also(input::readFully)
         // Apps' calls: three counts and when they were made.
         'a' -> ByteArray(3 + 8).also(input::readFully)
         'V', 'N', 'F', 'D', 'Z', 'f' -> frame(input)
@@ -156,8 +157,9 @@ internal class FakeRecorder(
             }
         }
         'X' -> when (val op = input.readUnsignedByte()) {
-            // The arming's id after the number (since 0.31): eight bytes.
-            'A'.code -> byteArrayOf(op.toByte(), input.readByte()) + frame(input) + ByteArray(8).also(input::readFully)
+            // The arming's id after the number (since 0.31), eight bytes, and
+            // the beep (since 1.22).
+            'A'.code -> byteArrayOf(op.toByte(), input.readByte()) + frame(input) + ByteArray(8 + 1).also(input::readFully)
             'S'.code -> byteArrayOf(op.toByte(), input.readByte())
             else -> byteArrayOf(op.toByte())
         }

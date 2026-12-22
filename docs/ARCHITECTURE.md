@@ -1739,6 +1739,19 @@ answering machine on. `settings_drift` makes the miss on the emulator: the app's
 settings written alone, the recorder still on the old ones, the next
 keep-alive run sending both and the run after it nothing.
 
+**Which greeting the recorder has** is told by its length and the first eight hex
+digits of its SHA-256, as the recorder's build is (`sumOf`, on both sides), here
+and at every push of the settings. Until 1.22 it was the length alone, and a new
+greeting as long as the old one was taken for it: one whose sending failed was
+never sent again, and callers went on hearing the old one. An audio file, new in
+1.22, can be chosen with the recorder stopped, and would have gone the same way.
+Greetings are trimmed in steps of 20 ms, so a sentence said again within 0.3 s of
+its old length has about one chance in 30 of matching it (worked out from the
+code; nobody reported it). The length alone still decides with a recorder from
+before 1.22, still up after an update, and where a side cannot read its file.
+adb's sync and rsync go by size and time, rsync with `--checksum` for what that
+misses; CallVault tells its model files by their SHA-256 (bcfab70, 2026-12-12).
+
 ## Wireless debugging, only to start
 
 **Since 1.5, Wireless debugging is on only while JemRec starts its recorder.**
@@ -5013,9 +5026,9 @@ a call that plays through the mixer (below):
 - The machine's test filed that call under VoLTE: Android's voice network type
   says LTE for a Wi-Fi call there. Since 0.31 the recorder reads Telecom's own
   mark instead - the call's `wifi` property, the one the call log's Wi-Fi flag
-  is taken from - in `dumpsys telecom`'s list of the calls there are now, three
-  seconds into each greeting a test plays, together with the route and the
-  voice type, so a result is named by the path its route was checked on. On the
+  is taken from - in `dumpsys telecom`'s list of the calls there are now, two
+  seconds into each greeting a test plays (three until 1.22), together with the
+  route and the voice type, so a result is named by the path its route was checked on. On the
   same S23, then on Android 17 (2026-11-12), every Wi-Fi call carried the mark;
   the one test made with it read - cut off by the move below, read as the
   machine hung up on it - was filed as Wi-Fi Calling.
@@ -5192,7 +5205,7 @@ message*, wait for the off-hook: a caller gone in that moment left no call, and
 nothing to undo but the mute.
 
 **The message** is saved from half a second before the caller's first words,
-never later than the beep - the silence of their listening to the greeting is
+never later than the beep, or the greeting's end where it is off - the silence of their listening to the greeting is
 cut, and words said over it are kept. Words are a run of sound with half a
 second of sound in it: on the Honor (2026-10-22) a click as the call connected
 started a message there, and the caller's ten silent seconds were kept. The
@@ -5238,6 +5251,58 @@ background - Home, another app - a take records on to its thirty seconds and
 is kept, and a recording played over the loudspeaker then would have become
 the greeting (read from the code). The hold is the take's own, let go by that
 take only, and timed on a clock that setting the phone's time does not move.
+
+**Or from an audio file** (1.22; discussions
+[#146](https://github.com/jemcik/JemRec/discussions/146) and
+[#187](https://github.com/jemcik/JemRec/discussions/187)). The app makes the file
+into the sound a take becomes - one channel, 16 bits, 48 kHz - so the recorder,
+its protocol and the call know nothing of files. Android's picker hands over the
+one file; no permission is asked. It is copied first, as CallVault copies the
+audio it imports (bcfab70, 2026-12-12) - a file in a cloud may come as a stream
+that cannot be wound back, which a decoder needs - into a file whose name is
+taken off it at once, so nothing of it stays in the cache even where the process
+ends under it, and then decoded by Android's own
+decoder, never asked to cut the silence an MP3's or M4A's encoder put at its
+ends: on Android 12 to 14, in the block model JemRec's decoders run in
+([A decoder taken away](#a-decoder-taken-away)), it cuts it in a block that can
+only be read, and the first MP3 picked on the 12 emulator killed the process
+(2026-12-21; AOSP `CCodecBufferChannel.cpp`, put right in 15). A WAV or a FLAC
+goes to no decoder at all: what Android's extractor gives of one is the sound
+already, and its "raw" decoder, which hands back what it is given, killed the
+process in the same model there (`PlainSound`). An M4A's first packet may be
+stamped before the start, and a time below 0 is no end of the file
+(`CodecBuffers.kt`). What decides is whether a file decodes, not its name or
+type; of one cut off part-way, by a broken download, what there is of it is the
+greeting, as Android tells such an end from no other. The channels are averaged,
+and another rate is converted by a low-pass (`FileSound`). The greeting before
+stays until the new one is made.
+
+Refused, with the reason on the row: what does not decode, over 30 seconds (cut
+there it would end mid-word, unnoticed), silent, under 0.8 s, over 50 MB (thirty
+seconds of the largest there is, 192 kHz stereo in 32 bits, are 46), not read in
+30 seconds.
+
+A take's trimming is not used on a file. It counts as speech what stands 10 dB
+above the take's own quiet, the room between the words; a file has no room in it.
+On sound made up on a computer (2026-12-21) that rule called music at a steady
+level silence, cut the 2 s of music before the words spoken over it, and cut 1.5 s
+of a fade-in. A file loses only what is under -50 dBFS at its ends, and all of
+those stayed whole. Its level is evened as a take's is.
+
+**The beep** after the greeting can be switched off (1.22): a greeting that says
+when to speak, or a file with a beep of its own, needs none. The app says beep or
+not with each go-ahead and each test call it arms, in one byte at the end; only a
+0 leaves it out. Not in the machine's settings, which would have been one place:
+a recorder from before the update takes a line with a field more for "off", and
+the machine would have been silently off until that recorder was replaced, days
+later away from Wi-Fi. That recorder beeps until then. Switched while a call
+rings, the call goes by what was set as it began to. The half second before the
+beep is played all the same: a phone that mixes the greeting into the recording
+still has its last word on the way as the track ends. But everything counted from
+the beep's end - the message's start, its length, the silence with no limit, a
+test's sound of the caller - is then counted from the greeting's own end, as a
+caller who hears no beep speaks as the words end. A greeting played again
+after a move to Wi-Fi has no beep either.
 
 **Whether it works on a phone** is found out, not assumed. Android's own answer
 said yes on the Honor for a route that failed, so the app checks three ways:
@@ -5309,11 +5374,11 @@ A test call's verdict (the answering machine's stage 2, above) says the
 greeting reached the caller; this says whether the caller would reach the
 recording. The recorder notes whether the test's recording stopped (a failed
 read, or nothing delivered for 5 s - `StallWatch` - back since or not), the
-sound after the beep (from 300 ms past its end, the mute's settle, for the
-beep's own tail; chunks at or above -45 dBFS, as the machine counts a caller's
+sound after the greeting and its beep (from 300 ms past the end, the mute's
+settle, for the beep's own tail; chunks at or above -45 dBFS, as the machine counts a caller's
 words), and the capture form the call got (`CallForm.said`: stereo, mono, or
 stereo with mono refused). The app files per call type: the recording stopped;
-nothing of the caller after the beep, under half a second of sound (an
+nothing of the caller after them, under half a second of sound (an
 incoming test only: someone was asked to speak); or the caller's side
 recorded. Each is kept until a newer test of that type tells, and a stop goes
 once one runs through, even one that could not judge the caller's sound (an

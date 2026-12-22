@@ -15,7 +15,8 @@ import java.io.IOException;
 
 /**
  * Plays the answering machine's greeting into the call, where the caller hears
- * it: lead-in, an optional check tone, the user's greeting, a pause, the beep.
+ * it: lead-in, an optional check tone, the user's greeting, a pause, the beep
+ * unless it is switched off.
  *
  * THE ROUTE. Measured on an Honor (Snapdragon, Android 17), 2026-10-22, with a
  * caller on another phone:
@@ -50,7 +51,7 @@ final class GreetingPlayer {
     static final long LEAD_IN_MS = 1_500L;
     static final long CHECK_TONE_MS = 1_000L;
     static final long AFTER_TONE_MS = 500L;
-    static final long GAP_MS = 500L;
+    private static final long GAP_MS = AnswerMachine.BEFORE_BEEP_MS;
     /** The check tone: apart from the chime's notes, so the two are told apart. */
     static final int CHECK_TONE_HZ = 1_400;
     /**
@@ -70,8 +71,9 @@ final class GreetingPlayer {
     interface Listener {
         void checkToneDone();
 
-        /** The beep has played. [realMs] it took, [audioMs] it should have:
-         *  far apart means the audio went somewhere that is not a call. */
+        /** The beep has played, or the pause where it would have come.
+         *  [realMs] it took, [audioMs] it should have: far apart means the
+         *  audio went somewhere that is not a call. */
         void done(long realMs, long audioMs);
 
         /** It could not be played, or stopped moving: nothing else will come
@@ -102,11 +104,12 @@ final class GreetingPlayer {
 
     private volatile @Nullable Session current;
 
-    void play(AudioManager audio, String route, boolean checkTone, File greeting, Listener listener) {
+    void play(AudioManager audio, String route, boolean checkTone, boolean beep, File greeting, Listener listener) {
         stop();
         Session session = new Session();
         current = session;
-        Thread t = new Thread(() -> run(session, audio, route, checkTone, greeting, listener), "jemrec-greeting");
+        Thread t = new Thread(() -> run(session, audio, route, checkTone, beep, greeting, listener),
+                "jemrec-greeting");
         t.setDaemon(true);
         t.start();
     }
@@ -151,8 +154,8 @@ final class GreetingPlayer {
         }
     }
 
-    private void run(Session session, AudioManager audio, String route, boolean checkTone, File greeting,
-                     Listener listener) {
+    private void run(Session session, AudioManager audio, String route, boolean checkTone, boolean beep,
+                     File greeting, Listener listener) {
         AudioTrack tr = null;
         int madeIn = -1;
         try {
@@ -180,15 +183,20 @@ final class GreetingPlayer {
                 listener.checkToneDone();
             }
             frames += write(session, tr, words);
+            // The pause without the beep too: a phone that mixes the greeting
+            // into the recording still has its last word on the way there as
+            // the track ends (MARGIN_BLOCKS), and it would open the message.
             frames += write(session, tr, new byte[framesOf(GAP_MS) * 2]);
-            frames += write(session, tr, Checks.chime(RATE, TONE_AMPLITUDE));
+            if (beep) {
+                frames += write(session, tr, Checks.chime(RATE, TONE_AMPLITUDE));
+            }
             if (!waitPlayed(session, tr, frames)) {
                 failUnlessStopped(session, listener, "the greeting did not play to the end");
                 return;
             }
             long realMs = SystemClock.elapsedRealtime() - started;
             Ln.i("greeting: played " + frames * 1000 / RATE + " ms in " + realMs + " ms on route " + route
-                    + ", underruns " + tr.getUnderrunCount());
+                    + (beep ? "" : ", no beep") + ", underruns " + tr.getUnderrunCount());
             listener.done(realMs, frames * 1000 / RATE);
         } catch (Throwable t) {
             if (session.stopped) {

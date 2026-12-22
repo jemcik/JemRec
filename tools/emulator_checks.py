@@ -105,6 +105,12 @@ through the real app and daemon, checking what each one leaves behind:
               Wi-Fi takes communication mode: from Android 14 the greeting
               stops and plays again on each path; on 13 a cut, played again;
               on 12 it plays on; never a hang-up
+  greeting-file  an MP3 chosen in Android's own picker, JemRec's process
+              ended under it, is the greeting: whole, at its speed and
+              pitch, and played whole into a call; a file that is no sound
+              and a picker left with Back change nothing; with the beep off
+              a call's greeting is shorter by the beep alone, its message
+              kept; and nine formats are read whole (1.22)
   app-call    another app's call through Telecom, as Google Meet's are (a
               stand-in from the debug build) is not taken for a phone call; a
               contact's phone call rung in over it is recorded, exactly, and
@@ -1705,6 +1711,15 @@ def answering_on(seconds=3):
     assert f"recorder has {rate * seconds * 2} bytes" in said, said
 
 
+def marked_a_message(name, timeout):
+    """The recording [name] marked as a message, within [timeout] s."""
+    def marked():
+        m = re.search(r'<set name="message_recordings">(.*?)</set>', app_file(PREFS), re.S)
+        return bool(m) and f"<string>{name}</string>" in m.group(1)
+
+    wait_for(marked, timeout, f"{name} to be marked as a message")
+
+
 def mute_given_back():
     """The recorder's own give-back of the answering machine's mute: its
     marker gone (Paths.MUTE_MARKER). mic_unmuted alone passes on Telecom's
@@ -1801,12 +1816,7 @@ def _answering():
     # app's data), so any "_in" there could be an earlier run's.
     _, _, name = saved()
 
-    def marked():
-        marks = app_file(PREFS)
-        m = re.search(r'<set name="message_recordings">(.*?)</set>', marks, re.S)
-        return bool(m) and f"<string>{name}</string>" in m.group(1)
-
-    wait_for(marked, 5, f"{name} to be marked as a message")
+    marked_a_message(name, 5)
     # A message is a call the user did not take: missed in the call log,
     # its length kept, so the app still reads it as the call it was.
     offset, seconds = marked_missed(STRANGER_IN, since)
@@ -2021,12 +2031,7 @@ def _message_recorder_lost():
     wait_log(r"save: wrote", 120, "the message to be saved")
     _, _, name = saved()
 
-    def marked():
-        marks = app_file(PREFS)
-        m = re.search(r'<set name="message_recordings">(.*?)</set>', marks, re.S)
-        return bool(m) and f"<string>{name}</string>" in m.group(1)
-
-    wait_for(marked, 10, f"{name} to be marked as a message")
+    marked_a_message(name, 10)
     wait_for(mute_given_back, 120, "the recorder to give back the mute it left")
     wait_for(mic_unmuted, 10, "the microphone to be given back")
     return "the recorder killed mid-message: its call hung up, saved as a message, the mute given back"
@@ -2294,6 +2299,17 @@ def answer_rules():
     return "rang on, unanswered"
 
 
+def never_dialled():
+    """Calls dialled to NEVER_CALLED out of the call log. No check means to
+    dial it, and the Android 16 AVD had one all the same, of 0 s: logged
+    between two tries of answer_after_call on 2026-12-20, read from the call
+    log a day later, that run's own log gone. It may have been the call key,
+    which dials out when the ring is over before it is pressed (answer_ring).
+    An AVD keeps its call log, so from then on the stranger was a number the
+    user had called: answered after 5 s, as the app should."""
+    sh(f"content delete --uri content://call_log/calls --where \"type=2 AND number LIKE '%{NEVER_CALLED}'\"")
+
+
 def answer_strangers():
     """*Numbers not in your contacts* on *At once* (1.20, discussion #104). A
     contact's call, one from a number the user has called, and - the call log
@@ -2369,6 +2385,7 @@ def answer_strangers():
 
     try:
         set_prefs(answer_strangers_at_once=True)
+        never_dialled()
         # Called a month ago, and logged with its country code: the ring gives
         # the number without one.
         sh(f"content insert --uri content://call_log/calls --bind number:s:+1555{called} --bind type:i:2 "
@@ -2497,6 +2514,7 @@ def answer_after_call():
 
     try:
         set_prefs(answer_strangers_at_once=True)
+        never_dialled()
         for attempt in (1, 2, 3):
             try:
                 after_a_call, after_a_message = calls()
@@ -2651,6 +2669,294 @@ def end_app_call():
         sh(f"am force-stop {PKG}")
         wait_for(stand_in_down, 10, "the stand-in call to end with the app stopped")
         sh(f"am start -n {PKG}/.MainActivity")
+
+
+# greeting_file's: a greeting made up as audio files, half a second of silence
+# at each end of two notes, 1.5 s each.
+FILE_NOTES = (440, 880)
+NOTE_S = 1.5
+# As ffmpeg writes them: the file, its rate and channels, its encoder. The
+# rates and formats a greeting is likely to come in (discussions #146, #187).
+GREETING_FILES = {
+    "jemrec-test-file.mp3": (44100, 2, "libmp3lame -b:a 128k"),
+    "jemrec-test-mono.mp3": (22050, 1, "libmp3lame -b:a 48k"),
+    "jemrec-test-phone.wav": (8000, 1, "pcm_s16le"),
+    "jemrec-test-24bit.wav": (96000, 2, "pcm_s24le"),
+    "jemrec-test-float.wav": (48000, 2, "pcm_f32le"),
+    "jemrec-test-opus.ogg": (48000, 1, "libopus -b:a 32k"),
+    "jemrec-test-vorbis.ogg": (44100, 2, "vorbis -strict -2"),
+    "jemrec-test-aac.m4a": (44100, 2, "aac -b:a 96k"),
+    "jemrec-test-flac.flac": (22050, 1, "flac"),
+}
+NOT_AUDIO = "jemrec-test-letter.mp3"
+# Two sounds of one length, the notes in one order and in the other, each note
+# beginning and ending with one of the 20 ms a greeting is trimmed by.
+ONE_WAY = "jemrec-test-one-way.wav"
+OTHER_WAY = "jemrec-test-other-way.wav"
+MADE_COPY = "/data/local/tmp/jemrec-test-made.pcm"
+RECORDERS_GREETING = "/data/local/tmp/jemrec-greeting.pcm"
+
+
+def write_sound(folder, name, rate, channels, encoder, notes=FILE_NOTES):
+    """[notes] with the silence at each end, written to [folder] here as
+    [name] with ffmpeg."""
+    raw = os.path.join(folder, "raw")
+    quiet = [0] * (rate // 2)
+    sound = [int(8000 * math.sin(2 * math.pi * hz * i / rate)) for hz in notes for i in range(int(rate * NOTE_S))]
+    sound = [v for v in quiet + sound + quiet for _ in range(channels)]
+    with open(raw, "wb") as f:
+        f.write(struct.pack("<%dh" % len(sound), *sound))
+    made = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", str(channels),
+                           "-i", raw, "-c:a", *encoder.split(), os.path.join(folder, name)],
+                          capture_output=True, text=True, timeout=60)
+    assert made.returncode == 0, f"ffmpeg could not write {name}: {made.stderr.strip()[-300:]}"
+
+
+def write_greeting_files(folder):
+    """GREETING_FILES, ONE_WAY and OTHER_WAY, written to [folder] here."""
+    for name, (rate, channels, encoder) in GREETING_FILES.items():
+        write_sound(folder, name, rate, channels, encoder)
+    write_sound(folder, ONE_WAY, 48000, 1, "pcm_s16le")
+    write_sound(folder, OTHER_WAY, 48000, 1, "pcm_s16le", FILE_NOTES[::-1])
+
+
+def greeting_size():
+    """The app's greeting in bytes; 0 for none."""
+    return int(su(f"stat -c %s {APP_DIR}/files/greeting.pcm 2>/dev/null").strip() or 0)
+
+
+def recorder_has_the_apps_greeting():
+    return su(f"cmp -s {APP_DIR}/files/greeting.pcm {RECORDERS_GREETING} && echo same").strip() == "same"
+
+
+def file_greeting_whole(what):
+    """The app's greeting is GREETING_FILES' sound, whole: both notes, each as
+    long and as high as it was, at a greeting's level, and the silence at the
+    ends trimmed to the little that is kept. Its length in s."""
+    su(f"cp {APP_DIR}/files/greeting.pcm {MADE_COPY} && chmod 644 {MADE_COPY}")
+    with tempfile.TemporaryDirectory() as folder:
+        here = os.path.join(folder, "made.pcm")
+        adb("pull", MADE_COPY, here, check=True, timeout=SLOW_ADB_S)
+        with open(here, "rb") as f:
+            pcm = f.read()
+    samples = struct.unpack("<%dh" % (len(pcm) // 2), pcm)
+    window = 48000 // 50
+    heard = dict.fromkeys(FILE_NOTES, 0)
+    for at in range(0, len(samples) - window + 1, window):
+        part = samples[at:at + window]
+        turns = sum((a < 0) != (b < 0) for a, b in zip(part, part[1:]))
+        for hz in FILE_NOTES:
+            # -20 dBFS RMS is a sine of 4634.
+            if abs(turns - 2 * hz * window / 48000) <= 1 and 4000 < max(part) < 5300:
+                heard[hz] += 1
+    seconds = {hz: n * window / 48000 for hz, n in heard.items()}
+    # The window where one note turns into the other is neither.
+    assert all(NOTE_S - 0.08 <= s <= NOTE_S + 0.04 for s in seconds.values()), \
+        f"{what} made a greeting with {seconds} s of its notes, not {NOTE_S} s of each"
+    length = len(samples) / 48000
+    kept = 2 * NOTE_S + 0.15 + 0.3  # Greeting.LEAD_MS and TAIL_MS
+    assert abs(length - kept) < 0.12, f"{what} made a greeting of {length:.2f} s, not {kept:.2f}"
+    return length
+
+
+def in_file_picker():
+    return "documentsui" in sh("dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity:'")
+
+
+def open_file_picker():
+    """The answering machine's Use an audio file, tapped: Android's picker."""
+    scroll_to("Use an audio file")
+    tap_until("Use an audio file", in_file_picker, 15, "Android's file picker")
+
+
+def find_file(name):
+    """[name], in Download, on Android's file picker's screen, found as a
+    person does: from the phone's storage, which the picker may open somewhere
+    else."""
+    if not on_screen(name):
+        model = sh("getprop ro.product.model").strip()
+        wait_for(lambda: tap("Show roots"), 10, "the picker's list of places")
+        wait_for(lambda: tap(model), 10, f"{model} in the picker's list of places")
+        scroll_to("Download")
+        tap_until("Download", "Files in Download", 15, "Download in the picker")
+    scroll_to(name)
+
+
+def pick_file(name):
+    """[name], in Download, chosen in Android's file picker."""
+    find_file(name)
+    tap_until(name, lambda: not in_file_picker(), 15, f"{name} taken by the picker")
+
+
+def greeting_call():
+    """A call answered, its greeting played and a message left: the ms the
+    greeting's player played, and whether the beep was one of them."""
+    past_recent_end()  # TelecomAccount's RECENT_END_MS from the call before
+    sh("logcat -c")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    m = wait_log(r"greeting: played (\d+) ms in \d+ ms on route \w+(, no beep)?,", 40, "the greeting to play")
+    wait_log(r"answer: greeting played", 10, "the message to begin")
+    time.sleep(3)
+    adb("emu", "gsm", "cancel", STRANGER_IN)
+    _, seconds, name = saved()
+    assert seconds >= 2.5, f"{seconds} s kept of a message of three"
+    # And the greeting is not in it - where that can be told: on the 13 to 17
+    # images the emulator's call has sound in it from the answer on, which
+    # counts as the caller's words, and the message is the whole call (_msg0,
+    # in 1.21's full run of 2026-12-20 too). On 12 it is 3.4 s.
+    began = int(re.search(r"save: wrote .*_msg(\d+)_", log()).group(1))
+    whole_call = began == 0 and int(sh("getprop ro.build.version.sdk").strip()) >= 33
+    assert whole_call or seconds < 6, f"{seconds} s kept of a message of three, from {began} ms into the call"
+    marked_a_message(name, 10)
+    return int(m.group(1)), m.group(2) is None
+
+
+def greetings_as_long():
+    """A greeting the recorder was not sent, exactly as long as the one it
+    has, is sent by JemRec's next look, and not again by the one after. It
+    went by the length alone until 1.22, and the recorder kept the old one.
+    The length in bytes."""
+    def look():
+        """The app's own look at the recorder: what it sent again."""
+        before = revive_log()
+        diag("monitor")
+        wait_for(lambda: "revive: recorder up" in revive_since(before), 60, "JemRec's look to end", step=1)
+        sent = re.search(r"revive: settings ([^\n]*)", revive_since(before))
+        return sent[1] if sent else ""
+
+    def kept_by_the_app_alone(name):
+        said = diag("greetingfile", "--es", "path", f"/data/local/tmp/{name}")
+        assert "made " in said and "not made" not in said, f"{name}: {said}"
+        assert not recorder_has_the_apps_greeting(), f"the recorder has {name} already"
+
+    kept_by_the_app_alone(ONE_WAY)
+    look()
+    assert recorder_has_the_apps_greeting(), f"{ONE_WAY} not sent"
+    size = greeting_size()
+    kept_by_the_app_alone(OTHER_WAY)
+    assert greeting_size() == size, f"{OTHER_WAY} made {greeting_size()} bytes, {ONE_WAY} {size}"
+    sent = look()
+    assert sent == "sent again: greeting", f"a greeting as long as the recorder's: {sent or 'nothing sent'}"
+    assert recorder_has_the_apps_greeting(), "the recorder still has the greeting before"
+    sent = look()
+    assert not sent, f"the greeting the recorder has: {sent}"
+    return size
+
+
+def greeting_file():
+    """The answering machine's greeting from an audio file, and its beep off
+    (1.22; discussions #146 and #187). An MP3 chosen in Android's own picker,
+    JemRec's process ended under it, becomes the greeting, whole, at its speed
+    and pitch, and the recorder's too; a call plays all of it, and the beep. A
+    file that is no sound, and the picker left with Back, leave it as it was.
+    With the beep switched off on the screen a call's greeting is shorter by
+    the beep and by nothing else, and its message is kept. A greeting the
+    recorder was not sent, or chosen with it stopped, and exactly as long as
+    the one it has, reaches it all the same. And each other format a greeting
+    comes in is read whole, by Android's own decoders."""
+    try:
+        return _greeting_file()
+    finally:
+        quietly(no_call_left)
+        quietly(sh, "rm -f /sdcard/Download/jemrec-test-* /data/local/tmp/jemrec-test-*")
+        quietly(set_prefs, answer_beep=None)
+        quietly(diag, "answer", "--ez", "on", "false")
+        # Left on the answering machine's screen, the app came back to it for
+        # the next check, which looked for the list (12, 2026-12-21); and a
+        # failure under Android's picker leaves that above it.
+        quietly(leave_androids_screens)
+        quietly(sh, f"am force-stop {PKG}")
+
+
+def _greeting_file():
+    picked = "jemrec-test-file.mp3"
+    with tempfile.TemporaryDirectory() as folder:
+        write_greeting_files(folder)
+        with open(os.path.join(folder, NOT_AUDIO), "w") as f:
+            f.write("a letter, whatever its name says\n" * 100)
+        for name in (*GREETING_FILES, ONE_WAY, OTHER_WAY):
+            adb("push", os.path.join(folder, name), "/data/local/tmp/", check=True, timeout=SLOW_ADB_S)
+        for name in (picked, NOT_AUDIO, ONE_WAY):
+            adb("push", os.path.join(folder, name), "/sdcard/Download/", check=True, timeout=SLOW_ADB_S)
+    sh("chmod 644 /data/local/tmp/jemrec-test-*")
+    answering_on()
+    set_prefs(answer_beep=None)  # a run ended half-way may have left it off
+    before = greeting_size()
+
+    def answering_screen():
+        open_settings_row("Answering machine", "Answer after", "the answering machine's screen")
+
+    answering_screen()
+    open_file_picker()
+    process = sh(f"pidof {PKG}").strip()
+
+    def process_ended():
+        # Asked again while it works: `am kill` leaves one that is in use.
+        sh(f"am kill {PKG}")
+        return sh(f"pidof {PKG}").strip() != process
+    wait_for(process_ended, 15, "JemRec's process ended under the picker")
+    pick_file(picked)
+    wait_for(lambda: greeting_size() not in (0, before), 20, "the picked file to be the greeting")
+    length = file_greeting_whole(picked)
+    size = greeting_size()
+    wait_for(recorder_has_the_apps_greeting, 15, "the recorder to have the new greeting")
+
+    # The player's own order: its lead-in, the greeting in whole 20 ms
+    # blocks, a pause and the beep (GreetingPlayer).
+    words = -(-size // 1920) * 20
+    played, beep = greeting_call()
+    assert beep and played == 1500 + words + 500 + 850, f"{played} ms played, beep {beep}, of a greeting of {words} ms"
+
+    answering_screen()
+    open_file_picker()
+    pick_file(NOT_AUDIO)
+    wait_for(lambda: on_screen("This phone cannot play that file. Try an MP3 or WAV."), 20, "why the file was refused")
+    assert greeting_size() == size, "a refused file changed the greeting"
+    open_file_picker()
+    # The picker opens where it was, in Download: Back goes up a folder first
+    # (the 16 AVD, 2026-12-21).
+    for _ in range(5):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1.5)
+        if not in_file_picker():
+            break
+    assert not in_file_picker(), "the picker not left after five Backs"
+    assert greeting_size() == size, "a picker left with nothing chosen changed the greeting"
+
+    scroll_to("Beep after your greeting")
+    tap_until("Beep after your greeting", "Callers hear only your greeting", 10, "the beep off")
+    wait_for(lambda: 'name="answer_beep" value="false"' in app_file(PREFS), 10, "the beep off to be kept")
+    without, beep = greeting_call()
+    assert not beep and without == played - 850, f"{without} ms played with the beep off, {played} with it"
+
+    sent = greetings_as_long()
+    answering_screen()
+    open_file_picker()
+    find_file(ONE_WAY)
+    # Stopped with the picker up: JemRec, opened again, starts one itself.
+    sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
+    wait_for(lambda: not daemon_pid(), 10, "the recorder to stop")
+    pick_file(ONE_WAY)
+    wait_for(lambda: not recorder_has_the_apps_greeting(), 20, "the file as long to be the greeting", step=0.2)
+    assert greeting_size() == sent, f"a greeting of {greeting_size()} bytes, not of the one before's {sent}"
+    # JemRec, back from the picker, starts its recorder itself: 9 to 11 s on
+    # 12, 16 and 17. Only if it does not is one started here, whose wait for
+    # the old one to end would take JemRec's new one for it.
+    try:
+        wait_for(recorder_has_the_apps_greeting, 45, "")
+    except Exception:
+        start_recorder()
+        diag("monitor")
+        wait_for(recorder_has_the_apps_greeting, 60, "the greeting chosen with the recorder stopped to be the recorder's")
+
+    for name in GREETING_FILES:
+        said = diag("greetingfile", "--es", "path", f"/data/local/tmp/{name}")
+        assert "made " in said and "not made" not in said, f"{name}: {said}"
+        file_greeting_whole(name)
+    return (f"an MP3 picked with JemRec's process ended made a greeting of {length:.2f} s, whole; {played} ms played into"
+            f" a call, {without} with the beep off, a message kept each time; a letter refused; a"
+            f" greeting as long as the recorder's sent to it, missed or chosen with it stopped; {len(GREETING_FILES)}"
+            " formats read whole")
 
 
 def app_call():
@@ -4593,9 +4899,15 @@ def played_recording():
     raise_to_listen: made by the first of them a run takes, played by each
     (seconds, name). Each made its own before 2026-11-30, a call of about
     37 s more an AVD each for the same file (the audit, 2026-11-29). Made
-    again if it is gone: a fresh boot, or a check that took it away."""
+    again if it is gone - a fresh boot, or a check that took it away - or
+    has more than two newer above it: the checks look for its row on the
+    list's first screen, and other checks' calls push it below. The 12 and
+    13 AVDs (pixel_5) show four rows under the list's tip, and
+    raise_to_listen records a call of its own before it looks for the row
+    again. On the 12 AVD, 2026-12-21, update_not_a_kill ran long after the
+    others, the row fifth by then, and never found it."""
     kept = PLAYED.get("call")
-    if kept and files_named(kept[1], RECORDINGS) == [kept[1]]:
+    if kept and files_named(kept[1], RECORDINGS) == [kept[1]] and newer_recordings(kept[1]) <= 2:
         return kept
     sh("logcat -c")
     dial(STRANGER_OUT, ring_s=2, talk_s=30)
@@ -4953,8 +5265,25 @@ def raise_to_listen():
         wait_for(lambda: ("started", "USAGE_MEDIA") in players(uid), 10,
                  "the loudspeaker as it is lowered after the call")
         sh(f"am start -n {PKG}/.MainActivity")
-        tap_until("Playing through the loudspeaker - tap for the earpiece",
-                  "Playing through the earpiece - tap for the loudspeaker", 15, "the player's earpiece button")
+        # The call's own recording comes in at the top of the list as this
+        # looks, and moves the playing row down: seen before it and tapped
+        # after, the button was the new row, which played instead (16,
+        # 2026-12-21). So both in one look, the recording played being 30 s.
+        _, call_seconds, call_name = saved()
+
+        def moved_by_its_button():
+            screen = ui()
+            if on_screen("Playing through the earpiece - tap for the loudspeaker", screen):
+                return True
+            if recording_row(STRANGER_IN, call_name, call_seconds, screen):
+                for node in re.findall(r"<node [^>]*>", screen):
+                    if "Playing through the loudspeaker - tap for the earpiece" in labels(node):
+                        x1, y1, x2, y2 = bounds(node)
+                        sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                        break
+            return False
+
+        wait_for(moved_by_its_button, 20, "the call's recording in the list, and the player's earpiece button")
         wait_for(lambda: ("started", "USAGE_VOICE_COMMUNICATION") in players(uid), 10,
                  "the button to move it to the earpiece")
         # Paused, moved back by the button, played: it goes on from where the
@@ -5369,6 +5698,13 @@ def trash_place(name, move=False, purge=False):
 
 def files_named(name, folder):
     return [f for f in sh(f"ls -a {folder}/").split() if name in f]
+
+
+def newer_recordings(name):
+    """How many recordings are newer than [name], by the time their names
+    begin with: the rows above its row in the list."""
+    names = re.findall(r"^(\d{8}_\d{6})_", sh(f"ls -1 {RECORDINGS}/"), re.M)
+    return sum(1 for n in names if n > name[:15])
 
 
 def after_call_ids():
@@ -11962,7 +12298,7 @@ def off_reminder():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
           answer_strangers, answer_after_call, answer_during_voip, mute_after_app_call,
-          answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, app_call, mode_switch, quiet_side,
+          answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
@@ -12047,7 +12383,7 @@ TAGS = {
                "answer_rules", "answer_strangers", "answer_after_call",
                "answer_during_voip", "mute_after_app_call",
                "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
-               "side_capture", "framework_restart_message", "framework_restart_own_call"),
+               "greeting_file", "side_capture", "framework_restart_message", "framework_restart_own_call"),
     "messenger": ("answer_during_voip", "mute_after_app_call", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
                   "app_call_not_listed", "messenger_recorder_lost", "new_messengers", "quiet_side", "speaker_leak",
                   "ear_echo", "loud_enough"),
@@ -12110,6 +12446,10 @@ VERSIONED = {
     # Back at 34 (its own read), and its job found in JobScheduler's dump,
     # which differs at 34 and 36 (delayed_job).
     "off_reminder": (34, 36),
+    # What the emulator's call has in it at 33 (its own read), and Android's
+    # decoder, which could not be given an MP3's or a WAV's end as other
+    # files' until 15 (BlockCodec.untrimmed, PlainSound).
+    "greeting_file": (33, 35),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a
@@ -12381,7 +12721,7 @@ FILE_TAGS = [
                                                   "ops/PairNotifOp.kt", "ops/KeepPairedOp.kt", "ops/RefuseGrantOp.kt",
                                                   "ops/GrantListenerOp.kt", "ops/UsbDefaultOp.kt",
                                                   "ops/HideSettingsOp.kt")],
-    *[(_D + f, ("answer",)) for f in ("ops/TakeOp.kt", "ops/FinishOp.kt", "ops/AnsweredOp.kt", "ops/AnswerOp.kt",
+    *[(_D + f, ("answer",)) for f in ("ops/TakeOp.kt", "ops/FinishOp.kt", "ops/AnsweredOp.kt", "ops/AnswerOp.kt", "ops/GreetingFileOp.kt",
                                       "ops/ArmTestOp.kt", "ops/TalkOp.kt", "ops/HangUpOp.kt",
                                       "ops/MissedNoticeOp.kt")],
     *[(_D + f, ("call",)) for f in ("ops/ClearNotesOp.kt", "ops/CallReportOp.kt", "ops/MonitorOp.kt",

@@ -62,6 +62,7 @@ fun AnsweringMachineScreen(
     state: UiState,
     vm: MainViewModel,
     askForCallLog: () -> Unit,
+    pickGreeting: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val a by vm.answer.state.collectAsState()
@@ -121,8 +122,8 @@ fun AnsweringMachineScreen(
         AnswerDialog.STRANGERS -> StrangersDialog(a, state, vm, allow = askForCallLog, dismiss = { dialog = null })
         AnswerDialog.LONGEST -> ChoiceDialog(
             title = "Longest message",
-            intro = "How long a caller can speak after the beep before JemRec hangs up and " +
-                "saves the message. No limit waits for the caller to hang up, or to fall silent.",
+            intro = "How long a caller can speak after ${if (a.beep) "the beep" else "your greeting"} " +
+                "before JemRec hangs up and saves the message. No limit waits for the caller to hang up, or to fall silent.",
             choices = AnsweringMachine.LONGEST,
             selected = a.longest,
             label = ::longestLabel,
@@ -166,6 +167,7 @@ fun AnsweringMachineScreen(
         )
         AnswerDialog.TEST -> TestDialog(
             pausedUntil = a.pausedUntil,
+            beep = a.beep,
             start = { incoming, number -> dialog = null; vm.answer.startTest(incoming, number) },
             dismiss = { dialog = null },
         )
@@ -322,7 +324,7 @@ fun AnsweringMachineScreen(
                         else -> "No greeting yet"
                     },
                     summary = when {
-                        a.recordingTake -> "Speak now. Tap Stop when you are done (${com.jemcik.jemrec.answering.Greeting.MAX_SECONDS} seconds at most)."
+                        a.recordingTake -> "Speak now. Tap Stop when you are done (${Greeting.MAX_SECONDS} seconds at most)."
                         // Asked to start, or to stop, and not yet answered:
                         // no "Tap to play it" on a row that takes no tap.
                         listening -> "Waiting for the recorder..."
@@ -330,7 +332,7 @@ fun AnsweringMachineScreen(
                         a.greetingSeconds != null ->
                             "${seconds((a.greetingSeconds ?: 0.0).toInt().coerceAtLeast(1))}. " +
                                 if (a.playing) "Playing - tap to stop" else "Tap to play it"
-                        else -> "Record what callers hear before the beep"
+                        else -> "Record what callers hear, or use an audio file"
                     },
                     // Red only for the problem itself: "Waiting for the
                     // recorder..." over an earlier take's problem showed red.
@@ -343,6 +345,33 @@ fun AnsweringMachineScreen(
                     // Not while the recorder's microphone may be open for a
                     // take: the greeting would go into it.
                     onClick = if (a.greetingSeconds != null && !listening) vm.answer::togglePreview else null,
+                )
+            }
+            row {
+                SettingsRow(
+                    title = "Use an audio file",
+                    summary = if (a.readingFile) {
+                        "Reading the file..."
+                    } else {
+                        "MP3, WAV, OGG or M4A, ${Greeting.MAX_SECONDS} seconds at most"
+                    },
+                    icon = SettingsIcons.AudioFile,
+                    // As Record: not while a take, or another file, is on its
+                    // way to being the greeting.
+                    enabled = !processing && !listening,
+                    onClick = pickGreeting,
+                )
+            }
+            row {
+                SwitchRow(
+                    title = "Beep after your greeting",
+                    checked = a.beep,
+                    onCheckedChange = vm.answer::setBeep,
+                    summary = if (a.beep) "Tells callers when to speak" else "Callers hear only your greeting",
+                    icon = SettingsIcons.Sound,
+                    // As Delete, below: a test under way was armed with it as
+                    // it was, and plays the greeting that way.
+                    enabled = a.test == null,
                 )
             }
         }
@@ -468,8 +497,9 @@ fun AnsweringMachineScreen(
         }
 
         SettingsFooter(
-            "When it answers, your microphone is muted and your greeting plays to the caller, " +
-                "then a beep. Their message is saved like any recording, marked as a message, " +
+            "When it answers, your microphone is muted and your greeting plays to the caller" +
+                (if (a.beep) ", then a beep" else "") +
+                ". Their message is saved like any recording, marked as a message, " +
                 "and a notification tells you. While they speak you can still take the call: " +
                 "Talk to them in the notification, or unmute on the call screen.",
             "It answers phone calls only - not WhatsApp, Telegram, Viber or Google Meet " +
@@ -561,7 +591,7 @@ private fun TakeTimer(since: Long) {
 }
 
 @Composable
-private fun TestDialog(pausedUntil: Long?, start: (Boolean, String) -> Unit, dismiss: () -> Unit) {
+private fun TestDialog(pausedUntil: Long?, beep: Boolean, start: (Boolean, String) -> Unit, dismiss: () -> Unit) {
     val context = LocalContext.current
     var number by rememberSaveable { mutableStateOf("") }
     // Sent as a USSD code, not dialled: no call would come of it, and the
@@ -584,10 +614,15 @@ private fun TestDialog(pausedUntil: Long?, start: (Boolean, String) -> Unit, dis
                         // logged no "greeting played" (the Honor, 2026-12-08).
                         // So the text names which one.
                         "Best: someone calls you. The next call in three minutes is answered with a " +
-                            "short tone, your greeting and a beep, whoever is calling - then you are " +
-                            "asked whether they heard the greeting. Ask them to say a few words after " +
-                            "the beep at the end, not the tone before your greeting: that checks a " +
-                            "message would be recorded."
+                            "short tone${if (beep) ", your greeting and a beep" else " and your greeting"}, " +
+                            "whoever is calling - then you are " +
+                            "asked whether they heard the greeting. Ask them to say a few words " +
+                            (if (beep) {
+                                "after the beep at the end, not the tone before your greeting"
+                            } else {
+                                "once your greeting ends, not after the tone before it"
+                            }) +
+                            ": that checks a message would be recorded."
                     } else {
                         // Whoever calls in its three minutes is answered: in
                         // the day after an emergency call, that may be them.

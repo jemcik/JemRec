@@ -448,10 +448,10 @@ sides, with the caller's name.
 ## The answering machine
 
 **Answering machine**, in Settings, answers the phone calls you do not take,
-plays a greeting you recorded, and keeps what the caller says as a recording.
-Phone calls only: not WhatsApp, Telegram, Viber or Google Meet calls. It is off
-until you turn it on, and it needs two things first: your greeting, and the
-checks under *Test on this phone*.
+plays your greeting, and keeps what the caller says as a recording. Phone calls
+only: not WhatsApp, Telegram, Viber or Google Meet calls. It is off until you
+turn it on, and it needs two things first: your greeting, and the checks under
+*Test on this phone*.
 
 **Your greeting.** Tap **Record**, say it, and tap **Stop** — 30 seconds at
 most. JemRec trims the silence at both ends and evens the level, because the
@@ -460,7 +460,20 @@ replaces it. While you record, JemRec plays nothing. Leave the screen with Back
 before **Stop** and the take is not kept; switch to another app and it records
 on to its 30 seconds, and is kept. A call stops it, and it is not kept: record
 it again after the call. You cannot record a greeting during a call. Callers
-hear what you said and then a beep, nothing else.
+hear what you said and then a beep, if it is on, and nothing else.
+
+**Use an audio file** makes the greeting from a file on your phone instead: an
+MP3, WAV, OGG or M4A, 30 seconds at most, chosen in Android's own file picker,
+so JemRec needs no permission for it. It is evened to the level of a recorded
+greeting, and silence at its ends is trimmed. JemRec keeps the greeting it
+made, not the file, which you can move or delete. A file it cannot use changes
+nothing, and the row says why. Music sounds thinner over a call than from the
+file, because a call carries little above a voice.
+
+**Beep after your greeting** is on: it tells callers when to speak. Switched
+off, they hear your greeting and nothing after it, and the message begins as it
+ends - for a greeting that says when to speak, or a file with a beep of its
+own.
 
 **When it answers**
 
@@ -479,11 +492,11 @@ hear what you said and then a beep, nothing else.
   these numbers are still answered at once. If your phone screens unknown
   callers itself, as some Pixels do, use one or the other.
 - **Answer on** — with two SIMs, which one: your default for calls, or both.
-- **Longest message** — how long a caller can speak after the beep: 30 seconds,
-  1 minute or 2 minutes. Then JemRec hangs up, and the message is saved. Or
-  **No limit**, which asks first: the call then lasts until the caller hangs up
-  or has been silent for 30 seconds, and your phone is in it until then - a
-  caller somewhere noisy may never count as silent.
+- **Longest message** — how long a caller can speak after your greeting: 30
+  seconds, 1 minute or 2 minutes. Then JemRec hangs up, and the message is
+  saved. Or **No limit**, which asks first: the call then lasts until the
+  caller hangs up or has been silent for 30 seconds, and your phone is in it
+  until then - a caller somewhere noisy may never count as silent.
 
 **Who it answers** is not a setting of its own: a caller that **Whose calls to
 record** leaves out is not answered. It never answers while you are on another
@@ -500,19 +513,19 @@ says until when, and **Answer again now** ends the pause early, after a
 warning. iPhone does the same with its call screening, for 24 hours.
 
 **While it takes a message**, your microphone is muted: the caller hears your
-greeting, the beep, and nothing of the room you are in. A notification,
-**Taking a message**, has **Talk to them** — the greeting stops, your
-microphone opens and the call is yours — and **Hang up**. Unmuting on the call
-screen takes the call too, and so does answering a second call, one waiting or
-one you place. A call you take is saved as an ordinary recording, not a
-message, from just before you took it - or from the caller's first words, if
-they spoke first. In **Ask first** it is not: taking the call ends the message
-there - what the caller said is kept as the message - and you are asked, as at
-the start of any call, whether to record the rest. Answering machines have
-always stopped recording when picked up. If a call that moves between the
-mobile network and Wi-Fi cuts your greeting off, it plays again from the start,
-the way that reaches the caller there, up to twice a call, your microphone
-still muted.
+greeting, the beep if it is on, and nothing of the room you are in. A
+notification, **Taking a message**, has **Talk to them** — the greeting stops,
+your microphone opens and the call is yours — and **Hang up**. Unmuting on the
+call screen takes the call too, and so does answering a second call, one
+waiting or one you place. A call you take is saved as an ordinary recording,
+not a message, from just before you took it - or from the caller's first words,
+if they spoke first. In **Ask first** it is not: taking the call ends the
+message there - what the caller said is kept as the message - and you are
+asked, as at the start of any call, whether to record the rest. Answering
+machines have always stopped recording when picked up. If a call that moves
+between the mobile network and Wi-Fi cuts your greeting off, it plays again
+from the start, the way that reaches the caller there, up to twice a call, your
+microphone still muted.
 
 **The message** is saved like any recording, from just before the caller starts
 speaking, so it does not begin with them listening to your greeting. It has a
@@ -546,20 +559,21 @@ audio hardware. These tell you:
   and the phone has a way to play into a call. The switch can be turned on once
   they pass.
 - **Test call** — best, someone calls you: the next call within three minutes
-  is answered with a short tone, your greeting and a beep, whoever is calling,
-  and then you are asked whether they heard the greeting - not in the day after
-  an emergency call, when that caller may be them. Ask them to say a few words
-  after the beep at the end, not the tone before your greeting: if the
-  recording stops, or nothing of them reaches it, a **Messages** row says so
-  and names *Phone calls in mono* to try, and a tap on it shows that switch in
-  Settings - on a Redmi Note 10T the answering machine worked only with it on.
-  After a recording that stopped, you are not asked whether they heard the
-  greeting: the greeting is not what failed. Or JemRec calls a number that
-  answers by itself, such as your carrier's information line, and measures what
-  it can; never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept
-  apart, because each takes its own path. An update that clears results says so
-  on this row until you test again: 0.31 cleared them all, as the greeting's
-  way to the caller came to follow the call, and 1.0 a VoLTE result kept from
+  is answered with a short tone, your greeting and the beep, if it is on,
+  whoever is calling, and then you are asked whether they heard the greeting -
+  not in the day after an emergency call, when that caller may be them. Ask
+  them to say a few words after the beep at the end, not after the tone at the
+  start - or, with the beep off, once your greeting ends: if the recording
+  stops, or nothing of them reaches it, a **Messages** row says so and names
+  *Phone calls in mono* to try, and a tap on it shows that switch in Settings -
+  on a Redmi Note 10T the answering machine worked only with it on. After a
+  recording that stopped, you are not asked whether they heard the greeting:
+  the greeting is not what failed. Or JemRec calls a number that answers by
+  itself, such as your carrier's information line, and measures what it can;
+  never an emergency number. 2G, VoLTE and Wi-Fi Calling are kept apart,
+  because each takes its own path. An update that clears results says so on
+  this row until you test again: 0.31 cleared them all, as the greeting's way
+  to the caller came to follow the call, and 1.0 a VoLTE result kept from
   before, once, as until 0.31 a test over Wi-Fi Calling could be filed as
   VoLTE.
 - **Carrier voicemail** — asks your carrier when its voicemail answers, and can

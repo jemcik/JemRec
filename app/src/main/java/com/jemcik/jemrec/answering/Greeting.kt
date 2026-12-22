@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import com.jemcik.jemrec.sumOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,9 +21,10 @@ import kotlin.math.sqrt
  * The answering machine's greeting, from the app's side.
  *
  * The recorder records it - the app holds no microphone permission (see
- * docs/ARCHITECTURE.md) - and plays it into calls. The app trims the take,
- * evens its level, keeps the master copy here, and sends the result to the
- * recorder, again whenever a recorder is built that does not have it.
+ * docs/ARCHITECTURE.md) - or the user picks an audio file ([GreetingFile]),
+ * and the recorder plays it into calls. The app trims it, evens its level,
+ * keeps the master copy here, and sends the result to the recorder, again
+ * whenever a recorder is built that does not have it.
  *
  * Raw 16-bit little-endian mono PCM at 48 kHz, as the recorder plays it.
  */
@@ -82,6 +84,19 @@ object Greeting {
         maker.value = take
     }
 
+    /**
+     * [file], a pick of an audio file, is being made a greeting of, as a
+     * stopped take is: false where a take has the microphone or something
+     * else is being made one, in another window - each would replace the
+     * other's. Asked on the main thread, as [hold] is, so neither comes
+     * between the other's look and its hold.
+     */
+    fun makeOfFile(file: Any): Boolean {
+        if (takeListening || !maker.compareAndSet(null, file)) return false
+        ending.set(null)
+        return true
+    }
+
     /** [take] is a greeting now, or will not be. */
     fun made(take: Any) {
         maker.compareAndSet(take, null)
@@ -133,6 +148,37 @@ object Greeting {
         previewStop.getAndSet(null)?.invoke()
     }
 
+    /**
+     * Which greeting it is, for the app's to be told from the recorder's: its
+     * length in bytes, 0 for none, and the start of its SHA-256 (sumOf), null
+     * for none, for one that cannot be read, and from a recorder that does
+     * not say it, as one before 1.22.
+     *
+     * By the length alone, until 1.22, a new greeting as long as the old one
+     * was taken for it: one whose sending failed was never sent again, and
+     * callers went on hearing the old one - and a file chosen with the
+     * recorder stopped would have gone the same way. Lengths go in steps of
+     * 20 ms ([WINDOW]), so a sentence said again is as long as before now and
+     * then.
+     */
+    data class Id(val bytes: Long, val sum: String?) {
+
+        /** The same greeting on both sides: by the length alone where a side
+         *  says no more. */
+        fun same(other: Id): Boolean =
+            bytes == other.bytes && (sum == null || other.sum == null || sum == other.sum)
+    }
+
+    fun idOf(pcm: ByteArray): Id = Id(pcm.size.toLong(), if (pcm.isEmpty()) null else sumOf(pcm.inputStream()))
+
+    /** The app's greeting's. Read whole, up to 2.9 MB: not on the main
+     *  thread. */
+    fun id(context: Context): Id {
+        if (!present(context)) return idOf(ByteArray(0))
+        val file = file(context)
+        return Id(file.length(), runCatching { file.inputStream().use(::sumOf) }.getOrNull())
+    }
+
     fun file(context: Context): File = File(context.filesDir, FILE)
 
     fun present(context: Context): Boolean = file(context).let { it.isFile && it.length() > 0 }
@@ -149,12 +195,21 @@ object Greeting {
         file(context).delete()
     }
 
-    /** What processing a take came to: a greeting, or why there is none. */
+    /** What processing a take, or a file, came to: a greeting, or why there
+     *  is none. */
     sealed interface Take {
         data class Usable(val pcm: ByteArray, val seconds: Double) : Take
         data object Silent : Take
         data object TooShort : Take
+
+        /** A file's alone: the recorder ends a take at its thirty seconds. */
+        data object TooLong : Take
     }
+
+    /** The most the recorder takes, its Greeting.MAX_BYTES as samples: thirty
+     *  seconds and a half. An MP3 of thirty runs a little over them, its
+     *  encoder's own silence around it. */
+    internal const val MAX_SAMPLES = MAX_SECONDS * RATE + RATE / 2
 
     /** Twenty milliseconds: the window levels are measured over. */
     private const val WINDOW = RATE / 50
@@ -168,29 +223,49 @@ object Greeting {
     private const val TARGET_RMS_DB = -20.0
     private const val PEAK_DB = -3.0
     private const val MAX_GAIN = 8.0
+    /** Below this nothing is heard, in a take or a file. */
+    private const val SILENCE_DB = -50.0
 
     /**
-     * Trim the silence at both ends and even the level. Pure, for the tests.
+     * A take made a greeting: the silence at both ends trimmed and the level
+     * evened. Pure, for the tests.
      *
      * Speech is what stands 10 dB above the take's own quiet - its tenth
-     * percentile - and above -50 dBFS whatever that quiet is. The level is set
-     * by the speech's RMS, then limited so no peak goes past -3 dBFS.
+     * percentile, the room the microphone hears between the words - and above
+     * -50 dBFS whatever that quiet is.
      */
-    fun process(take: ByteArray): Take {
-        val samples = toShorts(take)
+    fun process(take: ByteArray): Take = made(toShorts(take)) { levels ->
+        max(dbToLinear(SILENCE_DB) * 32768, levels.sorted()[levels.size / 10] * dbToLinear(10.0))
+    }
+
+    /**
+     * A file's sound ([FileSound]) made a greeting. As a take, but for what
+     * counts as silence: under -50 dBFS alone. A file has no room in it to
+     * tell the words from, and may have no pauses: with a take's rule, music
+     * at a steady level was no sound at all, speech over soft music lost the
+     * music's 2 s before it, and music lost 1.5 s of its fade-in (made up on
+     * a computer, 2026-12-21).
+     */
+    fun ofFile(samples: ShortArray): Take = made(samples) { dbToLinear(SILENCE_DB) * 32768 }
+
+    /**
+     * [samples] trimmed to what reaches [threshold], of the levels of their
+     * windows, and evened: the level is set by those windows' RMS, then
+     * limited so no peak goes past -3 dBFS.
+     */
+    private fun made(samples: ShortArray, threshold: (levels: DoubleArray) -> Double): Take {
         if (samples.size < WINDOW) return Take.Silent
-        val windows = samples.size / WINDOW
-        val levels = DoubleArray(windows) { w -> rms(samples, w * WINDOW, WINDOW) }
-        val floor = levels.sorted()[windows / 10]
-        val threshold = max(dbToLinear(-50.0) * 32768, floor * dbToLinear(10.0))
-        val first = levels.indexOfFirst { it >= threshold }
-        val last = levels.indexOfLast { it >= threshold }
+        val levels = DoubleArray(samples.size / WINDOW) { w -> rms(samples, w * WINDOW, WINDOW) }
+        val heard = threshold(levels)
+        val first = levels.indexOfFirst { it >= heard }
+        val last = levels.indexOfLast { it >= heard }
         if (first < 0) return Take.Silent
         val from = max(0, first * WINDOW - RATE * LEAD_MS / 1000)
         val to = min(samples.size, (last + 1) * WINDOW + RATE * TAIL_MS / 1000)
         if ((to - from) * 1000L / RATE < MIN_MS) return Take.TooShort
+        if (to - from > MAX_SAMPLES) return Take.TooLong
 
-        val speech = (first..last).map { levels[it] }.filter { it >= threshold }
+        val speech = (first..last).map { levels[it] }.filter { it >= heard }
         val speechRms = sqrt(speech.sumOf { it * it } / speech.size)
         var peak = 1
         for (i in from until to) peak = max(peak, abs(samples[i].toInt()))

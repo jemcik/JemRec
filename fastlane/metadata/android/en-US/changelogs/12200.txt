@@ -1,0 +1,5 @@
+1.22: the answering machine can play an audio file. In its settings, tap Use an audio file and choose an MP3, WAV, OGG or M4A from your phone, 30 seconds at most: that is what callers hear.
+
+New: Beep after your greeting. Switch it off if your greeting already says when to speak.
+
+Fixed: a new greeting that did not reach the recorder, and was exactly as long as the old one, was never sent again: callers kept hearing the old one.

@@ -9,9 +9,11 @@ import static org.junit.Assert.fail;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -56,6 +58,27 @@ public class WireTest {
         return out;
     }
 
+    /** The sum of the fixture's greeting, 96000 bytes that count up: worked
+     *  out as the recorder does (Checks.sumOf), as the app's ProtocolTest
+     *  works it out its own way - the two must come to the same. */
+    private static @Nullable String exampleSum() {
+        byte[] pcm = new byte[96000];
+        for (int i = 0; i < pcm.length; i++) {
+            pcm[i] = (byte) i;
+        }
+        try {
+            File file = File.createTempFile("greeting", ".pcm");
+            try {
+                Files.write(file.toPath(), pcm);
+                return Checks.sumOf(file);
+            } finally {
+                file.delete();
+            }
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** Each example as Wire builds it, keyed "command example". */
     private static Map<String, Supplier<String>> built() {
         Map<String, Supplier<String>> b = new HashMap<>();
@@ -90,10 +113,10 @@ public class WireTest {
         b.put("W WATCH 1 since=1761990000000 watching=1 looper=ok mode=1 call=0 events=4 lastevent=1761990100000"
                 + " offhooks=1 lastoffhook=1761990050000 recording=0 voip=3 voiparmed=0 tracking=1 answer=0 greeting=0"
                 + " voipapps=com.viber.voip,com.whatsapp,org.telegram.messenger quality=32000 form=stereo"
-                + " answering=0,60,music greetingbytes=0",
+                + " answering=0,60,music greetingbytes=0 greetingsum=",
                 () -> Wire.watch(1761990000000L, true, true, 1, false, 4, 1761990100000L, 1, 1761990050000L, 0, 3,
                         false, true, false, false, "com.viber.voip,com.whatsapp,org.telegram.messenger", 32000,
-                        "stereo", "0,60,music", 0));
+                        "stereo", "0,60,music", 0, null));
         b.put("F gone", () -> Wire.GONE);
         b.put("D OK", () -> Wire.deleted(true));
         b.put("D NO", () -> Wire.deleted(false));
@@ -102,13 +125,13 @@ public class WireTest {
         b.put("Y GO none", () -> Wire.go(null));
         b.put("H HAND TALKING", () -> Wire.hand("TALKING"));
         b.put("H HAND none", () -> Wire.hand(null));
-        b.put("GQ GREETING 96000", () -> Wire.greeting(96000));
+        b.put("GQ GREETING 96000 e2c1f5c5", () -> Wire.greeting(96000, exampleSum()));
         b.put("GR TAKE recording", () -> Wire.take(true));
         b.put("GR TAKE busy", () -> Wire.take(false));
         b.put("GR TAKE call", () -> Wire.takeDuringACall());
         b.put("GS TAKE 96000", () -> Wire.taken(96000));
-        b.put("GP GREETING 96000", () -> Wire.greeting(96000));
-        b.put("GD GREETING 0", () -> Wire.greeting(0));
+        b.put("GP GREETING 96000 e2c1f5c5", () -> Wire.greeting(96000, exampleSum()));
+        b.put("GD GREETING 0", () -> Wire.greeting(0, null));
         b.put("XC DIAG 1 perms=ok incallmusic=1 screening=1 greeting=0 route=music sdk=37 voice=13 soc=SM8850"
                 + " maker=HONOR model=BKQ-N49",
                 () -> Wire.diag("ok", 1, 1, 0, "music", 37, 13, "SM8850", "HONOR", "BKQ-N49"));
@@ -181,9 +204,12 @@ public class WireTest {
     public void eachNoIsItsOwnWord() {
         assertEquals("WATCH 1 since=0 watching=0 looper=stuck mode=0 call=1 events=0 lastevent=0 offhooks=0"
                         + " lastoffhook=0 recording=5 voip=0 voiparmed=1 tracking=0 answer=1 greeting=1"
-                        + " voipapps= quality=24000 form=mono answering=1,0,screening greetingbytes=96000",
+                        + " voipapps= quality=24000 form=mono answering=1,0,screening greetingbytes=96000"
+                        + " greetingsum=1a2b3c4d",
                 Wire.watch(0, false, false, 0, true, 0, 0, 0, 0, 5, 0, true, false, true, true, "", 24000, "mono",
-                        "1,0,screening", 96000));
+                        "1,0,screening", 96000, "1a2b3c4d"));
+        // A greeting there that could not be read: its length still said.
+        assertEquals("GREETING 96000", Wire.greeting(96000, null));
         assertEquals("TRACK off", Wire.track(false));
         assertEquals("VOIP 0 off", Wire.voip(0, false));
         assertEquals("SIMS default=", Wire.SIMS + Wire.simsDefault(""));
@@ -351,5 +377,14 @@ public class WireTest {
         assertFalse(Wire.isOffOrOn(-1));
         assertFalse(Wire.isOffOrOn(2));
         assertFalse(Wire.isOffOrOn(255));
+    }
+
+    /** The byte after a go-ahead and an arming (1.22): only a 0 leaves the
+     *  beep out, and one that never came does not. */
+    @Test
+    public void onlyAZeroLeavesTheBeepOut() {
+        assertFalse(Wire.isBeepWanted(0));
+        assertTrue(Wire.isBeepWanted(1));
+        assertTrue(Wire.isBeepWanted(-1));
     }
 }

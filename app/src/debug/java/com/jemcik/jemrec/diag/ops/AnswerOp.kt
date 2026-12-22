@@ -21,7 +21,7 @@ internal object AnswerOp : DiagOp {
             val set = com.jemcik.jemrec.capture.CaptureDaemon.setAnswering(appContext)
             "greeting ${com.jemcik.jemrec.answering.Greeting.seconds(appContext)} s, " +
                 "wire ${com.jemcik.jemrec.answering.AnsweringMachine.wire(appContext)}, recorder took it: $set, " +
-                "recorder has ${com.jemcik.jemrec.capture.CaptureDaemon.greetingBytes(appContext)} bytes"
+                "recorder has ${com.jemcik.jemrec.capture.CaptureDaemon.greetingId(appContext)?.bytes} bytes"
         }.getOrElse { "failed: $it" }
         report(appContext, "answer", text)
     }

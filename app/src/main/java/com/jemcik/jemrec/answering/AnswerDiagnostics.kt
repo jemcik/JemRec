@@ -75,7 +75,8 @@ object AnswerDiagnostics {
      * message silent).
      */
     enum class MessageCheck {
-        /** The caller's side reached the recording after the beep. */
+        /** The caller's side reached the recording after the greeting
+         *  and its beep, where that is on. */
         RECORDED,
 
         /** Nothing did, in an incoming test: someone was asked to speak. */
@@ -172,7 +173,7 @@ object AnswerDiagnostics {
         // tests check it): the row's title says what it is about, a tap
         // goes to Settings, where the switch is.
         val stopped = m.check == MessageCheck.STOPPED
-        val found = if (stopped) "Recording stopped in the $type test" else "Silent after the beep in the $type test"
+        val found = if (stopped) "Recording stopped in the $type test" else "Silent after your greeting in the $type test"
         val way = if (m.form == "mono") "off" else "on"
         return when {
             type in mixer -> MessagesProblem("$found. Phone calls in mono is not used for these calls.", false)
@@ -188,8 +189,8 @@ object AnswerDiagnostics {
 
     /** A message's recording in a test, in the report's words. */
     private fun messagesWords(m: Messages): String = when (m.check) {
-        MessageCheck.RECORDED -> "caller's side after the beep recorded"
-        MessageCheck.NONE -> "nothing from the caller after the beep"
+        MessageCheck.RECORDED -> "caller's side after the greeting recorded"
+        MessageCheck.NONE -> "nothing from the caller after the greeting"
         MessageCheck.STOPPED -> "recording stopped"
     } + " (${m.form})"
 

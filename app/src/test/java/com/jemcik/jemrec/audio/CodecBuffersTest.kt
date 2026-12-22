@@ -347,6 +347,15 @@ class CodecBuffersTest {
      *  2026-12-01). Passed over, the chunks are those of the file without
      *  them. */
     @Test
+    fun `a first packet before the start is no end`() {
+        for (join in listOf(true, false)) {
+            val heard = after(stream(List(30) { 90 }, fromUs = -23_219L), join)
+            assertEquals("join $join", -23_219L, heard.first().atUs)
+            assertEquals("join $join", after(stream(List(30) { 90 }), join).map { it.bytes }, heard.map { it.bytes })
+        }
+    }
+
+    @Test
     fun `empty packets are passed over, joined or not`() {
         val real = call(40)
         val empty = ByteArray(0)

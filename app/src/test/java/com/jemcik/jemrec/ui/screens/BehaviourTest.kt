@@ -5,6 +5,9 @@ import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -621,6 +624,73 @@ class BehaviourTest : ScreenTest() {
         }
     }
 
+    /** Use an audio file waits as Record does, and says when it is the one
+     *  being read; a test waiting for its call does not hold it. */
+    @Test fun theAudioFileWaitsForATakeOrAFile() {
+        val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+        var picks = 0
+        val shown = mutableStateOf(viewModel(state, AnswerUi(greetingSeconds = 6.0, takeListening = true)))
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                AnsweringMachineScreen(state, shown.value, askForCallLog = {}, pickGreeting = { picks++ })
+            }
+        }
+        compose.onNodeWithText("Use an audio file").performScrollTo().assertIsNotEnabled()
+        shown.value = viewModel(state, AnswerUi(greetingSeconds = 6.0, readingFile = true))
+        val file = Any()
+        Greeting.makeOfFile(file)
+        try {
+            compose.waitForIdle()
+            compose.onNodeWithText("Reading the file...").assertExists()
+            compose.onNodeWithText("Use an audio file").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithText("Record again").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithText("Delete").assertIsNotEnabled()
+            // The greeting there is still plays.
+            compose.onNodeWithText("Tap to play it", substring = true).assertExists()
+        } finally {
+            Greeting.made(file)
+        }
+        shown.value = viewModel(state, AnswerUi(greetingSeconds = 6.0, test = "armed", testUntil = Fixtures.NOW + 60_000))
+        compose.waitForIdle()
+        compose.onNodeWithText("Use an audio file").performScrollTo().assertIsEnabled().performClick()
+        assertEquals(1, picks)
+        // The test was armed with the beep as it was.
+        compose.onNodeWithText("Beep after your greeting").performScrollTo().assertIsNotEnabled()
+    }
+
+    /** No app on the phone to pick a file with - none there, or switched off:
+     *  Android throws, which ended JemRec at the tap. */
+    @Test fun withNoAppToPickAFileItSaysSo() {
+        val shadow = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+        shadow.checkActivities(true)
+        try {
+            val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+            val vm = viewModel(state, AnswerUi(greetingSeconds = 6.0))
+            show { AppScaffold(state, vm) }
+            compose.onNodeWithText("Use an audio file").performScrollTo().performClick()
+            compose.onNodeWithText("This phone has no app to choose a file with.").assertExists()
+        } finally {
+            shadow.checkActivities(false)
+        }
+    }
+
+    /** With the beep off, nothing on the screen speaks of one. */
+    @Test fun withoutTheBeepNothingSaysThereIsOne() {
+        val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+        val passed = AnswerDiagnostics.StageOne(permissions = true, inCallMusic = true, screening = true, describe = "")
+        val vm = viewModel(state, AnswerUi(greetingSeconds = 6.0, stageOne = passed))
+        show { AppScaffold(state, vm) }
+        compose.onNodeWithText("Beep after your greeting").performScrollTo().performClick()
+        compose.onNodeWithText("Callers hear only your greeting").assertExists()
+        compose.onAllNodesWithText("a beep", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("Longest message").performScrollTo().performClick()
+        compose.onNodeWithText("after your greeting before JemRec hangs up", substring = true).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        // The test call's dialog, whose words change too, is in a picture:
+        // with its number field up the test never comes to rest
+        // (AnswerScreenshots, dialog-test-call-no-beep).
+    }
+
     /** A take made a greeting of past its screen - closed meanwhile - shows
      *  on the screen opened since once it is saved: it said "No greeting
      *  yet" until something else read the greeting again. */
@@ -703,7 +773,7 @@ class BehaviourTest : ScreenTest() {
             val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
             override val lifecycle: Lifecycle get() = registry
         }
-        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}) } }
+        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}, pickGreeting = {}) } }
         compose.waitUntil(5_000) { vm.answer.state.value.askHeard == "2G" }
         AnswerDiagnostics.takeQuestion(app, "2G")
         compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
@@ -723,7 +793,7 @@ class BehaviourTest : ScreenTest() {
             val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.CREATED }
             override val lifecycle: Lifecycle get() = registry
         }
-        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}) } }
+        show { CompositionLocalProvider(LocalLifecycleOwner provides owner) { AnsweringMachineScreen(state, vm, askForCallLog = {}, pickGreeting = {}) } }
         val take = Any()
         compose.runOnUiThread { Greeting.make(take) }
         compose.waitForIdle()
@@ -763,7 +833,7 @@ class BehaviourTest : ScreenTest() {
         val vm = viewModel(ready, AnswerUi(enabled = true, greetingSeconds = 6.0))
         var state by mutableStateOf(ready)
         var asked = 0
-        show { AnsweringMachineScreen(state, vm, askForCallLog = { asked++ }) }
+        show { AnsweringMachineScreen(state, vm, askForCallLog = { asked++ }, pickGreeting = {}) }
         compose.onNodeWithText("Answers the phone calls you don't take, after 20 seconds").assertExists()
         compose.onNodeWithText("Numbers not in your contacts").performClick()
         compose.onNodeWithText("At once").performClick()

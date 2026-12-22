@@ -15,6 +15,13 @@ class FormatsTest {
         assertEquals("000f10ff7f80", hex(listOf<Byte>(0, 15, 16, -1, 127, -128)))
     }
 
+    /** SHA-256's own test values (FIPS 180-2: "abc", and nothing at all),
+     *  their first eight digits, as the recorder's ChecksTest has them. */
+    @Test fun aSumIsTheStartOfTheSha256() {
+        assertEquals("ba7816bf", sumOf("abc".byteInputStream()))
+        assertEquals("e3b0c442", sumOf(ByteArray(0).inputStream()))
+    }
+
     @Test fun minutesThenTwoDigitsOfSeconds() {
         assertEquals("0:00", minutesSeconds(0))
         assertEquals("0:07", minutesSeconds(7))

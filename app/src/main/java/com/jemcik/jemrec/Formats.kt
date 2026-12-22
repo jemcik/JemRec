@@ -1,8 +1,10 @@
 package com.jemcik.jemrec
 
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.Locale
 
-// Two small formats the app prints in several places, each written once, so
+// Small formats the app writes in several places, each written once, so
 // that a change made to one copy cannot miss the others. Pure: compiled and
 // tested on its own in app/pure-tests.
 
@@ -11,6 +13,20 @@ import java.util.Locale
 internal fun hex(bytes: Iterable<Byte>): String = bytes.joinToString("") { "%02x".format(it) }
 
 internal fun hex(bytes: ByteArray): String = hex(bytes.asIterable())
+
+/** The first eight hex digits of [input]'s SHA-256: how a file here is told
+ *  from the recorder's - its jar, the greeting. The recorder works out the
+ *  same (Checks.sumOf). */
+internal fun sumOf(input: InputStream): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buf = ByteArray(8192)
+    while (true) {
+        val n = input.read(buf)
+        if (n < 0) break
+        digest.update(buf, 0, n)
+    }
+    return hex(digest.digest().take(4))
+}
 
 /**
  * "3:21": whole minutes, then the seconds in two digits; an hour is "60:00".
