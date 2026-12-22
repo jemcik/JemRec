@@ -17,6 +17,7 @@ import com.jemcik.jemrec.setup.SetupStep
 import com.jemcik.jemrec.ui.HomeTab
 import com.jemcik.jemrec.ui.RecordingsNarrowing
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.SettingsSpot
 import com.jemcik.jemrec.ui.UiState
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -365,9 +366,9 @@ class DeepLinksTest : ScreenTest() {
         vm.open(DeepLink.Link(DeepLink.Kind.SETTINGS, null))
         awaitMain("Settings") { vm.state.value.screen == Screen.SETTINGS }
         // Its row asked into view: Settings' top said nothing of it.
-        assertTrue(vm.state.value.revealBackground)
-        vm.backgroundRevealed()
-        assertFalse(vm.state.value.revealBackground)
+        assertEquals(SettingsSpot.BACKGROUND, vm.state.value.settingsSpot)
+        vm.spotShown()
+        assertNull(vm.state.value.settingsSpot)
         settle(vm)
     }
 

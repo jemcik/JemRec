@@ -180,6 +180,11 @@ through the real app and daemon, checking what each one leaves behind:
               JemRec's way in
   process-death  the app's process ended in the background (`am kill`):
               JemRec comes back on the screen and the home tab it was left on
+  settings-file  every setting that travels but the messenger apps to a file
+              and back, through Android's own save and open screens with JemRec's process
+              ended under each: the people of Whose calls to record found
+              again by their numbers, what no file may touch left alone, and
+              the recorder told of all of it (1.23)
   recently-deleted  a recording deleted is brought back by Restore all in
               Recently deleted; deleted again, Delete all for good removes
               it, from Android's own trash as well, its file with it
@@ -2957,6 +2962,245 @@ def _greeting_file():
             f" a call, {without} with the beep off, a message kept each time; a letter refused; a"
             f" greeting as long as the recorder's sent to it, missed or chosen with it stopped; {len(GREETING_FILES)}"
             " formats read whole")
+
+
+# settings_file's: every setting that travels (SettingsFile), otherwise than a
+# fresh install has it - but the messenger apps, which are no choice before
+# Android 14: SettingsImportTest has those. The two people of its rules are
+# contacts of its own.
+MOVED_SETTINGS = {
+    "recording_mode": "ON_DEMAND", "answer_delay_s": 10, "answer_dnd_short": False, "answer_strangers_at_once": True,
+    "answer_longest_s": 120, "answer_beep": False, "call_tracking": False,
+    # Light, not Dark: Android would make JemRec's screen anew for that in the
+    # middle of the import, and the keep-alive that starts with it could tell
+    # the recorder first.
+    "look": "DECK", "light_dark": "LIGHT", "play_through": "EARPIECE", "both_ears": False, "file_names": "DATE_AND_NUMBER",
+    "recording_quality": "HIGH", "auto_delete_after_days": 365, "auto_delete_shorter_than": 5, "after_call_notice": False,
+    "off_mode": "HIDE_DEVELOPER_OPTIONS", "off_reminder": False, "rules_contacts": "ONLY", "rules_other_numbers": False,
+}
+MOVED_PEOPLE = {"TestMoveA": ("650-555-0177", "+1 (650) 555 0177"), "TestMoveB": ("650-555-0188", "6505550188")}
+MOVED_AWAY = "+16505550199"  # in no contact
+
+
+# Wherever Android's save screen opened: it remembers the folder.
+NO_SETTINGS_FILES = "find /sdcard/ -name 'JemRec-settings-*' -delete 2>/dev/null"
+
+
+def kept_settings(names):
+    """The app's preferences of [names] as it has them on disk, in the form
+    MOVED_SETTINGS has them; one not there is not in the answer."""
+    root = ElementTree.fromstring(app_file(PREFS))
+    kept = {}
+    for node in root:
+        name, value = node.get("name"), node.get("value")
+        if name not in names:
+            continue
+        if node.tag == "set":
+            kept[name] = sorted(item.text for item in node)
+        else:
+            kept[name] = {"boolean": lambda: value == "true", "int": lambda: int(value), "string": lambda: node.text}[node.tag]()
+    return kept
+
+
+def moved_contacts(number_of):
+    """MOVED_PEOPLE made anew among the contacts, with the number [number_of]
+    picks of each: their ids and lookup links are none they had before. Their
+    links by name."""
+    sh("content delete --uri content://com.android.contacts/raw_contacts --where \"display_name like 'TestMove%'\"")
+
+    def raw_ids():
+        return {int(x) for x in re.findall(r"_id=(\d+)", sh("content query --uri content://com.android.contacts/raw_contacts --projection _id"))}
+
+    for name, numbers in MOVED_PEOPLE.items():
+        # The new one, and no other: listed late, the newest of those before
+        # it - another check's contact - would be given this name.
+        before = raw_ids()
+        sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:")
+        raw = wait_for(lambda: max(raw_ids() - before, default=None), 30, "the new contact among the contacts", step=1)
+        for kind, data in (("name", f"data1:s:{name}"), ("phone_v2", f"data1:s:{number_of(numbers)}")):
+            sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{raw} "
+               f"--bind mimetype:s:vnd.android.cursor.item/{kind} --bind {shlex.quote(data)}"
+               + (" --bind data2:i:2" if kind == "phone_v2" else ""))
+
+    def links():
+        rows = re.findall(r"_id=(\d+), lookup=([^,\s]+), display_name=(TestMove\w)",
+                          sh("content query --uri content://com.android.contacts/contacts --projection _id:lookup:display_name"))
+        found = {name: f"content://com.android.contacts/contacts/lookup/{key}/{id_}" for id_, key, name in rows}
+        return found if set(found) == set(MOVED_PEOPLE) else None
+    return wait_for(links, 30, "the two people among the contacts", step=1)
+
+
+def settings_file():
+    """JemRec's settings to a file and back (1.23; discussion #164), through
+    Android's own save and open screens, JemRec's process ended under each.
+    Every setting that travels but the messenger apps, changed, is in the
+    file, with the numbers of the two people whose calls are recorded and
+    nothing of the recorder's token. On the phone as a fresh install has it, the two in the contacts
+    anew under other ids, the file - with a third number, three settings no
+    file may touch and one of a newer JemRec added - changes nothing until
+    Import, and then all of them: the people found by their numbers, the
+    rest left alone, and the recorder told, so that JemRec's next look has
+    nothing to send it. A file that is not JemRec's is refused."""
+    machine = kept_settings(["answer_on"]).get("answer_on")
+    try:
+        return _settings_file()
+    finally:
+        quietly(set_prefs, answer_on=machine)  # as the checks before left it
+        # Each in turn, whatever the one before did: left on, the rules
+        # would have every later check's calls not recorded.
+        for name in (*MOVED_SETTINGS, "rules_chosen"):
+            quietly(set_prefs, **{name: {"look": "MEMO", "light_dark": "PHONE", "file_names": "DATE_AND_CALLER",
+                                         "recording_mode": "AUTOMATIC", "call_tracking": True}.get(name)})
+        quietly(sh, "content delete --uri content://com.android.contacts/raw_contacts --where \"display_name like 'TestMove%'\"")
+        quietly(sh, f"{NO_SETTINGS_FILES}; rm -f /sdcard/Download/jemrec-test-*")
+        quietly(diag, "earpiece", "--ez", "on", "false")
+        quietly(diag, "demo", "--ez", "on", "false")
+        quietly(leave_androids_screens)
+        quietly(sh, f"am force-stop {PKG}")
+        # A fresh one: this one holds Ask first, 64 kbps and no tracking, and
+        # a force-stopped app takes no broadcast to tell it otherwise.
+        start_recorder_after()
+
+
+def _settings_file():
+    settings = MOVED_SETTINGS
+    fresh = {name: {"recording_mode": "AUTOMATIC", "call_tracking": True, "rules_other_numbers": True}.get(name) for name in settings}
+    start_recorder()
+    sh(NO_SETTINGS_FILES)
+    diag("earpiece", "--ez", "on", "true")  # an emulator has none, and no Play recordings with it
+    # Auto-delete goes by the list, and with the invented one takes nothing
+    # (Retention.run): it would move every short recording of the checks before
+    # to Recently deleted, and Android asks, over JemRec, about those from
+    # before a reinstall. That an import runs it is SettingsImportTest's.
+    diag("demo", "--ez", "on", "true")
+
+    def ended_under_the_picker():
+        process = sh(f"pidof {PKG}").strip()
+
+        def ended():
+            sh(f"am kill {PKG}")
+            return sh(f"pidof {PKG}").strip() != process
+        wait_for(ended, 15, "JemRec's process ended under the picker")
+
+    def screen(row):
+        open_settings_row("Export or import settings", "Export settings", "Export or import settings")
+        tap_until(row, in_file_picker, 15, f"Android's screen for {row}")
+
+    # --- out, with the answering machine on: the file only says that it was
+    set_prefs(**settings, answer_on=True, rules_chosen=list(moved_contacts(lambda numbers: numbers[0]).values()))
+    screen("Export settings")
+    ended_under_the_picker()
+
+    def saved_file():
+        found = sh("find /sdcard/ -name 'JemRec-settings-*.json' 2>/dev/null").split()
+        return found[0] if found and sh(f"cat {found[0]}").rstrip().endswith("}") else None
+
+    def tap_save():
+        if not in_file_picker():
+            return True
+        # "SAVE" on 12, "Save" on others. Greyed where the picker opens on a
+        # list of places that is no folder: Download is picked first there.
+        def save(node):
+            return 'enabled="true"' in node and any(l.lower() == "save" for l in labels(node))
+        button = next((n for n in re.findall(r"<node [^>]*>", ui()) if save(n)), None)
+        if button and bounds(button)[2] == 0:
+            # Drawn, and with no place in 12's own dump: a tap goes to the
+            # screen's corner (2026-12-22). The keyboard reaches it.
+            sh("input keyevent " + ("KEYCODE_ENTER" if 'focused="true"' in button else "KEYCODE_TAB"))
+            time.sleep(1)
+            return not in_file_picker()
+        if tap_node(save):
+            time.sleep(1)
+            return not in_file_picker()
+        tap("Show roots")
+        time.sleep(1)
+        return tap("Downloads") and False
+    wait_for(tap_save, 30, "Android's Save", step=1)
+    path = wait_for(saved_file, 30, "the settings file to be saved", step=1)
+    text = sh(f"cat {path}")
+    file = json.loads(text)
+    numbers = sorted(file["settings"].pop("rules_chosen"))
+    assert numbers == [["+16505550177"], ["+16505550188"]], f"the people in the file: {numbers}"
+    assert not file["settings"].pop("voip_apps", []), "a messenger app in the file, and none switched on"
+    assert file["settings"] == settings, f"in the file, not as set: {file['settings']}"
+    assert file["by_hand"] == ["answering_machine"], f"by hand: {file['by_hand']}"
+    token = kept_settings(["daemon_token"])["daemon_token"]
+    assert token and token not in text, "the recorder's token is in the file"
+
+    # --- a phone as a fresh install has it, the two in its contacts anew
+    set_prefs(**fresh, answer_on=None, rules_chosen=None)
+    links = moved_contacts(lambda numbers: numbers[1])
+    before = revive_log()
+    diag("monitor")
+    wait_for(lambda: "revive: recorder up" in revive_since(before), 60, "the recorder back on the defaults", step=1)
+    here = kept_settings([*settings, "rules_chosen"])
+    file["settings"].update(rules_chosen=[*numbers, [MOVED_AWAY]], daemon_token="0" * 64, start_without_wifi=True,
+                            recorder_enabled=False, sharper_sound=True)
+    with tempfile.TemporaryDirectory() as folder:
+        # .bin: a file come back from a messenger may be of no known type.
+        for name, content in (("jemrec-test-settings.bin", json.dumps(file)), ("jemrec-test-other.json", '{"app": "Another"}')):
+            with open(os.path.join(folder, name), "w") as f:
+                f.write(content)
+            adb("push", os.path.join(folder, name), "/sdcard/Download/", check=True, timeout=SLOW_ADB_S)
+
+    # --- and in
+    screen("Import settings")
+    pick_file("jemrec-test-other.json")
+    wait_for(lambda: on_screen("That is not a JemRec settings file"), 20, "why the other file was refused")
+    tap_until("Import settings", in_file_picker, 15, "Android's screen for Import settings")
+    ended_under_the_picker()
+    pick_file("jemrec-test-settings.bin")
+    wait_for(lambda: on_screen(f"The file would change {len(settings) - 1} settings on this phone."), 30, "what the file would change")
+    assert kept_settings([*settings, "rules_chosen"]) == here, "changed before Import was tapped"
+    scroll_to(MOVED_AWAY)
+    assert all(on_screen(name) for name in MOVED_PEOPLE), "the two people not named"
+    unknown = 4  # daemon_token, start_without_wifi, recorder_enabled, sharper_sound
+    scroll_to_end(f"{unknown} settings in the file are not ones this version of JemRec can use")
+    took_from = len(sh("cat /data/local/tmp/jemrec-capture.out").splitlines())
+    scroll_to_end("Import")
+    tap_until("Import", f"{len(settings) - 1} settings changed.", 60, "the settings changed")
+    kept = kept_settings([*settings, "rules_chosen", "daemon_token", "recorder_enabled", "start_without_wifi", "answer_on"])
+    assert {name: kept.get(name) for name in settings} == settings, f"imported, not as in the file: {kept}"
+    # By contact, not by link: Android may write a link another way.
+    ids = {re.search(r"/(\d+)$", link).group(1) for link in links.values()}
+    assert {re.search(r"/(\d+)$", link).group(1) for link in kept["rules_chosen"]} == ids, f"chosen: {kept['rules_chosen']}, not {links}"
+    assert kept["daemon_token"] == token and kept["recorder_enabled"] and not kept.get("start_without_wifi"), \
+        "a file changed what no file may"
+    assert not kept.get("answer_on"), "a file turned the answering machine on"
+    assert on_screen("Add 1 person missing from your contacts"), "the person not found is not said to be left"
+    assert on_screen("Turn on the answering machine"), "the answering machine is not said to be left"
+    took = "\n".join(sh("cat /data/local/tmp/jemrec-capture.out").splitlines()[took_from:])
+    assert re.search(r"session: recording mode = 2\s*$", took, re.M), f"the recorder not in Ask first:\n{took[-1500:]}"
+    assert re.search(r"recording: quality 64 kbps from the app\s*$", took, re.M), f"the recorder not at 64 kbps:\n{took[-1500:]}"
+    # Told by the import itself, all of it at once.
+    told = wait_log(r"settings file: imported, \d+ changed, recorder: sent again: (.*)", 10, "the import to tell the recorder").group(1).strip()
+    assert told == "mode, call tracking, quality, answering machine", f"the import told the recorder of: {told}"
+    # JemRec's next look finds the recorder holding every one.
+    looks = revive_log()
+    diag("monitor")
+    wait_for(lambda: "revive: recorder up" in revive_since(looks), 60, "JemRec's next look to end", step=1)
+    assert "revive: settings" not in revive_since(looks), f"the recorder was not told of everything:\n{revive_since(looks)[-1500:]}"
+    return (f"{len(settings)} settings and two people's numbers to a file and back through Android's screens, JemRec's process"
+            f" ended under each: the two found under other ids, a third said to be missing, 4 entries no file may"
+            " have left alone, the recorder told of all")
+
+
+def scroll_to_end(label):
+    """[label], a button at the end of a screen: scroll_to wants it in the
+    top two thirds, where a last row never comes."""
+    width, height = (int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    for _ in range(12):
+        try:
+            dump = ui()
+        except DumpFailed:
+            time.sleep(0.5)
+            continue
+        node = next((n for n in re.findall(r"<node [^>]*>", dump) if label in labels(n)), None)
+        if node and bounds(node)[1] < bounds(node)[3]:
+            return
+        drag(width // 2, height * 3 // 4, -(height // 2), steps=3)
+        time.sleep(0.5)
+    raise TimeoutError(f"{label} at the end of the screen")
 
 
 def app_call():
@@ -12301,7 +12545,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
+          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -12407,7 +12651,7 @@ TAGS = {
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
              "killed_mid_save", "reinstall",
              "early_end", "power_cut"),
-    "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
+    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
 }
 # Where Android's versions differ under the code: a change to it is checked

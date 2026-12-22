@@ -1033,13 +1033,13 @@ problem opens JemRec where the problem is shown; its button does the fix:
 
 ## Settings
 
-One screen, in five groups, each row showing what it is set to now, and the
-settings the header marks wearing the same mark. Until you allow it, a **Show
-who called** card sits at the top: it labels each recording with the contact's
-name and photo, or the number when they are not in your contacts, and lets
-JemRec tell you if a call went by unrecorded. It needs your call log and
-contacts, and is asked for in the app rather than at install. Say no and calls
-are still recorded, with the time as each recording's headline.
+One screen, in groups, each row showing what it is set to now, and the settings
+the header marks wearing the same mark. Until you allow it, a **Show who
+called** card sits at the top: it labels each recording with the contact's name
+and photo, or the number when they are not in your contacts, and lets JemRec
+tell you if a call went by unrecorded. It needs your call log and contacts, and
+is asked for in the app rather than at install. Say no and calls are still
+recorded, with the time as each recording's headline.
 
 **Recording**
 
@@ -1120,6 +1120,12 @@ are still recorded, with the time as each recording's headline.
   or by uninstalling — it goes back to what it was before JemRec turned it on,
   by the recorder, so while it runs. See Keeping the pairing.
 
+**Your settings**
+
+- **Export or import settings** — your choices to a file, and back from one:
+  for a new phone, or after a reinstall. After an import the row says how many
+  things are left to do here. See Moving your settings.
+
 **Troubleshooting**
 
 - **Survive a restart** — on phones that have one, opens the list of apps
@@ -1155,6 +1161,52 @@ are still recorded, with the time as each recording's headline.
 - **Newest version** — opens the newest release on GitHub in your browser; its
   page has the APK, which installs over this one, F-Droid's too. JemRec makes
   no request itself.
+
+## Moving your settings
+
+**Settings → Export or import settings** saves your choices to a small file and
+takes them from one: on a new phone, or on this one after a reinstall. Set
+JemRec up there first.
+
+**Export settings** opens Android's own save screen, with a name ready. Save
+the file where the other phone can reach it, such as a card or a cloud folder
+of yours, or on this phone, and copy it over. It is plain text, and holds no
+names and no recordings; with people chosen in **Whose calls to record**, it
+holds their phone numbers, and the row says so.
+
+**Import settings** opens Android's file picker, then shows what the file would
+change here, each setting as it is and as it would be. Nothing changes until
+you tap **Import**. A file that is not JemRec's, or is of a newer kind than
+this JemRec reads, is refused; a single setting this version cannot use is left
+out, and JemRec says how many.
+
+| In the file | Not in it |
+|---|---|
+| Automatic recording; Whose calls to record, with the people chosen; Messenger calls; Exact call tracking | Your recordings, and where they are saved |
+| The answering machine's choices | The answering machine on or off, and the greeting |
+| Theme; Play recordings; Both sides in both ears | Record button over calls; Show who called for messenger calls; Start without Wi-Fi |
+| File names; Quality; both Auto-delete rules | Phone calls in mono, which only some phones need |
+| Show each call when it ends; When JemRec is off, and Remind me | JemRec on or off, its pairing, and the two questions in step 1 |
+
+**The people** in Whose calls to record go by phone number. On the other phone
+JemRec looks for each number among the contacts, names whom it found, and puts
+them in place of the people chosen there. Where a contact there lacks a number
+the file has, the list says so under the name. Someone who is not in that
+phone's contacts is one of the numbers not in your contacts, so that switch
+decides about their calls, and the list says whether they would be recorded.
+With none of them found, Whose calls to record stays as it was, so have your
+contacts there first. JemRec needs your contacts for this: where it may not
+read them, a row above the changes asks for them.
+
+After an import, **Left to do here** lists what the other phone had and this
+one does not, such as your recordings folder or the answering machine. A tap on
+each goes to its place, and a line goes away once it is done. **Done**, or
+JemRec closed, clears the list; importing the same file shows it again.
+
+Your recordings are ordinary files, and move as files do: copy their folder to
+the new phone, into **Recordings/JemRec** or a folder you then choose under
+**Saving to**. In the first, JemRec asks to show them while its list is empty,
+so copy them before the first call.
 
 ## If something goes wrong
 
@@ -1213,8 +1265,9 @@ the time is the usual answer.
 
 ## Uninstalling
 
-Uninstall it however you like — long-press the icon, or Settings → Apps. There
-is nothing special to do.
+Uninstall it however you like — long-press the icon, or Settings → Apps. Your
+settings go with it: to have them again later, export them first (Moving your
+settings). There is nothing else to do.
 
 The recorder is a separate system process rather than part of the app, so
 removing the package does not stop it immediately. It checks every few minutes

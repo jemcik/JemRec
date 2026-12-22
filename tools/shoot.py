@@ -50,7 +50,13 @@ OUT = ROOT / "docs" / "screenshots"
 # dark (the user's choice, 2026-10-23).
 LOOKS = {"memo": "MEMO", "deck": "DECK", "multitrack": "MULTITRACK"}
 THEMES = {"light": "no", "dark": "yes"}
-SCREENS = ("home", "calls", "settings", "answering", "theme", "whenoff", "selftest")
+SCREENS = ("home", "calls", "settings", "answering", "theme", "whenoff", "transfer", "selftest")
+
+# The settings file the transfer shot opens: in the phone's Download folder
+# only while it is picked, and nobody's number in it.
+SETTINGS_FILE = "JemRec-settings-2026-12-22.json"
+SETTINGS_IN_IT = {"answer_longest_s": 120, "answer_delay_s": 15, "both_ears": False, "recording_quality": "HIGH",
+                  "auto_delete_after_days": 90, "after_call_notice": False}
 
 # The F-Droid listing, full resolution, shown in the order of its file names.
 #
@@ -92,6 +98,7 @@ LISTING_ORDER = (
     ("8-selftest-memo.png", "deck", "light", "theme"),
     ("8-theme-memo.png", "multitrack", "light", "theme"),
     ("9-theme-memo.png", "memo", "dark", "selftest"),
+    ("9-transfer-memo.png", "memo", "light", "transfer"),
 )
 
 # What the README shows, at the width it shows it. Full-resolution shots of a
@@ -276,8 +283,14 @@ def status_bar(clean: bool) -> None:
     """A fixed clock and full bars, so the shots do not date themselves.
 
     Best effort: some ROMs ignore demo mode entirely, and a real status bar is a
-    cosmetic problem, not a reason to stop.
+    cosmetic problem, not a reason to stop. MagicOS does, so the icons of the
+    phone's own notifications are hidden with Android's switch for it, which
+    leaves the notifications be: Gmail's was in every shot of 2026-12-22.
     """
+    flag = "cmd statusbar send-disable-flag " + ("notification-icons" if clean else "none")
+    sent = subprocess.run(["adb", "-s", DEV, "shell", flag], capture_output=True).returncode == 0
+    if not clean and not sent:
+        print(f"  !! the phone's notification icons are still hidden; with it connected: adb shell {flag}")
     if clean:
         shell("settings put global sysui_demo_allowed 1")
         for command in (
@@ -384,6 +397,17 @@ def scroll_to(label: str) -> bool:
     return bool(centre(label, exact=True))
 
 
+def put_settings_file() -> None:
+    """SETTINGS_FILE in the phone's Download folder, as JemRec writes one."""
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / SETTINGS_FILE
+        path.write_text(json.dumps(
+            {"app": "JemRec", "format": 1, "version": "1.23", "settings": SETTINGS_IN_IT, "by_hand": []}))
+        subprocess.run(["adb", "-s", DEV, "push", str(path), "/sdcard/Download/"], check=True, capture_output=True)
+
+
 def shoot(look: str, theme: str, wanted: set) -> None:
     print(f"  {look}, {theme}")
     set_look(LOOKS[look])
@@ -421,7 +445,7 @@ def shoot(look: str, theme: str, wanted: set) -> None:
         if "calls" in wanted:
             print("    !! the calls tab never opened; calls.png is unchanged")
 
-    if not wanted & {"settings", "answering", "theme", "whenoff", "selftest"}:
+    if not wanted & {"settings", "answering", "theme", "whenoff", "transfer", "selftest"}:
         return
     if not tap("Settings", "the settings gear"):
         return
@@ -446,6 +470,25 @@ def shoot(look: str, theme: str, wanted: set) -> None:
     if "whenoff" in wanted and scroll_to("When JemRec is off") \
             and tap("When JemRec is off", "the when-off row", exact=True):
         grab(into / "whenoff.png")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+
+    # Settings > Export or import settings, with a file picked: what it would
+    # change on this phone, as this phone has it. Cancelled, so it changes
+    # nothing.
+    if "transfer" in wanted and scroll_to("Export or import settings") \
+            and tap("Export or import settings", "the export or import row", exact=True):
+        put_settings_file()
+        try:
+            if tap("Import settings", "the import row", exact=True) \
+                    and tap(SETTINGS_FILE, "the file in Android's picker", text_only=True):
+                if centre("Cancel", exact=True) or scroll_to("Cancel"):
+                    grab(into / "transfer.png")
+                    tap("Cancel", "Cancel", exact=True)
+                else:
+                    print("    !! the file's changes never showed; transfer.png is unchanged")
+        finally:
+            shell(f"rm -f /sdcard/Download/{SETTINGS_FILE}")
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1)
 

@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-4164-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-4260-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -189,6 +189,7 @@ screens.
 | **Hear about problems** | A notification after each call, which also says when its recording came out silent, stopped early or is in parts, and when one saved long after its call came out silent; and one when the recorder is down, a call went unrecorded or was saved away from your folder, the phone stopped JemRec or held it back in the background, or JemRec is still off an hour after you turned it off. The home screen says so while JemRec's notifications are off, its battery use is Restricted, its folder is out of reach, or a screen lock would stop the recorder - that one fixed with a tap. A call that came out wrong? *Copy a report* in Diagnostics says how it was recorded, for an issue on GitHub. → [more](docs/ARCHITECTURE.md#after-the-call-and-when-something-is-wrong) |
 | **Answering machine** | Off until you switch it on. Answers a phone call you have not taken after 5 to 30 seconds - after two rings when Do Not Disturb would silence the caller, and at once, if you choose, for numbers that are neither in your contacts nor ones you have called - plays your greeting, recorded in JemRec or an audio file of yours, and keeps the message; a caller you left out of recording, it does not answer. Take the call or hang up from its notification while they speak. Unless you do, a call it took is a missed call in your phone's call log, and when a caller hangs up during the greeting without a word, you get a missed-call notification. It stands down for a day after you call an emergency number. A test call tells you whether it works on your phone. → [more](docs/ARCHITECTURE.md#the-answering-machine) |
 | **Open your banking app** | Some banking apps won't open while Developer options or debugging is on. Turning JemRec off can hide Developer options too, or switch all debugging off; turning it on puts back what it switched off - away from Wi-Fi too, with *Start without Wi-Fi*. Still off an hour later, a notification says so, with a button to turn it on. Settings → When JemRec is off. → [more](docs/ARCHITECTURE.md#off-and-debugging-with-it) |
+| **Take your settings along** | *Export settings* saves your choices to a small file, and *Import settings* takes them from one, on a new phone or after a reinstall, once you have seen what it would change. The people chosen in *Whose calls to record* go by phone number. Your recordings, the greeting, the answering machine's own switch and what Android asks you about on each phone stay behind: after an import JemRec lists what is left to do. → [more](docs/ARCHITECTURE.md#settings-to-a-file-and-back) |
 | **Three looks** | Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; Multitrack, a sound editor with a colour for each caller. Each light, dark or as the phone, in Settings → Theme. → [more](docs/ARCHITECTURE.md#three-looks) |
 
 Recordings are Opus files in the phone's standard `Recordings/JemRec` folder,
@@ -287,12 +288,14 @@ recording stops, or nothing of them reaches it, the test says so and names
   report* in Diagnostics puts how the last call was recorded on the clipboard,
   with no number, name or sound in it, only when you tap it; in setup it puts
   how JemRec's last connects to the phone went, ports and Android's own words
-  only. *Newest version*
-  in Settings opens GitHub in your browser when you tap it; JemRec itself asks
-  no server anything.
-- **Calls and contacts only if you allow them** - to name callers, record or leave
-  out calls by who they are with, answer strangers at once if you choose that, and
-  notice a call that went unrecorded. Everything else works without them.
+  only. *Export settings* saves your choices to a file where you choose, only
+  when you tap it - with the phone numbers of the people chosen in *Whose calls
+  to record*, if there are any. *Newest version* in Settings opens GitHub in
+  your browser when you tap it; JemRec itself asks no server anything.
+- **Calls and contacts only if you allow them** - to name callers, record or
+  leave out calls by who they are with, answer strangers at once if you choose
+  that, notice a call that went unrecorded, and take the people you chose to
+  another phone in a settings file. Everything else works without them.
 - **Your call log is changed in one way only**: a call the answering machine
   took, unless you took it over or hung up, is marked missed, as it would be
   had the phone rung out. The recorder does it, as the shell, whether or not
@@ -341,7 +344,7 @@ recorder does not explain is one its user has to guess at:
 | `RECEIVE_BOOT_COMPLETED` | A reboot kills the recorder; this is what arms the job that rebuilds it. |
 | `READ_MEDIA_AUDIO` | To list recordings made before a reinstall. Refusing it only hides those. |
 | `READ_EXTERNAL_STORAGE` | Android 12 only, which has no `READ_MEDIA_AUDIO`: the same, to list recordings made before a reinstall. It covers photos and videos too; JemRec reads only its own folder. Refusing it only hides those. |
-| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, and, for the call log, to notice a call that went unrecorded. |
+| `READ_CALL_LOG`, `READ_CONTACTS` | Optional. The only way to know who a call was with: to label a recording, to name a file after the caller or their number, to record or leave out a call by who it was with, to tell the answering machine a stranger from someone you know, to put the numbers of the people you chose in a settings file and find them from one, and, for the call log, to notice a call that went unrecorded. |
 | `MANAGE_ONGOING_CALLS` | For exact call tracking. Not one an app can ask for: the daemon allows it, as the shell, while the switch is on. Android then tells JemRec when each call is answered and ends. Tracking acts on a call in one case only: it hangs up the answering machine's call if the recorder is lost mid-message. The machine's answering is the recorder's, as the shell. Android also shows it other apps' calls that go through its call service, as WhatsApp's and Meet's do; from Android 14 it counts them for the recorder, to know whether one holds the phone's audio, and keeps nothing of them. |
 | `USE_FULL_SCREEN_INTENT` | Keeps Ask first's question on screen during a call until you answer it, on phones that show pop-ups as Android does; without it, a minute. Given at install; if you turn it off in Android's settings, the question still waits in the shade, and in Ask first home says what it costs. Not used while the button over calls asks. |
 | `SYSTEM_ALERT_WINDOW` | For Ask first's *Record button over calls*, and nothing else is drawn with it. Not held until you switch the button on: the recorder then allows it, as the shell, or Android's own page does (*Display over other apps*); switched off, the recorder takes it back, and where none is running JemRec says it is still allowed. |
@@ -685,6 +688,35 @@ marks - a message, kept, who a messenger call was with - inside the file.
 </details>
 
 <details>
+<summary><b>Can I move my settings to a new phone?</b></summary>
+
+<br>
+
+Yes, since 1.23: Settings → *Export or import settings*. **Export settings** saves
+your choices to a small file, where you choose; **Import settings** opens it on the
+other phone, or on this one after a reinstall, and shows what it would change before
+anything does.
+
+- **The people in Whose calls to record** go by phone number, and are looked for
+  among the new phone's contacts, so have those there first. For anyone not found,
+  the switch for numbers not in your contacts decides, and JemRec says which
+  numbers those are. With none of them found, *Whose calls to record* stays as it
+  was on that phone.
+- **The file** is plain text: which messengers you record and those people's phone
+  numbers are in it, no names and no recordings.
+- **Not in it:** your recordings, the greeting, the answering machine being on,
+  JemRec's pairing, and what Android asks you about on each phone, such as the
+  recordings folder. After an import JemRec lists what the old phone had and this
+  one does not.
+
+Your recordings are ordinary files: copy their folder to the new phone, into
+`Recordings/JemRec` or a folder you then choose in Settings → *Saving to*. In the
+first, JemRec asks to show them while its list is empty, so copy them before the
+first call.
+
+</details>
+
+<details>
 <summary><b>Is a call kept if my phone dies in the middle of it?</b></summary>
 
 <br>
@@ -831,7 +863,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 4164 tests, screenshots of the screens included
+    ./gradlew test              # 4260 tests, screenshots of the screens included
 
 | | |
 | --- | --- |
