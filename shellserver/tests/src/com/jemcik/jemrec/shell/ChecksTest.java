@@ -6,9 +6,29 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import org.junit.Test;
 
 public class ChecksTest {
+
+    /** SHA-256's own test values (FIPS 180-2: "abc", and nothing at all),
+     *  their first eight digits; a file not there has none. The app's
+     *  FormatsTest holds its sumOf to the same. */
+    @Test
+    public void aFilesSumIsTheStartOfItsSha256() throws IOException {
+        File file = File.createTempFile("sum", null);
+        try {
+            assertEquals("e3b0c442", Checks.sumOf(file));
+            Files.write(file.toPath(), "abc".getBytes(StandardCharsets.US_ASCII));
+            assertEquals("ba7816bf", Checks.sumOf(file));
+        } finally {
+            assertTrue(file.delete());
+        }
+        assertNull(Checks.sumOf(file));
+    }
 
     @Test
     public void aPhoneCallPlayedThroughTheMixerIsRecordedAsAMessengerCall() {

@@ -28,6 +28,13 @@ final class Wire {
         return value == 0 || value == 1;
     }
 
+    /** The byte after a go-ahead and a test's arming: whether the greeting
+     *  ends in the beep. Only a 0 says no: a byte that never came reads as
+     *  -1, and a caller told when to speak is the safer of the two. */
+    static boolean isBeepWanted(int value) {
+        return value != 0;
+    }
+
     /** The protocol's version, answered with every ping: see Handshake for
      *  what version 2 brought. */
     static final int PROTOCOL_VERSION = 2;
@@ -152,8 +159,9 @@ final class Wire {
      * THE ANSWERING MACHINE - see AnswerMachine. Its settings ("on,seconds,
      * route") arrive in the environment at spawn and over 'N' when the user
      * changes them, the way the mode does, and default to off. The app's
-     * go-ahead for a ringing call is 'Y' (four bytes: the delay in ms, or -1
-     * to take it back); 'H' is Talk to them ('T') or Hang up ('H') during a
+     * go-ahead for a ringing call is 'Y' (four bytes, the delay in ms, or -1
+     * to take it back; eight, when the app saw the ring; one, 0 for no beep
+     * after the greeting); 'H' is Talk to them ('T') or Hang up ('H') during a
      * message; 'G' handles the greeting and 'X' the diagnostics.
      */
     static final int COMMAND_ANSWER_SETTINGS = 'N';
@@ -389,9 +397,9 @@ final class Wire {
 
     /**
      * The answer to COMMAND_WATCH. Times are wall-clock millis, 0 for never.
-     * [voipList], [qualityBps], [form], [answering] and [greetingBytes] are
-     * the settings as this recorder holds them, each in the form the app
-     * sends it (1.14), the greeting by its length, as 'GQ' gives it:
+     * [voipList], [qualityBps], [form], [answering], [greetingBytes] and
+     * [greetingSum] are the settings as this recorder holds them, each in the
+     * form the app sends it (1.14), the greeting as 'GQ' tells it (greeting):
      * the app compares them with its own and sends again what differs, as a
      * send can fail - a lost Off left the recorder recording with JemRec off
      * until something else sent the mode (1.13.5's review, low 3).
@@ -399,7 +407,7 @@ final class Wire {
     static String watch(long since, boolean watching, boolean looperOk, int mode, boolean call, int events,
             long lastEvent, int offHooks, long lastOffHook, long recording, int voipApps, boolean voipArmed,
             boolean tracking, boolean answer, boolean greeting, String voipList, int qualityBps, String form,
-            String answering, long greetingBytes) {
+            String answering, long greetingBytes, @Nullable String greetingSum) {
         return "WATCH " + WATCH_FORMAT
                 + " since=" + since
                 + " watching=" + (watching ? 1 : 0)
@@ -420,7 +428,8 @@ final class Wire {
                 + " quality=" + qualityBps
                 + " form=" + form
                 + " answering=" + answering
-                + " greetingbytes=" + greetingBytes;
+                + " greetingbytes=" + greetingBytes
+                + " greetingsum=" + (greetingSum == null ? "" : greetingSum);
     }
 
     /** DELETE: gone, or not. */
@@ -442,9 +451,14 @@ final class Wire {
         return state == null ? "HAND none" : "HAND " + state;
     }
 
-    /** GREETING: how many bytes of greeting there are now. */
-    static String greeting(long bytes) {
-        return "GREETING " + bytes;
+    /**
+     * GREETING: which greeting there is now - its length in bytes, 0 for
+     * none, and its sum (Checks.sumOf), left out for none and where it could
+     * not be read. Until 1.22 the length alone: a new greeting as long as the
+     * old one, its sending failed, was taken for it and never sent again.
+     */
+    static String greeting(long bytes, @Nullable String sum) {
+        return "GREETING " + bytes + (sum == null ? "" : " " + sum);
     }
 
     /** A take started, or not: the microphone is the greeting player's or

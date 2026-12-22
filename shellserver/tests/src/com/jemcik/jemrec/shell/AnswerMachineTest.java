@@ -168,8 +168,8 @@ public class AnswerMachineTest {
         }
 
         @Override
-        public void playGreeting(boolean checkTone, int path) {
-            did.add(checkTone ? "greeting with check tone" : "greeting");
+        public void playGreeting(boolean checkTone, boolean beep, int path) {
+            did.add((checkTone ? "greeting with check tone" : "greeting") + (beep ? "" : ", no beep"));
             paths.add(path);
             playing = true;
         }
@@ -243,7 +243,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_POLL_MS);
@@ -262,7 +262,7 @@ public class AnswerMachineTest {
     public void doesNotAnswerBeforeTheDelay() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(19_999L);
         assertDid();
         world.advance(1L);
@@ -282,7 +282,7 @@ public class AnswerMachineTest {
     public void switchedOffNoAnswer() {
         machine.configure(false, 60_000L);
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(60_000L);
         assertDid();
     }
@@ -290,7 +290,7 @@ public class AnswerMachineTest {
     @Test
     public void aGoAheadBeforeTheRingCounts() {
         on();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(1_000L);
         machine.ringing();
         world.advance(5_000L);
@@ -300,7 +300,7 @@ public class AnswerMachineTest {
     @Test
     public void aStaleGoAheadIsForgotten() {
         on();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(AnswerMachine.GO_AHEAD_EARLY_MS + 1);
         machine.ringing();
         world.advance(60_000L);
@@ -310,7 +310,7 @@ public class AnswerMachineTest {
     @Test
     public void aGoAheadIsForOneRingOnly() {
         on();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         machine.ringing();
         machine.idleSignal();
         machine.ringing();
@@ -323,7 +323,7 @@ public class AnswerMachineTest {
     public void theUserAnsweringFirstCancels() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(4_000L);
         machine.offHook(true);
         world.advance(60_000L);
@@ -335,7 +335,7 @@ public class AnswerMachineTest {
     public void theCallerHangingUpWhileItRingsCancels() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(4_000L);
         machine.idleSignal();
         world.advance(60_000L);
@@ -347,7 +347,7 @@ public class AnswerMachineTest {
         on();
         world.callUp = true;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(60_000L);
         assertDid();
     }
@@ -357,7 +357,7 @@ public class AnswerMachineTest {
     private void ringsAsACallCloses(long delayMs) {
         world.callUp = true;
         machine.ringing();
-        machine.goAhead(delayMs, world.now);
+        machine.goAhead(delayMs, world.now, true);
     }
 
     /** That end confirmed, as CallStates.callOver tells it. */
@@ -430,7 +430,7 @@ public class AnswerMachineTest {
         theOtherCallIsOver();
         world.advance(60_000L);
         assertDid();
-        machine.goAhead(0L, rangAt);
+        machine.goAhead(0L, rangAt, true);
         world.advance(0L);
         assertDid("answer");
     }
@@ -448,7 +448,7 @@ public class AnswerMachineTest {
         // Nor is the next caller, in the same moment, answered on its word,
         // nor on one that was on its way for it.
         machine.ringing();
-        machine.goAhead(0L, rangAt);
+        machine.goAhead(0L, rangAt, true);
         world.advance(60_000L);
         assertDid();
     }
@@ -501,7 +501,7 @@ public class AnswerMachineTest {
     public void aHeldRingIsNoTests() {
         on();
         ringsAsACallCloses(5_000L);
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         theOtherCallIsOver();
         assertFalse(machine.testing());
         // Its own delay, not a test's.
@@ -635,7 +635,7 @@ public class AnswerMachineTest {
     public void aWaitingCallPickedUpBeforeTheGreetingBeganIsTheUsers() {
         on();
         machine.ringing();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         world.advance(0L);
         machine.pathApplied(Checks.PATH_VOICE);
         machine.offHook(true);
@@ -702,7 +702,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         world.advance(0L);
         machine.offHook(true);
         machine.ringing();
@@ -813,7 +813,7 @@ public class AnswerMachineTest {
     public void aCallerGoneBeforeTheGreetingRejectsNobodyAfterTheRing() {
         on();
         machine.ringing();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         world.advance(0L);
         machine.pathApplied(Checks.PATH_VOICE);
         machine.offHook(true);
@@ -832,7 +832,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         world.advance(0L);
         machine.ringing();
         machine.pathApplied(Checks.PATH_NONE);
@@ -975,7 +975,7 @@ public class AnswerMachineTest {
         on();
         inMessage();
         itsCallerHangsUp();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         machine.ringing();
         theOtherCallIsOver();
         world.did.clear();
@@ -989,7 +989,7 @@ public class AnswerMachineTest {
         on();
         world.audioInCall = true;
         machine.ringing();
-        machine.goAhead(0L, world.now);
+        machine.goAhead(0L, world.now, true);
         world.advance(2_000L);
         assertDid();
         world.audioInCall = false;
@@ -1002,7 +1002,7 @@ public class AnswerMachineTest {
         on();
         world.audioInCall = true;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.audioInCall = false;
         machine.pathApplied(Checks.PATH_NONE);
         world.advance(4_900L);
@@ -1016,7 +1016,7 @@ public class AnswerMachineTest {
     public void aCallUpByTheTimeTheTimerFiresIsNotAnswered() {
         on();
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.callUp = true;
         world.advance(5_000L);
         assertDid();
@@ -1027,12 +1027,12 @@ public class AnswerMachineTest {
         on();
         world.emergencyCallback = true;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(60_000L);
         assertDid();
         // Not even a test: whoever rings in its window would be answered.
         machine.idleSignal();
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS + 1_000L);
         assertDid();
@@ -1042,7 +1042,7 @@ public class AnswerMachineTest {
     public void switchingOffDisarms() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         machine.configure(false, 60_000L);
         world.advance(60_000L);
         assertDid();
@@ -1052,7 +1052,7 @@ public class AnswerMachineTest {
     public void withdrawingTheGoAheadDisarms() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         machine.cancelGoAhead();
         world.advance(60_000L);
         assertDid();
@@ -1063,7 +1063,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.advance(1_000L);
@@ -1081,7 +1081,7 @@ public class AnswerMachineTest {
         // for the call to be there.
         on();
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L + 4 * AnswerMachine.AUDIO_POLL_MS);
         assertDid("answer", "mute");
         machine.offHook(true);
@@ -1097,14 +1097,14 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L + AnswerMachine.AUDIO_WAIT_MS + 1_000L);
         assertDid("answer");
         assertEquals(AnswerMachine.State.IDLE, machine.state());
         assertFalse(machine.answeredThisCall());
         // So the next caller is answered, and the user's next call is theirs.
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         assertDid("answer", "answer");
     }
@@ -1114,7 +1114,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         assertDid("answer");
         // The caller's idle arrives a moment after the answer: no call is up.
@@ -1134,7 +1134,7 @@ public class AnswerMachineTest {
         world.audioComes = false;
         world.mixerCall = true;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_POLL_MS);
@@ -1149,7 +1149,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_WAIT_MS + 1_000L);
@@ -1168,7 +1168,7 @@ public class AnswerMachineTest {
         // no message.
         on();
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L + AnswerMachine.AUDIO_POLL_MS);
         assertDid("answer", "mute");
         machine.idleSignal();
@@ -1180,7 +1180,7 @@ public class AnswerMachineTest {
         // And the next caller is answered as ever.
         world.audioInCall = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         assertEquals("answer", world.did.get(world.did.size() - 1));
     }
@@ -1192,7 +1192,7 @@ public class AnswerMachineTest {
         // then the greeting would go into their call.
         on();
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(4_900L);
         world.audioInCall = true;
         world.advance(100L);
@@ -1212,13 +1212,13 @@ public class AnswerMachineTest {
         on();
         world.greetingPresent = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(30_000L);
         assertDid();
         // Nor a test: it plays the same file, and would fail - and the
         // route be blamed for it.
         machine.idleSignal();
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         assertDid();
@@ -1231,7 +1231,7 @@ public class AnswerMachineTest {
         on();
         world.muteTakes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_POLL_MS);
@@ -1268,7 +1268,7 @@ public class AnswerMachineTest {
         on();
         long rang = world.now;
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         long answered = world.now;
         machine.offHook(true);
@@ -1453,7 +1453,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.recordingStopped();
         world.advance(0L);
@@ -1633,7 +1633,7 @@ public class AnswerMachineTest {
         machine.ringing();
         assertEquals(0, world.otherAppCallAsked);
         on();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(30_000L);
         assertDid();
     }
@@ -1822,7 +1822,7 @@ public class AnswerMachineTest {
     @Test
     public void aTestCallAnswersWhileSwitchedOffAndMutesAfterTheCheckTone() {
         machine.configure(false, 60_000L);
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -1839,7 +1839,7 @@ public class AnswerMachineTest {
 
     @Test
     public void aTestIsForOneCall() {
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -1852,7 +1852,7 @@ public class AnswerMachineTest {
 
     @Test
     public void anExpiredTestAnswersNothing() {
-        machine.armTest(true, 1_000L);
+        machine.armTest(true, 1_000L, true);
         world.advance(2_000L);
         machine.ringing();
         world.advance(60_000L);
@@ -1861,7 +1861,7 @@ public class AnswerMachineTest {
 
     @Test
     public void anOutgoingTestTakesTheNextPlacedCall() {
-        machine.armTest(false, 60_000L);
+        machine.armTest(false, 60_000L, true);
         // An outgoing call is in call from the moment it is dialled.
         world.audioInCall = true;
         machine.offHook(false);
@@ -1872,7 +1872,7 @@ public class AnswerMachineTest {
 
     @Test
     public void anIncomingTestIgnoresPlacedCalls() {
-        machine.armTest(true, 60_000L);
+        machine.armTest(true, 60_000L, true);
         machine.offHook(false);
         world.advance(60_000L);
         assertDid();
@@ -1883,7 +1883,7 @@ public class AnswerMachineTest {
         on();
         world.answerWorks = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(60_000L);
         assertDid("answer");
         assertEquals(AnswerMachine.State.IDLE, machine.state());
@@ -1909,14 +1909,14 @@ public class AnswerMachineTest {
         world.advance(1_000L);
         machine.idleSignal();
         world.advance(500L);
-        machine.goAhead(5_000L, firstRang);
+        machine.goAhead(5_000L, firstRang, true);
         world.advance(1_000L);
         machine.ringing();
         world.advance(30_000L);
         assertDid();
         assertEquals(AnswerMachine.State.RINGING, machine.state());
         // Nor when it lands while the next one rings.
-        machine.goAhead(5_000L, firstRang);
+        machine.goAhead(5_000L, firstRang, true);
         world.advance(30_000L);
         assertDid();
     }
@@ -1928,7 +1928,7 @@ public class AnswerMachineTest {
         machine.idleSignal();
         world.advance(60_000L);
         // The app saw the new ring before telephony told this process.
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         machine.ringing();
         world.advance(5_000L);
         assertDid("answer");
@@ -2059,7 +2059,7 @@ public class AnswerMachineTest {
         machine.pathApplied(Checks.PATH_NONE);
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
     }
@@ -2159,7 +2159,7 @@ public class AnswerMachineTest {
         world.mixerCall = true;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.APPLIED_WAIT_MS + 2 * AnswerMachine.AUDIO_POLL_MS);
@@ -2248,7 +2248,7 @@ public class AnswerMachineTest {
         machine.pathApplied(Checks.PATH_NONE);
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.APPLIED_WAIT_MS + 2 * AnswerMachine.AUDIO_POLL_MS);
@@ -2325,7 +2325,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(6_500L);
@@ -2846,7 +2846,7 @@ public class AnswerMachineTest {
 
     @Test
     public void aTestMovedBeforeItsToneHasTheToneAgain() {
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -3158,7 +3158,7 @@ public class AnswerMachineTest {
         // answered over Wi-Fi Calling, its Wi-Fi turned off, was cut 3.5 s
         // in, before its tone was done, and muted only after the tone of the
         // greeting played again.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -3185,7 +3185,7 @@ public class AnswerMachineTest {
     public void eachCallHasItsOwnRestartsAndTone() {
         // A test whose tone went out, its greeting then cut off as often as
         // a call may be.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -3199,7 +3199,7 @@ public class AnswerMachineTest {
         machine.greetingDone();
         machine.callEnded();
         // The next test, cut off before its tone: played again, tone and all.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.offHook(true);
@@ -3356,7 +3356,7 @@ public class AnswerMachineTest {
         on();
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.callUp = true;
@@ -3371,7 +3371,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         machine.configure(true, 0);
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_POLL_MS);
@@ -3441,7 +3441,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.recordingStopped();
         world.advance(0L);
@@ -3509,7 +3509,7 @@ public class AnswerMachineTest {
         machine.recordingStopped();
         world.advance(0L);
         world.did.clear();
-        machine.armTest(false, 60_000L);
+        machine.armTest(false, 60_000L, true);
         world.audioInCall = true;
         machine.offHook(false);
         world.advance(AnswerMachine.TEST_OUTGOING_WAIT_MS);
@@ -3522,7 +3522,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.recordingStopped();
         machine.recordingBack();
@@ -3596,7 +3596,7 @@ public class AnswerMachineTest {
         on();
         world.otherAppCallUp = true;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(30_000L);
         assertDid();
     }
@@ -3605,7 +3605,7 @@ public class AnswerMachineTest {
     public void aMessengerCallStartedWhileItRingsStopsTheAnswer() {
         on();
         machine.ringing();
-        machine.goAhead(10_000L, world.now);
+        machine.goAhead(10_000L, world.now, true);
         world.advance(4_000L);
         world.otherAppCallUp = true;
         world.advance(10_000L);
@@ -3616,7 +3616,7 @@ public class AnswerMachineTest {
     @Test
     public void notEvenATestCallDuringAMessengerCall() {
         on();
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         world.otherAppCallUp = true;
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS + 1_000L);
@@ -3633,7 +3633,7 @@ public class AnswerMachineTest {
         long rang = world.now;
         machine.ringing();
         world.advance(400L);
-        machine.goAhead(5_000L, rang + 400L);
+        machine.goAhead(5_000L, rang + 400L, true);
         world.advance(30_000L);
         assertDid();
         // And it is not held for the next caller either.
@@ -3680,13 +3680,13 @@ public class AnswerMachineTest {
     @Test
     public void aTestRingThatEndedIsNoTestUnderWay() {
         // Or the next test is refused as busy, with no call up.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         assertTrue(machine.testing());
         machine.idleSignal();
         assertFalse(machine.testing());
         // Answered by the user first: the same.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         machine.offHook(true);
         assertFalse(machine.testing());
@@ -3696,7 +3696,7 @@ public class AnswerMachineTest {
     public void aCallOfTheUsersWhileATestWaitsEndsTheTest() {
         // The user called an emergency number while a test waited for its
         // caller: whoever calls back is not answered as the test's.
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.offHook(false);
         machine.callEnded();
         machine.ringing();
@@ -3705,7 +3705,7 @@ public class AnswerMachineTest {
         // A call they answered, while an outgoing test waited: their next
         // call out is theirs too.
         machine.idleSignal();
-        machine.armTest(false, 15_000L);
+        machine.armTest(false, 15_000L, true);
         machine.ringing();
         machine.offHook(true);
         machine.callEnded();
@@ -3755,7 +3755,7 @@ public class AnswerMachineTest {
         machine.configure(true, 0L);
         world.audioInCall = false;
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         world.advance(20_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_POLL_MS);
@@ -3765,7 +3765,7 @@ public class AnswerMachineTest {
     private void armed() {
         on();
         machine.ringing();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         assertEquals(AnswerMachine.State.ARMED, machine.state());
     }
 
@@ -3860,7 +3860,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         world.advance(AnswerMachine.AUDIO_WAIT_MS);
@@ -3869,7 +3869,7 @@ public class AnswerMachineTest {
 
     @Test
     public void aRingAtTheVeryEndOfTheTestWindowIsNotTheTest() {
-        machine.armTest(true, 10_000L);
+        machine.armTest(true, 10_000L, true);
         world.advance(10_000L);
         machine.ringing();
         assertEquals(AnswerMachine.State.RINGING, machine.state());
@@ -3878,7 +3878,7 @@ public class AnswerMachineTest {
 
     @Test
     public void anOutgoingCallAtTheVeryEndOfTheTestWindowIsNotTheTest() {
-        machine.armTest(false, 10_000L);
+        machine.armTest(false, 10_000L, true);
         world.advance(10_000L);
         machine.offHook(false);
         assertEquals(AnswerMachine.State.IDLE, machine.state());
@@ -3888,7 +3888,7 @@ public class AnswerMachineTest {
     @Test
     public void aGoAheadExactlyItsHoldBeforeTheRingStillCounts() {
         on();
-        machine.goAhead(20_000L, 0L);
+        machine.goAhead(20_000L, 0L, true);
         world.advance(AnswerMachine.GO_AHEAD_EARLY_MS);
         machine.ringing();
         assertEquals(AnswerMachine.State.ARMED, machine.state());
@@ -3909,7 +3909,7 @@ public class AnswerMachineTest {
         world.audioInCall = false;
         world.audioComes = false;
         machine.ringing();
-        machine.goAhead(5_000L, world.now);
+        machine.goAhead(5_000L, world.now, true);
         world.advance(5_000L);
         machine.offHook(true);
         machine.talk();
@@ -3927,7 +3927,7 @@ public class AnswerMachineTest {
     /** A test call, answered, its greeting and check tone playing UNMUTED -
      *  the phone's own recording can carry the tone only before the mute. */
     private void testCallGreeting() {
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         world.audioInCall = false;
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
@@ -3953,7 +3953,7 @@ public class AnswerMachineTest {
         // word comes too late to change anything.
         answeredWithGreeting();
         world.did.clear();
-        machine.goAhead(20_000L, world.now);
+        machine.goAhead(20_000L, world.now, true);
         assertEquals(AnswerMachine.State.GREETING, machine.state());
         assertDid();
     }
@@ -3986,7 +3986,7 @@ public class AnswerMachineTest {
         // gives up - an unanswered ring never reaches callEnded, so only the
         // next ring's reset clears what the test set.
         world.greetingPresent = false;
-        machine.armTest(true, 180_000L);
+        machine.armTest(true, 180_000L, true);
         machine.ringing();
         world.advance(AnswerMachine.TEST_ANSWER_MS);
         machine.idleSignal();
@@ -3995,5 +3995,183 @@ public class AnswerMachineTest {
         answeredWithGreeting();
         assertTrue(world.did.contains("greeting"));
         assertFalse(world.did.contains("greeting with check tone"));
+    }
+
+    // The beep switched off (1.22): the app says so with each go-ahead and
+    // each test, and it holds for that call.
+
+    /** As answeredWithGreeting, the go-ahead without the beep. */
+    private void answeredWithNoBeep() {
+        world.audioInCall = false;
+        on();
+        machine.ringing();
+        machine.goAhead(20_000L, world.now, false);
+        world.advance(20_000L);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertEquals("the greeting should have begun", AnswerMachine.State.GREETING, machine.state());
+    }
+
+    @Test
+    public void aGoAheadWithoutTheBeepPlaysTheGreetingAlone() {
+        answeredWithNoBeep();
+        assertDid("answer", "mute", "greeting, no beep", "message started");
+    }
+
+    @Test
+    public void aGoAheadBeforeItsRingKeepsItsWordOnTheBeep() {
+        on();
+        machine.goAhead(5_000L, world.now, false);
+        world.advance(1_000L);
+        machine.ringing();
+        world.advance(5_000L);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertDid("answer", "mute", "greeting, no beep", "message started");
+    }
+
+    @Test
+    public void theNextCallHasItsOwnWordOnTheBeep() {
+        answeredWithNoBeep();
+        machine.greetingDone();
+        machine.callEnded();
+        world.did.clear();
+        answeredWithGreeting();
+        assertDid("answer", "mute", "greeting", "message started");
+    }
+
+    /** Played again as the call moved to Wi-Fi: no beep the second time. */
+    @Test
+    public void aGreetingPlayedAgainEndsAsTheFirst() {
+        answeredWithNoBeep();
+        world.did.clear();
+        movesToTheMixer();
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertDid("stop greeting", "greeting, no beep");
+    }
+
+    @Test
+    public void aTestPlaysWhatCallersHearWithItsTone() {
+        machine.armTest(true, 180_000L, false);
+        machine.ringing();
+        world.advance(AnswerMachine.TEST_ANSWER_MS);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertDid("answer", "greeting with check tone, no beep", "message started");
+    }
+
+    @Test
+    public void anOutgoingTestPlaysWhatCallersHearToo() {
+        machine.armTest(false, 60_000L, false);
+        world.audioInCall = true;
+        machine.offHook(false);
+        world.advance(AnswerMachine.TEST_OUTGOING_WAIT_MS);
+        assertDid("greeting with check tone, no beep", "message started");
+    }
+
+    /** The message starts at the greeting's end at the latest, its longest
+     *  time runs from there, and words begun over the greeting's last are
+     *  kept: what the beep's end marked. */
+    @Test
+    public void withoutTheBeepTheMessageRunsFromTheGreetingsEnd() {
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        long end = world.now;
+        world.advance(AnswerMachine.BEFORE_BEEP_MS);
+        machine.greetingDone();
+        world.advance(60_000L - AnswerMachine.BEFORE_BEEP_MS - 1L);
+        assertFalse(world.did.contains("hang up"));
+        world.advance(1L);
+        assertTrue(world.did.contains("hang up"));
+        assertEquals(end, machine.callEnded().messageStart());
+    }
+
+    /** A "Hello?" as the greeting's last word ends, too short to count as
+     *  words over it, is in the message: the pause is not left out. */
+    @Test
+    public void withoutTheBeepAWordInThePauseIsInTheMessage() {
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        long spoke = world.now;
+        speak(AnswerMachine.SPEECH_MS - 100L);
+        world.advance(AnswerMachine.BEFORE_BEEP_MS - AnswerMachine.SPEECH_MS + 100L);
+        machine.greetingDone();
+        assertEquals(spoke, machine.callEnded().messageStart());
+    }
+
+    /** What a test reports of the caller: all they said from the greeting's
+     *  end, the pause before the word of it comes included - half a second of
+     *  the 0.9 here, and what is left would be told as silence. */
+    @Test
+    public void withoutTheBeepATestCountsWhatIsSaidInThePause() {
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        speak(AnswerMachine.BEFORE_BEEP_MS);
+        machine.greetingDone();
+        speak(400L);
+        assertEquals(900L, machine.callEnded().soundAfterBeepToSay());
+    }
+
+    /** Words begun over the greeting count from its end on. */
+    @Test
+    public void withoutTheBeepWordsOverTheGreetingsEndCountFromIt() {
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        speak(2_000L + AnswerMachine.BEFORE_BEEP_MS);
+        machine.greetingDone();
+        long inPause = machine.callEnded().soundAfterBeepToSay();
+        assertTrue("counted " + inPause, inPause > 400L && inPause <= AnswerMachine.BEFORE_BEEP_MS);
+        // Over before the greeting was: none of it.
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        speak(1_000L);
+        world.advance(3_000L);
+        machine.greetingDone();
+        assertEquals(0L, machine.callEnded().soundAfterBeepToSay());
+    }
+
+    @Test
+    public void withoutTheBeepNoLimitWaitsOutTheSameSilence() {
+        machine.configure(true, 0L);
+        world.audioInCall = false;
+        machine.ringing();
+        machine.goAhead(20_000L, world.now, false);
+        world.advance(20_000L);
+        machine.offHook(true);
+        world.advance(AnswerMachine.AUDIO_POLL_MS);
+        assertEquals(AnswerMachine.State.GREETING, machine.state());
+        long end = world.now;
+        world.advance(AnswerMachine.BEFORE_BEEP_MS);
+        machine.greetingDone();
+        while (!world.did.contains("hang up") && world.now - end < 120_000L) {
+            world.advance(100L);
+        }
+        long quiet = world.now - end;
+        assertTrue("hung up after " + quiet, quiet >= AnswerMachine.SILENCE_HANGUP_MS
+                && quiet <= AnswerMachine.SILENCE_HANGUP_MS + AnswerMachine.SILENCE_CHECK_MS);
+    }
+
+    /** Gone before the greeting was over: nothing was left, beep or none. */
+    @Test
+    public void withoutTheBeepAHangUpDuringTheGreetingLeavesNothing() {
+        answeredWithNoBeep();
+        world.advance(2_000L);
+        assertTrue(machine.callEnded().nothingLeft());
+        answeredWithNoBeep();
+        machine.greetingDone();
+        assertFalse(machine.callEnded().nothingLeft());
+    }
+
+    @Test
+    public void withoutTheBeepWordsOverTheGreetingAreKept() {
+        answeredWithNoBeep();
+        world.advance(6_000L);
+        long spoke = world.now;
+        for (int i = 0; i < 30; i++) {
+            machine.level(AnswerMachine.SOUND_RMS * 2, 20L);
+            world.advance(20L);
+        }
+        machine.greetingDone();
+        assertEquals(spoke - AnswerMachine.PRE_ROLL_MS, machine.callEnded().messageStart());
     }
 }

@@ -117,7 +117,7 @@ class RecorderUpTest {
         recorder.replies["W"] = "WATCH 1 since=1 watching=1 looper=ok mode=0 call=0 events=0 lastevent=0 " +
             "offhooks=0 lastoffhook=0 recording=0 voip=0 voiparmed=0 tracking=${if (wanted.tracking) 1 else 0} " +
             "answer=0 greeting=0 voipapps=${wanted.messengers} quality=${wanted.quality} form=${wanted.form} " +
-            "answering=${wanted.answering} greetingbytes=${wanted.greetingBytes}"
+            "answering=${wanted.answering} greetingbytes=${wanted.greeting.bytes} greetingsum=${wanted.greeting.sum.orEmpty()}"
         assertTrue("the switch on: a mode other than Off is wanted", wanted.mode != 0)
 
         assertTrue(CaptureDaemon.revive(context))

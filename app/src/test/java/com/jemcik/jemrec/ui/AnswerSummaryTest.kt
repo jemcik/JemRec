@@ -115,7 +115,7 @@ class AnswerSummaryTest {
         assertEquals("Run the checks below first", AnswerUi().blocked)
         assertEquals("This phone failed the checks below", AnswerUi(stageOne = failed).blocked)
         assertEquals("Needs exact call tracking, in Settings", AnswerUi(stageOne = passed, callTracking = false).blocked)
-        assertEquals("Record a greeting first", AnswerUi(stageOne = passed).blocked)
+        assertEquals("Add a greeting first", AnswerUi(stageOne = passed).blocked)
         assertNull(AnswerUi(stageOne = passed, greetingSeconds = 6.0).blocked)
     }
 

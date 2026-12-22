@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-4096 JVM tests, no device needed - 3143 for the app, 941 for the daemon and
+4164 JVM tests, no device needed - 3196 for the app, 956 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -885,7 +885,18 @@ hang-up - Recorded, not saved yet, then Answering machine test, never Not
 recorded (1.16.1) - and a test call's greeting moved under it - the stand-in call
 taking communication mode over it, on Android 14 and later - stopped and
 played again on the call-screening route, and again on the call's voice path
-once the mode is back. Then another app's call through
+once the mode is back. Its greeting from an audio file (`greeting_file`, 1.22;
+its files are made by `ffmpeg`, which the Mac needs): an
+MP3 chosen in Android's own picker, JemRec's process ended under it, is the
+greeting whole - each of its two notes as long and as high as in the file - and
+is played whole into a call; a text file named .mp3 is refused, and the picker
+left with Back changes nothing; with the beep switched off on the screen, a
+call's greeting is shorter by the beep alone and its message is kept; a
+greeting exactly as long as the recorder's is sent to it by JemRec's next look
+if it was missed, and not again by the one after, and reaches a recorder that was
+stopped as it was chosen; and nine
+kinds of file (MP3, WAV in 16, 24 bits and floats, Opus, Vorbis, AAC, FLAC, 8 to
+96 kHz) are read whole. Then another app's call through
 Telecom, as Google Meet's are (a stand-in call of the debug build's own): left
 alone, a contact's phone call rung in over it recorded on its own and ended
 where it was hung up, and the stand-in's row in the call log not counted as a

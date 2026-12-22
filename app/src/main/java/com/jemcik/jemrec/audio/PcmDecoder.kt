@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.audio
 
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -15,6 +16,10 @@ import java.nio.ShortBuffer
 internal object PcmDecoder {
 
     private const val TIMEOUT_MS = 10L
+
+    /** Turns of TIMEOUT_MS with nothing from a decoder that has all of its
+     *  input: 5 s. */
+    private const val IDLE_TURNS = 500
     private const val OPUS = "audio/opus"
 
     /** A recording's audio track, as the file describes it. */
@@ -64,7 +69,10 @@ internal object PcmDecoder {
      * good until the next ([PcmCopy]). With [join], Opus packets go to the
      * decoder several to a packet (OpusPackets): the same sound, in fewer
      * trips to the decoder's process. Returns at the end, when told to stop,
-     * or when a decoder that has taken the end of the input goes quiet.
+     * or when a decoder that has taken the end of the input goes quiet: false
+     * for that one, whose sound may not be all there is - and
+     * when [goOn] says no more: asked at every turn, as a decoder that takes
+     * no input and gives no sound calls nothing else.
      * Throws what Android throws for a file it cannot read.
      */
     fun decode(
@@ -75,25 +83,43 @@ internal object PcmDecoder {
         fromUs: Long = 0L,
         untilUs: Long = Long.MAX_VALUE,
         join: Boolean = false,
-    ) {
+    ): Boolean = decode({ it.setDataSource(context, uri, null) }, onFormat, onPcm, fromUs, untilUs, join)
+
+    /** The same, of what [from] gives the extractor. */
+    fun decode(
+        from: (MediaExtractor) -> Unit,
+        onFormat: (sampleRate: Int, channels: Int) -> Unit,
+        onPcm: (pcm: ShortBuffer, atUs: Long) -> Boolean,
+        fromUs: Long = 0L,
+        untilUs: Long = Long.MAX_VALUE,
+        join: Boolean = false,
+        goOn: () -> Boolean = { true },
+    ): Boolean {
         val extractor = MediaExtractor()
         var decoder: BlockCodec? = null
         try {
-            extractor.setDataSource(context, uri, null)
+            from(extractor)
             val track = audioTrack(extractor) ?: error("no audio track")
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             if (fromUs > 0) extractor.seekTo(fromUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val mime = format.getString(MediaFormat.KEY_MIME)!!
+            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val packets = FilePackets(extractor)
+            if (mime == MediaFormat.MIMETYPE_AUDIO_RAW) {
+                val samples = format.getInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                check(samples == AudioFormat.ENCODING_PCM_16BIT) { "samples of kind $samples" }
+                onFormat(format.getInteger(MediaFormat.KEY_SAMPLE_RATE), channels)
+                PlainSound(packets).read(untilUs, goOn, onPcm)
+                return true
+            }
             // Held before it is configured, so the finally releases it if
             // configure or start throws: it leaked until garbage collection,
             // and the list's fill-in met the same file at every refresh.
             val dec = BlockCodec(MediaCodec.createDecoderByType(mime), "decode")
             decoder = dec
             dec.configure(format, encode = false)
-            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             onFormat(format.getInteger(MediaFormat.KEY_SAMPLE_RATE), channels)
-            val packets = FilePackets(extractor)
             // More than two channels are several streams to a packet, framed
             // otherwise: those go as they come.
             val input = if (join && mime == OPUS && channels <= 2) Joining(packets, untilUs) else Plain(packets, untilUs)
@@ -101,13 +127,13 @@ internal object PcmDecoder {
             val copy = PcmCopy()
 
             // A decoder that has taken the end of the input and then goes
-            // quiet must not hold this loop for ever: 5 s, as before.
+            // quiet must not hold this loop for ever (IDLE_TURNS).
             var idleAfterInput = 0
             // EVERY FREE INPUT SLOT AT ONCE, then every chunk that is ready.
             // The decoder runs in a process of its own: handed one packet and
             // waited on for that packet's sound, it stood idle in between.
             // Only when neither side has anything does this wait.
-            decoding@ while (idleAfterInput < 500) {
+            decoding@ while (idleAfterInput < IDLE_TURNS && goOn()) {
                 val worked = feeder.feed()
                 when (val event = dec.next(if (worked) 0 else TIMEOUT_MS)) {
                     null -> if (feeder.done && !worked) idleAfterInput++
@@ -120,12 +146,13 @@ internal object PcmDecoder {
                         // before anything reads it.
                         val pcm = dec.take(event) { buffer -> copy.of(event.info.offset, event.info.size, buffer) }
                         if (pcm != null) beforePcm?.invoke()
-                        val goOn = pcm == null || onPcm(pcm, event.info.presentationTimeUs)
-                        if (!goOn || event.info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break@decoding
+                        val more = pcm == null || onPcm(pcm, event.info.presentationTimeUs)
+                        if (!more || event.info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break@decoding
                     }
                     else -> Unit
                 }
             }
+            return idleAfterInput < IDLE_TURNS
         } finally {
             runCatching { decoder?.release() }
             runCatching { extractor.release() }

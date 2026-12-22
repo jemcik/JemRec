@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.answering.GreetingFile
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recordings.RecordingLibrary
@@ -223,14 +225,28 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> if (uri != null) vm.onFolderChosen(uri) }
-    val pickFolder: (android.net.Uri?) -> Unit = { start -> folderPicker.launch(start) }
+    // Each picker is another app's, and a phone may have it missing or
+    // switched off: Android throws then, and the tap ended JemRec.
+    val choose: (String, () -> Unit) -> Unit = { what, open ->
+        try {
+            open()
+        } catch (_: ActivityNotFoundException) {
+            vm.noAppToChoose(what)
+        }
+    }
+    val pickFolder: (android.net.Uri?) -> Unit = { start -> choose("a folder") { folderPicker.launch(start) } }
     // A notification's Choose again (DeepLink.Kind.CHOOSE_FOLDER).
     LaunchedEffect(vm) { vm.folderPickRequests.collect { start -> pickFolder(start) } }
     // And Whose calls' contact picker, for the same reason.
     val contactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickContact(),
     ) { uri -> if (uri != null) vm.addRuleContact(uri) }
-    val pickContact = { contactPicker.launch(null) }
+    val pickContact = { choose("a contact") { contactPicker.launch(null) } }
+    // And the answering machine's, for a greeting from an audio file.
+    val greetingPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.answer.useFile(uri) }
+    val pickGreeting = { choose("a file") { greetingPicker.launch(GreetingFile.TYPES) } }
     // The record control's question, when turning off would leave JemRec
     // needing Wi-Fi it has not got (MainViewModel.toggleRecording). Here, not
     // in MainScreen, so the screen tests draw it as the app does.
@@ -448,7 +464,7 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                             Screen.WHOSE_CALLS -> WhoseCallsScreen(state, vm, askForCallLog, pickContact)
                             Screen.MESSENGER_CALLS -> MessengerCallsScreen(state, vm)
                             Screen.DIAGNOSTICS -> DiagnosticsScreen(state, vm)
-                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm, askForCallLog)
+                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm, askForCallLog, pickGreeting)
                             Screen.WHEN_OFF -> WhenOffScreen(state, vm)
                             else -> SettingsScreen(state, vm, askForCallLog, pickFolder)
                         }

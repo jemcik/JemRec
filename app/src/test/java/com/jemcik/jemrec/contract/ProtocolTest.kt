@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.contract
 
 import com.jemcik.jemrec.answering.AnswerDiagnostics
+import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recorder.DaemonClient
 import org.junit.Assert.assertEquals
@@ -72,10 +73,23 @@ class ProtocolTest {
         assertEquals(DaemonClient.TakeStart.REFUSED, DaemonClient.parseTakeStart(example("GR", "TAKE busy")))
         assertEquals(DaemonClient.TakeStart.REFUSED, DaemonClient.parseTakeStart(null))
 
+        // The greeting's sum, worked out here as the recorder's WireTest works
+        // it out there: 96000 bytes that count up.
+        val greeting = DaemonClient.parseGreeting(example("GQ", "GREETING"))
+        assertEquals(Greeting.idOf(ByteArray(96_000) { it.toByte() }), greeting)
+        assertEquals(greeting, DaemonClient.parseGreeting(example("GP", "GREETING")))
+        assertEquals(Greeting.idOf(ByteArray(0)), DaemonClient.parseGreeting(example("GD", "GREETING")))
+        // From a recorder before 1.22: the length alone.
+        assertEquals(Greeting.Id(96_000, null), DaemonClient.parseGreeting("GREETING 96000"))
+        assertNull(DaemonClient.parseGreeting("GREETING"))
+        assertNull(DaemonClient.parseGreeting("GREETING many"))
+        assertNull(DaemonClient.parseGreeting(null))
+
         val watch = CaptureDaemon.parseWatch(example("W", "WATCH"))
         assertNotNull("the WATCH example does not parse", watch)
         assertEquals(1761990000000L, watch!!.since)
         assertTrue(watch.watching)
+        assertEquals(Greeting.idOf(ByteArray(0)), watch.greetingId)
 
         val diag = CaptureDaemon.fields(example("XC", "DIAG"), "DIAG 1")
         assertEquals("HONOR", diag!!["maker"])

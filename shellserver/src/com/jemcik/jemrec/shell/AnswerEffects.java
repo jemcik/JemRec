@@ -202,7 +202,7 @@ final class AnswerEffects implements AnswerMachine.Effects {
     }
 
     @Override
-    public void playGreeting(boolean checkTone, int path) {
+    public void playGreeting(boolean checkTone, boolean beep, int path) {
         AnswerMachine machine = Answering.answerMachine;
         if (machine == null) {
             return; // cannot be: the machine is what asks
@@ -221,7 +221,7 @@ final class AnswerEffects implements AnswerMachine.Effects {
         // What the player says is this greeting's alone: one stopped as the
         // call moved can still report a release it saw before the stop
         // (GreetingPlayer.releasedUnder), after the next one began.
-        Answering.greetingPlayer.play(callAudio, route, checkTone, Greeting.FILE, new GreetingPlayer.Listener() {
+        Answering.greetingPlayer.play(callAudio, route, checkTone, beep, Greeting.FILE, new GreetingPlayer.Listener() {
             @Override
             public void checkToneDone() {
                 mainHandler.post(() -> {
@@ -284,7 +284,7 @@ final class AnswerEffects implements AnswerMachine.Effects {
             }
         });
         if (machine.testing()) {
-            // Three seconds into each greeting a test plays - one played
+            // Some way into each greeting a test plays - one played
             // again after its call moved too - the track is up: where did it
             // go, and is the call on Wi-Fi?
             mainHandler.postDelayed(() -> AnswerTest.checkTestRoute(arming, greeting, route, path),

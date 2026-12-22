@@ -52,22 +52,26 @@ internal object SettingsSync {
         val tracking: Boolean,
         val quality: String,
         val form: String,
-        val greetingBytes: Long,
+        val greeting: Greeting.Id,
         val answering: String,
     ) {
-        /** The answering machine switched on: the first field of its wire
-         *  form (AnsweringMachine.wire), as the recorder reads it. */
-        val answeringOn: Boolean get() = answering.substringBefore(',') == "1"
+        val answeringOn: Boolean get() = switchedOn(answering)
     }
 
+    /** The answering machine switched on: the first field of its wire form
+     *  (AnsweringMachine.wire), as the recorder reads it. */
+    private fun switchedOn(answering: String): Boolean = answering.substringBefore(',') == "1"
+
+    fun answeringOn(context: Context): Boolean = switchedOn(AnsweringMachine.wire(context))
+
+    /** Reads the greeting whole (Greeting.id): not on the main thread. */
     fun wanted(context: Context): Wanted = Wanted(
         mode = DaemonClient.currentMode(context),
         messengers = VoipApps.wire(context),
         tracking = CallTracking.enabled(context),
         quality = QualitySetting.wire(context),
         form = MonoCallsSetting.wire(context),
-        // As syncGreeting goes by it: the file's length, 0 for none.
-        greetingBytes = Greeting.file(context).let { if (Greeting.present(context)) it.length() else 0L },
+        greeting = Greeting.id(context),
         answering = AnsweringMachine.wire(context),
     )
 
@@ -87,7 +91,7 @@ internal object SettingsSync {
         if (watch.tracking != wanted.tracking) add(Setting.TRACKING)
         if (watch.quality != wanted.quality) add(Setting.QUALITY)
         if (watch.form != wanted.form) add(Setting.FORM)
-        if (watch.greetingBytes != wanted.greetingBytes && (wanted.answeringOn || wanted.greetingBytes == 0L)) {
+        if (watch.greetingId?.same(wanted.greeting) != true && (wanted.answeringOn || wanted.greeting.bytes == 0L)) {
             add(Setting.GREETING)
         }
         if (watch.answering != wanted.answering) add(Setting.ANSWERING)

@@ -13,10 +13,11 @@ import org.junit.Test
 class ScreenWordsTest {
 
     /** Android's own words the checks wait for or tap: its dialogs and its
-     *  folder picker, not the app's. */
+     *  folder and file pickers, not the app's. */
     private val androids = setOf(
         "Allow wireless debugging on this network?",
         "Always allow on this network",
+        "Download",
         "Show roots",
         "Wait",
     )

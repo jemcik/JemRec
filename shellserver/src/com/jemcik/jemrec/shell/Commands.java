@@ -454,6 +454,9 @@ final class Commands {
             // since boot, is the same clock in the app and here - and a
             // wall-clock step between the ring and now cannot move it.
             final long rang = in.readLong();
+            // The beep after the greeting, since 1.22. The app is never older
+            // than the recorder it started, so it always sends one.
+            final boolean beep = Wire.isBeepWanted(in.read());
             AnswerMachine machine = Answering.answerMachine;
             if (machine == null) {
                 reply(client, Wire.go(null));
@@ -463,7 +466,7 @@ final class Commands {
                 if (delay < 0) {
                     machine.cancelGoAhead();
                 } else {
-                    machine.goAhead(delay, rang);
+                    machine.goAhead(delay, rang, beep);
                 }
                 return machine.state().name();
             });
@@ -564,7 +567,7 @@ final class Commands {
     }
 
     /**
-     * 'G': the greeting. 'Q' how long it is; 'R' and 'S' start and stop a take
+     * 'G': the greeting. 'Q' which one is here; 'R' and 'S' start and stop a take
      * from the microphone; 'T' the take, as four bytes of length and the PCM;
      * 'P' a new greeting, the same way in; 'D' deletes.
      */
@@ -573,7 +576,7 @@ final class Commands {
         int what = in.read();
         switch (what) {
             case 'Q':
-                reply(client, Wire.greeting(Greeting.present() ? Greeting.FILE.length() : 0));
+                reply(client, Greeting.reply());
                 break;
             case 'R':
                 reply(client, Greeting.startTake());
@@ -596,11 +599,11 @@ final class Commands {
                     Ln.i("greeting: the upload ended early, nothing stored: " + e);
                     return;
                 }
-                reply(client, Wire.greeting(Greeting.FILE.length()));
+                reply(client, Greeting.reply());
                 break;
             case 'D':
                 Greeting.delete();
-                reply(client, Wire.greeting(0));
+                reply(client, Greeting.reply());
                 break;
             default:
                 Ln.w("session: unknown greeting command " + what);
@@ -630,8 +633,9 @@ final class Commands {
      * screen for what each answer means to the user.
      *   'C' stage one, no call: one line of key=value.
      *   'A' arm a test call: a byte (1 incoming, 0 outgoing), a name frame,
-     *       the number to dial for an outgoing one, and eight bytes, the app's
-     *       id for this arming, which 'R' names its results with.
+     *       the number to dial for an outgoing one, eight bytes, the app's
+     *       id for this arming, which 'R' names its results with, and a byte,
+     *       0 for no beep after the greeting.
      *   'R' the last test's signals.
      *   'F' the carrier's no-reply forwarding, as the network has it - slow.
      *   'S' a byte of seconds: lengthen it, keeping its number.
@@ -647,6 +651,7 @@ final class Commands {
                 boolean incoming = in.read() == 1;
                 String number = Wire.readName(client.getInputStream());
                 long arming = in.readLong();
+                boolean beep = Wire.isBeepWanted(in.read());
                 AnswerMachine machine = Answering.answerMachine;
                 if (machine == null) {
                     reply(client, Wire.test("none"));
@@ -702,7 +707,8 @@ final class Commands {
                     AnswerTest.testLost = -1;
                     AnswerTest.testAfterBeepMs = -1;
                     AnswerTest.testForm = "none";
-                    machine.armTest(incoming, incoming ? AnswerTest.TEST_INCOMING_WINDOW_MS : AnswerTest.TEST_OUTGOING_WINDOW_MS);
+                    machine.armTest(incoming, incoming ? AnswerTest.TEST_INCOMING_WINDOW_MS
+                            : AnswerTest.TEST_OUTGOING_WINDOW_MS, beep);
                     return true;
                 });
                 if (!Boolean.TRUE.equals(armed)) {
@@ -849,7 +855,8 @@ final class Commands {
                 CallWatch.lastOffHookAt, rec == null ? 0 : rec.startedAt, Voip.apps().size(), Voip.armed(),
                 Tracking.trackingOn, Answering.answerSettings.on, Greeting.present(),
                 String.join(",", Voip.apps()), Quality.bitRate, CallForm.current.wire,
-                Answering.answerSettings.wire(), Greeting.present() ? Greeting.FILE.length() : 0);
+                Answering.answerSettings.wire(), Greeting.present() ? Greeting.FILE.length() : 0,
+                Greeting.present() ? Checks.sumOf(Greeting.FILE) : null);
     }
 
     /**

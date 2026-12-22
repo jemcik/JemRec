@@ -7,9 +7,8 @@ import android.annotation.SuppressLint;
 import android.os.Looper;
 import android.system.Os;
 
-import java.io.FileInputStream;
+import java.io.File;
 import java.lang.reflect.Field;
-import java.security.MessageDigest;
 
 /**
  * The JemRec shell-side capture daemon, and its start. The recorder's own code
@@ -253,22 +252,8 @@ public final class Main {
         if (jar == null || jar.isEmpty()) {
             jar = Paths.JAR_PATH;
         }
-        try (FileInputStream in = new FileInputStream(jar)) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                digest.update(buf, 0, n);
-            }
-            byte[] sum = digest.digest();
-            StringBuilder hex = new StringBuilder();
-            for (int i = 0; i < 4; i++) {
-                hex.append(String.format("%02x", sum[i]));
-            }
-            return hex.toString();
-        } catch (Throwable t) {
-            return "unknown";
-        }
+        String sum = Checks.sumOf(new File(jar));
+        return sum == null ? "unknown" : sum;
     }
 
 }

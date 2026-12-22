@@ -1,5 +1,9 @@
 package com.jemcik.jemrec.shell;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.security.MessageDigest;
+
 /**
  * Small decisions of the daemon's, in plain Java so they can be tested
  * (shellserver/tests: ChecksTest) - each has been got wrong once, or is the
@@ -8,6 +12,31 @@ package com.jemcik.jemrec.shell;
 final class Checks {
 
     private Checks() {
+    }
+
+    /**
+     * The first eight hex digits of [file]'s SHA-256, null if it cannot be
+     * read: how the app tells a file here from its own - this recorder's jar
+     * (Main.BUILD) and the greeting (Wire.greeting). The app works out the
+     * same (Formats.kt's sumOf).
+     */
+    static @Nullable String sumOf(File file) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                digest.update(buf, 0, n);
+            }
+            byte[] sum = digest.digest();
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < 4; i++) {
+                hex.append(String.format("%02x", sum[i]));
+            }
+            return hex.toString();
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** The shell's uid: adb, and the tools run over it. */

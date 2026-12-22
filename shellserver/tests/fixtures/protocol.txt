@@ -45,7 +45,7 @@ M	"OVERLAY ok"	"OVERLAY "	OVERLAY ok
 M	"OVERLAY failed"	"OVERLAY "	OVERLAY failed
 K	startsWith("SKIP ")	"SKIP "	SKIP current
 V	startsWith("VOIP ")	"VOIP "	VOIP 3 armed
-W	parts[0] != "WATCH"	return "WATCH " + WATCH_FORMAT	WATCH 1 since=1761990000000 watching=1 looper=ok mode=1 call=0 events=4 lastevent=1761990100000 offhooks=1 lastoffhook=1761990050000 recording=0 voip=3 voiparmed=0 tracking=1 answer=0 greeting=0 voipapps=com.viber.voip,com.whatsapp,org.telegram.messenger quality=32000 form=stereo answering=0,60,music greetingbytes=0
+W	parts[0] != "WATCH"	return "WATCH " + WATCH_FORMAT	WATCH 1 since=1761990000000 watching=1 looper=ok mode=1 call=0 events=4 lastevent=1761990100000 offhooks=1 lastoffhook=1761990050000 recording=0 voip=3 voiparmed=0 tracking=1 answer=0 greeting=0 voipapps=com.viber.voip,com.whatsapp,org.telegram.messenger quality=32000 form=stereo answering=0,60,music greetingbytes=0 greetingsum=
 F	"gone"	"gone"	gone
 D	reply[0] == 'O'.code.toByte()	ok ? "OK" : "NO"	OK
 D	reply[0] == 'O'.code.toByte()	ok ? "OK" : "NO"	NO
@@ -54,13 +54,13 @@ Y	-	"GO " + state	GO ARMED
 Y	-	"GO none"	GO none
 H	startsWith("HAND ")	"HAND " + state	HAND TALKING
 H	startsWith("HAND ")	"HAND none"	HAND none
-GQ	startsWith("GREETING ")	Wire.greeting(Greeting.present()	GREETING 96000
+GQ	startsWith("GREETING ")	Wire.greeting(FILE.length(), Checks.sumOf(FILE))	GREETING 96000 e2c1f5c5
 GR	"TAKE recording"	"TAKE recording"	TAKE recording
 GR	"TAKE recording"	"TAKE busy"	TAKE busy
 GR	"TAKE call"	"TAKE call"	TAKE call
 GS	startsWith("TAKE ")	Wire.taken(Greeting.stopTake())	TAKE 96000
-GP	"GREETING ${pcm.size}"	Wire.greeting(Greeting.FILE.length())	GREETING 96000
-GD	-	Wire.greeting(0)	GREETING 0
+GP	startsWith("GREETING ")	Wire.greeting(FILE.length(), Checks.sumOf(FILE))	GREETING 96000 e2c1f5c5
+GD	-	Wire.greeting(0, null)	GREETING 0
 XC	"DIAG 1"	"DIAG 1"	DIAG 1 perms=ok incallmusic=1 screening=1 greeting=0 route=music sdk=37 voice=13 soc=SM8850 maker=HONOR model=BKQ-N49
 XA	"TEST armed"	Wire.test("armed")	TEST armed
 XA	"TEST bad-number"	Wire.test("bad-number")	TEST bad-number

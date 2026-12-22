@@ -42,10 +42,14 @@ import java.nio.ShortBuffer
  *  read when is tested off the phone - this file uses nothing of Android
  *  (app/pure-tests). The two that call Android are in CodecAdapters.kt. */
 internal interface Packets {
-    /** When the next packet starts; below 0 at the end. */
+    /** When the next packet starts: below 0 at the end, but before the start
+     *  too - an M4A's first packet is its encoder's run-in, stamped 23 ms
+     *  early (1024 samples of 44.1 kHz). Taken for the end, that made one from
+     *  ffmpeg a file with no sound (the 16 AVD, 2026-12-21). So the end is
+     *  [sampleSize]'s to say. */
     val sampleTime: Long
 
-    /** Its size in bytes; below 0 at the end. */
+    /** Its size in bytes; below 0 at the end, and there alone. */
     val sampleSize: Long
 
     /** The next packet copied into [buffer] at [offset]: its size, or below
@@ -141,7 +145,7 @@ internal class Feeder(private val input: Input, private val codec: CodecInput) {
  * (tmp/torn-tail): on the Android 17 AVD, 2026-12-01, it then decoded no more.
  */
 internal fun Packets.skipEmpty() {
-    while (sampleTime >= 0 && sampleSize == 0L) advance()
+    while (sampleSize == 0L) advance()
 }
 
 /** The file's packets, one to a chunk, as they are. */
@@ -151,7 +155,7 @@ internal class Plain(private val packets: Packets, private val untilUs: Long) : 
     override fun next(chunk: Chunk, room: Int): Boolean {
         packets.skipEmpty()
         val atUs = packets.sampleTime
-        if (atUs < 0 || atUs >= untilUs) return false
+        if (packets.sampleSize < 0 || atUs >= untilUs) return false
         val bytes = chunk.room(packets.sampleSize.toInt())
         if (into.array() !== bytes) into = ByteBuffer.wrap(bytes)
         val size = packets.readSampleData(into, 0)
@@ -183,8 +187,7 @@ internal class Joining(private val packets: Packets, private val untilUs: Long) 
      *  the next time. */
     private fun readAt(at: Int): Int {
         packets.skipEmpty()
-        val atUs = packets.sampleTime
-        if (atUs < 0 || atUs >= untilUs) return -1
+        if (packets.sampleSize < 0 || packets.sampleTime >= untilUs) return -1
         if (at > 0 && packets.sampleSize > read.capacity() - at) return -1
         val size = packets.readSampleData(read, at)
         if (size < 0) return -1

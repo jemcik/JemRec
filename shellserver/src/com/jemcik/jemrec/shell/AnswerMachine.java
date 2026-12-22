@@ -46,6 +46,10 @@ final class AnswerMachine {
     static final long SPEECH_MS = 500L;
     /** Levels in the first moments after the mute may still be the room. */
     static final long SETTLE_MS = 300L;
+
+    /** The pause between the greeting and its beep - played without the beep
+     *  too (GreetingPlayer.run). */
+    static final long BEFORE_BEEP_MS = 500L;
     /** A greeting cut off as the call moved (greetingInterrupted, pathApplied)
      *  is played again at most this often in a call: one that keeps moving is
      *  no call to take a message on. */
@@ -198,11 +202,12 @@ final class AnswerMachine {
         boolean muted();
 
         /** Start the greeting: lead-in, [checkTone] first if asked, the
-         *  greeting, the beep - on the route for a call whose audio takes
-         *  [path] (CallDecisions.greetingRoute). Asynchronous; calls back
-         *  checkToneDone (only with a check tone), then greetingDone - or
-         *  greetingFailed, or greetingInterrupted for one cut off part-way. */
-        void playGreeting(boolean checkTone, int path);
+         *  greeting, [beep] after it if wanted - on the route for a call
+         *  whose audio takes [path] (CallDecisions.greetingRoute).
+         *  Asynchronous; calls back checkToneDone (only with a check tone),
+         *  then greetingDone - or greetingFailed, or greetingInterrupted for
+         *  one cut off part-way. */
+        void playGreeting(boolean checkTone, boolean beep, int path);
 
         void stopGreeting();
 
@@ -418,6 +423,7 @@ final class AnswerMachine {
     private boolean modeKept;
     private long goAheadAt;
     private long goAheadDelayMs;
+    private boolean goAheadBeep;
     private @Nullable Object answerTimer;
     private @Nullable Object audioPoll;
     private long answeredAt;
@@ -429,7 +435,14 @@ final class AnswerMachine {
      *  this phone places, before [testUntil]. */
     private long testUntil;
     private boolean testIncoming;
+    private boolean testBeep;
     private volatile boolean testCall;
+
+    /** Whether the greeting of the call being answered ends in the beep, as
+     *  the app said with its go-ahead or its test: for each call and not a
+     *  setting kept here, so one that rings goes by what was set as it began
+     *  to, and a greeting played again as its call moves ends as the first. */
+    private boolean beep = true;
 
     private volatile long mutedAt;
     private volatile long beepEndedAt;
@@ -610,13 +623,13 @@ final class AnswerMachine {
         if (testRing) {
             testCall = true;
             testUntil = 0;
-            arm(TEST_ANSWER_MS, "test call");
+            arm(TEST_ANSWER_MS, testBeep, "test call");
             return;
         }
         boolean early = goAheadAt > 0 && ringAt - goAheadAt <= GO_AHEAD_EARLY_MS;
         goAheadAt = 0;
         if (early) {
-            arm(goAheadDelayMs, held ? "go-ahead" : "go-ahead came before the ring");
+            arm(goAheadDelayMs, goAheadBeep, held ? "go-ahead" : "go-ahead came before the ring");
         }
     }
 
@@ -624,9 +637,10 @@ final class AnswerMachine {
     static final long TEST_ANSWER_MS = 3_000L;
 
     /** The app's word for the ringing call: answer it [delayMs] after the
-     *  ring began. [rangAt] is when the app saw that ring, on this machine's
-     *  clock (elapsedRealtime, the app's too); 0 if it did not say. */
-    void goAhead(long delayMs, long rangAt) {
+     *  ring began, its greeting with the [wantsBeep] or without. [rangAt] is
+     *  when the app saw that ring, on this machine's clock (elapsedRealtime,
+     *  the app's too); 0 if it did not say. */
+    void goAhead(long delayMs, long rangAt, boolean wantsBeep) {
         if (!enabled) {
             effects.log("answer: go-ahead while switched off, ignored");
             return;
@@ -641,12 +655,13 @@ final class AnswerMachine {
         if (state == State.RINGING && refused) {
             effects.log("answer: a go-ahead for a ring it will not answer, ignored");
         } else if (state == State.RINGING) {
-            arm(delayMs, "go-ahead");
+            arm(delayMs, wantsBeep, "go-ahead");
         } else if (state == State.IDLE || over) {
             // For a ring about to be told, or held: the app may see it before
             // telephony says so, a message's caller just gone (over) too.
             goAheadAt = effects.now();
             goAheadDelayMs = delayMs;
+            goAheadBeep = wantsBeep;
         } else {
             effects.log("answer: go-ahead in state " + state + ", ignored");
         }
@@ -660,8 +675,9 @@ final class AnswerMachine {
         }
     }
 
-    private void arm(long delayMs, String why) {
+    private void arm(long delayMs, boolean wantsBeep, String why) {
         state = State.ARMED;
+        beep = wantsBeep;
         long wait = Math.max(0, ringAt + delayMs - effects.now());
         answerTimer = effects.schedule(this::answerNow, wait);
         effects.log("answer: " + why + " - answering in " + wait + " ms");
@@ -816,7 +832,7 @@ final class AnswerMachine {
             effects.log("answer: Android has not said it applied the call's mode; the greeting goes by the mode asked for");
         }
         playing = true;
-        effects.playGreeting(checkTone, path);
+        effects.playGreeting(checkTone, beep, path);
     }
 
     /**
@@ -1194,14 +1210,26 @@ final class AnswerMachine {
         }
     }
 
-    /** The beep has finished playing. */
+    /** The beep has finished playing - or, without one, the pause it would
+     *  have come after: what is counted from the beep ([beepEndedAt]) is then
+     *  counted from the greeting's own end, before that pause. A caller who
+     *  hears no beep speaks as the words end. */
     void greetingDone() {
         // Not while a cut is under way: a stopped greeting's own end, come
         // between the cut and the greeting played again, is no beep heard.
         if (state != State.GREETING || !playing) {
             return;
         }
-        beepEndedAt = effects.now();
+        long ended = effects.now() - (beep ? 0 : BEFORE_BEEP_MS);
+        if (!beep) {
+            // What the caller said in the pause already: a test's answer of a
+            // second, given as the greeting ends, would lose half of it and be
+            // told as silence. Of a run begun over the greeting, no more than
+            // the pause's part.
+            soundAfterBeepMs = runStartAt >= ended ? runSoundMs
+                    : Math.min(runSoundMs, Math.max(0, lastSoundAt - ended));
+        }
+        beepEndedAt = ended;
         state = State.MESSAGE;
         if (!testCall && maxMessageMs <= 0) {
             silenceWatch = effects.schedule(this::watchSilence, SILENCE_CHECK_MS);
@@ -1210,7 +1238,7 @@ final class AnswerMachine {
             return;
         }
         long limit = testCall ? TEST_MESSAGE_MS : maxMessageMs;
-        messageLimit = effects.schedule(this::limitReached, limit);
+        messageLimit = effects.schedule(this::limitReached, limit - (effects.now() - beepEndedAt));
         effects.log("answer: greeting played; up to " + limit / 1000 + " s of message");
     }
 
@@ -1434,6 +1462,7 @@ final class AnswerMachine {
             // The diagnostics' outgoing test: the far end answers by itself.
             testCall = true;
             testUntil = 0;
+            beep = testBeep;
             answered = true;
             offHookSeen = true;
             answeredAt = effects.now();
@@ -1625,7 +1654,8 @@ final class AnswerMachine {
     // be: only this thread adds to them, and reset() - on the call watch's
     // thread, at a ring or a call's end - zeroes them while this one is not
     // counting (level returns at once until the greeting has muted the
-    // phone, and reset clears that).
+    // phone, and reset clears that). greetingDone sets the second, on that
+    // thread too, before beepEndedAt: until it sees that one, this adds none.
     @SuppressWarnings("NonAtomicVolatileUpdate")
     void level(double rms, long chunkMs) {
         if (mutedAt == 0 || over || rms < SOUND_RMS) {
@@ -1664,9 +1694,11 @@ final class AnswerMachine {
     }
 
     /** Arm a diagnostics test: the next incoming call, or the next call this
-     *  phone places, within [windowMs]. */
-    void armTest(boolean incoming, long windowMs) {
+     *  phone places, within [windowMs], its greeting with the [wantsBeep] or
+     *  without. */
+    void armTest(boolean incoming, long windowMs, boolean wantsBeep) {
         testIncoming = incoming;
+        testBeep = wantsBeep;
         testUntil = effects.now() + windowMs;
         effects.log("answer: test armed for the next " + (incoming ? "incoming" : "outgoing")
                 + " call in " + windowMs / 1000 + " s");

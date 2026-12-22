@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.capture
 
 import android.content.Context
+import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.recorder.DaemonLauncher
 import com.jemcik.jemrec.recorder.NetworkRevive
@@ -132,7 +133,7 @@ object CaptureDaemon {
     suspend fun debuggingOff(context: Context, go: Boolean): DaemonClient.OffReply? = DaemonClient.debuggingOff(context, go)
     suspend fun goAhead(context: Context, delayMs: Int, rangAt: Long): String? = DaemonClient.goAhead(context, delayMs, rangAt)
     suspend fun handOver(context: Context, talk: Boolean): Boolean = DaemonClient.handOver(context, talk)
-    suspend fun greetingBytes(context: Context): Long? = DaemonClient.greetingBytes(context)
+    suspend fun greetingId(context: Context): Greeting.Id? = DaemonClient.greetingId(context)
     suspend fun startTake(context: Context): DaemonClient.TakeStart = DaemonClient.startTake(context)
     suspend fun stopTake(context: Context): Long? = DaemonClient.stopTake(context)
     suspend fun fetchTake(context: Context): ByteArray? = DaemonClient.fetchTake(context)

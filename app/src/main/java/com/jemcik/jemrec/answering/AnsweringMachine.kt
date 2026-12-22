@@ -28,6 +28,7 @@ object AnsweringMachine {
     private const val KEY_DND_SHORT = "answer_dnd_short"
     private const val KEY_STRANGERS_AT_ONCE = "answer_strangers_at_once"
     private const val KEY_LONGEST = "answer_longest_s"
+    private const val KEY_BEEP = "answer_beep"
     private const val KEY_SIM = "answer_sim"
     private const val KEY_ROUTE = "answer_route"
     private const val KEY_ROUTES_BY_PATH = "answer_routes_by_path"
@@ -93,6 +94,15 @@ object AnsweringMachine {
     fun setLongest(context: Context, seconds: Int) {
         require(seconds in LONGEST)
         Prefs.of(context).edit { putInt(KEY_LONGEST, seconds) }
+    }
+
+    /** A beep after the greeting tells the caller when to speak; off, they
+     *  hear the greeting alone. A greeting made elsewhere can end in a tone
+     *  of its own (discussion #146). */
+    fun beep(context: Context): Boolean = Prefs.of(context).getBoolean(KEY_BEEP, true)
+
+    fun setBeep(context: Context, on: Boolean) {
+        Prefs.of(context).edit { putBoolean(KEY_BEEP, on) }
     }
 
     fun sim(context: Context): String = Prefs.of(context).getString(KEY_SIM, SIM_DEFAULT) ?: SIM_DEFAULT
