@@ -43,6 +43,8 @@ object CaptureDaemon {
     const val MODE_OFF = DaemonClient.MODE_OFF
     const val MODE_AUTOMATIC = DaemonClient.MODE_AUTOMATIC
     const val MODE_ON_DEMAND = DaemonClient.MODE_ON_DEMAND
+    const val MODE_AUTOMATIC_APPS = DaemonClient.MODE_AUTOMATIC_APPS
+    const val MODE_ON_DEMAND_APPS = DaemonClient.MODE_ON_DEMAND_APPS
 
     internal typealias Answer = DaemonClient.Answer
     internal typealias QuitReply = DaemonClient.QuitReply

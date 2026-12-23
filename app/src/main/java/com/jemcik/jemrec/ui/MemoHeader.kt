@@ -64,8 +64,8 @@ import com.jemcik.jemrec.ui.theme.memoColors
 internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, panel: (@Composable () -> Unit)? = null) {
     val c = memoColors()
     val haptics = LocalHapticFeedback.current
-    val status = recorderStatus(state)
     val marks = marks(state, answering)
+    val status = recorderStatus(state, marks)
     val (title, titleColor) = when (status) {
         RecorderStatus.READY -> "Ready to record" to c.ready
         RecorderStatus.STARTING -> "Starting..." to c.idle
@@ -123,7 +123,7 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
                 SteadyLine(sizes = { MemoTitle(title, titleColor, fitted = false) }) {
                     Box(Modifier.clearAndSetSemantics { }) { MemoTitle(title, titleColor) }
                 }
-                val instruction = instruction(state)
+                val instruction = instruction(state, marks)
                 SteadyLine(
                     sizes = {
                         MemoMarks(c, marks)
@@ -165,6 +165,7 @@ private fun memoWords(instruction: Instruction): String = when (instruction) {
     Instruction.START_AGAIN -> "Tap to start it again"
     Instruction.TURN_ON_NOTIFICATIONS -> "Tap to turn on notifications"
     Instruction.ALLOW_BACKGROUND -> "Battery Restricted · tap to allow"
+    Instruction.CHOOSE_CALLS -> "All calls off · tap to choose"
 }
 
 /** The state: shrunk to fit one line, unless not [fitted] - the full size,
@@ -208,7 +209,7 @@ private fun MemoMarks(c: MemoColors, marks: Marks, modifier: Modifier = Modifier
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     MemoMark(mark, c)
-                    MemoSmall(if (marks.automatic) "Automatic" else "Asks each call", c.idle)
+                    MemoSmall(memoMode(marks), c.idle)
                 }
                 mark.lit -> MemoMark(
                     mark,
@@ -218,6 +219,14 @@ private fun MemoMarks(c: MemoColors, marks: Marks, modifier: Modifier = Modifier
             }
         }
     }
+}
+
+/** The mode in words, and which calls it is for where not all are: short
+ *  enough for the marks to stay on its line. */
+private fun memoMode(marks: Marks): String = when {
+    marks.phoneCalls -> if (marks.automatic) "Automatic" else "Asks each call"
+    !marks.messengers -> "Messages only"
+    else -> if (marks.automatic) "Messengers only" else "Asks, messengers only"
 }
 
 private fun memoMarkWords(mark: HeaderMark): String = when (mark.setting) {

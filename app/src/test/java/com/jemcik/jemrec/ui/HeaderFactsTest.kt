@@ -197,6 +197,45 @@ class HeaderFactsTest {
         assertEquals("CAN'T ASK", multitrackWord(recorderStatus(asking.copy(notificationsOff = off)), instruction(asking.copy(notificationsOff = off))))
     }
 
+    /** Phone calls switched off: what is still recorded is said in every
+     *  look's mark and words, and nothing left to record is no "ready". */
+    @Test fun withPhoneCallsOffTheHeaderSaysWhatIsLeft() {
+        val off = ready.copy(phoneCalls = false)
+        fun of(messengers: Boolean, answering: Boolean, automatic: Boolean = true) =
+            Marks(automatic, answering, messengers, 0, phoneCalls = false)
+        fun labels(marks: Marks) = litMarks(marks, recorderStatus(off, marks)).map { it.label }
+
+        val apps = of(messengers = true, answering = false)
+        assertEquals(RecorderStatus.READY, recorderStatus(off, apps))
+        assertEquals(listOf("AUTO", "MSG ONLY"), labels(apps))
+        assertEquals("Ready to record. Records messenger calls only, automatically.", headerSpeech(off, apps))
+        val asks = of(messengers = true, answering = false, automatic = false)
+        assertEquals(listOf("ASK", "MSG ONLY"), labels(asks))
+        assertTrue(headerSpeech(off, asks).startsWith("Ready to record. Messenger calls only, and asks before each."))
+
+        // The machine alone: no call is recorded, so no mode applies.
+        val machine = of(messengers = false, answering = true)
+        assertEquals(RecorderStatus.READY, recorderStatus(off, machine))
+        assertEquals(listOf("ANS ONLY"), labels(machine))
+        // "Only" is the header's to say: a setting's own row keeps its mark.
+        assertEquals("ANS", headerMark(Marked.ANSWERING, rowMarks(off, answering = true), RecorderStatus.READY).label)
+        assertTrue(headerSpeech(off, machine).startsWith("Ready to take messages. Calls are not recorded."))
+        // Nothing to ask about either, so its notifications off stop nothing.
+        val quiet = off.copy(automatic = false, notificationsOff = com.jemcik.jemrec.calls.NotificationHealth.Off.ALL)
+        assertEquals(RecorderStatus.READY, recorderStatus(quiet, machine))
+        assertEquals(RecorderStatus.CANNOT, recorderStatus(quiet, asks))
+
+        val nothing = of(messengers = false, answering = false)
+        assertEquals(RecorderStatus.CANNOT, recorderStatus(off, nothing))
+        assertEquals(Instruction.CHOOSE_CALLS, instruction(off, nothing))
+        assertEquals("NO CALLS", multitrackWord(RecorderStatus.CANNOT, Instruction.CHOOSE_CALLS))
+        assertEquals(emptyList<String>(), labels(nothing))
+        assertTrue(headerSpeech(off, nothing).startsWith("Cannot record. Phone calls and messenger calls are off."))
+        // The recorder down, or JemRec off, comes first.
+        assertEquals(Instruction.START_AGAIN, instruction(off.copy(daemonRunning = false), nothing))
+        assertEquals(RecorderStatus.OFF, recorderStatus(off.copy(enabled = false), nothing))
+    }
+
     /** Ask first with the Battery setting Restricted and exact call tracking
      *  off: Android refuses the wake that would put the question up, so no
      *  call is recorded - said as that, with the way to App info; with
@@ -208,6 +247,9 @@ class HeaderFactsTest {
         assertEquals(Instruction.ALLOW_BACKGROUND, instruction(asking))
         assertEquals("CAN'T ASK", multitrackWord(RecorderStatus.CANNOT, instruction(asking)))
         assertTrue(headerSpeech(asking, marks(asking, answering = false)).startsWith("Cannot record. With the battery use Restricted"))
+        // Phone calls off, only a messenger's is asked about, and tracking is
+        // no help to one.
+        assertEquals(RecorderStatus.CANNOT, recorderStatus(asking.copy(callTracking = true, phoneCalls = false)))
         // Tracking on, or Automatic, or not restricted: ready.
         assertEquals(RecorderStatus.READY, recorderStatus(asking.copy(callTracking = true)))
         assertEquals(RecorderStatus.READY, recorderStatus(asking.copy(automatic = true)))
@@ -264,7 +306,7 @@ class HeaderFactsTest {
         assertEquals(
             setOf(
                 Instruction.ALLOW_WIFI, Instruction.PAIR_AGAIN, Instruction.START_AGAIN,
-                Instruction.TURN_ON_NOTIFICATIONS, Instruction.ALLOW_BACKGROUND,
+                Instruction.TURN_ON_NOTIFICATIONS, Instruction.ALLOW_BACKGROUND, Instruction.CHOOSE_CALLS,
             ),
             Instruction.entries.filter { it.tap != null }.toSet(),
         )

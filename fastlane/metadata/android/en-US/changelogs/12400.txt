@@ -1,0 +1,3 @@
+1.24: does your phone record phone calls itself? Switch Phone calls off in Settings, and JemRec leaves them alone: no recording, no question, no notification. Messenger calls are recorded, or asked about, as before.
+
+The header says when only messenger calls are recorded, and the Calls tab says "Phone calls off" beside a phone call it left alone. The answering machine has its own switch, and goes on answering.

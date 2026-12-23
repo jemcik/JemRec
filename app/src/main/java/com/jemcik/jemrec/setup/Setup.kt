@@ -16,6 +16,7 @@ import com.jemcik.jemrec.calls.MissedCalls
 import com.jemcik.jemrec.capture.AudioAccess
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
+import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.KeepPaired
@@ -899,6 +900,7 @@ object Setup {
 
         RecordingStore.clearTree(context)
         RecordingMode.set(context, RecordingMode.AUTOMATIC)
+        PhoneCallsSetting.set(context, true)
         // Setup asks again; until then the banner is back and nothing hides it.
         DebugNotificationCleaner.forget(context)
         // Nor what was said, or put away, of the Battery setting and of

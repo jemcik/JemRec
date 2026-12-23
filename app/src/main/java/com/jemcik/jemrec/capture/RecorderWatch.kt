@@ -48,8 +48,9 @@ internal class RecorderWatch(
      *  30, 32). */
     private val over: (recorderUp: Boolean) -> Unit,
     private val log: (String) -> Unit,
-    /** The call starts the service has heard: one since a revive is the
-     *  revived recorder's own, which says the end too. */
+    /** The call starts the service has heard, and what else showed it that
+     *  the recorder has the call (CallMonitorService.told): one since a
+     *  revive is the revived recorder's own, which says the end too. */
     private val starts: () -> Int = { 0 },
     private val lookMs: Long = LOOK_MS,
     private val retryMs: Long = RETRY_MS,
@@ -65,8 +66,8 @@ internal class RecorderWatch(
      *  call ringing over it (LiveCalls.held; review round 26). Counted
      *  [RING_MS] at most. */
     private val ringIsTheCall: () -> Boolean = { false },
-    /** Its revive brought the recorder back: in this call, as the call's
-     *  service may need to know before the recorder's start arrives (an am,
+    /** The recorder is back, by the watch's revive or, found at a look, some
+     *  other way: in this call, as the call's service may need to know before the recorder's start arrives (an am,
      *  up to 10 s; CallMonitorService.callMaybeOver) - as far as the watch
      *  knows: lost again before its next look, it is not said. */
     private val back: () -> Unit = {},
@@ -151,6 +152,9 @@ internal class RecorderWatch(
             downSinceOut = false
             if (up) {
                 reviveAt = Long.MIN_VALUE
+                // Lost, and back some other way than this watch's try: the
+                // heartbeat, the Wi-Fi watch, the app opened.
+                if (lossSaid) back()
                 lossSaid = false
             }
             if (up || !watching()) continue
@@ -185,7 +189,8 @@ internal class RecorderWatch(
                 // not after what is left of it (review r11, L1).
                 reviveAt = Long.MIN_VALUE
                 back()
-                log("monitor: the recorder is back; it records the rest of the call")
+                lossSaid = false
+                log("monitor: the recorder is back")
             } else {
                 log("monitor: the recorder would not start; trying again in ${retryMs / 1000} s")
                 reviveAt = now() + retryMs

@@ -217,6 +217,7 @@ internal fun Modifier.instructionTap(vm: MainViewModel, instruction: Instruction
             Instruction.START_AGAIN -> vm.startAgain()
             Instruction.TURN_ON_NOTIFICATIONS -> turnOnNotifications()
             Instruction.ALLOW_BACKGROUND -> vm.openBatterySettings()
+            Instruction.CHOOSE_CALLS -> vm.showSettingsAt(SettingsSpot.PHONE_CALLS)
             Instruction.SWITCH_ON, Instruction.SWITCH_ON_OVER_WIFI, Instruction.JOIN_WIFI -> Unit
         }
     }

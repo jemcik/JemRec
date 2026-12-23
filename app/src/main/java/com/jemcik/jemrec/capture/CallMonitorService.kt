@@ -135,11 +135,24 @@ class CallMonitorService : Service() {
     @Volatile
     private var notRecording = false
 
-    /** The recording stopped mid-call - the recorder's own word
-     *  (RECORDING_STOPPED), or the watch finding it gone (onRecorderGone) -
-     *  until it goes on or the call ends. */
+    /** The recording stopped mid-call, by the recorder's own word
+     *  (RECORDING_STOPPED), until it goes on or the call ends. */
     @Volatile
     private var stopped: CallNotice.Stopped? = null
+
+    /** The recorder said lost by the watch (onRecorderGone), and nothing heard
+     *  of it since: told as [stopped]'s "Trying again", over what that says.
+     *  Apart from it, as a loss that was none (onRecorderBack) leaves the
+     *  recorder's own word standing. */
+    @Volatile
+    private var lossSaid = false
+
+    /** Neither word stands: the call is recorded, asked about, left alone or
+     *  over. */
+    private fun nothingStopped() {
+        stopped = null
+        lossSaid = false
+    }
 
     /** Ask first's answer for the call up - Record (true) or Not now - kept
      *  to its end: a recorder started again mid-call joins a phone call, and
@@ -314,7 +327,7 @@ class CallMonitorService : Service() {
         // under the lock the loss is written under (round 24). A messenger's
         // wait starts again at each time out: out, back and out again is no
         // 1.5 s out (round 21).
-        val gate = standDown.holding { Triple(lostRecorder && callStarts == startsAtLoss, callStarts, backSinceLoss) }
+        val gate = standDown.holding { Triple(lostRecorder && callStarts == startsAtLoss, callStarts, endsIt) }
         // Lost, and the revived recorder has said the call: its own end ends
         // it - said, as callMaybeOver says it (review round 25: the release
         // check waited for one of the two lines, and neither came).
@@ -323,7 +336,11 @@ class CallMonitorService : Service() {
         }
         if (outOfTheCall && gate.first) {
             messengerOut?.cancel()
-            val job = callMaybeOver(gate.second, messenger = callApp != null, backAlready = gate.third)
+            // A call whose kind was switched off since it began: a recorder
+            // back leaves it alone and says no end of it, known back yet or
+            // not. Waited for, "Not recording" stood into a redial.
+            val untold = gate.third != true && !stillRecorded()
+            val job = callMaybeOver(gate.second, messenger = callApp != null, backAlready = gate.third != null, untold = untold)
             if (callApp != null) messengerOut = job
         }
     }
@@ -350,15 +367,34 @@ class CallMonitorService : Service() {
     @Volatile
     private var lastJoinedBegunAt = 0L
 
-    /** The watch's revive brought the recorder back since the loss: it is
-     *  in this call, its start perhaps on its way - unless lost again before
-     *  the watch's next look, or its revive begun before a phone call rang
-     *  over a messenger call that then ends under it (the watch starts none
-     *  under such a ring, round 26), or its call ended before it found it:
-     *  the end is then the watch's two looks (review rounds 23, 24; each a
-     *  second fault within seconds). */
+    /** Whether the recorder back since the loss says this call's end. True:
+     *  it records the call or asks about it, its start perhaps on its way;
+     *  or Record was tapped and it took; or it was never gone. False: one
+     *  started since, which leaves the call alone, its kind switched off
+     *  ([stillRecorded]) as it came back (onRecorderBack). Null: not
+     *  known back - by the watch's own revive, or its look that found it up
+     *  again some other way. True is wrong where it is lost again before the
+     *  watch's next look, or its revive began before a phone call rang over
+     *  a messenger call that then ends under it (the watch starts none under
+     *  such a ring, round 26), or its call ended before it found it: the end
+     *  is then the watch's two looks (review rounds 23, 24; each a second
+     *  fault within seconds). */
     @Volatile
-    private var backSinceLoss = false
+    private var endsIt: Boolean? = null
+
+    /** Times the recorder showed after a loss, other than by a start, that it
+     *  has the call: a Record that took, or never gone. To the watch it is
+     *  a start (RecorderWatch's starts): the end is waited for as any
+     *  recorder's, a waiting call's ring no end of it. */
+    @Volatile
+    private var told = 0
+
+    /** Whether a recorder started now would take up the call under way, by
+     *  the switches as they are: Phone calls, or the messenger's own. One
+     *  switched off during its call is recorded to its end by the recorder
+     *  that has it, and left alone by the next. */
+    private fun stillRecorded(): Boolean =
+        callApp?.let { it in com.jemcik.jemrec.calls.VoipApps.enabled(this) } ?: PhoneCallsSetting.of(this)
 
     /** A messenger call's wait out of its mode ([callMaybeOver]), ended by
      *  the mode back in a call or the next time out. */
@@ -369,9 +405,9 @@ class CallMonitorService : Service() {
      *  unless the recorder was back already as the mode left - in this call,
      *  its start on its way (a wake, up to ~34 s - Wakes), its own end to come: ended
      *  here, the call's parts were split between two collectors (round 20).
-     *  Back as the mode left: [backAlready], the watch's revive (it knows,
-     *  no ping wrong about it), or one ping at once for one back some other
-     *  way. Not later: one back since is in no call of this one's - the
+     *  Back as the mode left: [backAlready], the watch's word, its revive or
+     *  a look (it knows, no ping wrong about it), or one ping at once for one
+     *  back since that look. Not later: one back since is in no call of this one's - the
      *  ask of a ping and five more (round 21) took 2.4 s, and a revive
      *  landing in it, the call's end came from the watch ten seconds on,
      *  the next call's start taken for this one's (round 22). A phone call at once:
@@ -381,15 +417,23 @@ class CallMonitorService : Service() {
      *  and not this one, whatever the mode says by then (round 21). A
      *  [messenger] call only once out for [OUT_CONFIRM_MS] without a break:
      *  an app switching its route flips the mode, and the recorder's own
-     *  watch waits as long (Voip.END_CONFIRM_MS; rounds 20 and 21). */
-    private fun callMaybeOver(starts: Int, messenger: Boolean, backAlready: Boolean) = scope.launch {
-        if (backAlready || recorderUpNow(this@CallMonitorService)) {
+     *  watch waits as long (Voip.END_CONFIRM_MS; rounds 20 and 21).
+     *  [untold]: no recorder will say its end, back or not, so none is
+     *  asked. */
+    private fun callMaybeOver(starts: Int, messenger: Boolean, backAlready: Boolean, untold: Boolean) = scope.launch {
+        if (!untold && (backAlready || recorderUpNow(this@CallMonitorService))) {
             Log.i(TAG, "monitor: out of a call, the recorder back in it; its own end ends it")
             return@launch
         }
         if (messenger) delay(OUT_CONFIRM_MS)
         if (messenger && CaptureDaemon.callUp(this@CallMonitorService)) return@launch
-        if (onCallOverUnsaid(endedAt = starts)) Log.i(TAG, "monitor: out of a call, the recorder still lost; the call is over")
+        if (onCallOverUnsaid(endedAt = starts)) {
+            Log.i(
+                TAG,
+                if (untold) "monitor: out of a call no longer recorded; the call is over"
+                else "monitor: out of a call, the recorder still lost; the call is over",
+            )
+        }
     }
 
     /**
@@ -576,7 +620,12 @@ class CallMonitorService : Service() {
     }
 
     /** Nothing left to ask of the call: the question and the button down,
-     *  with the ticket. */
+     *  with the ticket. As a call of its own begins, too, that is not to be
+     *  asked about: the ticket is stored, and one still there is a call
+     *  before's whose end was never heard - its recorder gone before saying
+     *  it, or its wake refused, and this service stopped before its own watch
+     *  saw it. A call taken from the machine with phone calls off offered
+     *  that one's Record (the 12 and 13 AVDs, 2026-12-23). */
     private fun questionOver() {
         RecordPrompt.dismiss(this)
         button.on(CallButton.Event.OVER)
@@ -665,7 +714,11 @@ class CallMonitorService : Service() {
                     // this service holds, as after Not now - by its own word,
                     // as a waiting call ringing has the mode out of a call.
                     held = callInProgress
-                    if (held) RecordPrompt.keepRecord(this@CallMonitorService)
+                    // Not of a messenger's call the recorder back leaves
+                    // alone, found so while this tap was out: it refuses each
+                    // (onRecorderBack).
+                    val noTaker = callApp != null && lostRecorder && callStarts == startsAtLoss && endsIt == false
+                    if (held && !noTaker) RecordPrompt.keepRecord(this@CallMonitorService)
                 }
                 if (callUp && held) watchTheRecorder()
                 if (held) startForegroundCompat()
@@ -685,6 +738,14 @@ class CallMonitorService : Service() {
                     }
                     callInProgress = true
                     recordingNow = true
+                    // Taken by the recorder that came back, seen back yet or
+                    // not: it records the call and says its end, whatever the
+                    // switches say.
+                    if (lostRecorder) {
+                        endsIt = true
+                        told++
+                        nothingStopped()
+                    }
                     // As at any call's start: a failure told of is the call
                     // before's.
                     notRecording = false
@@ -820,12 +881,15 @@ class CallMonitorService : Service() {
         // round 15).
         if (callFiles.size > 1) CallParts.note(this, callFiles.toList())
         if (!sameCall) askAnswer = null
+        // Recorded already, so not asked about; a question asked below puts
+        // its own ticket in the place of one left.
+        if (!sameCall && !recfile.isNullOrBlank()) questionOver()
         // What a recorder lost had recorded belongs to the call up, and is
         // collected at its end: only an end forgets it - not call waiting's
         // second off-hook, which no recorder calls joined (review round 11).
         if (!callInProgress) lostRecorder = false
         callInProgress = true
-        stopped = null
+        nothingStopped()
         watchTheRecorder()
         // A failure told of is the call before's.
         notRecording = false
@@ -911,8 +975,10 @@ class CallMonitorService : Service() {
         callInProgress = true
         watchTheRecorder()
         notRecording = false
-        // A stop said of a call whose end never came is not this one's.
-        stopped = null
+        // A stop said of a call whose end never came is not this one's, nor
+        // is a question.
+        nothingStopped()
+        questionOver()
         testing = test
         messageTicket = java.util.UUID.randomUUID().toString()
         messageCall = call
@@ -986,6 +1052,7 @@ class CallMonitorService : Service() {
         callGoesOn()
         Log.w(TAG, "monitor: the recording stopped mid-call${if (forGood) "" else ", being tried again"}")
         stopped = if (forGood) CallNotice.Stopped.FOR_GOOD else CallNotice.Stopped.TRYING
+        lossSaid = false
         startForegroundCompat()
     }
 
@@ -998,14 +1065,14 @@ class CallMonitorService : Service() {
         val hooks = WatchHooks(
             stopped = ::onRecorderGone,
             over = { up -> onCallOverUnsaid(recorderDown = !up) },
-            starts = { callStarts },
+            starts = { callStarts + told },
             // And a phone call's on hold, a call ringing over it: the held
             // call is still up (LiveCalls.held; review round 26 - the watch
             // ended it two looks into the ring).
             ringIsTheCall = { callApp != null || LiveCalls.held() },
             // Back in this call: the mode leaving it then is no end of it
             // the service makes (callMaybeOver, review round 22).
-            back = { backSinceLoss = true },
+            back = ::onRecorderBack,
         )
         val watch = watchFor(this, hooks) ?: return@holding
         // Awake while it watches: with the recorder gone nothing else holds
@@ -1040,9 +1107,9 @@ class CallMonitorService : Service() {
         var lostMessage: LostMessages.Lost? = null
         val goes = standDown.holding {
             if (!callInProgress) return@holding false
-            stopped = CallNotice.Stopped.TRYING
+            lossSaid = true
             startsAtLoss = callStarts
-            backSinceLoss = false
+            endsIt = null
             // Every read that decides on these is under this lock; the mode
             // listener's one unlocked read of lostRecorder only picks its log
             // line (review round 32 - round 24's order no longer matters).
@@ -1063,6 +1130,39 @@ class CallMonitorService : Service() {
         }
         startForegroundCompat()
     }
+
+    /** The recorder back in this call: which of three, decided once a loss,
+     *  and not where its start or a Record it took has said so already. Never
+     *  gone ([neverGone]): it records on, and what the loss put up is taken
+     *  back. One started since, the call's kind still recorded
+     *  ([stillRecorded]): its start is on its way and "Trying again" stands
+     *  until then. Its kind switched off since it began: that one leaves the
+     *  call alone and says nothing of it, so this does. */
+    private fun onRecorderBack() {
+        val said = standDown.holding {
+            if (!callInProgress || callStarts != startsAtLoss || endsIt != null) return@holding false
+            if (neverGone()) {
+                endsIt = true
+                told++
+                lossSaid = false
+                return@holding true
+            }
+            endsIt = stillRecorded()
+            if (endsIt == true) return@holding false
+            nothingStopped()
+            recordingNow = false
+            // Record has no taker: the new recorder does not see a
+            // messenger's call that is not on its list. A phone call it
+            // sees, and records at a tap.
+            if (callApp != null) questionOver()
+            true
+        }
+        if (said) startForegroundCompat()
+    }
+
+    /** The recorder said lost was not: its pings failed, and no other was
+     *  started here since the file it is recording began. */
+    private fun neverGone(): Boolean = recordingNow && callFiles.isNotEmpty() && !cutSinceBegun(callFiles)
 
     /** The call over, and no recorder said so (RecorderWatch): what its end
      *  would have done here, but the save - the recorder's copy is collected
@@ -1106,7 +1206,7 @@ class CallMonitorService : Service() {
             }
             callInProgress = false
             recordingNow = false
-            stopped = null
+            nothingStopped()
             messageTicket = null
             messageCall = null
             askAnswer = null
@@ -1163,18 +1263,19 @@ class CallMonitorService : Service() {
         callInProgress = true
         recordingNow = true
         notRecording = false
+        questionOver()
         watchTheRecorder()
     }
 
     /** A capture reads again after [onRecordingStopped]. */
     private fun onRecordingBack() {
         callGoesOn()
-        if (stopped == null) {
+        if (stopped == null && !lossSaid) {
             startForegroundCompat()
             return
         }
         Log.i(TAG, "monitor: the recording goes on")
-        stopped = null
+        nothingStopped()
         startForegroundCompat()
     }
 
@@ -1191,10 +1292,13 @@ class CallMonitorService : Service() {
         if (!callInProgress) {
             phoneOutAt = -1
             lastStartAtMs = System.currentTimeMillis()
+            questionOver()
         }
         callInProgress = true
         watchTheRecorder()
         notRecording = false
+        // The recorder heard from, so not lost.
+        lossSaid = false
         messageTaken()
         startForegroundCompat()
     }
@@ -1259,11 +1363,12 @@ class CallMonitorService : Service() {
 
     /** The message is the user's call now: recorded on, with Automatic
      *  recording. In Ask first the recorder stopped at the takeover, and its
-     *  prompt (CALL_STARTED) asks about the rest. */
+     *  prompt (CALL_STARTED) asks about the rest; with phone calls switched
+     *  off it stopped there too, and nothing asks. */
     private fun messageTaken() {
         messageCall = null
         messageTicket = null
-        recordingNow = RecordingMode.of(this) == RecordingMode.AUTOMATIC
+        recordingNow = RecordingMode.of(this) == RecordingMode.AUTOMATIC && PhoneCallsSetting.of(this)
     }
 
     private fun onCallEnded(recfile: String?, incoming: Boolean, dropped: String? = null) {
@@ -1272,7 +1377,7 @@ class CallMonitorService : Service() {
         recorderWatch?.cancel()
         callInProgress = false
         recordingNow = false
-        stopped = null
+        nothingStopped()
         messageTicket = null
         messageCall = null
         askAnswer = null
@@ -1500,12 +1605,14 @@ class CallMonitorService : Service() {
                 callUp = callInProgress,
                 recording = recordingNow,
                 notRecording = notRecording,
-                stopped = stopped,
+                stopped = if (lossSaid) CallNotice.Stopped.TRYING else stopped,
                 messageTicket = messageTicket,
                 testing = testing,
                 checkingRecorder = checkingRecorder,
                 warningOnly = warningOnly,
                 recordTicket = RecordPrompt.ticket(this),
+                phoneCallsOff = callApp == null && !stillRecorded(),
+                messengerOff = callApp != null && !stillRecorded(),
             ),
         )
         val builder = Notification.Builder(this, CHANNEL_ID)
@@ -1790,8 +1897,8 @@ class CallMonitorService : Service() {
 
         /** Whether the recorder answers as a call leaves its mode with the
          *  recorder lost (callMaybeOver): one ping, at once - for one back
-         *  some way other than the watch's revive, which says so itself
-         *  (backSinceLoss). Not the five more the watch asks: their 2.4 s
+         *  since the watch's last look some way other than its own revive,
+         *  which says so itself (endsIt). Not the five more the watch asks: their 2.4 s
          *  let a recorder back after the call took it for one in it (review
          *  round 22). The tests' own. */
         @VisibleForTesting

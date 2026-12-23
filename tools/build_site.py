@@ -1836,7 +1836,8 @@ SETUP = [
     ("p", "**Automatic recording**, in Settings, decides this."),
     ("ul", [
         "**On**, the default: every call is recorded, but for any that **Whose "
-        "calls to record** leaves out, and you are not asked.",
+        "calls to record** leaves out, or phone calls with **Phone calls** off, "
+        "and you are not asked.",
         "**Off**: when a call starts a notification appears with **Record** and "
         "**Not now**, and the phone vibrates, twice, shortly - unless that "
         "notification's vibration is off in Android's settings. Nothing is captured until you tap Record, so the opening "
@@ -1873,6 +1874,19 @@ SETUP = [
           "permissions in JemRec's App info - *Display pop-up windows while "
           "running in the background* and *Show on Lock screen* - which may "
           "hold the button back; not tried on one."),
+
+    ("p", "**Phone calls**, in Settings, is on unless you turn it off - for a phone "
+          "that records phone calls itself, where each would be kept twice. Off, "
+          "JemRec leaves phone calls alone: no recording, no question, no "
+          "notification. Messenger calls go on as set above, and so does the "
+          "answering machine, by its own switch; a call you take from it is not "
+          "recorded from there on, and its notification says so. The switch is for "
+          "the calls after it: one being recorded is recorded to its end. The "
+          "header says that only messenger calls are recorded, and the Calls tab "
+          "says **Phone calls off** beside a phone call it left alone. With no messenger on "
+          "either, no call is recorded, and the row says so - in red with the "
+          "answering machine off too. JemRec has not been "
+          "tried beside a phone's own recorder."),
 
     ("h2", "Exact call tracking"),
     ("p", "**Exact call tracking**, in Settings, is on unless you turn it off. "
@@ -1911,8 +1925,8 @@ SETUP = [
           "The Calls tab says **Left out by your settings** beside a call left "
           "out: there is no recording of it to get back."),
     ("p", "With Automatic recording off, JemRec asks about each call, whoever it "
-          "is with, and your choice here decides only whom the answering machine "
-          "answers."),
+          "is with, and with Phone calls off it records none: your choice here then "
+          "decides only whom the answering machine answers."),
     ("p", "This is not what keeps a recording from auto-delete: for that, tap "
           "the bookmark on it."),
     ("p", "It needs permission to read the call log and your contacts, to tell "
@@ -2096,7 +2110,8 @@ SETUP = [
           "before you took it - or from the caller's first words, if they spoke "
           "first. In **Ask first** it is not: taking the call ends the message "
           "there - what the caller said is kept as the message - and you are "
-          "asked, as at the start of any call, whether to record the rest. "
+          "asked, as at the start of any call, whether to record the rest. With "
+          "**Phone calls** off the message ends there too, and nothing is asked. "
           "Answering machines have always stopped recording when picked up. If "
           "a call that moves between the mobile network and Wi-Fi cuts your "
           "greeting off, it plays again from the start, the way that reaches "
@@ -2268,7 +2283,7 @@ SETUP = [
           "recording may be there still), **Left out by your settings**, **Too short**, "
           "**Recorded, not saved yet** (still on the recorder, collected when it "
           "can be - and right after a call, for the seconds until it is saved), "
-          "**Recording was off**, **Ask first, not recorded**, **Hung up during "
+          "**Recording was off**, **Phone calls off**, **Ask first, not recorded**, **Hung up during "
           "the greeting**, **You hung up at the greeting**, **Answering "
           "machine test**. **Not recorded**, "
           "in red, means recording was on and automatic and nothing was saved, "
@@ -2311,10 +2326,11 @@ SETUP = [
           "now, and if not, what to do; a line of what is on - in Memo in words "
           "and icons, on Deck's LCD as **AUTO** or **ASK**, **ANS**, **MSG** and "
           "**DEL** with the age, in Multitrack as a row of LEDs, lit for what is "
-          "on; the gear "
+          "on - with **Phone calls** off, **MSG ONLY** or **ANS ONLY** for what is "
+          "left, in Memo *Messengers only* or *Messages only*; the gear "
           "for Settings; and the **Recordings** and **Calls** tabs, Recordings "
           "with how many there are. The settings the header marks wear the same "
-          "mark in Settings. With the phone on its side, the header becomes a "
+          "mark in Settings, there always without *ONLY*. With the phone on its side, the header becomes a "
           "panel at the left - the chips and search in it, with their names, the "
           "tabs at its foot - and the list beside it takes the full height."),
 
@@ -2553,7 +2569,8 @@ SETUP = [
     # (the header's state, the line under it, meaning): the words are the
     # app's, read from its header files (header_words).
     ("status", [
-        ("READY", None, "A call would be recorded right now."),
+        ("READY", None, "A call would be recorded right now - with Phone calls "
+         "off, a messenger's, or a caller's message; the marks say which."),
         ("notification", "Recording call", "In the notification, during a call."),
         ("CANNOT", "JOIN_WIFI", "Join any Wi-Fi and it resumes on its own. Usually a "
          "reboot, or a long stretch away from a network."),
@@ -2569,14 +2586,18 @@ SETUP = [
          "as soon as the home screen shows; the line is there for the moment "
          "before."),
         ("CANNOT", "ALLOW_BACKGROUND", "Ask first, with JemRec's battery use set to "
-         "Restricted and exact call tracking off: Android does not let JemRec "
-         "put its question up, so no call is recorded. Tap the line for App "
+         "Restricted, and exact call tracking or Phone calls off: Android does not let JemRec "
+         "put its question up, so no call is recorded - with Phone calls off "
+         "most likely none, as only messenger calls are asked about then. Tap the line for App "
          "info, and allow its background use on its battery page."),
         ("CANNOT", "TURN_ON_NOTIFICATIONS", "Ask first asks in a notification, and "
          "JemRec's notifications - or that one, Record this call? - are off in "
          "Android's settings, so no call is being recorded. Tap the line to turn "
          "them on - or switch on Record button over calls, which asks without "
          "them."),
+        ("CANNOT", "CHOOSE_CALLS", "Phone calls is off, no messenger is switched on, and the "
+         "answering machine is off, so JemRec has nothing to record. Tap the line "
+         "for the Phone calls switch in Settings."),
         ("STARTING", None, "Rebuilding the recorder. A few seconds."),
         ("CHECKING", None, "JemRec has just opened and is looking at the recorder "
          "and your recordings. No mark is lit until it knows: a moment, or a "
@@ -2652,7 +2673,7 @@ SETUP = [
          "goes once JemRec is on. **Remind me**, in Settings → When JemRec "
          "is off, switches it off."],
         ["**A call was not recorded**", "An answered call in your call log has no "
-         "recording. Only with Automatic recording on, and only with call log "
+         "recording. Only with Automatic recording and Phone calls on, and only with call log "
          "access. Tapped, the Calls tab shows the calls not recorded; "
          "**Self-test** checks the recorder."],
         ["**Part of a call not saved**", "The recorder was started again during a "
@@ -2667,7 +2688,10 @@ SETUP = [
          "not be saved is tried again, and the notification goes once it is."],
         ["**Not recording this call**, during a call", "Ask first: the call's own "
          "notification, until you tap **Record** on it, on the prompt or on the "
-         "button over the call. It stays there after Not now."],
+         "button over the call. It stays there after Not now. Or a call you took "
+         "from the answering machine, with **Phone calls** off. Or the rest of "
+         "a call whose switch - **Phone calls**, or its messenger's - you turned "
+         "off during it, once its recorder stopped and was started again."],
         ["**Recording stopped**, during a call", "The call's own notification, "
          "silently: the recording stopped. *Trying again* - its capture failed "
          "more often than the recorder may start it again at once, so it tries "
@@ -2755,6 +2779,8 @@ SETUP = [
         "**Record button over calls** — while Automatic recording is off: a "
         "button on the call's screen to be asked with; see Choosing when to "
         "record.",
+        "**Phone calls** — off, only messenger calls are recorded, for a phone that "
+        "records phone calls itself; see Choosing when to record.",
         "**Whose calls to record** — your contacts (all, all but some, only some, "
         "or none) and numbers not in your contacts. Needs Show who called.",
         "**Answering machine** — off until you turn it on; see The answering "
@@ -2897,7 +2923,7 @@ SETUP = [
           "or is of a newer kind than this JemRec reads, is refused; a single "
           "setting this version cannot use is left out, and JemRec says how many."),
     ("table", (["In the file", "Not in it"], [
-        ["Automatic recording; Whose calls to record, with the people chosen; "
+        ["Automatic recording; Phone calls; Whose calls to record, with the people chosen; "
          "Messenger calls; Exact call tracking",
          "Your recordings, and where they are saved"],
         ["The answering machine's choices",
@@ -3056,7 +3082,7 @@ def header_words() -> dict:
     ui = ROOT / "app/src/main/java/com/jemcik/jemrec/ui"
     want = {"READY", "STARTING", "CHECKING", "OFF", "CANNOT", "SWITCH_ON", "SWITCH_ON_OVER_WIFI",
             "ALLOW_WIFI", "JOIN_WIFI", "PAIR_AGAIN", "START_AGAIN", "TURN_ON_NOTIFICATIONS",
-            "ALLOW_BACKGROUND"}
+            "ALLOW_BACKGROUND", "CHOOSE_CALLS"}
     out = {}
     # The lines that are a tap: the Instruction entries that carry one
     # (HeaderFacts.kt), which Memo draws in its primary colour.
@@ -3072,15 +3098,17 @@ def header_words() -> dict:
                        ("multitrack", "MultitrackHeader.kt")):
         words: dict = {}
         text = (ui / file).read_text()
+        # A look that names Ask first unable to ask, and every call switched
+        # off, apart from a recorder down (MultitrackHeader.multitrackWord):
+        # `RecorderStatus.CANNOT -> when { instruction == ... -> "NO CALLS" ... }`.
+        apart = re.search(r'RecorderStatus\.CANNOT -> when \{(.*?)\n    \}', text, re.S)
+        if apart:
+            for key, line in (("NO_CALLS", r"instruction == Instruction\.CHOOSE_CALLS"),
+                              ("CANNOT_ASK", r"instruction\?\.cannotAsk == true"), ("CANNOT", "else")):
+                words[key] = html.escape(re.search(line + r' -> "([^"]+)"', apart.group(1)).group(1), quote=False)
+            text = text.replace(apart.group(0), "")
         for key, word in re.findall(r'(?:RecorderStatus|Instruction)\.(\w+) -> "([^"]+)"', text):
             words.setdefault(key, html.escape(word, quote=False))
-        # A look that names Ask first unable to ask apart from a recorder down
-        # (MultitrackHeader.multitrackWord):
-        # `RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) "CAN'T ASK" else "NO LINK"`.
-        both = re.search(r'RecorderStatus\.CANNOT -> if \(instruction\?\.cannotAsk == true\) "([^"]+)" else "([^"]+)"', text)
-        if both:
-            words["CANNOT_ASK"] = html.escape(both.group(1), quote=False)
-            words["CANNOT"] = html.escape(both.group(2), quote=False)
         assert want <= set(words), f"{file}: no words for {sorted(want - set(words))}"
         out[look] = words
     return out
@@ -3102,7 +3130,8 @@ def status_html(rows) -> str:
                 w = words[look]
                 off = " off" if state == "OFF" else ""
                 tap = ' class="tap"' if look == "memo" and line in words["taps"] else ""
-                word = w.get("CANNOT_ASK", w[state]) if line in words["cannot_ask"] else w[state]
+                own = "CANNOT_ASK" if line in words["cannot_ask"] else "NO_CALLS" if line == "CHOOSE_CALLS" else state
+                word = w.get(own, w[state])
                 said = f'<b class="{tone[state]}">{word}</b>' + (f"<small{tap}>{w[line]}</small>" if line else "")
                 busy = " busy" if state == "STARTING" else ""
                 mark = {"memo": f'<span class="hd-disc{off}{busy}"><i></i></span>',
@@ -3743,7 +3772,8 @@ FEATURES = [
     ("Messenger calls",
      "WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both "
      "sides, each switched on separately, with the caller&rsquo;s name from "
-     "the app&rsquo;s notification. Android 14+.",
+     "the app&rsquo;s notification. Android 14+. Your phone records phone calls "
+     "itself? Switch <em>Phone calls</em> off, and JemRec records only these.",
      "messenger-calls"),
     ("See every call",
      "The Calls tab is your call log, each call with its recording &mdash; or, "
@@ -4107,6 +4137,19 @@ FAQ = [
      "Android asks you about on each phone do not travel; after an import "
      "JemRec lists what is left to do. <a href=\"setup.html#moving-your-settings\">More in the "
      "manual</a>."),
+    ("My phone already records phone calls. Can JemRec record only messenger calls?",
+     "Yes, since 1.24, on Android 14 or later, where messenger calls can be "
+     "recorded: switch <em>Phone calls</em> off in Settings. JemRec then "
+     "leaves phone calls alone &mdash; no recording, no question, no notification "
+     "&mdash; and still records the messengers you switched on, or asks about "
+     "them, as you set it. The Calls tab says <em>Phone calls off</em> beside a "
+     "phone call it left alone, and the header says that only messenger calls are recorded. The "
+     "answering machine has its own switch, and goes on answering; a call you take "
+     "from it is not recorded from there on. It also keeps two recorders off one "
+     "call, where either may lose a side or its sound &mdash; but for a call the "
+     "answering machine takes. JemRec has not been tried "
+     "beside a phone&rsquo;s own recorder. <a href=\"setup.html#choosing-when-to-record\">More "
+     "in the manual</a>."),
     ("Is a call kept if my phone dies in the middle of it?",
      "Up to a few seconds before it went off, since 1.13.5: the recorder puts "
      "what it has recorded on the phone&rsquo;s storage every 5 seconds, and "
@@ -4555,8 +4598,8 @@ HOW_BODY = f"""
      in the background: none of its jobs runs there, so a recorder that stops
      may stay stopped until something starts JemRec &mdash; you opening it, or
      Android for a reason of its own. With exact call tracking off, a call is saved only when
-     you next open JemRec &mdash; a messenger call most likely too, though that
-     is not measured &mdash; and in Ask first it is not recorded at all.
+     you next open JemRec, and in Ask first it is not recorded at all; a
+     messenger&rsquo;s call most likely so with it on too.
      Auto-delete and the trash&rsquo;s 30 days wait for it as well. JemRec says so, on its home screen and
      once in a notification, with a button to App info, where it is
      changed.</p>
@@ -4897,7 +4940,7 @@ PRIVACY_DATA = [
      "off &mdash; and when you last chose to answer again before a day had "
      "passed, so the answering machine stands down for a day after such a call: "
      "the latest time of each, no number, until the next. Also when recording "
-     "was switched on or off or changed mode, so the Calls tab can say why a "
+     "was switched on or off or changed mode, or phone calls were, so the Calls tab can say why a "
      "call was not recorded: times and the setting only, the last 300 changes. "
      "And, briefly, the recorder&rsquo;s own file names, which hold a time, "
      "a direction and, for a messenger call, which app, no name or number: "
@@ -4951,7 +4994,7 @@ PRIVACY_DATA = [
      "settings</em> is read once, and only the settings taken from it are kept."),
     ("Settings", "the app&rsquo;s private storage", "until you uninstall", "always",
      "The app&rsquo;s own private storage: whether recording is on, whether to "
-     "ask before each call, whether to show each call when it ends, where to "
+     "ask before each call, whether to record phone calls, whether to show each call when it ends, where to "
      "save, how to name files, whose calls to record, which messengers&rsquo; "
      "calls to record, the auto-delete rules, the answering machine&rsquo;s, "
      "what turning JemRec off switches off besides, whether Start without "

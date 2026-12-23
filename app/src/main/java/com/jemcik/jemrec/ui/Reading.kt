@@ -13,6 +13,7 @@ import com.jemcik.jemrec.capture.AudioAccess
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
 import com.jemcik.jemrec.calls.CallButton
+import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
 import com.jemcik.jemrec.playback.PlayThroughSetting
@@ -93,6 +94,7 @@ internal fun asSaved(app: Application, state: UiState): UiState = state.copy(
     keepPairedWaiting = KeepPaired.waiting(app),
     keepPairedRefused = KeepPaired.refused(app),
     automatic = RecordingMode.of(app) == RecordingMode.AUTOMATIC,
+    phoneCalls = PhoneCallsSetting.of(app),
     callButton = CallButton.enabled(app),
     afterCallNotice = AfterCall.enabled(app),
     playThrough = PlayThroughSetting.of(app),

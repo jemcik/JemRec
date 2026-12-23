@@ -138,7 +138,7 @@ internal fun CallHistory.Call.chipFacts(): ChipFacts =
  * to be collected, or a test of the answering machine.
  */
 internal val NOT_RECORDED: Set<Status> = setOf(
-    Status.SKIPPED, Status.TOO_SHORT, Status.RECORDING_OFF, Status.ASK_FIRST, Status.NOT_RECORDED,
+    Status.SKIPPED, Status.TOO_SHORT, Status.RECORDING_OFF, Status.PHONE_CALLS_OFF, Status.ASK_FIRST, Status.NOT_RECORDED,
     Status.NO_RECORDING, Status.GREETING_HANGUP, Status.HUNG_UP_BY_YOU, Status.GREETING_FAILED,
 )
 

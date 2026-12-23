@@ -68,6 +68,8 @@ class CallRulesVerdictTest {
         assertTrue(CallRules.applies(context, t))
         Prefs.of(context).edit { putStringSet("coverage_history", setOf("${t - 1}:ASK_FIRST")) }
         assertFalse(CallRules.applies(context, t))
+        Prefs.of(context).edit { putStringSet("coverage_history", setOf("${t - 1}:PHONE_CALLS_OFF")) }
+        assertFalse("asked for with Record before the switch", CallRules.applies(context, t))
         assertTrue("a recording from before the history: as things are now", CallRules.applies(context, t - 2))
     }
 }

@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
@@ -76,6 +77,7 @@ class ReadingTest : ScreenTest() {
         Recordings.override = null
         CallHistory.override = null
         Waveforms.override = null
+        com.jemcik.jemrec.ui.SettingsPhone.messengers(null)
     }
 
     private fun recording(stamp: String, caller: String) = Recording(
@@ -671,6 +673,31 @@ class ReadingTest : ScreenTest() {
         assertEquals(true, vm.state.value.batteryNotice)
         vm.setAutomatic(true)
         assertEquals(false, vm.state.value.batteryNotice)
+        settle(vm)
+    }
+
+    /** With phone calls off and no messenger recorded Ask first asks about
+     *  nothing: what keeps its question down is no loss, and both of home's
+     *  cards go and come back with the switches, at once. */
+    @Test fun theSwitchesOfWhatIsRecordedSettleHomesCards() {
+        Recordings.override = { emptyList() }
+        com.jemcik.jemrec.capture.RecordingMode.set(app, com.jemcik.jemrec.capture.RecordingMode.ON_DEMAND)
+        com.jemcik.jemrec.capture.PhoneCallsSetting.set(app, false)
+        com.jemcik.jemrec.system.BatteryHealth.dismiss(app)
+        val question = com.jemcik.jemrec.calls.NotificationHealth.Switches(all = false, askFirst = true, problems = false, askFirstQuiet = false)
+        val vm = viewModel(UiState(automatic = false, phoneCalls = false, notificationSwitches = question, batteryRestricted = true))
+        fun cards() = vm.state.value.batteryNotice to vm.state.value.notificationsOff
+        val both = true to com.jemcik.jemrec.calls.NotificationHealth.Off.ASK_FIRST
+        vm.setPhoneCalls(true)
+        assertEquals(both, cards())
+        vm.setPhoneCalls(false)
+        assertEquals(false to null, cards())
+        com.jemcik.jemrec.ui.SettingsPhone.messengers(true)
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = "com.whatsapp" })
+        vm.setVoipApp("com.whatsapp", true)
+        assertEquals(both, cards())
+        vm.setVoipApp("com.whatsapp", false)
+        assertEquals(false to null, cards())
         settle(vm)
     }
 

@@ -12,6 +12,8 @@ import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.CoverageHistory
 import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.capture.PhoneCallsSetting
+import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.hex
 import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
@@ -205,6 +207,10 @@ object DaemonClient {
     const val MODE_OFF = 0
     const val MODE_AUTOMATIC = 1
     const val MODE_ON_DEMAND = 2
+    /** The same two for messenger calls alone, phone calls switched off
+     *  (PhoneCallsSetting; the recorder's CallDecisions.forCall). */
+    const val MODE_AUTOMATIC_APPS = 3
+    const val MODE_ON_DEMAND_APPS = 4
 
     /**
      * What a daemon answers a ping with: the protocol version it speaks and,
@@ -966,6 +972,8 @@ object DaemonClient {
         CoverageHistory.State.SETUP -> MODE_OFF
         CoverageHistory.State.AUTOMATIC -> MODE_AUTOMATIC
         CoverageHistory.State.ASK_FIRST -> MODE_ON_DEMAND
+        CoverageHistory.State.PHONE_CALLS_OFF ->
+            if (RecordingMode.of(context) == RecordingMode.AUTOMATIC) MODE_AUTOMATIC_APPS else MODE_ON_DEMAND_APPS
     }
 
     /**
@@ -1184,14 +1192,21 @@ object DaemonClient {
     /**
      * Push the recording policy to the daemon: OFF (recorder switch off),
      * AUTOMATIC (record every call from off-hook), or ON_DEMAND (record nothing
-     * until the user answers the start-of-call prompt with yes). The shell UID
-     * cannot read the app's prefs, so the daemon has to be told. Best-effort;
-     * a daemon that has never been told records nothing.
+     * until the user answers the start-of-call prompt with yes), or either of
+     * those for messenger calls alone. The shell UID cannot read the app's
+     * prefs, so the daemon has to be told. Best-effort; a daemon that has never
+     * been told records nothing.
+     *
+     * True once it is in the [mode]: it answers with the one in force, and one
+     * from before 1.24 keeps the mode it had when sent one it does not know.
+     * With any answer taken for a yes, the self-test would say "corrected" of
+     * a recorder still recording phone calls. That one is replaced at the next
+     * start, its build being another.
      */
     private suspend fun setDaemonMode(context: Context, mode: Int): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             open(context, COMMAND_SET_ENABLED, byteArrayOf(mode.toByte()), readMs = 1_500).use { socket ->
-                socket.getInputStream().read() >= 0
+                socket.getInputStream().bufferedReader().readLine()?.trim() == mode.toString()
             }
         }.getOrDefault(false)
     }

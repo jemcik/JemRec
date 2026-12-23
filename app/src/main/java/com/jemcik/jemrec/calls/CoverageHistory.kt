@@ -3,6 +3,7 @@ package com.jemcik.jemrec.calls
 import android.content.Context
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.recorder.RecorderSwitch
 
@@ -11,12 +12,13 @@ import com.jemcik.jemrec.recorder.RecorderSwitch
  * first kept - so the Calls tab can say why a call has no recording instead
  * of only that it has none.
  *
- * Three states, from the two settings that decide it: the recorder switch
- * (off records nothing) and the mode (ask-first records only what the user
- * taps Record for). Every change is noted with its time, at the place both
- * settings report to (MissedCalls.coverageChanged) - and a fourth, [State.SETUP],
- * by Start fresh, with what the settings are noted again as setup is done
- * (Setup.markComplete).
+ * Of PHONE calls: those are what the call log lists. Four states, from the
+ * three settings that decide it: the recorder switch (off records nothing),
+ * Phone calls (off leaves them to the phone's own recorder) and the mode
+ * (ask-first records only what the user taps Record for). Every change is
+ * noted with its time, at the place the settings report to
+ * (MissedCalls.coverageChanged) - and a fifth, [State.SETUP], by Start fresh,
+ * with what the settings are noted again as setup is done (Setup.markComplete).
  *
  * ONLY FROM NOW ON. A phone's earlier history was never kept, so a call from
  * before the first entry gets null, "not known" - and the Calls tab says
@@ -31,6 +33,12 @@ internal object CoverageHistory {
 
     enum class State {
         OFF, ASK_FIRST, AUTOMATIC,
+
+        /** Recording on, and phone calls switched off (PhoneCallsSetting),
+         *  whatever the mode. Not [OFF], by which the saver drops a recording:
+         *  one begun before the switch is kept. A build before 1.24 drops it
+         *  ([parse]). */
+        PHONE_CALLS_OFF,
 
         /** Setup undone by Start fresh, until it is done again: nothing is
          *  recorded on purpose, so a call then is no loss to show in red.
@@ -52,11 +60,13 @@ internal object CoverageHistory {
 
     fun current(context: Context): State = when {
         !RecorderSwitch.isOn(context) -> State.OFF
+        !PhoneCallsSetting.of(context) -> State.PHONE_CALLS_OFF
         RecordingMode.of(context) == RecordingMode.ON_DEMAND -> State.ASK_FIRST
         else -> State.AUTOMATIC
     }
 
-    /** Recording on, and Automatic recording on: asked this way everywhere. */
+    /** Phone calls recorded without asking: recording on, Phone calls on, and
+     *  Automatic recording on. Asked this way everywhere. */
     fun automatic(context: Context): Boolean = current(context) == State.AUTOMATIC
 
     /** The settings just changed: note what they are now - or [state], where

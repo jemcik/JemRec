@@ -228,9 +228,10 @@ object VoipApps {
     private const val SHELL = "com.android.shell"
 
     /** The known apps installed on this phone, in the list's order. */
-    fun installed(context: Context): List<App> = KNOWN.filter { app ->
-        runCatching { context.packageManager.getPackageInfo(app.pkg, 0); true }.getOrDefault(false)
-    }
+    fun installed(context: Context): List<App> = KNOWN.filter { isInstalled(context, it.pkg) }
+
+    private fun isInstalled(context: Context, pkg: String): Boolean =
+        runCatching { context.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
     /** The packages switched on. Only known ones, whatever is stored, and
      *  none where messenger calls cannot work ([supported]). */
@@ -240,6 +241,11 @@ object VoipApps {
             .filter { pkg -> KNOWN.any { it.pkg == pkg } }
             .toSet()
     }
+
+    /** Whether a messenger's call would be recorded: one switched on and still
+     *  installed, as the header counts them (HeaderFacts.marks). Android is
+     *  asked of those switched on alone: a few, quick on the main thread. */
+    fun anyRecorded(context: Context): Boolean = enabled(context).any { isInstalled(context, it) }
 
     fun setEnabled(context: Context, pkg: String, on: Boolean) {
         if (!supported(context) || KNOWN.none { it.pkg == pkg }) return

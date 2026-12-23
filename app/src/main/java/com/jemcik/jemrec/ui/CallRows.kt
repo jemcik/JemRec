@@ -102,7 +102,7 @@ private fun Outcome(call: CallHistory.Call, style: TextStyle, tint: Color) {
 
 private fun outcomeMark(call: CallHistory.Call): ImageVector? = when (call.status) {
     Status.NOT_RECORDED, Status.GREETING_FAILED -> Icons.Filled.Warning
-    Status.SKIPPED, Status.TOO_SHORT, Status.RECORDING_OFF, Status.ASK_FIRST, Status.NO_RECORDING -> CallIcons.NotRecorded
+    Status.SKIPPED, Status.TOO_SHORT, Status.RECORDING_OFF, Status.PHONE_CALLS_OFF, Status.ASK_FIRST, Status.NO_RECORDING -> CallIcons.NotRecorded
     Status.GREETING_HANGUP, Status.HUNG_UP_BY_YOU, Status.TEST_CALL -> messageIcon
     Status.IN_TRASH, Status.DELETED -> Icons.Filled.Delete
     Status.RECORDED, Status.PENDING, Status.NOT_CONNECTED, Status.OUT_OF_REACH -> null
@@ -133,6 +133,7 @@ private fun statusWords(call: CallHistory.Call): String = when (call.status) {
     Status.TOO_SHORT -> "Too short"
     Status.PENDING -> "Recorded, not saved yet"
     Status.RECORDING_OFF -> "Recording was off"
+    Status.PHONE_CALLS_OFF -> "Phone calls off"
     Status.ASK_FIRST -> "Ask first, not recorded"
     Status.NOT_RECORDED -> "Not recorded"
     Status.NO_RECORDING -> "No recording"

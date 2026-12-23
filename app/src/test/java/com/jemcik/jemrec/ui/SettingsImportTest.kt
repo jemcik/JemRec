@@ -153,6 +153,7 @@ class SettingsImportTest {
      *  own switches. */
     private fun changeEverything() {
         vm.setAutomatic(false)
+        vm.setPhoneCalls(false)
         vm.answer.setDelay(10)
         vm.answer.setDndShort(false)
         vm.answer.setStrangersAtOnce(true)
@@ -400,6 +401,15 @@ class SettingsImportTest {
         assertEquals("The answering machine should not answer these contacts", ui.peopleLine)
         assertEquals("Not in this phone's contacts, so the answering machine answers this number", ui.people[1].note)
         assertNotNull(ui.changes.first().note)
+        // Phone calls off, the same, and that is the reason said.
+        edit { it.put("record_phone_calls", false) }
+        open()
+        assertEquals("The answering machine should not answer these contacts", ui.peopleLine)
+        assertEquals(
+            "Decides only whom the answering machine answers, while phone calls are not recorded",
+            ui.changes.single { it.title == "Whose calls to record" }.note,
+        )
+        edit { it.put("record_phone_calls", true) }
         // As many people, others than here.
         CallRules.setContacts(app, CallRules.Contacts.ALL_BUT)
         choose(2)

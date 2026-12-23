@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-4260 JVM tests, no device needed - 3292 for the app, 956 for the daemon and
+4310 JVM tests, no device needed - 3339 for the app, 959 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1223,7 +1223,17 @@ Meet and as Teams, the stand-in call from `shellserver/probe/standin`
 recorded, each with its tag, and, as imo, two it plays the rule's wrong way - its call as
 media (`--es usage media`) and the audio mode never set (`--ez mode false`) -
 not recorded, with Copy a report saying which part of the rule each missed;
-removed after. Then Settings' About: the installed version shown as the
+removed after. Then phone calls switched off in Settings (`phone_calls_off`,
+1.24), the row tapped as a person taps it: in Automatic and in Ask first a
+call each way leaves no recording, no question and no wake of the app, and the
+Calls tab reads it as switched off; from Android 14 a stand-in's call as imo is
+recorded, or asked about, and before it the header's *Cannot record* opens the
+row at a tap; a caller is answered and taken over, the message kept and
+nothing recorded after it, which the call's notification says; switched on
+again, a call is recorded, and one it is switched off during is recorded to its
+end - or, its recorder ended then, to that moment, the one brought back leaving
+the rest and the notification saying so until the hang-up; and a question up as
+it is switched off goes with the call. Then Settings' About: the installed version shown as the
 package has it, and *Newest version* handing GitHub's newest release to the
 browser (Android's record of the start). Then Wi-Fi coming back: with a kick of the keep-alive failed twice off Wi-Fi
 and a minute or more from its next try, and no screen up, Wi-Fi's own run has

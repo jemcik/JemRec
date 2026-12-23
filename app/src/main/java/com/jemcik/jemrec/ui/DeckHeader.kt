@@ -93,7 +93,7 @@ internal fun DeckHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
 
 @Composable
 private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColors, modifier: Modifier = Modifier) {
-    val status = recorderStatus(state)
+    val status = recorderStatus(state, marks)
     val off = status == RecorderStatus.OFF
     val ink = if (off) c.inkOff else c.ink
     // Dark: the segments glow, the way a negative LCD's do.
@@ -108,7 +108,7 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
     }
     // Under the word: the marks while it can record; what to do while it
     // cannot - the old header's second line, the Wi-Fi question a tap away.
-    val instruction = instruction(state)
+    val instruction = instruction(state, marks)
     val asks = instruction?.tap != null
     val lcdShape = RoundedCornerShape(8.dp)
     Box(
@@ -165,6 +165,7 @@ private fun deckWords(instruction: Instruction): String = when (instruction) {
     Instruction.START_AGAIN -> "TAP TO START IT AGAIN"
     Instruction.TURN_ON_NOTIFICATIONS -> "TAP TO TURN ON NOTIFICATIONS"
     Instruction.ALLOW_BACKGROUND -> "TAP TO ALLOW BACKGROUND USE"
+    Instruction.CHOOSE_CALLS -> "ALL CALLS OFF · TAP TO CHOOSE"
 }
 
 /** The state in the LCD's dots: shrunk to fit one line, unless not

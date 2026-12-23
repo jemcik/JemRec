@@ -24,12 +24,16 @@ internal enum class RecorderStatus {
      *  landed (reviews, 2026-11-18). */
     CHECKING,
     READY,
-    /** Switched on, and no call can be recorded - the recorder down, or
-     *  Ask first unable to ask: Instruction says what brings it back. */
+    /** Switched on, and no call can be recorded - the recorder down, Ask
+     *  first unable to ask, or every kind of call switched off: Instruction
+     *  says what brings it back. */
     CANNOT,
 }
 
-internal fun recorderStatus(state: UiState): RecorderStatus = when {
+/** [marks]: what is on, for the headers - with neither phone calls nor a
+ *  messenger's recorded and no message taken, JemRec up records nothing. Null
+ *  where only the recorder matters. */
+internal fun recorderStatus(state: UiState, marks: Marks? = null): RecorderStatus = when {
     !state.enabled -> RecorderStatus.OFF
     // Before Starting: the recorder is started again as it is found down,
     // the lists in or not, and the answering machine's and messengers' marks
@@ -37,7 +41,7 @@ internal fun recorderStatus(state: UiState): RecorderStatus = when {
     state.listUnread -> RecorderStatus.CHECKING
     state.starting -> RecorderStatus.STARTING
     state.recorderUnread -> RecorderStatus.CHECKING
-    state.daemonRunning -> if (cannotAsk(state)) RecorderStatus.CANNOT else RecorderStatus.READY
+    state.daemonRunning -> if (marks?.nothingOn == true || marks?.recordsCalls != false && cannotAsk(state)) RecorderStatus.CANNOT else RecorderStatus.READY
     else -> RecorderStatus.CANNOT
 }
 
@@ -52,10 +56,14 @@ internal fun rowStatus(state: UiState): RecorderStatus = recorderStatus(state.co
  *  (NotificationHealth) - or the Battery setting Restricted with exact call
  *  tracking off, where Android refuses the wake that would put the question
  *  up (BatteryHealth; with tracking on, Telecom's bind lets a phone call's
- *  through). Said as "cannot record", not "ready": the header said ready
- *  over a notice saying no call was being recorded. */
+ *  through - no help with phone calls off, where only a messenger's is asked
+ *  about, and one outside Telecom is refused; one through it, as Meet's,
+ *  binds JemRec too, and whether its question then shows is not measured: a
+ *  warning too many rather than a call lost). Said as "cannot record", not
+ *  "ready": the header said ready over a notice saying no call was being
+ *  recorded. */
 internal fun cannotAsk(state: UiState): Boolean =
-    !state.automatic && (askFirstsNotificationsOff(state) || (state.batteryRestricted == true && !state.callTracking))
+    !state.automatic && (askFirstsNotificationsOff(state) || (state.batteryRestricted == true && !(state.callTracking && state.phoneCalls)))
 
 /** Ask first's notifications off: all of JemRec's, or the question's - and
  *  no button over calls to ask with in their place. */
@@ -74,14 +82,24 @@ internal fun callButtonWorks(state: UiState): Boolean = state.callButton && stat
  * The four that change what happens to a call: whether it is recorded without
  * asking ([automatic] - one setting, so AUTO or ASK, never both), answered
  * ([answering]), recorded from a messenger app ([messengers]), and deleted
- * later ([autoDeleteDays], 0 for never). The rest stay in Settings.
+ * later ([autoDeleteDays], 0 for never). The rest stay in Settings - but
+ * [phoneCalls] off, which is said in the mark of what is left, the messengers'
+ * or the answering machine's ("only"), and in the mode's words: forgotten,
+ * that switch loses calls.
  */
 internal data class Marks(
     val automatic: Boolean,
     val answering: Boolean,
     val messengers: Boolean,
     val autoDeleteDays: Int,
-)
+    val phoneCalls: Boolean = true,
+) {
+    /** The mode applies to some call: a phone call, or a messenger's. */
+    val recordsCalls: Boolean get() = phoneCalls || messengers
+
+    /** Not a call recorded, nor a message taken. */
+    val nothingOn: Boolean get() = !recordsCalls && !answering
+}
 
 internal fun marks(state: UiState, answering: Boolean) = Marks(
     automatic = state.automatic,
@@ -95,7 +113,12 @@ internal fun marks(state: UiState, answering: Boolean) = Marks(
     answering = answering && !state.debuggingOff && !state.listUnread,
     messengers = !state.listUnread && state.voipSupported && state.voipInstalled.any { it.pkg in state.voipEnabled },
     autoDeleteDays = state.autoDeleteAfterDays,
+    phoneCalls = state.phoneCalls,
 )
+
+/** [marks] for the settings' own rows: each says what it is set to, and
+ *  "only", what is left with phone calls off, is the header's to say. */
+internal fun rowMarks(state: UiState, answering: Boolean) = marks(state, answering).copy(phoneCalls = true)
 
 /** Auto-delete's age, short: "90D", "6M", "1Y" - as Settings offers them. */
 internal fun ageMark(days: Int): String = when (days) {
@@ -135,17 +158,18 @@ internal fun markFaceTag(mark: HeaderMark) = "markface-${mark.setting}-${if (mar
  * [setting]'s mark, as the header shows it - and as its row in Settings shows
  * it, design C of the canvas's "Settings, three ways" (the user's choice,
  * 2026-10-23: "it will definitely help users to understand what is in the
- * header"). One function for both, so they cannot disagree. With recording
- * off the mode does not apply, so its mark goes out; the others stay - they
- * are still set.
+ * header"). One function for both; what phone calls off changes is the
+ * header's alone (rowMarks): "only", and the mode dark with no call left to
+ * it. With recording off the mode does not apply, so its mark goes out; the
+ * others stay - they are still set.
  */
 internal fun headerMark(setting: Marked, marks: Marks, status: RecorderStatus): HeaderMark {
     // Nothing read yet: no mark lit, as none has been read (CHECKING).
     val read = status != RecorderStatus.CHECKING
     return when (setting) {
-        Marked.MODE -> HeaderMark(setting, if (marks.automatic) "AUTO" else "ASK", read && status != RecorderStatus.OFF)
-        Marked.ANSWERING -> HeaderMark(setting, "ANS", read && marks.answering)
-        Marked.MESSENGERS -> HeaderMark(setting, "MSG", read && marks.messengers)
+        Marked.MODE -> HeaderMark(setting, if (marks.automatic) "AUTO" else "ASK", read && status != RecorderStatus.OFF && marks.recordsCalls)
+        Marked.ANSWERING -> HeaderMark(setting, if (marks.answering && !marks.recordsCalls) "ANS ONLY" else "ANS", read && marks.answering)
+        Marked.MESSENGERS -> HeaderMark(setting, if (marks.messengers && !marks.phoneCalls) "MSG ONLY" else "MSG", read && marks.messengers)
         Marked.AUTO_DELETE -> HeaderMark(
             setting,
             if (marks.autoDeleteDays > 0) "DEL ${ageMark(marks.autoDeleteDays)}" else "DEL",
@@ -190,9 +214,12 @@ internal enum class Instruction(val tap: String? = null, val cannotAsk: Boolean 
      *  the question (rememberTurnOnNotifications). */
     TURN_ON_NOTIFICATIONS("Turn on notifications", cannotAsk = true),
     /** Ask first cannot ask with the Battery setting Restricted and exact
-     *  call tracking off (cannotAsk): a tap opens App info, where it is
-     *  lifted (BatteryHealth). */
+     *  call tracking or phone calls off (cannotAsk): a tap opens App info,
+     *  where it is lifted (BatteryHealth). */
     ALLOW_BACKGROUND("Open App info", cannotAsk = true),
+    /** Phone calls switched off, no messenger on, and no answering machine: a
+     *  tap opens Settings at Phone calls. */
+    CHOOSE_CALLS("Choose which calls to record"),
 }
 
 /**
@@ -202,11 +229,13 @@ internal enum class Instruction(val tap: String? = null, val cannotAsk: Boolean 
  * in a row make the pairing the cause; after one it is a try again, whose
  * tap makes the second.
  */
-internal fun instruction(state: UiState): Instruction? = when (recorderStatus(state)) {
+internal fun instruction(state: UiState, marks: Marks? = null): Instruction? = when (recorderStatus(state, marks)) {
     RecorderStatus.OFF -> if (onNeedsWifi(state)) Instruction.SWITCH_ON_OVER_WIFI else Instruction.SWITCH_ON
     RecorderStatus.CANNOT -> when {
-        // The recorder up, and still no call recorded: Ask first cannot ask -
-        // its notifications off, or the Battery setting in the way.
+        // The recorder up, and still no call recorded: none is to be, or Ask
+        // first cannot ask - its notifications off, or the Battery setting in
+        // the way.
+        state.daemonRunning && marks?.nothingOn == true -> Instruction.CHOOSE_CALLS
         state.daemonRunning -> if (askFirstsNotificationsOff(state)) Instruction.TURN_ON_NOTIFICATIONS else Instruction.ALLOW_BACKGROUND
         !state.onWifi -> Instruction.JOIN_WIFI
         state.networkNotAllowed -> Instruction.ALLOW_WIFI
@@ -244,7 +273,7 @@ private const val MESSENGER_CALLS = "messenger calls"
  * Recordings tab says that, in every look.
  */
 internal fun headerSpeech(state: UiState, marks: Marks): String {
-    val status = recorderStatus(state)
+    val status = recorderStatus(state, marks)
     val first = when (status) {
         RecorderStatus.OFF -> when {
             onNeedsWifi(state) -> "Off, with debugging off. Calls are not recorded; turning on needs Wi-Fi."
@@ -254,8 +283,14 @@ internal fun headerSpeech(state: UiState, marks: Marks): String {
         RecorderStatus.STARTING -> "Starting."
         // Nothing read: nothing said of the settings either.
         RecorderStatus.CHECKING -> return "Checking."
-        RecorderStatus.READY -> if (marks.automatic) "Ready to record. Records automatically." else "Ready to record. Asks before each call."
-        RecorderStatus.CANNOT -> when (instruction(state)) {
+        RecorderStatus.READY -> when {
+            marks.phoneCalls -> if (marks.automatic) "Ready to record. Records automatically." else "Ready to record. Asks before each call."
+            !marks.messengers -> "Ready to take messages. Calls are not recorded."
+            marks.automatic -> "Ready to record. Records messenger calls only, automatically."
+            else -> "Ready to record. Messenger calls only, and asks before each."
+        }
+        RecorderStatus.CANNOT -> when (instruction(state, marks)) {
+            Instruction.CHOOSE_CALLS -> "Cannot record. Phone calls and messenger calls are off."
             Instruction.ALLOW_WIFI -> "Cannot record. Android has not allowed this Wi-Fi."
             Instruction.PAIR_AGAIN -> "Cannot record. Wireless debugging turns JemRec away; pair again."
             Instruction.START_AGAIN -> "Cannot record. The recorder did not start; start it again."
@@ -266,7 +301,8 @@ internal fun headerSpeech(state: UiState, marks: Marks): String {
     }
     val on = buildList {
         if (marks.answering) add("answering machine")
-        if (marks.messengers) add(MESSENGER_CALLS)
+        // With phone calls off, ready, they were just said.
+        if (marks.messengers && (marks.phoneCalls || status != RecorderStatus.READY)) add(MESSENGER_CALLS)
         if (marks.autoDeleteDays > 0) add("auto-delete after ${ageWords(marks.autoDeleteDays)}")
     }
     val onPart = when (on.size) {

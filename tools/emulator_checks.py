@@ -1057,7 +1057,8 @@ def set_up(apk):
     # Setup's keep-paired question answered (keep_paired_asked), or it would
     # stand in front of home for every check: a check of its own sets it.
     set_prefs(setup_complete=True, hide_debug_notification=False, keep_paired_asked=True, file_names="DATE_AND_CALLER",
-              rules_other_numbers=True, call_tracking=True, recorder_enabled=True, recording_mode="AUTOMATIC")
+              rules_other_numbers=True, call_tracking=True, recorder_enabled=True, recording_mode="AUTOMATIC",
+              record_phone_calls=None)
     # Off until a check of its own turns it on: an emulator keeps its data
     # between boots, and a run that ended on an answering check left it on for
     # the call-timing checks of the next.
@@ -2969,7 +2970,7 @@ def _greeting_file():
 # Android 14: SettingsImportTest has those. The two people of its rules are
 # contacts of its own.
 MOVED_SETTINGS = {
-    "recording_mode": "ON_DEMAND", "answer_delay_s": 10, "answer_dnd_short": False, "answer_strangers_at_once": True,
+    "recording_mode": "ON_DEMAND", "record_phone_calls": False, "answer_delay_s": 10, "answer_dnd_short": False, "answer_strangers_at_once": True,
     "answer_longest_s": 120, "answer_beep": False, "call_tracking": False,
     # Light, not Dark: Android would make JemRec's screen anew for that in the
     # middle of the import, and the keep-alive that starts with it could tell
@@ -3170,7 +3171,7 @@ def _settings_file():
     assert on_screen("Add 1 person missing from your contacts"), "the person not found is not said to be left"
     assert on_screen("Turn on the answering machine"), "the answering machine is not said to be left"
     took = "\n".join(sh("cat /data/local/tmp/jemrec-capture.out").splitlines()[took_from:])
-    assert re.search(r"session: recording mode = 2\s*$", took, re.M), f"the recorder not in Ask first:\n{took[-1500:]}"
+    assert re.search(r"session: recording mode = 4\s*$", took, re.M), f"the recorder not in Ask first, phone calls off:\n{took[-1500:]}"
     assert re.search(r"recording: quality 64 kbps from the app\s*$", took, re.M), f"the recorder not at 64 kbps:\n{took[-1500:]}"
     # Told by the import itself, all of it at once.
     told = wait_log(r"settings file: imported, \d+ changed, recorder: sent again: (.*)", 10, "the import to tell the recorder").group(1).strip()
@@ -4390,6 +4391,219 @@ def _answer_takeover_ask_first():
         return "no word before the takeover: nothing kept, the rest asked about; answered in the call log"
     wait_log(r"save: wrote \d+ packets, [\d.]+s from \S+_msg\d+_in", 40, "the message to be saved")
     return "the message kept, the rest asked about; answered in the call log"
+
+
+def phone_calls_off():
+    """Phone calls switched off in Settings, for a phone that records them
+    itself (1.24; discussion #147): in Automatic and in Ask first, a phone
+    call each way leaves no recording, no question and no wake of the app,
+    and the Calls tab says "Phone calls off". From Android 14 a messenger's
+    call - a stand-in as imo - is still recorded, or asked about; before, or
+    with none on, the header says no call can be recorded and its tap brings
+    the row up. A caller is still answered, the message kept, and the call
+    not recorded once the user takes it, which its notification says.
+    Switched on again, a call is recorded. The row is tapped as a person
+    taps it, so the recorder is told by the app."""
+    calls = int(sh("getprop ro.build.version.sdk").strip()) >= 34
+    workdir = tempfile.mkdtemp(prefix="jemrec-phone-calls-off-")
+    try:
+        if calls:
+            adb("install", "-r", "-g", standin_apk(workdir, IMO), check=True, timeout=SLOW_ADB_S)
+            set_prefs(voip_apps={IMO})
+        start_recorder()
+        # Off, whatever the check before left: with it on, the row and the
+        # header say that it still takes messages (before Android 14, where no
+        # messenger's calls are recorded; run 20261223-012306, on 13).
+        diag("answer", "--ez", "on", "false")
+        # And everyone's calls recorded and answered, which `rules` leaves off
+        # for the check after it.
+        set_prefs(rules_other_numbers=True)
+        return _phone_calls_off(calls)
+    except Exception as e:
+        raise RuntimeError(f"{e}\n{what_happened()}") from e
+    finally:
+        quietly(set_prefs, record_phone_calls=None, prompt_ticket=None, recording_mode="AUTOMATIC")
+        quietly(diag, "answer", "--ez", "on", "false")
+        quietly(no_call_left)
+        if calls:
+            quietly(sh, f"am force-stop {IMO}")
+            quietly(set_prefs, voip_apps=None)
+            quietly(adb, "uninstall", IMO)
+        # Left on home: ended with Settings open, JemRec opened again there
+        # (SavedPlace), and battery_restricted, the next check, looked for
+        # home's card on it (12 and 16, 2026-12-22).
+        quietly(sh, f"am force-stop {PKG}")
+        start_recorder_after()
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def _phone_calls_off(calls):
+    sh("logcat -c")
+    left = "Not recorded. Messenger calls still are" if calls else "No call will be recorded"
+    open_settings_row("Phone calls", left, "Phone calls switched off, and what is left said")
+    wait_log(r"session: recording mode = 3\b", 15, "the recorder told: messenger calls only, automatically")
+    header = "Ready to record. Records messenger calls only, automatically." if calls else \
+        "Cannot record. Phone calls and messenger calls are off."
+    tap_until("Back", lambda: header_says(header), 15, "the header to say what is still recorded")
+    if not calls:
+        # Looked for first: tapped, the header is gone, and one look at the
+        # row that came too early would have been the last.
+        wait_for(lambda: on_screen(left)
+                 or tap_node(lambda node: f'content-desc="{header}' in node) and on_screen(left), 15,
+                 "the header's tap to bring up Phone calls' row")
+    sh("input keyevent KEYCODE_HOME")
+
+    def nothing_kept(what):
+        """No recording, no question, and the app not woken for the call."""
+        wait_log(r"recording: phone calls are switched off, not recording this one", 10, f"{what} left to the phone")
+        # Past the end the recorder confirms, where it would tell the app.
+        wait_log(r"callwatch: end confirmed", 20, f"{what} over for the recorder")
+        time.sleep(4)
+        for line in (r"recording: started", r"wake: com\.jemcik\.jemrec\.CALL_", r"monitor: off-hook", r"monitor: call ended", SAVE_SAID):
+            assert count(line) == 0, f"{what}, phone calls off: {re.search(line, log()).group(0)}"
+
+    for mode in ("AUTOMATIC", "ON_DEMAND"):
+        if mode == "ON_DEMAND":
+            set_prefs(recording_mode=mode)
+            start_recorder()
+            sh("input keyevent KEYCODE_HOME")
+        for what in ("a call out", "a call in"):
+            sh("logcat -c")
+            since = device_ms()
+            if what == "a call out":
+                dial(STRANGER_OUT, ring_s=2, talk_s=7)
+            else:
+                ring_in(STRANGER_IN, ring_s=2, talk_s=7)
+            nothing_kept(f"{what} in {mode}")
+            read = calls_tab_readings(since, lambda: None, until="PHONE_CALLS_OFF")
+            assert read and read[-1].split()[-1] == "PHONE_CALLS_OFF", \
+                f"the Calls tab read {what} in {mode} as {said_readings(read) or 'nothing'}"
+        if not calls:
+            continue
+        sh("logcat -c")
+        sh(f"am start -n {IMO}/{STANDIN_CALL} --ei seconds 12")
+        if mode == "ON_DEMAND":
+            wait_log(r"asking whether to record", 20, "the messenger's call asked about")
+        wait_log(rf"voip: call in {IMO} ended", 40, "the messenger's call to end")
+        if mode == "AUTOMATIC":
+            _, _, name = saved()
+            assert re.search(r"_imo(?:_|\.| \()", name), f"saved as {name}, not as imo's"
+        sh(f"am force-stop {IMO}")
+
+    # The answering machine, by its own switch; and its call, taken.
+    set_prefs(recording_mode="AUTOMATIC")
+    start_recorder()
+    answering_on()
+    # With a question left by a call whose end was never heard: not this
+    # call's, whose notification offered its Record (2026-12-23, on 12 and
+    # 13: one left by battery_restricted, whose next recorder replaced the
+    # call's before it said the end).
+    set_prefs(prompt_ticket="left")
+    past_recent_end()
+    sh("logcat -c")
+    since = device_ms()
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"answer: answering", 20, "the answering machine to answer")
+    time.sleep(4)  # as answer_takeover_ask_first
+    said = diag("talk")
+    assert "-> true" in said, said
+    m = wait_log(r"answer: the call was taken(?:; the message so far -> \S+_msg(\d+)_in"
+                 r"| before a word was left)", 15, "the message to be split off")
+    wait_log(r"monitor: the call was taken over", 15, "the app told of the takeover")
+    wait_for(lambda: "Phone calls are off in Settings" in sh("dumpsys notification --noredact"), 10,
+             "the call's notification to say why it is not recorded")
+    adb("emu", "gsm", "cancel", STRANGER_IN)
+    assert count(r"recording: started") == 0, "the call went on being recorded after it was taken"
+    assert count(r"asking whether to record") == 0, "asked about a phone call, phone calls off"
+    why = still_answered(STRANGER_IN, since)
+    assert why == "taken over", f"the call taken over was left answered as {why}"
+    if m.group(1) is not None:
+        wait_log(r"save: wrote \d+ packets, [\d.]+s from \S+_msg\d+_in", 40, "the message to be saved")
+    diag("answer", "--ez", "on", "false")
+
+    sh("logcat -c")
+    on = "Recorded. Turn off if your phone records them itself"
+    open_settings_row("Phone calls", on, "Phone calls switched on again")
+    wait_log(r"session: recording mode = 1\b", 15, "the recorder told: every call")
+    sh("input keyevent KEYCODE_HOME")
+    sh("logcat -c")
+    dial(STRANGER_OUT, ring_s=2, talk_s=6)
+    kept = exact("_out_")
+
+    def switched_mid_call(shown, mode):
+        """The row tapped over the call, by Settings' gear unless it is up."""
+        sh(f"am start -n {PKG}/.MainActivity")
+        if not any("Phone calls" in labels(node) for node in re.findall(r"<node [^>]*>", ui())):
+            tap_until("Settings", "Back", 20, "the Settings gear, during the call")
+            scroll_to("Phone calls")
+        tap_until("Phone calls", shown, 20, "Phone calls switched during the call")
+        wait_log(rf"session: recording mode = {mode}\b", 15, "the recorder told during the call")
+
+    # Switched off during a call being recorded: recorded to its end.
+    sh("input keyevent KEYCODE_HOME")
+    sh("logcat -c")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"callwatch: ringing", 15, "the call to ring")
+    answer_ring("the call switched off during")
+    wait_log(r"recording: started", 15, "the call recorded")
+    switched_mid_call(left, 3)
+    time.sleep(6)
+    hang_up()
+    whole = exact("_in_")
+
+    # And its recorder lost after that: the one brought back leaves the rest
+    # to the phone, which the notification says, and both go with the call -
+    # no recorder says its end (CallMonitorService.endsIt).
+    set_prefs(record_phone_calls=None)
+    start_recorder()
+    sh("input keyevent KEYCODE_HOME")
+    sh("logcat -c")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"callwatch: ringing", 15, "the call to ring")
+    answer_ring("the call whose recorder is lost")
+    wait_log(r"recording: started", 15, "the call recorded")
+    began = time.monotonic()
+    switched_mid_call(left, 3)
+    not_recording = lambda: "Phone calls are off in Settings" in sh("dumpsys notification --noredact")
+    assert not not_recording(), "the call being recorded was said not to be, phone calls switched off during it"
+    talked = time.monotonic() - began
+    sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
+    # By whichever path: the watch's own try, as in stopped_early, whose
+    # first may fail and whose second is 30 s on, or another's after a look
+    # found it gone, which the next look finds. One before any look did is
+    # never seen, and the wait below would run out; nothing here starts one.
+    wait_for(recorder_answers, 90, "the recorder brought back during the call", step=1)
+    wait_for(not_recording, 15, "the call's notification to say the rest is not recorded")
+    time.sleep(3)
+    assert count(r"recording: started") == 1, "the recorder brought back recorded a phone call, phone calls off"
+    hang_up()
+    wait_log(r"monitor: out of a call no longer recorded; the call is over", 10, "the call over as it ended")
+    wait_for(lambda: not not_recording(), 10, "the call's notification gone with it")
+    # Collected by the keep-alive's run, which the call's end kicks.
+    part = float(wait_log(r"save: wrote \d+ packets, ([\d.]+)s from \S+", 90, "the part before the loss to be saved").group(1))
+    assert part + undelivered() > talked - 2, f"{part:.1f} s kept of the {talked:.1f} s recorded before the recorder was ended"
+
+    # And with its question up: taken down as the call ends.
+    set_prefs(record_phone_calls=None, recording_mode="ON_DEMAND")
+    start_recorder()
+    sh("input keyevent KEYCODE_HOME")
+    sh("logcat -c")
+    adb("emu", "gsm", "call", STRANGER_IN)
+    wait_log(r"callwatch: ringing", 15, "the call to ring")
+    answer_ring("the call asked about")
+    wait_log(r"asking whether to record", 20, "the call asked about")
+    wait_for(question_posted, 10, "the question")
+    switched_mid_call(left, 4)
+    assert question_posted(), "the question went as phone calls were switched off, its call still up"
+    hang_up()
+    wait_log(r"monitor: call ended", 25, "the app told the call it asked about is over")
+    wait_for(lambda: not question_posted(), 10, "the question taken down")
+    return ("four phone calls left to the phone, in Automatic and in Ask first; "
+            + ("a messenger's call recorded, and one asked about; " if calls else "the header says none can be recorded, and its tap opens the row; ")
+            + ("the message kept, " if m.group(1) is not None else "no word before the takeover, ")
+            + f"its call not recorded once taken; switched on again: {kept}; "
+            + f"switched off during a call: {whole}; its recorder lost then: {part:.1f} s kept of {talked:.1f} s, the rest left to the phone, "
+            + "and the notification gone with the call; a question up taken down at the end")
 
 
 DUMP_SPLIT = "jemrec_dump_ends_here"  # between what uiautomator said and the file
@@ -11289,6 +11503,34 @@ def battery_restricted():
         dial(CONTACT, ring_s=2, talk_s=6)
         assert "asking whether to record" in log(), "Ask first did not ask, Restricted with tracking on"
         said.append("Ask first, Restricted, tracking on: asked")
+        release()
+        # With phone calls off only a messenger's call is asked about, and
+        # Telecom binds nothing for one outside it: refused, tracking on or
+        # not, and the header says so (HeaderFacts.cannotAsk). Inferred until
+        # 1.24, when this was written to measure it.
+        if int(sh("getprop ro.build.version.sdk").strip()) >= 34:
+            workdir = tempfile.mkdtemp(prefix="jemrec-restricted-")
+            adb("install", "-r", "-g", standin_apk(workdir, IMO), check=True, timeout=SLOW_ADB_S)
+            try:
+                set_prefs(record_phone_calls=False, voip_apps={IMO})
+                start_recorder()
+                sh(restricted)
+                sh(f"am force-stop {PKG}")
+                sh(f"am start -n {PKG}/.MainActivity")
+                wait_for(lambda: re.search(r'text="Battery Restricted . tap to allow"', ui()), 20,
+                         "the header to say Ask first cannot ask, phone calls off and the battery Restricted")
+                to_background("Ask first, Battery Restricted, phone calls off")
+                sh(f"am start -n {IMO}/{STANDIN_CALL} --ei seconds 12")
+                wait_for(lambda: re.search(r"CALL_STARTED.*no service started", capture_log()), 30,
+                         "Android to refuse the messenger's question")
+                wait_log(rf"voip: call in {IMO} ended", 40, "the messenger's call to end")
+                assert "asking whether to record" not in log(), "a messenger's call was asked about, Battery Restricted"
+                said.append("Ask first, Restricted, phone calls off: a messenger's call not asked about, the header saying so")
+            finally:
+                quietly(sh, f"am force-stop {IMO}")
+                quietly(set_prefs, record_phone_calls=None, voip_apps=None)
+                quietly(adb, "uninstall", IMO)
+                shutil.rmtree(workdir, ignore_errors=True)
         set_prefs(recording_mode="AUTOMATIC")
         release()
 
@@ -12542,7 +12784,7 @@ def off_reminder():
 CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
           answer_strangers, answer_after_call, answer_during_voip, mute_after_app_call,
-          answer_after_emergency, answer_takeover_ask_first, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
+          answer_after_emergency, answer_takeover_ask_first, phone_calls_off, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file,
@@ -12622,14 +12864,14 @@ TAGS = {
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
              "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough",
-             "aftercall_delete_undo", "folder_out_of_reach"),
+             "aftercall_delete_undo", "folder_out_of_reach", "phone_calls_off"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules", "answer_strangers", "answer_after_call",
                "answer_during_voip", "mute_after_app_call",
-               "answer_after_emergency", "answer_takeover_ask_first", "test_call_wifi", "greeting_moves",
+               "answer_after_emergency", "answer_takeover_ask_first", "phone_calls_off", "test_call_wifi", "greeting_moves",
                "greeting_file", "side_capture", "framework_restart_message", "framework_restart_own_call"),
     "messenger": ("answer_during_voip", "mute_after_app_call", "app_call", "mode_switch", "app_call_in_front", "app_call_ringing",
-                  "app_call_not_listed", "messenger_recorder_lost", "new_messengers", "quiet_side", "speaker_leak",
+                  "app_call_not_listed", "messenger_recorder_lost", "new_messengers", "phone_calls_off", "quiet_side", "speaker_leak",
                   "ear_echo", "loud_enough"),
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
     "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
@@ -12646,7 +12888,7 @@ TAGS = {
                   "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
                   "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
-    "ask": ("answer_takeover_ask_first", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
+    "ask": ("answer_takeover_ask_first", "phone_calls_off", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
              "killed_mid_save", "reinstall",
@@ -12682,7 +12924,11 @@ VERSIONED = {
     "app_call_in_front": (34,), "app_call_ringing": (34, 35),
     "app_call_not_listed": (35,),
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
-    "usb_mode": (34,), "new_messengers": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
+    "usb_mode": (34,), "new_messengers": (34,), "phone_calls_off": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
+    # battery_restricted: a messenger's call from 14 (its own read), and
+    # JobScheduler's dump, which says it by version: a job's line adds its
+    # namespace from 14 and names its worker from 16 (the AVDs, 2026-11-30),
+    # and 17 writes the hold otherwise than 12 (keepalive_jobs).
     "background": (35,), "battery_restricted": (34, 36, 37), "ask_button": (34, 35), "wifi_back": (34, 36),
     "power_cut": (37,), "folder_out_of_reach": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
     "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
@@ -12708,11 +12954,7 @@ VERSIONED_UNREAD = {
     # by the system, as from a notification's tap, so neither change should
     # reach this one: run on 14 and 15 to see that it does not.
     "call_back": "Android's rules on an activity started from a PendingIntent changed at 14 and 15",
-    # It reads JobScheduler's dump, which says it by version: a job's line
-    # adds its namespace from 14 and names its worker from 16 (the AVDs,
-    # 2026-11-30), and 17 writes the hold otherwise than 12 (keepalive_jobs).
-    "battery_restricted": "JobScheduler's dump differs at 14, 16 and 17",
-    # Its retry is found in the same dump by its line (keepalive_retry_job),
+    # Its retry is found in JobScheduler's dump by its line (keepalive_retry_job),
     # and run by its namespace from 14: it failed on 14 and 15 until the line
     # was read as they print it (2026-11-30).
     "wifi_back": "JobScheduler's dump differs at 14 and 16",
@@ -12904,6 +13146,7 @@ FILE_TAGS = [
                                                        "RecorderWatch", "StandDown", "DebugNotificationCleaner")],
     (_A + "capture/CaptureDaemon.kt", ("call", "revive")),
     (_A + "capture/LastCallReport.kt", ("call", "messenger")),
+    (_A + "capture/PhoneCallsSetting.kt", ("call", "answer", "messenger", "ask")),
     (_A + "capture/CallNotice.kt", ("call", "ask")),
     (_A + "capture/AudioCheck.kt", ("call", "save")),
     # Bound for apps' calls too since 1.13.5, which it tells the recorder of.

@@ -27,6 +27,7 @@ this one is - or to check that it does what it says.
   [stopped in the background](#stopped-in-the-background) ·
   [a phone that dies mid-call](#a-phone-that-dies-mid-call)
 - The features: [recording and being asked](#recording-and-being-asked) ·
+  [phone calls left to the phone](#phone-calls-left-to-the-phone) ·
   [the button over calls](#the-button-over-calls) ·
   [quality and size](#quality-and-size) ·
   [exact call tracking](#exact-call-tracking) ·
@@ -2401,11 +2402,16 @@ below, and Android's App Standby Buckets page. A first measurement,
   the recorder, but saved, and told of, only once JemRec was opened. With
   tracking on, a phone call was saved at once: Telecom binds JemRec's call
   service for the call first, which brings it out of the background; a
-  messenger call has no such bind (inferred, not measured). In Ask first, a
+  messenger call outside Telecom has no such bind, and its wake was refused
+  with tracking on (the Android 16 AVD, 2026-12-22); one through it, as
+  WhatsApp's and Meet's, binds JemRec too, and whether that lets its wake
+  through is not measured. In Ask first, a
   call whose question cannot be put is not recorded: with tracking off that
   is every call, and the header says *Cannot record*, as it does for Ask
-  first's notifications off; with it on, a messenger call most likely
-  (inferred), and the header says Ready, which a phone call is.
+  first's notifications off; with it on, a messenger call outside Telecom,
+  and the header says Ready, which a phone call is. With [phone
+  calls off](#phone-calls-left-to-the-phone) only a messenger's is asked about,
+  so there it says *Cannot record*, tracking or not (1.24).
   So JemRec says so: on home while it is set, and once in a notification at
   a start of its process, with the way to App info, where it is lifted
   ([`BatteryHealth`](../app/src/main/java/com/jemcik/jemrec/system/BatteryHealth.kt);
@@ -2493,7 +2499,8 @@ of their own.
 ## Recording, and being asked
 
 Automatic mode records every call from the moment it goes off-hook, but for
-any that [*Whose calls to record*](#whose-calls-to-record) leaves out. Ask-first
+any that [*Whose calls to record*](#whose-calls-to-record) leaves out, and for
+phone calls with [*Phone calls*](#phone-calls-left-to-the-phone) off. Ask-first
 mode records **nothing** until you tap Record on the start-of-call notification,
 so a declined call is never written to disk — the setting means what it says,
 and the cost is the few seconds before the tap. Until the call ends, the call's
@@ -2511,6 +2518,16 @@ them. JemRec switched off mid-call takes the question and its ticket down
 end the service of a call being asked about (`stopService`, the service being
 exported): the button goes with it, and after *Not now* that Record - no
 recording, and no call recorded unasked.
+
+The ticket is stored, and the call's end takes it. An end the app never hears
+leaves it: the recorder gone before saying so, or its wake refused (Battery
+Restricted), with the service stopped by Android before its own watch sees the
+call over. The next call the app is told of drops it as it begins, unless it
+asks a question of its own (1.24): a call taken from the answering machine with
+*Phone calls* off, neither recorded nor asked about, offered the old one's
+Record (the 12 and 13 AVDs, 2026-12-23). A phone call with *Phone calls* off is
+not told of, so till then that question stays in the shade, and its Record
+records the call that is up: a tap of the user's own.
 
 The question vibrates, with no sound. That is JemRec's own vibration, since 1.8
 (`RecordPrompt.vibrateInACall`): Android drops every notification's while
@@ -2558,6 +2575,74 @@ A Quick Settings tile turns recording on and off without opening the app. It
 is the same switch as the one in the app's header. A long press on it opens
 JemRec, not App info: the main activity takes `ACTION_QS_TILE_PREFERENCES`, as
 Android's Quick Settings tiles guide says (asked for in issue #37).
+
+## Phone calls left to the phone
+
+*Phone calls* in Settings, on unless switched off, is for a phone that records
+phone calls itself, where JemRec kept each one twice
+([#147](https://github.com/jemcik/JemRec/discussions/147), 1.24). Off, a phone
+call is not recorded and not asked about, and the recorder tells the app
+nothing of it; messenger calls, Google Meet's among them, go on as Automatic
+recording says.
+
+**The recorder decides, not the app.** The mode is one byte the app sends it
+(0 off, 1 automatic, 2 ask first), and phone calls off is two more: 3 and 4,
+the same two for messenger calls alone (`PhoneCallsSetting`,
+`DaemonClient.currentMode`). One tested function turns the mode into what it
+means for one call (`CallDecisions.forCall`), and all that decide about a call
+go through it: its start, its end, and the answering machine's takeover. As
+part of the mode it needs nothing new to reach the recorder, to be put right
+when a send is lost ([settings kept in step](#settings-kept-in-step)), or to
+pass to the next recorder after a restart of Android's framework. One from
+before 1.24 refuses the two and keeps the mode it had; it answers with that
+mode, which the app now reads, and is replaced at its next start.
+
+So the call's audio is never opened, unless the answering machine takes it or a
+question already up is answered Record. *Whose calls to record* set to nobody
+was the way round before, and not as good: an outgoing call was recorded for a
+moment before the rules were read, every call to its end with exact call
+tracking off, each was asked about in Ask first, and the answering machine
+answered no one. Two recorders on one call may each lose a side or the sound:
+BCR's author expects it "to not work properly" ([BCR
+#524](https://github.com/chenxiaolong/BCR/issues/524)), where one user has both
+working on a Galaxy A52s. Not tried here. CallVault has had the same switch
+since its 1.5.6 (2026-07-31, read 2026-12-22), and its code warns that the
+missed-call check must know of it, or each call left alone is reported.
+
+**When it takes effect.** From the next call, as the mode does. A recording
+under way as it is switched off is finished and saved, and a question already
+up still records at a tap: both were begun under the other rule. Switched off
+while the phone rings, that call is not recorded.
+
+**What the app hears.** From the recorder, nothing of such a call, so no
+notification flashes for it. Exact call tracking, while on, still hears of it
+from Android and notes its times, as of every phone call. The end is told only
+where the app was told of the call: one asked about, or answered by the machine
+(`CallDecisions.endWakes`). The machine, by its own switch, answers as before,
+and a caller's message is kept. Taken over, the call is split there as in Ask
+first, but with nothing asked: the app is told of the takeover alone, and the
+call's notification says *Not recording this call*, *Phone calls are off in
+Settings*. Switched off during a recorded call whose recorder is then lost, the
+new recorder leaves the rest of that call to the phone, the notification stops
+saying *Trying again*, and goes as the call does. A messenger switched off
+during its own call is left alone the same way (`stillRecorded`), but for
+Record, which goes: the new recorder does not see that app's call.
+
+**Said where it could be forgotten.** The header, for a switch forgotten here
+loses calls: *MSG ONLY* on Deck and Multitrack, *Messengers only* on Memo; with
+no messenger on, *ANS ONLY* and *Messages only*; and with no answering machine
+either, *Cannot record*, a tap on it opening the switch. The Calls tab reads
+**Phone calls off**, from the history the missed-call check reads too
+(`CoverageHistory.State.PHONE_CALLS_OFF`), so neither calls it missed. For a
+call that began recorded automatically it goes by the switch as the call was
+answered, or dialled: switched off during the talk the recording goes on, and
+one lost then reads *Not recorded*, in red. One begun in Ask first reads as
+that. *Whose calls to record* then decides only whom the answering machine
+answers, as in Ask first. On Android 12 and 13, where no messenger's calls are
+recorded, the switch is there all the same: hidden, a settings file could turn
+it off with nothing to show it.
+
+**The emulator check** is `phone_calls_off`.
 
 ## The button over calls
 
@@ -5148,7 +5233,8 @@ into it, the microphone stay muted, and the message's limit hang it up. A call
 taken over is the user's own: an ordinary recording, not a message, from just
 before they took it - or the caller's first words, if those came first; kept
 from the answer, it began with the user hearing their own greeting in silence.
-In Ask first the takeover ends the message there instead: what the caller said
+In Ask first, and with phone calls off, where nothing is then asked, the
+takeover ends the message there instead: what the caller said
 is saved as the message, and the user is asked, as at the start of any call,
 whether to record the rest - the caller agreed to leave a message, not to a
 recorded conversation, and answering machines have always stopped recording
@@ -5602,8 +5688,9 @@ recording says why, where JemRec knows:
   (below). One the hang-up's save missed is collected when it can be: after
   a restart, the next Wi-Fi; after a hang-up whose hand-over did not land,
   the next pass.
-- **Recording was off**, or **Ask first, not recorded** - from a record of the
-  switch and the mode that JemRec keeps from 0.12 on. **Recording was off**
+- **Recording was off**, **Phone calls off** (1.24), or **Ask first, not
+  recorded** - from a record of the switches and the mode that JemRec keeps
+  from 0.12 on. **Recording was off**
   also for a call that ended with recording switched off: its recording is
   dropped then - by the switch at the hang-up, or by that record at a save
   after it (`SavePlan.switchedOff`) - and until 1.16.1 the tab read the
@@ -6296,9 +6383,11 @@ each look shows is the same: the header's one strip (the record control, the
 state, a line of marks or of what to do, the gear, the tabs) is one height in
 every state and at every text size, and each setting the header marks -
 AUTO or ASK, ANS, MSG, DEL - carries the same mark in Settings, from one
-function. To a screen reader each header is one sentence, the same in all
-three: the state, then what is on (Memo's read its marks' own names until
-0.30). And only it: Compose hands accessibility a merged node's children as
+function; with phone calls off the header alone adds *ONLY* to what is left,
+and puts AUTO or ASK out where that is no call. To a screen reader
+each header is one sentence, the same in all three: the state,
+then what is on (Memo's read its marks' own names until 0.30). And only it:
+Compose hands accessibility a merged node's children as
 well, all but those under a node that clears them, and Memo's title, merged
 under the sentence but not cleared, was said after it - *Ready to record.
 Records every call. Messenger calls is on. Ready to record.* (TalkBack 17.1
@@ -6719,7 +6808,7 @@ recorder's token, the debugging port and setup's state. The backup would put a
 copy on Google Drive, too; a file goes only where the user puts it.
 
 **What travels is a list** (`SettingsFile.SETTINGS`, and the rules on whose
-calls to record): 21 settings, each under its preference's own name, with how
+calls to record): 22 settings, each under its preference's own name, with how
 it is read, checked, worded and saved. Nothing off the list is written, and
 any other setting in a file is left out and counted: "2 settings in the file are
 not ones this version of JemRec can use". `SettingsFileTest` holds every
@@ -7126,14 +7215,22 @@ on its home screen, where a notification cannot.
   is the next call whatever the mode says by then (round 21). A messenger
   call after 1.5 s out without a break, as an app switching its route flips
   the mode and the recorder's own watch waits as long (Voip; rounds 20,
-  21). Not when the recorder was back as the mode left - the watch's revive
-  says so, or one ping at once for one back some other way - its start
+  21). Not when the recorder was back as the mode left - the watch says so,
+  by its own revive or a look that finds it up again, or one ping at once for
+  one back since that look - its start
   perhaps still on its way (a wake: up to three tries of 10 s, about 34 s at
   most), nor once a revived recorder
   has said the call: their own end ends it, the parts saved together (round
   20). One back later is in no call of this one's: a ping and five more,
   2.4 s, let a revive landing in them keep the call, and the next call's
-  start was taken for it (round 22). "Back" is the watch's revive since
+  start was taken for it (round 22). A call whose kind was switched off since
+  it began - Phone calls, or its messenger - is ended with nothing asked, a
+  messenger's after the same 1.5 s: a recorder back leaves it alone and says no
+  end of it (1.24; `endsIt`), unless it was back before the switch, or its
+  Record was tapped and took, or it was never gone: its pings failed with no
+  other started, so it records on, says the end, and the notification says
+  *Recording call* again (before 1.24, *Trying again* to the hang-up). "Back"
+  is the watch's word since
   this loss: a revived recorder lost again before the watch's next look,
   or one whose revive began before a phone call rang over a messenger call
   that then ends under the ring (the recorder finds a messenger call only in
@@ -7482,9 +7579,10 @@ start.
 So the recorder keeps an account of the last call it recorded, and
 *Settings → Diagnostics → Copy a report* puts it on the clipboard, after this
 phone's make, model and Android build and the settings that decide how a call
-is recorded (automatic recording, messenger calls, exact call tracking, the
-answering machine, phone calls in mono, on or off) and whether *Whose calls to
-record* leaves any out - not whose, nor how many are in its list (1.17.1: in
+is recorded (automatic recording, phone calls, messenger calls, exact call
+tracking, the answering machine, phone calls in mono, on or off) and whether
+*Whose calls to record* leaves any out - not whose, nor how many are in its list
+(1.17.1: in
 [#186](https://github.com/jemcik/JemRec/issues/186) finding that out took a
 question and four days):
 

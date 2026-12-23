@@ -57,9 +57,9 @@ import com.jemcik.jemrec.ui.theme.multitrackColors
 internal fun MultitrackHeader(state: UiState, vm: MainViewModel, answering: Boolean, panel: (@Composable () -> Unit)? = null) {
     val c = multitrackColors()
     val haptics = LocalHapticFeedback.current
-    val status = recorderStatus(state)
     val marks = marks(state, answering)
-    val instruction = instruction(state)
+    val status = recorderStatus(state, marks)
+    val instruction = instruction(state, marks)
     val word = multitrackWord(status, instruction)
     val wordColor = when (status) {
         RecorderStatus.READY -> c.armed
@@ -153,6 +153,7 @@ private fun multiWords(instruction: Instruction): String = when (instruction) {
     Instruction.START_AGAIN -> "TAP TO START IT AGAIN"
     Instruction.TURN_ON_NOTIFICATIONS -> "TAP TO TURN ON NOTIFICATIONS"
     Instruction.ALLOW_BACKGROUND -> "TAP TO ALLOW BACKGROUND USE"
+    Instruction.CHOOSE_CALLS -> "ALL CALLS OFF · TAP TO CHOOSE"
 }
 
 /** The state in the editor's capitals: shrunk to fit one line, unless not
@@ -279,7 +280,8 @@ private fun MultiTabs(state: UiState, c: MultitrackColors, modifier: Modifier = 
 }
 
 /** Multitrack's word for the recorder: a lost link to it, in a studio's
- *  words - but Ask first unable to ask is no link lost, and only while the
+ *  words - but every call switched off, or Ask first unable to ask, is no
+ *  link lost, and only while the
  *  recorder is there is that what the header asks of the user
  *  ([Instruction.cannotAsk]: the notifications, or the Battery setting);
  *  with it down too, the link is
@@ -289,5 +291,9 @@ internal fun multitrackWord(status: RecorderStatus, instruction: Instruction?): 
     RecorderStatus.STARTING -> "ARMING"
     RecorderStatus.CHECKING -> "CHECKING"
     RecorderStatus.OFF -> "DISARMED"
-    RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) "CAN'T ASK" else "NO LINK"
+    RecorderStatus.CANNOT -> when {
+        instruction == Instruction.CHOOSE_CALLS -> "NO CALLS"
+        instruction?.cannotAsk == true -> "CAN'T ASK"
+        else -> "NO LINK"
+    }
 }
