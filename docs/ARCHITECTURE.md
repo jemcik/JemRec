@@ -6358,6 +6358,21 @@ in one earpiece and the interlocutor in the other".
   behind it and then jumped: the playhead now takes such a correction at a
   tenth faster or slower than the sound, over about a second, and a word
   that moves in steps in small ones (`PlayheadGlide`).
+- **A frame before the last one** (1.24.1). JemRec crashed on the Honor while
+  a recording played (Android 17, 2026-12-21): a frame's time was 1 ms before
+  the last one's, and the range the playhead's pace is kept in had its ends
+  the wrong way round. Compose promises frame times that only go up
+  (`MonotonicFrameClock`) and hands on Android's as they come. Since Android
+  16 those can go back: while `Choreographer` recovers from a full queue of
+  frames it takes one frame's length off the time it gives out, but checks
+  that time has not gone back before taking it off, so a screen slowing down
+  just then - each frame twice as long - can get the same time again, or one
+  just before it. That is read from AOSP's source (android16-release and
+  android17-release). The recovery itself does run in JemRec on the Honor:
+  once in 163 s of playing, seeking and scrolling (atrace, 2026-12-23),
+  8.3 ms off each of 12 frames. The screen stayed at 120 Hz through it, and a
+  time going back was not seen. So a frame before the last moves the playhead
+  no further, and the next is counted from the latest of them.
 - **Tried on the Honor** on the 1.2 build, 2026-11-16, with earbuds: both
   sides in both ears and in one earbud, the switch off and on while playing,
   seeking, pausing, the end, raised to the ear and lowered, the screen off

@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-4310 JVM tests, no device needed - 3339 for the app, 959 for the daemon and
+4317 JVM tests, no device needed - 3346 for the app, 959 for the daemon and
 12 for the ADB client:
 
     ./gradlew test

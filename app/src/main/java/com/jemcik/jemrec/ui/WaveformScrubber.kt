@@ -219,6 +219,12 @@ private const val NOT_DRAGGING = -1
  *   faster, and otherwise waits - never a step back;
  * - a frame that comes more than [LONG_FRAME_MS] after the last - the screen
  *   held up - is not paced: the head goes where the sound is, never back;
+ * - a frame whose time is before the last one's moves the head no further,
+ *   and the next one's time is counted from the latest, so none is counted
+ *   twice. Compose promises times that only go up, but passes on Android's,
+ *   and the Honor's went 1 ms back (Android 17, 2026-12-21): time below 0
+ *   made the range of the head's pace an empty one, which crashed the app,
+ *   and with the word still it drew the head a step back;
  * - [AHEAD_SNAP_MS] or more ahead, or [BACK_MS] or more behind, the sound
  *   was sent there - a seek made elsewhere (the system's controls) - and it
  *   goes there;
@@ -259,11 +265,13 @@ internal class PlayheadGlide(start: Int) {
     /** A frame at [now] (milliseconds), the sound being at [reading]: where
      *  to draw the head. */
     fun frame(now: Long, reading: Int, durationMs: Int): Float {
-        val elapsed = if (frameAt == NONE) 0f else (now - frameAt).toFloat()
-        frameAt = now
+        // Never before the last frame's: no time has passed, then.
+        val time = maxOf(now, frameAt)
+        val elapsed = if (frameAt == NONE) 0f else (time - frameAt).toFloat()
+        frameAt = time
         if (sought != NOT_DRAGGING) {
-            if (soughtAt == NONE) soughtAt = now
-            if (abs(reading - sought) > LANDED_MS && now - soughtAt < STALE_MS) return head
+            if (soughtAt == NONE) soughtAt = time
+            if (abs(reading - sought) > LANDED_MS && time - soughtAt < STALE_MS) return head
             sought = NOT_DRAGGING
         }
         val at = reading.coerceIn(0, max(0, durationMs)).toFloat()
