@@ -200,7 +200,10 @@ jobs:
       # can be an older tagged one (decide), from before the action existed.
       - uses: $/.github/actions/android-sdk
 
+      # Never cleaned, as in build.yml, whose head says why.
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       # The version is READ from gradle.properties and CHECKED against the tag,
       # not derived from the tag. F-Droid's update checker reads
