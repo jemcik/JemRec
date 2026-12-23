@@ -104,6 +104,43 @@ own, with the file written as above, and Dependabot closes them once main
 has them. Skipped, their checks count as passed: one is never merged as it
 is.
 
+**When Maven Central refuses.** Central limits how much one address may ask
+for and answers the rest with HTTP 429, and GitHub's machines share their
+addresses with everyone else's jobs. Between 2026-11-14 and 2026-12-23, 11
+of CI's runs stopped at Central, 9 of them on commits that changed no
+dependency; three logs say 429, and most of the others say what a refused
+first file gives (below). Those 9 had no need to ask: `setup-gradle`'s cleanup
+deleted from the cache the `.pom` and `.module` files, which verification
+needs and Gradle does not record as used
+([gradle/gradle#40278](https://github.com/gradle/gradle/issues/40278)), and
+the next run fetched them again. Hence `cache-cleanup: never` on every
+`setup-gradle` step, until the wrapper is at the Gradle that fixes it (9.10
+is planned to). Replaced library versions stay in the cache till then.
+
+Measured with `assembleRelease` on a Mac, against a local server that gives
+the same files and can answer 429 as Central (2026-12-23): 146 requests to
+Central after that cleanup, and the build failed when refused; none without
+it, and the build passed with Central refusing throughout.
+
+A commit that brings a new library version still downloads it in every job,
+and so does any job whose cache is gone, so either can still be refused. Two
+things to know then:
+
+- The log may not say 429. Refused the first file it asks for, Gradle says
+  only `Plugin [id: 'org.jetbrains.kotlin.plugin.compose', ...] was not found`.
+- Rerun the failed jobs once the run has ended (`gh run rerun <run>
+  --failed`): each gets another machine, and so most likely another address.
+  When it was main's run for a release, start that rerun first and then the
+  release run's the same way: its `checked` job waits for the build.
+
+Gradle itself tries a refused file three times over 3 s. Its settings for
+more, `org.gradle.internal.repository.max.tentatives` and
+`org.gradle.internal.repository.initial.backoff`, are left alone: refusals of
+6 to 15 minutes on one machine have been reported, and Sonatype, which runs
+Central, says that retrying harder makes it worse. The similar
+`org.gradle.internal.network.retry.*` are for publishing and change nothing
+here.
+
 The actions in `.github/workflows`, and in `.github/actions/android-sdk`, the
 JDK and SDK setup the build, CodeQL and release workflows share, are pinned to
 a commit, each with its tag beside it, as GitHub's hardening guide advises: a

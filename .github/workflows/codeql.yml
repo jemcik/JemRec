@@ -39,7 +39,10 @@ jobs:
       # set up as build.yml's jobs are.
       - uses: $/.github/actions/android-sdk
 
+      # Never cleaned, as in build.yml, whose head says why.
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:

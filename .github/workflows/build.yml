@@ -18,6 +18,14 @@
 # jobs count as passed, `build` too (GitHub, "Troubleshooting required status
 # checks"): such a pull request is never merged as it is. Dependabot's
 # actions pull requests need no checksums and run everything.
+#
+# `cache-cleanup: never` on every setup-gradle step, in codeql.yml and
+# release.yml too: its cleanup deletes the .pom and .module files that
+# dependency verification needs, as Gradle does not record them as used
+# (gradle/gradle issue 40278). The next run then asked Maven Central for them
+# again, and failed when Central refused (HTTP 429). Take it out once the
+# wrapper is at the Gradle that fixes it (pull request 40360, set for 9.10).
+# See DEVELOPMENT.md, "When Maven Central refuses".
 name: build
 
 on:
@@ -78,6 +86,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: $/.github/actions/android-sdk
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       # Robolectric runs offline: its Android jars are Gradle dependencies,
       # pinned, and kept by setup-gradle with the rest (app/build.gradle.kts).
@@ -99,6 +109,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: $/.github/actions/android-sdk
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       # The site and the manual are made from tools/build_site.py, which reads
       # the app's own header words: made again here, they must come out as
@@ -146,6 +158,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: $/.github/actions/android-sdk
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
@@ -232,6 +246,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: $/.github/actions/android-sdk
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-cleanup: never
 
       - name: Build the release APK unsigned
         run: ./gradlew assembleRelease
