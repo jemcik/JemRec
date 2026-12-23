@@ -1,0 +1,1 @@
+1.24.1: JemRec could crash while a recording was playing, seen on Android 17. It no longer does.

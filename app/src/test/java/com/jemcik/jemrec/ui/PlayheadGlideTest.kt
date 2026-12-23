@@ -154,4 +154,92 @@ class PlayheadGlideTest {
         val heads = frames(glide, 0, 400) { t -> 251_900 + t.toInt() }
         assertEquals(long.toFloat(), heads.last(), 0f)
     }
+
+    // A frame whose time is before the last one's: by 1 ms, as on the Honor
+    // (2026-12-21, a crash: "Cannot coerce value to an empty range: maximum
+    // -1.1 is less than minimum -0.9"), and by 8, a whole frame at 120 Hz.
+    private val early = listOf(1L, 8L)
+
+    /** Played for a second, the head at 992 and the last frame at 992. */
+    private fun playedASecond() = PlayheadGlide(0).also { glide ->
+        frames(glide, 0, 1_000) { t -> t.toInt() }
+        assertEquals(992f, glide.head, 0f)
+    }
+
+    @Test fun aFrameBeforeTheLastWhileTheSoundGoesOnLeavesTheHead() {
+        for (by in early) {
+            val glide = playedASecond()
+            // The sound a little on: no time has passed to go on in.
+            assertEquals("$by", 992f, glide.frame(992 - by, 1_000, long), 0f)
+            // And as if that frame had not come, after it.
+            assertEquals("$by", 1_008f, glide.frame(1_008, 1_008, long), 0f)
+        }
+    }
+
+    @Test fun aFrameBeforeTheLastWithTheWordStillAheadLeavesTheHead() {
+        for (by in early) {
+            // The word goes on 30 ms at once and stands: caught up, a tenth
+            // faster than the sound - 8.8 ms in this frame.
+            val glide = playedASecond()
+            assertEquals("$by", 992f + 8.8f, glide.frame(1_000, 1_030, long), 0.01f)
+            assertEquals("$by", 992f + 8.8f, glide.frame(1_000 - by, 1_030, long), 0.01f)
+            assertEquals("$by", 992f + 17.6f, glide.frame(1_008, 1_030, long), 0.01f)
+        }
+    }
+
+    @Test fun aFrameBeforeTheLastWithTheSoundBehindLeavesTheHead() {
+        for (by in early) {
+            val glide = playedASecond()
+            assertEquals("$by", 992f, glide.frame(992 - by, 960, long), 0f)
+            assertEquals("$by", 992f, glide.frame(1_000, 960, long), 0f)
+        }
+    }
+
+    @Test fun aFrameBeforeTheLastStillFollowsASeekMadeElsewhere() {
+        for (by in early) {
+            for (to in listOf(30_000, 100)) {
+                assertEquals("$by", to.toFloat(), playedASecond().frame(992 - by, to, long), 0f)
+            }
+        }
+    }
+
+    @Test fun aFrameBeforeTheLastIsNotCountedTwice() {
+        for (by in early) {
+            // 96 ms after the latest frame, not after the early one: still
+            // paced, where 100 is late and goes where the sound is.
+            val glide = playedASecond()
+            glide.frame(992 - by, 1_000, long)
+            assertEquals("$by", 992f + 96 * PlayheadGlide.FASTER, glide.frame(1_088, 1_200, long), 0.01f)
+        }
+    }
+
+    @Test fun framesThatKeepComingEarlyNeitherStopTheHeadNorHurryIt() {
+        for (by in early) {
+            // Every other frame before the one it follows, the sound going on
+            // all the while: with it, and never a step back.
+            val glide = PlayheadGlide(0)
+            val heads = (0L..3_000L step 16).flatMap { t ->
+                listOf(glide.frame(t, t.toInt(), long), glide.frame(t - by, t.toInt() + 4, long))
+            }
+            assertTrue("$by", neverBack(heads))
+            val steps = heads.zipWithNext { a, b -> b - a }
+            assertTrue("$by: ${steps.max()}", steps.all { it <= 16 * PlayheadGlide.FASTER + 0.01f })
+            assertEquals("$by", 2_992f, heads.last(), 0f)
+        }
+    }
+
+    @Test fun aSeekIsHeldForItsSecondWhateverAnEarlyFrameSays() {
+        for (by in early) {
+            // Readings from before a seek that never lands, an early frame
+            // second and one just before the second is up.
+            val glide = playedASecond()
+            glide.soughtTo(200_000)
+            fun at(t: Long) = glide.frame(t, 1_000, long)
+            assertEquals("$by", 200_000f, at(2_000), 0f)
+            assertEquals("$by", 200_000f, at(2_000 - by), 0f)
+            assertEquals("$by", 200_000f, at(2_992), 0f)
+            assertEquals("$by", 200_000f, at(2_992 - by), 0f)
+            assertEquals("$by", 1_000f, at(3_000), 0f)
+        }
+    }
 }
