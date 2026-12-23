@@ -50,11 +50,12 @@ public class LaunchTest {
 
     @Test
     public void everyModeIsReadBack() {
-        for (int mode : new int[] {CallDecisions.MODE_OFF, CallDecisions.MODE_AUTOMATIC, CallDecisions.MODE_ON_DEMAND}) {
+        for (int mode : new int[] {CallDecisions.MODE_OFF, CallDecisions.MODE_AUTOMATIC, CallDecisions.MODE_ON_DEMAND,
+                CallDecisions.MODE_AUTOMATIC_APPS, CallDecisions.MODE_ON_DEMAND_APPS}) {
             String wire = env(mode, Set.of(), false, AnswerSettings.OFF, 32_000, CallForm.STEREO).get(Launch.MODE_ENV);
             assertEquals(mode, Launch.mode(wire, log));
         }
-        assertEquals("I recording: mode 2 from the environment", lines.get(lines.size() - 1));
+        assertEquals("I recording: mode 4 from the environment", lines.get(lines.size() - 1));
     }
 
     @Test

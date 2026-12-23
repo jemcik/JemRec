@@ -20,6 +20,7 @@ import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.AudioAccess
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
+import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
 import com.jemcik.jemrec.playback.PlayThrough
@@ -198,6 +199,33 @@ internal class SettingsActions(
         }
         // The Battery notification in the words that hold now (BatteryHealth.refresh).
         refreshBatteryNotification()
+    }
+
+    /** Whether the phone's own calls are recorded (PhoneCallsSetting), told to
+     *  the recorder at once, as [setAutomatic]. */
+    fun setPhoneCalls(on: Boolean) {
+        savePhoneCalls(on)
+        actions.run(Action.TELL_RECORDER) { CaptureDaemon.pushMode(app) }
+    }
+
+    /** Which calls are recorded changed: with none left to ask about, what
+     *  keeps Ask first's question down costs nothing, and home's notices and
+     *  the Battery notification say so (PhoneCallsSetting.asksAboutCalls). */
+    private fun saidOfAskFirst() {
+        state.update {
+            it.copy(
+                notificationsOff = notificationsNotice(it),
+                batteryNotice = com.jemcik.jemrec.system.BatteryHealth.notice(app, it.batteryRestricted),
+            )
+        }
+        refreshBatteryNotification()
+    }
+
+    /** [setPhoneCalls] but for telling the recorder, as [saveAutomatic]. */
+    fun savePhoneCalls(on: Boolean) {
+        PhoneCallsSetting.set(app, on)
+        state.update { it.copy(phoneCalls = on) }
+        saidOfAskFirst()
     }
 
     /**
@@ -412,6 +440,7 @@ internal class SettingsActions(
     fun saveVoipApps(packages: Set<String>) {
         VoipApps.KNOWN.forEach { VoipApps.setEnabled(app, it.pkg, it.pkg in packages) }
         state.update { it.copy(voipEnabled = VoipApps.enabled(app)) }
+        saidOfAskFirst()
         // The last one off stops the caller-name listener; the first one on
         // starts it again, if names were asked for.
         DebugNotificationCleaner.apply(app)

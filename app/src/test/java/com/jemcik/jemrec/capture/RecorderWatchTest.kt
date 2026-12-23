@@ -38,6 +38,8 @@ class RecorderWatchTest {
         /** What happens to the world during each try - Wi-Fi dropping and
          *  coming back as a new network, say. */
         var duringTry: () -> Unit = {}
+        /** Times the watch said the recorder back. */
+        var backs = 0
         val lines = mutableListOf<String>()
 
         /** Timed by the test's own clock ([now]: the TestScope's currentTime). */
@@ -54,6 +56,7 @@ class RecorderWatchTest {
             now = now,
             ringIsTheCall = { ringIsTheCall },
             wifi = { wifi },
+            back = { backs++ },
         )
     }
 
@@ -80,9 +83,10 @@ class RecorderWatchTest {
         runCurrent()
         assertEquals(1, w.stoppeds)
         assertEquals(1, w.revives)
-        assertTrue("monitor: the recorder is back; it records the rest of the call" in w.lines)
+        assertTrue("monitor: the recorder is back" in w.lines)
         advanceTimeBy(10 * look)
         assertEquals("not again once back", 1, w.revives)
+        assertEquals("said back once", 1, w.backs)
         job.cancel()
     }
 
@@ -334,7 +338,7 @@ class RecorderWatchTest {
         w.reviveWorks = true
         advanceTimeBy(look)
         assertEquals(2, w.revives)
-        assertTrue("monitor: the recorder is back; it records the rest of the call" in w.lines)
+        assertTrue("monitor: the recorder is back" in w.lines)
         advanceTimeBy(10 * look)
         assertEquals("back: left alone", 2, w.revives)
         job.cancel()
@@ -395,6 +399,7 @@ class RecorderWatchTest {
         back.wifi = 147
         advanceTimeBy(3 * look)
         assertEquals(1, back.revives)
+        assertEquals("said once, though not its own doing", 1, back.backs)
         backJob.cancel()
     }
 

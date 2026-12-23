@@ -214,6 +214,31 @@ class SettingsScreenshots : ScreenTest() {
         snap("whose-calls-ask-first")
     }
 
+    /** Phone calls off with no messenger on and no answering machine: the row
+     *  is red, and the header's tap brings it into view. */
+    @Test fun phoneCallsOffWithNothingLeftToRecord() {
+        settings(Fixtures.ready().copy(phoneCalls = false, voipEnabled = emptySet(), settingsSpot = SettingsSpot.PHONE_CALLS))
+        compose.onNodeWithText("No call will be recorded").assertIsDisplayed()
+        snap("settings-phone-calls-off-nothing-left")
+    }
+
+    @Test fun phoneCallsOffWithMessengersOn() {
+        settings(Fixtures.ready().copy(phoneCalls = false))
+        compose.onNodeWithText("Not recorded. Messenger calls still are").assertIsDisplayed()
+        snap("settings-phone-calls-off")
+    }
+
+    /** The messengers' own row keeps its plain mark: "only" is the header's. */
+    @Test fun phoneCallsOffDeck() {
+        settings(Fixtures.ready().copy(phoneCalls = false), look = LookChoice(Look.DECK))
+        snap("settings-phone-calls-off-deck")
+    }
+
+    @Test fun phoneCallsOffMultitrack() {
+        settings(Fixtures.ready().copy(phoneCalls = false), look = LookChoice(Look.MULTITRACK))
+        snap("settings-phone-calls-off-multitrack")
+    }
+
     @Test fun whoseCallsWithoutPermission() {
         settings(Fixtures.ready().copy(screen = Screen.WHOSE_CALLS, canReadContacts = false))
         snap("whose-calls-no-permission")

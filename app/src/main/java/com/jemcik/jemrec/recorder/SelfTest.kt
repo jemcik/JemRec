@@ -214,7 +214,7 @@ object SelfTest {
             report = buildString {
                 appendLine(
                     if (problem != null) "FAIL - $problem"
-                    else "PASS - ${verdict(CaptureDaemon.currentMode(context))}",
+                    else "PASS - ${verdict(CaptureDaemon.currentMode(context), VoipApps.anyRecorded(context))}",
                 )
                 appendLine()
                 lines.forEach { appendLine(it) }
@@ -507,9 +507,15 @@ object SelfTest {
         return latest.takeIf { lastEvent < it - HEARD_SLACK_MS }
     }
 
-    private fun verdict(mode: Int): String = when (mode) {
+    /** What a pass means in [mode], with a messenger switched on or none. */
+    internal fun verdict(mode: Int, messengers: Boolean): String = when (mode) {
         CaptureDaemon.MODE_AUTOMATIC -> "a call would be recorded"
         CaptureDaemon.MODE_ON_DEMAND -> "you would be asked to record a call"
+        CaptureDaemon.MODE_AUTOMATIC_APPS, CaptureDaemon.MODE_ON_DEMAND_APPS -> when {
+            !messengers -> "the recorder works; phone calls are off, and no messenger is switched on"
+            mode == CaptureDaemon.MODE_AUTOMATIC_APPS -> "a messenger call would be recorded; phone calls are off"
+            else -> "you would be asked to record a messenger call; phone calls are off"
+        }
         else -> "the recorder works; recording is off"
     }
 
@@ -517,6 +523,8 @@ object SelfTest {
     private fun modeName(mode: Int): String = when (mode) {
         CaptureDaemon.MODE_AUTOMATIC -> "automatic"
         CaptureDaemon.MODE_ON_DEMAND -> "asks first"
+        CaptureDaemon.MODE_AUTOMATIC_APPS -> "automatic, phone calls off"
+        CaptureDaemon.MODE_ON_DEMAND_APPS -> "asks first, phone calls off"
         else -> "off"
     }
 

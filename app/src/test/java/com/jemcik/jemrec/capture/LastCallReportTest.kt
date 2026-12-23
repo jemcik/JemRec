@@ -20,6 +20,7 @@ class LastCallReportTest {
             phone = "samsung SM-M346B",
             android = "Android 16 (API 36), build BP2A.250605.031",
             automatic = true,
+            phoneCalls = false,
             whoseCalls = "some left out",
             messengerApps = listOf("com.google.android.apps.tachyon", "com.whatsapp"),
             tracking = true,
@@ -30,7 +31,7 @@ class LastCallReportTest {
         assertEquals(
             "JemRec 0.24 - call report\n" +
                 "Phone: samsung SM-M346B, Android 16 (API 36), build BP2A.250605.031\n" +
-                "Settings: automatic recording on; whose calls to record: some left out; " +
+                "Settings: automatic recording on; phone calls off; whose calls to record: some left out; " +
                 "messenger calls com.google.android.apps.tachyon, com.whatsapp; " +
                 "exact call tracking on; answering machine off; phone calls in mono off\n" +
                 recorder,
@@ -41,8 +42,8 @@ class LastCallReportTest {
     @Test
     fun noRecorderToAskSaysSo() {
         val text = LastCallReport.text("0.24", "Google Pixel 9", "Android 17 (API 37), build X",
-            automatic = false, whoseCalls = "every call", messengerApps = emptyList(), tracking = false, answering = true, monoCalls = true, recorder = null)
-        assertTrue(text, text.contains("Settings: automatic recording off; whose calls to record: every call; " +
+            automatic = false, phoneCalls = true, whoseCalls = "every call", messengerApps = emptyList(), tracking = false, answering = true, monoCalls = true, recorder = null)
+        assertTrue(text, text.contains("Settings: automatic recording off; phone calls on; whose calls to record: every call; " +
             "messenger calls off; exact call tracking off; answering machine on; phone calls in mono on\n"))
         assertTrue(text, text.endsWith("Recorder: could not be asked - it is not running, or it is older than " +
             "this app."))
@@ -63,22 +64,23 @@ class LastCallReportTest {
                     ruleChosen = List(n) { CallRules.Chosen("$it", "$it", null) },
                 )
                 val allowed = callLog && people
-                val said = LastCallReport.whoseCalls(automatic = true, contacts, others, { n }, allowed)
+                val said = LastCallReport.whoseCalls(automatic = true, phoneCalls = true, contacts, others, { n }, allowed)
                 val case = "$contacts, others $others, $n chosen, call log $callLog, contacts $people"
                 assertEquals("$case: $said", rulesSummary(state).text == "Every call", said.startsWith("every call"))
                 assertEquals("$case: $said", rulesSummary(state).nothing, said == "no call")
-                assertEquals(case, "asks about each", LastCallReport.whoseCalls(false, contacts, others, { n }, allowed))
+                assertEquals(case, "asks about each", LastCallReport.whoseCalls(false, true, contacts, others, { n }, allowed))
+                assertEquals(case, "not used for recording", LastCallReport.whoseCalls(true, false, contacts, others, { n }, allowed))
             }
         }
         // A stored choice that waits for access says so; none has nothing to.
         assertEquals(
             "every call (no call log or contacts access)",
-            LastCallReport.whoseCalls(automatic = true, Contacts.ONLY, true, { 1 }, allowed = false),
+            LastCallReport.whoseCalls(automatic = true, phoneCalls = true, Contacts.ONLY, true, { 1 }, allowed = false),
         )
-        assertEquals("every call", LastCallReport.whoseCalls(automatic = true, Contacts.ALL, true, { 0 }, allowed = false))
+        assertEquals("every call", LastCallReport.whoseCalls(automatic = true, phoneCalls = true, Contacts.ALL, true, { 0 }, allowed = false))
         assertEquals(
             "some left out",
-            LastCallReport.whoseCalls(automatic = true, Contacts.ALL_BUT, true, { 2 }, allowed = true),
+            LastCallReport.whoseCalls(automatic = true, phoneCalls = true, Contacts.ALL_BUT, true, { 2 }, allowed = true),
         )
     }
 }

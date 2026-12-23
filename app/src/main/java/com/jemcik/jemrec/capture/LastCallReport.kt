@@ -35,8 +35,10 @@ object LastCallReport {
             phone = ThisPhone.phone,
             android = ThisPhone.android,
             automatic = automatic,
+            phoneCalls = PhoneCallsSetting.of(context),
             whoseCalls = whoseCalls(
                 automatic = automatic,
+                phoneCalls = PhoneCallsSetting.of(context),
                 contacts = CallRules.contacts(context),
                 otherNumbers = CallRules.otherNumbers(context),
                 chosen = { CallRules.chosen(context).size },
@@ -53,16 +55,20 @@ object LastCallReport {
     /**
      * Whose calls to record, as the report says it: "every call" and "no
      * call" where Settings' row says so (rulesSummary), by the same rule
-     * (CallRules.lets). [allowed]: JemRec may read the call log and the
-     * contacts, which the rules wait for. Pure.
+     * (CallRules.lets); "not used for recording" with phone calls off, as the
+     * row: whom the answering machine answers they still say. [allowed]:
+     * JemRec may read the call log and the contacts, which the rules wait
+     * for. Pure.
      */
     internal fun whoseCalls(
         automatic: Boolean,
+        phoneCalls: Boolean,
         contacts: CallRules.Contacts,
         otherNumbers: Boolean,
         chosen: () -> Int,
         allowed: Boolean,
     ): String = when {
+        !phoneCalls -> "not used for recording"
         !automatic -> "asks about each"
         contacts == CallRules.Contacts.ALL && otherNumbers -> "every call"
         !allowed -> "every call (no call log or contacts access)"
@@ -80,6 +86,7 @@ object LastCallReport {
         phone: String,
         android: String,
         automatic: Boolean,
+        phoneCalls: Boolean,
         whoseCalls: String,
         messengerApps: List<String>,
         tracking: Boolean,
@@ -91,6 +98,7 @@ object LastCallReport {
         appendLine(ThisPhone.line(phone, android))
         appendLine(
             "Settings: automatic recording " + (if (automatic) "on" else "off") +
+                "; phone calls " + (if (phoneCalls) "on" else "off") +
                 "; whose calls to record: " + whoseCalls +
                 "; messenger calls " + (messengerApps.joinToString(", ").ifEmpty { "off" }) +
                 "; exact call tracking " + (if (tracking) "on" else "off") +

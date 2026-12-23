@@ -41,6 +41,7 @@ class NotificationHealthTest {
 
     @org.junit.After fun tearDown() {
         NotificationHealth.fullScreenAllowed = fullScreen
+        com.jemcik.jemrec.ui.SettingsPhone.messengers(null)
     }
 
     /** Ask first's question turned down - below Urgent, so no pop-up - is
@@ -230,6 +231,28 @@ class NotificationHealthTest {
         assertEquals(NotificationHealth.Off.ASK_FIRST, NotificationHealth.notice(app, off, overlayAllowed = false))
         CallButton.setEnabled(app, false)
         assertEquals(NotificationHealth.Off.ASK_FIRST, NotificationHealth.notice(app, off, overlayAllowed = true))
+    }
+
+    /** Phone calls off and no messenger on: Ask first has no call to ask
+     *  about, so its question off costs nothing, and all off can be put away. */
+    @Test fun withNoCallToAskAboutAskFirstsQuestionIsNotMissed() {
+        RecordingMode.set(app, RecordingMode.ON_DEMAND)
+        turnOff(RecordPrompt.CHANNEL_ID)
+        assertEquals(NotificationHealth.Off.ASK_FIRST, notice())
+        com.jemcik.jemrec.capture.PhoneCallsSetting.set(app, false)
+        assertNull(notice())
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertEquals(NotificationHealth.Off.ALL, notice())
+        NotificationHealth.dismiss(app, NotificationHealth.Off.ALL)
+        assertNull(notice())
+        // A messenger on: its calls are asked about - once it is installed.
+        com.jemcik.jemrec.ui.SettingsPhone.messengers(true)
+        VoipApps.setEnabled(app, "com.whatsapp", true)
+        assertFalse(VoipApps.anyRecorded(app))
+        assertNull(notice())
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = "com.whatsapp" })
+        assertTrue(VoipApps.anyRecorded(app))
+        assertEquals(NotificationHealth.Off.ALL, notice())
     }
 
     /** Put away while all were off; then only the problems' off; then all

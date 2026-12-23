@@ -12,11 +12,13 @@ import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallLedger
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.RecordPrompt
+import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.SaverFakes
+import com.jemcik.jemrec.ui.SettingsPhone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,6 +97,10 @@ class CallMonitorServiceTest {
         // pings and revives on its own time (RecorderWatch).
         CallMonitorService.watchFor = { _, _ -> null }
         CallMonitorService.listenToMode = { _, listener -> modeListener = listener }
+        // The messengers whose calls these tests bring: switched on, as the
+        // recorder tells of no other's.
+        SettingsPhone.messengers(true)
+        listOf("org.telegram.messenger", "com.whatsapp").forEach { VoipApps.setEnabled(context, it, true) }
         work = ServiceWork.install()
         controller = Robolectric.buildService(CallMonitorService::class.java).create()
         listening.launch { RecordingLibrary.changed.collect { announced += it } }
@@ -108,6 +114,7 @@ class CallMonitorServiceTest {
             work.end { controller.destroy() }
         } finally {
             listening.cancel()
+            SettingsPhone.messengers(null)
             com.jemcik.jemrec.recordings.RecordingSaver.reconcileOwed = false
             CallMonitorService.telecomOutAtMs = 0L
             CallMonitorService.messageSince = 0L
@@ -124,8 +131,12 @@ class CallMonitorServiceTest {
 
     private val realUpNow = CallMonitorService.recorderUpNow
 
-    /** The fake watch's revives that brought the recorder back. */
+    /** Times the fake watches said the recorder back: by their revive, or
+     *  found up again at a look. */
     @Volatile private var backs = 0
+
+    /** The losses they said. */
+    @Volatile private var losses = 0
 
     /** The fake watches' ends of the call: each said the call over. */
     @Volatile private var overs = 0
@@ -140,11 +151,17 @@ class CallMonitorServiceTest {
         CallMonitorService.watchFor = { _, hooks ->
             RecorderWatch(
                 callUp = callUp, anyCall = anyCall, watching = { true }, recorderUp = { recorderUp() }, revive = { revive() },
-                stopped = hooks.stopped, over = { overs++; hooks.over(it) }, log = {}, starts = hooks.starts,
+                stopped = { hooks.stopped(); losses++ }, over = { overs++; hooks.over(it) }, log = {}, starts = hooks.starts,
                 lookMs = 5, retryMs = 5,
                 ringIsTheCall = hooks.ringIsTheCall, back = { backs++; hooks.back() },
             )
         }
+    }
+
+    /** A recorder started here just now, as a revive starts one. */
+    private fun launched(): Boolean {
+        com.jemcik.jemrec.recorder.DaemonLauncher.launchedAtMs = System.currentTimeMillis()
+        return true
     }
 
     /** The recorder ended mid-call: the call's notification says so while
@@ -163,6 +180,351 @@ class CallMonitorServiceTest {
         up = true
         wake("CALL_STARTED", recfile(start + 9_000, true), incoming = true)
         assertEquals("Recording call", ongoing().title())
+    }
+
+    /** Phone calls switched off during a recorded call, and then the recorder
+     *  gone: brought back, it leaves the rest to the phone and sends no start,
+     *  so nothing is still being tried. */
+    @Test fun aRecorderBackWithPhoneCallsSwitchedOffTriesNoMore() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        PhoneCallsSetting.set(context, false)
+        assertEquals("the recording goes on", "Recording call", ongoing().title())
+        up = false
+        awaitTrue("the recorder back") { backs == 1 }
+        awaitTrue("the rest left to the phone") { ongoing().title() == "Not recording this call" }
+        // With the switch on the recorder records the rest: "Trying again"
+        // stands until its own start says so.
+        PhoneCallsSetting.set(context, true)
+        wake("CALL_STARTED", recfile(start + 9_000, true), incoming = true)
+        up = false
+        awaitTrue("back again") { backs == 2 }
+        settle()
+        assertEquals("Recording stopped", ongoing().title())
+    }
+
+    /** A messenger's call is recorded with phone calls off, so its recorder
+     *  back is still to say its start. */
+    @Test fun aRecorderBackInAMessengersCallIsAwaitedWithPhoneCallsOff() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        PhoneCallsSetting.set(context, false)
+        wake("CALL_STARTED", recfile(start, true), incoming = true) { putExtra("app", "com.whatsapp") }
+        up = false
+        awaitTrue("the recorder back") { backs == 1 }
+        settle()
+        assertEquals("Recording stopped", ongoing().title())
+    }
+
+    /** A messenger switched off during its own call: a recorder brought back
+     *  does not take it up, so nothing is tried, and the call ends as its
+     *  mode stays out. */
+    @Test fun aMessengerSwitchedOffDuringItsCallIsLeftAloneToo() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true) { putExtra("app", "com.whatsapp") }
+        VoipApps.setEnabled(context, "com.whatsapp", false)
+        up = false
+        awaitTrue("the rest left alone") { backs == 1 && ongoing().title() == "Not recording this call" }
+        assertEquals("This app's calls are off in Settings", ongoing().text())
+        modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+        awaitTrue("over") { logged(noLongerRecorded) }
+        awaitTrue("stood down") { stopped }
+    }
+
+    /** Record tapped on a call the recorder back had left alone, and taken:
+     *  that recorder records it and says its end, so none is made here. */
+    @Test fun aCallLeftAloneAndThenRecordedEndsAsItsRecorderSays() {
+        var up = true
+        val rest = recfile(start + 9_000, true)
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        withRecord(rest) {
+            wake("CALL_STARTED", "", incoming = true)
+            start(tap(prompt()!!, "Not now"))
+            PhoneCallsSetting.set(context, false)
+            up = false
+            awaitTrue("the call left alone") { backs == 1 && ongoing().title() == "Not recording this call" }
+            start(tap(ongoing(), "Record"))
+            awaitTrue("recorded after all") { ongoing().title() == "Recording call" }
+            modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+            settle()
+            assertFalse(logged(noLongerRecorded))
+            assertEquals("held for its own end", setOf(rest), CallMonitorService.heldNow)
+            wake("CALL_ENDED", rest, incoming = true)
+            awaitTrue("over") { CallMonitorService.heldNow.isEmpty() }
+        }
+    }
+
+    /** That Record is the recorder's word on the call to the watch as well:
+     *  the call hung up under another's ring is recorded on, no end of it. */
+    @Test fun aCallLeftAloneAndThenRecordedOutlastsAWaitingCallsRing() {
+        var up = true
+        var callUp = true
+        fakeWatch(recorderUp = { up }, callUp = { callUp }, revive = { up = launched(); true }, anyCall = { true })
+        withRecord(recfile(start + 9_000, true)) {
+            wake("CALL_STARTED", "", incoming = true)
+            start(tap(prompt()!!, "Not now"))
+            PhoneCallsSetting.set(context, false)
+            up = false
+            awaitTrue("the call left alone") { backs == 1 }
+            settle()
+            start(tap(ongoing(), "Record"))
+            awaitTrue("recorded after all") { ongoing().title() == "Recording call" }
+            callUp = false
+            settle()
+            assertEquals(0, overs)
+            assertEquals("Recording call", ongoing().title())
+        }
+    }
+
+    /** A messenger's call left alone has no Record to offer: the recorder
+     *  back does not see it, and refused each tap. */
+    @Test fun aMessengersCallLeftAloneOffersNoRecord() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        wake("CALL_STARTED", "", incoming = true) { putExtra("app", "com.whatsapp") }
+        start(tap(prompt()!!, "Not now"))
+        assertEquals(listOf("Record"), ongoing().buttons())
+        VoipApps.setEnabled(context, "com.whatsapp", false)
+        up = false
+        awaitTrue("said why") { ongoing().text() == "This app's calls are off in Settings" }
+        assertEquals(emptyList<String>(), ongoing().buttons())
+        assertNull(RecordPrompt.ticket(context))
+    }
+
+    /** Record tapped before the recorder is seen back, and refused after it is
+     *  known to leave the call: not offered again. */
+    @Test fun aRecordRefusedOfACallLeftAloneIsNotOfferedAgain() {
+        var up = true
+        val back = java.util.concurrent.CountDownLatch(1)
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { back.await(); up = launched(); true })
+        withRecord(null, answer) {
+            wake("CALL_STARTED", "", incoming = true) { putExtra("app", "com.whatsapp") }
+            start(tap(prompt()!!, "Not now"))
+            VoipApps.setEnabled(context, "com.whatsapp", false)
+            up = false
+            awaitTrue("the loss said") { losses == 1 }
+            start(tap(ongoing(), "Record"))
+            back.countDown()
+            awaitTrue("left alone") { backs == 1 }
+            answer.complete(Unit)
+            awaitLog("monitor: on-demand start did not take")
+            settle()
+            assertEquals(emptyList<String>(), ongoing().buttons())
+            assertNull(RecordPrompt.ticket(context))
+        }
+    }
+
+    /** Lost by its pings alone, the recorder itself still there: none was
+     *  started, so the loss is taken back - at each try said again - and it
+     *  says the end, a waiting call's ring none. */
+    @Test fun aRecorderThatWasNeverGoneRecordsOnWhateverTheSwitch() {
+        for (phoneCalls in listOf(true, false)) {
+            var up = true
+            var callUp = true
+            backs = 0
+            overs = 0
+            losses = 0
+            fakeWatch(recorderUp = { up }, callUp = { callUp }, revive = { (losses > 1).also { up = it } }, anyCall = { true })
+            PhoneCallsSetting.set(context, true)
+            val file = recfile(start, true)
+            wake("CALL_STARTED", file, incoming = true)
+            PhoneCallsSetting.set(context, phoneCalls)
+            up = false
+            awaitTrue("found there") { backs == 1 && ongoing().title() == "Recording call" }
+            callUp = false
+            settle()
+            assertEquals("no end under a ring", 0, overs)
+            modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+            settle()
+            assertFalse(logged(noLongerRecorded))
+            assertEquals(setOf(file), CallMonitorService.heldNow)
+            wake("CALL_ENDED", file, incoming = true)
+            awaitTrue("over") { CallMonitorService.heldNow.isEmpty() }
+        }
+    }
+
+    /** What the recorder says of its recording while it is taken for lost, and
+     *  the loss then none: its word stands, each way it can come. */
+    @Test fun aWordOfTheRecorderSaidDuringALossThatWasNoneStands() {
+        class Case(val before: Boolean, val word: String, val forGood: Boolean, val tries: Int, val told: String)
+        val cases = listOf(
+            Case(false, "RECORDING_STOPPED", false, 1, "Recording stopped"),
+            Case(false, "RECORDING_STOPPED", true, 2, "The rest of this call is not recorded"),
+            Case(true, "RECORDING_BACK", false, 2, "Recording call"),
+        )
+        for ((i, case) in cases.withIndex()) {
+            var up = true
+            val said = java.util.concurrent.CountDownLatch(1)
+            backs = 0
+            losses = 0
+            fakeWatch(recorderUp = { up }, callUp = { true }, revive = { said.await(); (losses >= case.tries).also { up = it } })
+            val file = recfile(start + i, true)
+            wake("CALL_STARTED", file, incoming = true)
+            if (case.before) wake("RECORDING_STOPPED", "", incoming = true) { putExtra("for_good", false) }
+            up = false
+            awaitTrue("case $i: lost") { losses == 1 }
+            wake(case.word, "", incoming = true) { putExtra("for_good", case.forGood) }
+            said.countDown()
+            awaitTrue("case $i: found there") { backs == 1 }
+            settle()
+            assertTrue("case $i: ${ongoing().title()} / ${ongoing().text()}", case.told in listOf(ongoing().title(), ongoing().text()))
+            wake("CALL_ENDED", file, incoming = true)
+            awaitTrue("case $i: over") { CallMonitorService.heldNow.isEmpty() }
+        }
+    }
+
+    /** The recorder heard to record on while it is taken for lost: told at
+     *  once, not at the watch's next look. */
+    @Test fun aRecordingHeardToGoOnDuringALossIsToldAtOnce() {
+        var up = true
+        val never = java.util.concurrent.CountDownLatch(1)
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { never.await(); false })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        up = false
+        awaitTrue("lost") { losses == 1 && ongoing().title() == "Recording stopped" }
+        wake("RECORDING_BACK", "", incoming = true)
+        // Read before the watch goes on: its next try says the loss again.
+        val said = ongoing().title()
+        never.countDown()
+        assertEquals("Recording call", said)
+    }
+
+    /** ...and by a message it says was taken over: a call recorded on. */
+    @Test fun aMessageTakenOverDuringALossTakesTheLossBack() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = true; true })
+        wake("MESSAGE_STARTED", incoming = true)
+        up = false
+        awaitTrue("lost and found there") { losses == 1 && backs == 1 }
+        settle()
+        assertEquals("Recording stopped", ongoing().title())
+        wake("MESSAGE_TAKEN", incoming = true)
+        assertEquals("Recording call", ongoing().title())
+    }
+
+    /** Its messenger switched on again during a call left alone: the recorder
+     *  asks about it now, and a Record that fails is offered again. */
+    @Test fun aMessengerSwitchedOnAgainOffersRecordAgain() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        withRecord(null) {
+            wake("CALL_STARTED", "", incoming = true) { putExtra("app", "com.whatsapp") }
+            start(tap(prompt()!!, "Not now"))
+            VoipApps.setEnabled(context, "com.whatsapp", false)
+            up = false
+            awaitTrue("left alone") { backs == 1 && ongoing().buttons().isEmpty() }
+            VoipApps.setEnabled(context, "com.whatsapp", true)
+            wake("CALL_STARTED", "", incoming = true) { putExtra("app", "com.whatsapp") }
+            start(tap(prompt()!!, "Record"))
+            awaitLog("monitor: on-demand start did not take")
+            settle()
+            assertEquals(listOf("Record"), ongoing().buttons())
+        }
+    }
+
+    /** Never gone twice, its recording stopped for good between: the second
+     *  time it is that which stands again, not what stood before the first. */
+    @Test fun aSecondLossThatWasNoneKeepsWhatWasSaidSince() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = true; true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        up = false
+        awaitTrue("found there") { backs == 1 && ongoing().title() == "Recording call" }
+        settle()
+        wake("RECORDING_STOPPED", "", incoming = true) { putExtra("for_good", true) }
+        up = false
+        awaitTrue("found there again") { backs == 2 }
+        settle()
+        assertEquals("The rest of this call is not recorded", ongoing().text())
+    }
+
+    /** ...and what it had said of its own recording stands again. */
+    @Test fun aRecorderNeverGoneThatHadStoppedForGoodStillSaysSo() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = true; true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        wake("RECORDING_STOPPED", "", incoming = true) { putExtra("for_good", true) }
+        val said = ongoing().text()
+        assertEquals("The rest of this call is not recorded", said)
+        up = false
+        awaitTrue("found there") { backs == 1 }
+        settle()
+        assertEquals(said, ongoing().text())
+    }
+
+    /** Record taken by a recorder up again but not yet seen back: seen, it
+     *  is not said to leave the call. */
+    @Test fun aRecordTakenBeforeTheRecorderIsSeenBackStands() {
+        var up = true
+        val back = java.util.concurrent.CountDownLatch(1)
+        val rest = recfile(start + 9_000, true)
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { back.await(); up = launched(); true })
+        withRecord(rest) {
+            wake("CALL_STARTED", "", incoming = true)
+            start(tap(prompt()!!, "Not now"))
+            PhoneCallsSetting.set(context, false)
+            up = false
+            awaitTrue("the loss said") { losses == 1 }
+            start(tap(ongoing(), "Record"))
+            awaitTrue("recorded") { ongoing().title() == "Recording call" }
+            back.countDown()
+            awaitTrue("seen back") { backs == 1 }
+            settle()
+            assertEquals("Recording call", ongoing().title())
+        }
+    }
+
+    /** The call ends before the recorder up again is seen back - a revive not
+     *  returned, or another path's: it says no end of a call it leaves alone,
+     *  so none is waited for. */
+    @Test fun aCallNoLongerRecordedEndsThoughNoRecorderIsSeenBack() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true })
+        CallMonitorService.recorderUpNow = { true }
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        PhoneCallsSetting.set(context, false)
+        up = false
+        awaitTrue("the loss said") { ongoing().title() == "Recording stopped" }
+        modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+        awaitTrue("over at once") { logged(noLongerRecorded) }
+        awaitTrue("stood down") { stopped }
+    }
+
+    /** Phone calls switched off only after the recorder came back to record:
+     *  its start is on its way and its end to come, whatever the switch says
+     *  by the hang-up. */
+    @Test fun aSwitchTurnedAfterTheRecorderCameBackChangesNoEnd() {
+        var up = true
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        up = false
+        awaitTrue("the recorder back") { backs == 1 }
+        settle()
+        PhoneCallsSetting.set(context, false)
+        modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+        settle()
+        assertFalse(logged(noLongerRecorded))
+        assertEquals(setOf(recfile(start, true)), CallMonitorService.heldNow)
+    }
+
+    /** Back, with the call left to the phone, the recorder says no end of it:
+     *  its mode left, the service ends it at once, and a redial begins with
+     *  nothing of it up. */
+    @Test fun aCallLeftToThePhoneEndsAsItsModeDoes() {
+        var up = true
+        var callUp = true
+        fakeWatch(recorderUp = { up }, callUp = { callUp }, revive = { up = launched(); true })
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        PhoneCallsSetting.set(context, false)
+        up = false
+        awaitTrue("the rest left to the phone") { backs == 1 && ongoing().title() == "Not recording this call" }
+        callUp = false
+        modeListener!!.onModeChanged(android.media.AudioManager.MODE_NORMAL)
+        awaitTrue("over at once") { logged(noLongerRecorded) }
+        awaitTrue("stood down") { stopped }
     }
 
     /** The call over and no recorder said so: the service stands down, its
@@ -920,7 +1282,7 @@ class CallMonitorServiceTest {
     @Test fun aRecorderTheWatchBroughtBackKeepsTheCall() {
         val first = recfile(start, true)
         var up = false
-        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = true; true })
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { up = launched(); true })
         CallMonitorService.recorderUpNow = { false }
         wake("CALL_STARTED", first, incoming = true)
         awaitTrue("the watch's revive back") { backs > 0 }
@@ -938,7 +1300,7 @@ class CallMonitorServiceTest {
         val revived = "jemrec_rec_${start + 60_000}_joined_in.dat"
         var up = false
         var tries = 0
-        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { (++tries == 1).also { if (it) up = true } })
+        fakeWatch(recorderUp = { up }, callUp = { true }, revive = { (++tries == 1).also { if (it) up = launched() } })
         CallMonitorService.recorderUpNow = { false }
         wake("CALL_STARTED", first, incoming = true)
         awaitTrue("the watch's revive back") { backs > 0 }
@@ -1522,6 +1884,9 @@ class CallMonitorServiceTest {
     /** The mode rule's line (CallMonitorService.callMaybeOver). */
     private val outAndOver = "monitor: out of a call, the recorder still lost; the call is over"
 
+    /** The same for a call whose kind was switched off since it began. */
+    private val noLongerRecorded = "monitor: out of a call no longer recorded; the call is over"
+
     // ---- driving it --------------------------------------------------------
 
     /**
@@ -1911,6 +2276,52 @@ class CallMonitorServiceTest {
         assertTrue(ongoing().buttons().isEmpty())
         assertNull(prompt())
         assertFalse(stopped)
+    }
+
+    @Test fun aTakeoverWithPhoneCallsOffSaysTheRestIsNotRecorded() {
+        PhoneCallsSetting.set(context, false)
+        for (mode in RecordingMode.entries) {
+            RecordingMode.set(context, mode)
+            wake("MESSAGE_STARTED", incoming = true)
+            wake("MESSAGE_TAKEN", incoming = true)
+            assertEquals("$mode", "Not recording this call", ongoing().title())
+            assertTrue("$mode", ongoing().buttons().isEmpty())
+            assertNull("$mode", prompt())
+        }
+        wake("CALL_ENDED", "", incoming = true)
+        assertTrue(stopped)
+    }
+
+    /** A question left by a call whose end was never heard is not the next
+     *  call's, however that one is first heard of. */
+    @Test fun aQuestionLeftByACallBeforeIsNotTheNextOnes() {
+        val file = recfile(start, true)
+        val firsts = listOf(
+            "taken from the machine" to { wake("MESSAGE_STARTED", incoming = true); wake("MESSAGE_TAKEN", incoming = true) },
+            "its takeover alone heard" to { wake("MESSAGE_TAKEN", incoming = true) },
+            "recorded from its start" to { wake("CALL_STARTED", file, incoming = true) },
+            "heard of as its recording stops" to { wake("RECORDING_STOPPED", "", incoming = true) },
+        )
+        for ((what, begins) in firsts) {
+            RecordPrompt.show(context, incoming = false)
+            assertNotNull(prompt())
+            PhoneCallsSetting.set(context, false)
+            begins()
+            assertNull(what, RecordPrompt.ticket(context))
+            assertNull(what, prompt())
+            assertEquals(what, emptyList<String>(), ongoing().buttons())
+            wake("CALL_ENDED", "", incoming = true)
+        }
+    }
+
+    /** ...and a call asked about has its own. */
+    @Test fun aQuestionLeftByACallBeforeGivesWayToTheNextOnes() {
+        RecordPrompt.show(context, incoming = false)
+        val left = RecordPrompt.ticket(context)
+        wake("CALL_STARTED", "", incoming = true)
+        assertNotNull(prompt())
+        assertNotEquals(left, RecordPrompt.ticket(context))
+        assertEquals(listOf("Record"), ongoing().buttons())
     }
 
     @Test fun aTakeoverMayBeTheFirstThisServiceHears() {

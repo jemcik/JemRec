@@ -43,10 +43,10 @@ internal class FakeRecorder(
 
     /** The line each command is answered with, by [Heard.key]; null, or a key
      *  not here, hangs up without a word, as a recorder too old for the
-     *  command does. A test may set any, or [answer] for more than a line. */
+     *  command does - but the mode ("E"), answered with the one sent, as the
+     *  recorder does. A test may set any, or [answer] for more than a line. */
     val replies: MutableMap<String, String> = ConcurrentHashMap(
         mapOf(
-            "E" to "1",
             "V" to "VOIP 0 off",
             "T" to "TRACK off",
             "Z" to "QUALITY 32000",
@@ -125,7 +125,11 @@ internal class FakeRecorder(
         val payload = payload(command, input)
         val name = if (command == 'G' || command == 'X') "$command${payload.firstOrNull()?.toInt()?.toChar() ?: ""}" else "$command"
         heard += Heard(name, payload)
-        val line = if (command == 'P') pong() else replies[name]
+        val line = when {
+            command == 'P' -> pong()
+            name == "E" -> replies[name] ?: "${payload.single()}"
+            else -> replies[name]
+        }
         stall(name)
         val fetched = take
         if (name == "GT" && fetched != null) {

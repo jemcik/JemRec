@@ -26,6 +26,14 @@ internal object CallNotice {
         /** Ask first's ticket for the call up, while Record can still be
          *  tapped (RecordPrompt.ticket): not answered, or answered Not now. */
         val recordTicket: String? = null,
+        /** A phone call, and phone calls are switched off: up here only once
+         *  the user took one the answering machine answered, its message
+         *  kept and the rest not recorded, or once a recorder lost during a
+         *  recorded one came back to the switch off. */
+        val phoneCallsOff: Boolean = false,
+        /** The same for a messenger's call, its app switched off since it
+         *  began. */
+        val messengerOff: Boolean = false,
     )
 
     data class Notice(
@@ -79,6 +87,8 @@ internal object CallNotice {
             s.recording -> "Recording call" to "Saving this call"
             record != null -> "Not recording this call" to "Tap Record to record it from now on"
             s.notRecording -> "Not recording this call" to "Tap to see why"
+            s.callUp && s.phoneCallsOff -> "Not recording this call" to "Phone calls are off in Settings"
+            s.callUp && s.messengerOff -> "Not recording this call" to "This app's calls are off in Settings"
             else -> "Call in progress" to "JemRec is handling this call"
         }
         return Notice(title, text, deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)

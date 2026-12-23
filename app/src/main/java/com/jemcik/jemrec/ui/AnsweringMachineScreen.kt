@@ -226,7 +226,7 @@ fun AnsweringMachineScreen(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     // ANS, as on the Settings row that leads here.
-                    mark = headerMark(Marked.ANSWERING, marks(state, a.enabled), rowStatus(state)),
+                    mark = headerMark(Marked.ANSWERING, rowMarks(state, a.enabled), rowStatus(state)),
                     checked = a.enabled,
                     enabled = a.enabled || blocked == null,
                     onCheckedChange = vm.answer::setEnabled,

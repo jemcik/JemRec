@@ -39,6 +39,19 @@ class SelfTestSettingsTest {
         }
     }
 
+    /** A pass says what it is a pass for: never "a call would be recorded"
+     *  where phone calls are off, nor a messenger's with none switched on. */
+    @Test fun withPhoneCallsOffAPassSaysWhatWouldBeRecorded() {
+        fun said(mode: Int, messengers: Boolean = true) = SelfTest.verdict(mode, messengers)
+        assertEquals("a call would be recorded", said(DaemonClient.MODE_AUTOMATIC, messengers = false))
+        assertEquals("a messenger call would be recorded; phone calls are off", said(DaemonClient.MODE_AUTOMATIC_APPS))
+        assertEquals("you would be asked to record a messenger call; phone calls are off", said(DaemonClient.MODE_ON_DEMAND_APPS))
+        for (mode in listOf(DaemonClient.MODE_AUTOMATIC_APPS, DaemonClient.MODE_ON_DEMAND_APPS)) {
+            assertEquals("the recorder works; phone calls are off, and no messenger is switched on", said(mode, messengers = false))
+        }
+        assertEquals("the recorder works; recording is off", said(DaemonClient.MODE_OFF))
+    }
+
     @Test fun aGreetingNotTakenFailsOnlyWithTheMachineOn() {
         val greeting = SettingsSync.Outcome(listOf(Setting.GREETING, Setting.QUALITY), listOf(Setting.GREETING))
         assertEquals(emptyList<Setting>(), SelfTest.notTaken(greeting, answeringOn = false))

@@ -25,7 +25,8 @@ import com.jemcik.jemrec.recordings.Recording
  *   - the user's rules on whose calls to record left it out (CallRules) -
  *     known for a week, from the same ledger;
  *   - it was too short to count (the missed-call check's own threshold);
- *   - recording was off, or in ask-first mode, at the time (CoverageHistory);
+ *   - recording was off, phone calls were switched off, or it was in
+ *     ask-first mode, at the time (CoverageHistory);
  *   - made while setup was being done again after Start fresh, or begun
  *     recording automatically and ended during that setup: "No recording",
  *     in grey - the user's reset (CoverageHistory.State.SETUP, 1.21);
@@ -50,6 +51,8 @@ object CallHistory {
 
     enum class Status {
         RECORDED, IN_TRASH, DELETED, SKIPPED, TOO_SHORT, RECORDING_OFF, ASK_FIRST, NOT_RECORDED, NO_RECORDING,
+        /** Phone calls switched off in Settings (PhoneCallsSetting). */
+        PHONE_CALLS_OFF,
         /** Recorded, and in neither list while the place it was saved in
          *  did not answer - a chosen folder's access lost, a folder chosen
          *  before, MediaStore silent: it may be there still, so not
@@ -314,6 +317,10 @@ object CallHistory {
                 // recording is kept: one lost after reads red (the review of
                 // round 2's fixes). See offAtEnd for its end.
                 offAtEnd(history, call) -> Status.RECORDING_OFF
+                // Phone calls switched off while it rang: only one that
+                // would have recorded automatically, as asked first it says so.
+                CoverageHistory.stateAt(history, call.at) == CoverageHistory.State.AUTOMATIC &&
+                    phoneCallsOffAtAnswer(history, call) -> Status.PHONE_CALLS_OFF
                 // Begun automatic and cut by Start fresh, nothing kept: the
                 // user's reset, no loss of JemRec's to say in red. Begun off
                 // or in Ask first, it reads as that below.
@@ -322,6 +329,7 @@ object CallHistory {
                 else -> when (CoverageHistory.stateAt(history, call.at)) {
                     CoverageHistory.State.OFF -> Status.RECORDING_OFF
                     CoverageHistory.State.ASK_FIRST -> Status.ASK_FIRST
+                    CoverageHistory.State.PHONE_CALLS_OFF -> Status.PHONE_CALLS_OFF
                     // Set up again after Start fresh: nothing owed, nothing
                     // switched off.
                     CoverageHistory.State.SETUP -> Status.NO_RECORDING
@@ -357,6 +365,17 @@ object CallHistory {
     /** Setup undone by Start fresh as [call] ended, by [offAtEnd]'s reading. */
     private fun undoneAtEnd(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean =
         CoverageHistory.undoneAtEnd(history, CallMatch.endOf(call.at, call.seconds, call.logged), slackOf(call))
+
+    /** Phone calls switched off as the recorder went by the switch: at the
+     *  off-hook, which for a call in is its answer - its end less the log's
+     *  length - and for a call out its dialling, the log's own date. Not by
+     *  its end, as [offAtEnd]: switched off during the talk, the recording
+     *  goes on, so one with nothing kept is a loss and reads red. With no
+     *  stamp to end by the ring's length is not known, and it reads red too. */
+    private fun phoneCallsOffAtAnswer(history: List<Pair<Long, CoverageHistory.State>>, call: Logged): Boolean =
+        call.kind != Kind.OUTGOING && CoverageHistory.stateAt(
+            history, CallMatch.endOf(call.at, call.seconds, call.logged) - call.seconds * 1000L,
+        ) == CoverageHistory.State.PHONE_CALLS_OFF
 
     private fun slackOf(call: Logged): Long =
         if (CallMatch.stamped(call.at, call.seconds, call.logged)) 0L else CallMatch.AFTER_MS

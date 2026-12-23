@@ -10,6 +10,7 @@ import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.calls.VoipCallNotes
+import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
 import com.jemcik.jemrec.playback.PlayThrough
@@ -311,6 +312,7 @@ internal object SettingsFile {
         choice<RecordingMode>("recording_mode", "Automatic recording", RecordingMode::of, { _, mode -> if (mode == RecordingMode.AUTOMATIC) "On" else "Off" }) {
             settings.saveAutomatic(it == RecordingMode.AUTOMATIC)
         },
+        switch(PhoneCallsSetting.KEY, "Phone calls", PhoneCallsSetting::of) { settings.savePhoneCalls(it) },
         number("answer_delay_s", "Answering machine: Answer after", AnsweringMachine.DELAYS, AnsweringMachine::delay, { "$it seconds" }) {
             answer.setDelay(it)
         },

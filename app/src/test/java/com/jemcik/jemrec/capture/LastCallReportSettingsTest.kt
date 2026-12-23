@@ -26,22 +26,26 @@ class LastCallReportSettingsTest {
     }
 
     @Test fun whichCallsAreRecorded() {
-        says("automatic recording on; whose calls to record: every call")
+        says("automatic recording on; phone calls on; whose calls to record: every call")
         // Narrowed, it waits for both permissions.
         CallRules.setOtherNumbers(context, false)
-        val waits = "automatic recording on; whose calls to record: every call (no call log or contacts access)"
+        val waits = "automatic recording on; phone calls on; whose calls to record: every call (no call log or contacts access)"
         says(waits)
         shadowOf(context).grantPermissions(Manifest.permission.READ_CALL_LOG)
         says(waits)
         shadowOf(context).grantPermissions(Manifest.permission.READ_CONTACTS)
-        says("automatic recording on; whose calls to record: some left out")
+        says("automatic recording on; phone calls on; whose calls to record: some left out")
         shadowOf(context).denyPermissions(Manifest.permission.READ_CALL_LOG)
         says(waits)
         shadowOf(context).grantPermissions(Manifest.permission.READ_CALL_LOG)
         // Nobody chosen for "only", and no other numbers: none.
         CallRules.setContacts(context, CallRules.Contacts.ONLY)
-        says("automatic recording on; whose calls to record: no call")
+        says("automatic recording on; phone calls on; whose calls to record: no call")
         RecordingMode.set(context, RecordingMode.ON_DEMAND)
-        says("automatic recording off; whose calls to record: asks about each")
+        says("automatic recording off; phone calls on; whose calls to record: asks about each")
+        PhoneCallsSetting.set(context, false)
+        says("automatic recording off; phone calls off; whose calls to record: not used for recording")
+        RecordingMode.set(context, RecordingMode.AUTOMATIC)
+        says("automatic recording on; phone calls off; whose calls to record: not used for recording")
     }
 }

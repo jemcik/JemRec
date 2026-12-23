@@ -782,6 +782,15 @@ internal object SettingsIcons {
         "M12,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8z",
     )
 
+    /** Phone calls: Material's dialpad. */
+    val Dialpad = icon(
+        "Dialpad",
+        "M12,19c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" +
+            listOf(1, 7, 13).joinToString("") { y ->
+                listOf(6, 12, 18).joinToString("") { x -> "M$x,${y}c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" }
+            },
+    )
+
     /** Material's dashboard. */
     val Tile = icon("Tile", "M3,13h8V3H3v10zM3,21h8v-6H3v6zM13,21h8V11h-8v10zM13,3v6h8V3h-8z")
 

@@ -322,14 +322,18 @@ final class AnswerEffects implements AnswerMachine.Effects {
     @Override
     public void callTaken() {
         AnswerMachine machine = Answering.answerMachine;
-        if (machine != null && CallDecisions.splitsOffMessage(Calls.recordingMode, machine.testing())) {
+        CallDecisions.Taken taken = machine == null ? CallDecisions.Taken.RECORDED_ON
+                : CallDecisions.taken(Calls.recordingMode, machine.testing());
+        if (machine != null && taken != CallDecisions.Taken.RECORDED_ON) {
             // Ask first: the message ends where the user took the call,
             // and the call is theirs to record or not - asked, as at the
-            // start of any call. Answering machines have always stopped
-            // recording when picked up. Off the looper: stopping the
-            // encoder can take a moment.
+            // start of any call. With phone calls switched off it ends there
+            // too, and the call is not recorded. Answering machines have
+            // always stopped recording when picked up. Off the looper:
+            // stopping the encoder can take a moment.
             AnswerMachine.Outcome part = machine.messageSoFar();
-            new Thread(() -> Calls.splitOffMessage(part), "jemrec-split").start();
+            boolean asks = taken == CallDecisions.Taken.SPLIT_AND_ASK;
+            new Thread(() -> Calls.splitOffMessage(part, asks), "jemrec-split").start();
             return;
         }
         Wakes.wake(Wakes.ACTION_MESSAGE_TAKEN, true, "", null);

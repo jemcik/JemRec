@@ -21,6 +21,14 @@ final class CallDecisions {
      *   ON_DEMAND - records NOTHING until the user answers a start-of-call
      *               prompt with yes, which arrives as Wire.COMMAND_START. So a
      *               declined call is never written to disk at all.
+     *   ..._APPS  - the same two for messenger calls alone: the app's Phone
+     *               calls switch is off, for a phone whose own recorder has
+     *               its phone calls (discussion #147). A phone call's audio is
+     *               never opened, unless the answering machine takes it or a
+     *               question already up is answered Record: two recorders
+     *               on one call can cost it a side, or its sound (BCR's
+     *               author, BCR #524).
+     * What a mode means for one call, forCall says.
      *
      * OFF UNTIL TOLD OTHERWISE. This defaulted to AUTOMATIC, with the app
      * pushing the real mode over the socket a moment after the spawn - and
@@ -35,10 +43,29 @@ final class CallDecisions {
     static final int MODE_OFF = 0;
     static final int MODE_AUTOMATIC = 1;
     static final int MODE_ON_DEMAND = 2;
+    static final int MODE_AUTOMATIC_APPS = 3;
+    static final int MODE_ON_DEMAND_APPS = 4;
 
     /** A mode this recorder knows; anything else is not taken. */
     static boolean isMode(int value) {
-        return value >= MODE_OFF && value <= MODE_ON_DEMAND;
+        return value >= MODE_OFF && value <= MODE_ON_DEMAND_APPS;
+    }
+
+    /** What [mode] means for one call, a [messenger] app's or a phone call:
+     *  off, automatic or on demand. A mode this recorder does not know is
+     *  off. */
+    static int forCall(int mode, boolean messenger) {
+        switch (mode) {
+            case MODE_AUTOMATIC:
+            case MODE_ON_DEMAND:
+                return mode;
+            case MODE_AUTOMATIC_APPS:
+                return messenger ? MODE_AUTOMATIC : MODE_OFF;
+            case MODE_ON_DEMAND_APPS:
+                return messenger ? MODE_ON_DEMAND : MODE_OFF;
+            default:
+                return MODE_OFF;
+        }
     }
 
     /** A skip is for the call starting now, not for one an hour later. */
@@ -88,12 +115,12 @@ final class CallDecisions {
         RECORDING_ALREADY,
         /** Asked first: the app puts up the Record prompt. */
         ASK,
-        /** Switched off. */
+        /** Switched off, or a phone call with those switched off. */
         OFF,
     }
 
-    static ByMode byMode(int mode, boolean recording) {
-        switch (mode) {
+    static ByMode byMode(int mode, boolean messenger, boolean recording) {
+        switch (forCall(mode, messenger)) {
             case MODE_AUTOMATIC:
                 return ByMode.RECORD;
             case MODE_ON_DEMAND:
@@ -132,7 +159,9 @@ final class CallDecisions {
     }
 
     /** 'S': the user's yes to the Record prompt starts a recording only while
-     *  a call is up and recording is not switched off. */
+     *  a call is up and recording is not switched off. Phone calls switched
+     *  off since the prompt came up do not refuse it: that switch is for the
+     *  calls after this one, and this is a yes to this one. */
     static boolean startOnDemand(boolean callUp, int mode) {
         return callUp && mode != MODE_OFF;
     }
@@ -155,11 +184,33 @@ final class CallDecisions {
         return start && endedSeq >= seq;
     }
 
-    /** The user took a call the answering machine answered: in Ask first
-     *  the message is split off and the prompt put up; otherwise, and for a
-     *  test, the app is told the message was taken. */
-    static boolean splitsOffMessage(int mode, boolean testing) {
-        return mode == MODE_ON_DEMAND && !testing;
+    /** What becomes of a call the answering machine answered as the user
+     *  takes it. */
+    enum Taken {
+        /** Recorded on, whole: the app is told the message was taken. A test
+         *  call's too, and one with JemRec switched off since, whose
+         *  recording goes at its end. */
+        RECORDED_ON,
+        /** Ask first: the message is split off, and the prompt put up about
+         *  the rest. */
+        SPLIT_AND_ASK,
+        /** Phone calls switched off: the message is split off, the rest not
+         *  recorded nor asked about, and the app told it was taken. */
+        SPLIT,
+    }
+
+    static Taken taken(int mode, boolean testing) {
+        if (testing || mode == MODE_OFF) {
+            return Taken.RECORDED_ON;
+        }
+        switch (forCall(mode, false)) {
+            case MODE_AUTOMATIC:
+                return Taken.RECORDED_ON;
+            case MODE_ON_DEMAND:
+                return Taken.SPLIT_AND_ASK;
+            default:
+                return Taken.SPLIT;
+        }
     }
 
     /** What the split does with the recording so far. */
@@ -496,9 +547,16 @@ final class CallDecisions {
     }
 
     /** At a call's end with nothing recorded, the app is told - to take its
-     *  prompt down - unless recording is switched off. */
-    static boolean endWakes(boolean recorded, int mode) {
-        return !recorded && mode != MODE_OFF;
+     *  prompt down - unless recording is switched off. With phone calls
+     *  switched off, of a phone call only if it heard of it ([told]): a
+     *  message taken over, or a prompt put up before the switch. Else the
+     *  wake would put up the app's notification for a call that is none of
+     *  its business. */
+    static boolean endWakes(boolean recorded, int mode, boolean messenger, boolean told) {
+        if (recorded || mode == MODE_OFF) {
+            return false;
+        }
+        return told || forCall(mode, messenger) != MODE_OFF;
     }
 
     /**

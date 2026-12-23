@@ -569,6 +569,7 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     fun setAutomatic(automatic: Boolean) = settings.setAutomatic(automatic)
+    fun setPhoneCalls(on: Boolean) = settings.setPhoneCalls(on)
 
     fun setCallButton(on: Boolean) = settings.setCallButton(on)
 

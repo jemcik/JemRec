@@ -1,8 +1,10 @@
 package com.jemcik.jemrec.shell;
 
 import static com.jemcik.jemrec.shell.CallDecisions.MODE_AUTOMATIC;
+import static com.jemcik.jemrec.shell.CallDecisions.MODE_AUTOMATIC_APPS;
 import static com.jemcik.jemrec.shell.CallDecisions.MODE_OFF;
 import static com.jemcik.jemrec.shell.CallDecisions.MODE_ON_DEMAND;
+import static com.jemcik.jemrec.shell.CallDecisions.MODE_ON_DEMAND_APPS;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -86,18 +88,49 @@ public class CallDecisionsTest {
 
     @Test
     public void byTheModeACallIsRecordedAskedAboutOrNot() {
-        assertEquals(CallDecisions.ByMode.RECORD, CallDecisions.byMode(MODE_AUTOMATIC, false));
-        // A second off-hook in a call being recorded - call waiting - is
-        // still "record": beginRecording hands back the running one's name.
-        assertEquals(CallDecisions.ByMode.RECORD, CallDecisions.byMode(MODE_AUTOMATIC, true));
-        assertEquals(CallDecisions.ByMode.ASK, CallDecisions.byMode(MODE_ON_DEMAND, false));
-        // Said yes to already in this call: told, not asked again.
-        assertEquals(CallDecisions.ByMode.RECORDING_ALREADY, CallDecisions.byMode(MODE_ON_DEMAND, true));
-        assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_OFF, false));
-        assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_OFF, true));
-        // A mode the recorder does not know records nothing.
-        assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(3, false));
-        assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(-1, true));
+        for (boolean messenger : new boolean[] {false, true}) {
+            assertEquals(CallDecisions.ByMode.RECORD, CallDecisions.byMode(MODE_AUTOMATIC, messenger, false));
+            // A second off-hook in a call being recorded - call waiting - is
+            // still "record": beginRecording hands back the running one's name.
+            assertEquals(CallDecisions.ByMode.RECORD, CallDecisions.byMode(MODE_AUTOMATIC, messenger, true));
+            assertEquals(CallDecisions.ByMode.ASK, CallDecisions.byMode(MODE_ON_DEMAND, messenger, false));
+            // Said yes to already in this call: told, not asked again.
+            assertEquals(CallDecisions.ByMode.RECORDING_ALREADY, CallDecisions.byMode(MODE_ON_DEMAND, messenger, true));
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_OFF, messenger, false));
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_OFF, messenger, true));
+            // A mode the recorder does not know records nothing.
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(5, messenger, false));
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(-1, messenger, true));
+        }
+    }
+
+    @Test
+    public void withPhoneCallsOffOnlyAMessengersCallIsRecordedOrAskedAbout() {
+        for (boolean recording : new boolean[] {false, true}) {
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_AUTOMATIC_APPS, false, recording));
+            assertEquals(CallDecisions.ByMode.OFF, CallDecisions.byMode(MODE_ON_DEMAND_APPS, false, recording));
+        }
+        assertEquals(CallDecisions.ByMode.RECORD, CallDecisions.byMode(MODE_AUTOMATIC_APPS, true, false));
+        assertEquals(CallDecisions.ByMode.ASK, CallDecisions.byMode(MODE_ON_DEMAND_APPS, true, false));
+        assertEquals(CallDecisions.ByMode.RECORDING_ALREADY, CallDecisions.byMode(MODE_ON_DEMAND_APPS, true, true));
+    }
+
+    @Test
+    public void whatAModeMeansForOneCall() {
+        // Columns: the mode, for a phone call, for a messenger's.
+        int[][] table = {
+            {MODE_OFF, MODE_OFF, MODE_OFF},
+            {MODE_AUTOMATIC, MODE_AUTOMATIC, MODE_AUTOMATIC},
+            {MODE_ON_DEMAND, MODE_ON_DEMAND, MODE_ON_DEMAND},
+            {MODE_AUTOMATIC_APPS, MODE_OFF, MODE_AUTOMATIC},
+            {MODE_ON_DEMAND_APPS, MODE_OFF, MODE_ON_DEMAND},
+            {5, MODE_OFF, MODE_OFF},
+            {-1, MODE_OFF, MODE_OFF},
+        };
+        for (int[] row : table) {
+            assertEquals("mode " + row[0], row[1], CallDecisions.forCall(row[0], false));
+            assertEquals("mode " + row[0], row[2], CallDecisions.forCall(row[0], true));
+        }
     }
 
     @Test
@@ -130,6 +163,10 @@ public class CallDecisionsTest {
     public void aYesToThePromptRecordsOnlyDuringACallWithRecordingOn() {
         assertTrue(CallDecisions.startOnDemand(true, MODE_ON_DEMAND));
         assertTrue(CallDecisions.startOnDemand(true, MODE_AUTOMATIC));
+        // A yes to this call's prompt, phone calls switched off since: the
+        // switch is for the calls after it.
+        assertTrue(CallDecisions.startOnDemand(true, MODE_ON_DEMAND_APPS));
+        assertTrue(CallDecisions.startOnDemand(true, MODE_AUTOMATIC_APPS));
         assertFalse(CallDecisions.startOnDemand(true, MODE_OFF));
         assertFalse(CallDecisions.startOnDemand(false, MODE_ON_DEMAND));
     }
@@ -147,12 +184,19 @@ public class CallDecisionsTest {
     }
 
     @Test
-    public void aMessageTakenOverIsSplitOffInAskFirstOnly() {
-        assertTrue(CallDecisions.splitsOffMessage(MODE_ON_DEMAND, false));
+    public void aMessageTakenOverIsSplitOffUnlessTheCallIsRecordedOn() {
+        assertEquals(CallDecisions.Taken.RECORDED_ON, CallDecisions.taken(MODE_AUTOMATIC, false));
+        assertEquals(CallDecisions.Taken.SPLIT_AND_ASK, CallDecisions.taken(MODE_ON_DEMAND, false));
+        // Phone calls switched off: the message kept, the rest not recorded
+        // and not asked about, whatever a messenger's call would be.
+        assertEquals(CallDecisions.Taken.SPLIT, CallDecisions.taken(MODE_AUTOMATIC_APPS, false));
+        assertEquals(CallDecisions.Taken.SPLIT, CallDecisions.taken(MODE_ON_DEMAND_APPS, false));
+        // JemRec switched off since: its recording goes at the call's end.
+        assertEquals(CallDecisions.Taken.RECORDED_ON, CallDecisions.taken(MODE_OFF, false));
         // A test call's message is the test's.
-        assertFalse(CallDecisions.splitsOffMessage(MODE_ON_DEMAND, true));
-        assertFalse(CallDecisions.splitsOffMessage(MODE_AUTOMATIC, false));
-        assertFalse(CallDecisions.splitsOffMessage(MODE_OFF, false));
+        for (int mode = MODE_OFF; mode <= MODE_ON_DEMAND_APPS; mode++) {
+            assertEquals("mode " + mode, CallDecisions.Taken.RECORDED_ON, CallDecisions.taken(mode, true));
+        }
     }
 
     @Test
@@ -199,12 +243,29 @@ public class CallDecisionsTest {
 
     @Test
     public void anEndWithNothingRecordedTellsTheAppUnlessRecordingIsOff() {
-        assertTrue(CallDecisions.endWakes(false, MODE_ON_DEMAND));
-        assertTrue(CallDecisions.endWakes(false, MODE_AUTOMATIC));
-        assertFalse(CallDecisions.endWakes(false, MODE_OFF));
-        // A recording's own end wakes the app with its name (stopRecording).
-        assertFalse(CallDecisions.endWakes(true, MODE_ON_DEMAND));
-        assertFalse(CallDecisions.endWakes(true, MODE_AUTOMATIC));
+        for (boolean messenger : new boolean[] {false, true}) {
+            for (boolean told : new boolean[] {false, true}) {
+                assertTrue(CallDecisions.endWakes(false, MODE_ON_DEMAND, messenger, told));
+                assertTrue(CallDecisions.endWakes(false, MODE_AUTOMATIC, messenger, told));
+                assertFalse(CallDecisions.endWakes(false, MODE_OFF, messenger, told));
+                // A recording's own end wakes the app with its name (stopRecording).
+                for (int mode = MODE_OFF; mode <= MODE_ON_DEMAND_APPS; mode++) {
+                    assertFalse("mode " + mode, CallDecisions.endWakes(true, mode, messenger, told));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void withPhoneCallsOffAPhoneCallsEndIsToldOnlyIfTheAppHeardOfIt() {
+        for (int mode : new int[] {MODE_AUTOMATIC_APPS, MODE_ON_DEMAND_APPS}) {
+            // None of the app's business: no wake, no notification.
+            assertFalse(CallDecisions.endWakes(false, mode, false, false));
+            // A message taken over, or a prompt up before the switch.
+            assertTrue(CallDecisions.endWakes(false, mode, false, true));
+            assertTrue(CallDecisions.endWakes(false, mode, true, false));
+            assertTrue(CallDecisions.endWakes(false, mode, true, true));
+        }
     }
 
     @Test
@@ -233,13 +294,15 @@ public class CallDecisionsTest {
     }
 
     @Test
-    public void onlyTheThreeModesAreTaken() {
+    public void onlyTheFiveModesAreTaken() {
         assertTrue(CallDecisions.isMode(MODE_OFF));
         assertTrue(CallDecisions.isMode(MODE_AUTOMATIC));
         assertTrue(CallDecisions.isMode(MODE_ON_DEMAND));
+        assertTrue(CallDecisions.isMode(MODE_AUTOMATIC_APPS));
+        assertTrue(CallDecisions.isMode(MODE_ON_DEMAND_APPS));
         // Never guessed: 'E' keeps the mode in force, the environment means off.
         assertFalse(CallDecisions.isMode(-1));
-        assertFalse(CallDecisions.isMode(3));
+        assertFalse(CallDecisions.isMode(5));
         assertFalse(CallDecisions.isMode(255));
     }
 

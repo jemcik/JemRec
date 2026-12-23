@@ -229,6 +229,29 @@ class RecorderUpTest {
         )
     }
 
+    /** Every mode the settings make, as the recorder numbers them, and taken
+     *  as sent only when it answers with it: one from before 1.24 keeps the
+     *  mode it had, and goes on recording phone calls. */
+    @Test fun theModeSentIsTheSettingsAndTheRecordersAnswerIsRead() = runBlocking {
+        up()
+        fun mode(automatic: Boolean, phoneCalls: Boolean): Int {
+            RecordingMode.set(context, if (automatic) RecordingMode.AUTOMATIC else RecordingMode.ON_DEMAND)
+            PhoneCallsSetting.set(context, phoneCalls)
+            return CaptureDaemon.currentMode(context)
+        }
+        assertEquals(CaptureDaemon.MODE_AUTOMATIC, mode(automatic = true, phoneCalls = true))
+        assertEquals(CaptureDaemon.MODE_ON_DEMAND, mode(automatic = false, phoneCalls = true))
+        assertEquals(CaptureDaemon.MODE_ON_DEMAND_APPS, mode(automatic = false, phoneCalls = false))
+        assertEquals(CaptureDaemon.MODE_AUTOMATIC_APPS, mode(automatic = true, phoneCalls = false))
+        recorder!!.replies["E"] = "1"
+        assertFalse("still in mode 1", CaptureDaemon.sendMode(context))
+        recorder!!.replies["E"] = "3"
+        assertTrue(CaptureDaemon.sendMode(context))
+        assertEquals(3, recorder!!.heard.last { it.key == "E" }.payload.single().toInt())
+        RecorderSwitch.set(context, false)
+        assertEquals("off is off", CaptureDaemon.MODE_OFF, CaptureDaemon.currentMode(context))
+    }
+
     @Test fun anOffWhoseSwitchIsOnAgainAfterItsModeSendStopsNoService() = runBlocking {
         up()
         shadowOf(context).clearStartedServices()
@@ -260,6 +283,31 @@ class RecorderUpTest {
             .setRunAttemptCount(0)
             .build()
             .doWork()
+    }
+
+    /** Phone calls switched off: one with no recording is no missed one, by
+     *  the check itself - CallVault warns that a check not told of the switch
+     *  reports every call left alone. Switched on again, neither is one made
+     *  while it was off; one after it is. */
+    @Test fun withPhoneCallsOffTheMissedCallCheckReportsNone() = runBlocking {
+        up()
+        shadowOf(context).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        val log = FakeCallLog.install()
+        val now = System.currentTimeMillis()
+        fun covered(sinceMs: Long) = Prefs.of(context).edit().putLong("calls_covered_since", sinceMs).commit()
+        fun reported() = org.robolectric.shadows.ShadowLog.getLogs().count { it.msg.orEmpty().startsWith("missed: ") && "with no recording" in it.msg }
+        log.add(at = now - 20 * 60_000, type = android.provider.CallLog.Calls.INCOMING_TYPE, seconds = 60)
+        PhoneCallsSetting.set(context, false)
+        covered(now - 60 * 60_000)
+        com.jemcik.jemrec.calls.MissedCalls.check(context)
+        assertEquals("reported with phone calls off", 0, reported())
+        PhoneCallsSetting.set(context, true)
+        com.jemcik.jemrec.calls.MissedCalls.check(context)
+        assertEquals("one made while it was off, reported", 0, reported())
+        // The same call, were it made with the switch on: the check does look.
+        covered(now - 60 * 60_000)
+        com.jemcik.jemrec.calls.MissedCalls.check(context)
+        assertEquals(1, reported())
     }
 
     @Test fun aKeepAliveRunWithTheRecorderUpCollectsThenLooksForMissedCalls() {

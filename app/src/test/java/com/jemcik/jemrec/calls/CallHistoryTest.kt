@@ -175,6 +175,34 @@ class CallHistoryTest {
         assertEquals(Status.ASK_FIRST, at(t))
     }
 
+    /** Phone calls switched off (PhoneCallsSetting): neither missed nor off. */
+    @Test fun aCallWithPhoneCallsSwitchedOffSaysSo() {
+        // Rang for 30 s, then 120 s of talk, its row written as it ended.
+        fun status(vararg history: Pair<Long, State>, recordings: List<Recording> = emptyList(), kind: Kind = Kind.INCOMING) =
+            classify(
+                listOf(call(t, kind, seconds = 120, logged = t + 150_000)), recordings = recordings, history = history.toList(),
+            ).single().status
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.PHONE_CALLS_OFF))
+        // Switched on during it: the recorder decided at its start.
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.PHONE_CALLS_OFF, t + 60_000 to State.AUTOMATIC))
+        // Off while it rang, before a recording began - and in Ask first,
+        // which asked or not, as it says of itself.
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF))
+        assertEquals(Status.ASK_FIRST, status(0L to State.ASK_FIRST, t + 5_000 to State.PHONE_CALLS_OFF))
+        // Off during the talk: its recording goes on, so nothing kept is a
+        // loss. And a call out was dialled, and begun, before the switch.
+        assertEquals(Status.NOT_RECORDED, status(0L to State.AUTOMATIC, t + 40_000 to State.PHONE_CALLS_OFF))
+        assertEquals(Status.NOT_RECORDED, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF, kind = Kind.OUTGOING))
+        // Off, then JemRec off: off is the last word.
+        assertEquals(Status.RECORDING_OFF, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF, t + 6_000 to State.OFF))
+        // A recording under way as they were switched off is kept, and a
+        // message the machine took is one too.
+        assertEquals(
+            Status.RECORDED,
+            status(0L to State.AUTOMATIC, t + 60_000 to State.PHONE_CALLS_OFF, recordings = listOf(rec(t + 5_000))),
+        )
+    }
+
     /** After Start fresh, until setup is done again: not owed, so not red,
      *  and not switched off. Cut by it, the same, read at the call's end as
      *  offAtEnd reads an off: a loss more than that slack before it stays

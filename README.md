@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-4260-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-4310-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -155,10 +155,9 @@ Android's own Battery setting for an app can hold JemRec back on any phone.
 Set to *Restricted*, Android lets nothing of JemRec's run in the background:
 none of its jobs runs there, so a recorder that stops may stay stopped until
 something starts JemRec - you opening it, or Android for a reason of its own.
-With exact call tracking
-off, a call is saved only when you next open JemRec - a messenger call most
-likely too, though that is not measured - and in Ask first it is not recorded
-at all. Auto-delete and the trash's 30 days wait for it as well.
+With exact call tracking off, a call is saved only when you next open JemRec,
+and in Ask first it is not recorded at all; a messenger's call most likely so
+with it on too. Auto-delete and the trash's 30 days wait for it as well.
 JemRec says so, on its home screen and once in a notification, with a button
 to App info, where it is changed.
 
@@ -182,7 +181,7 @@ screens.
 | **Record every call, or be asked** | Automatic mode records every call you have not left out; ask-first records nothing until you tap Record - in a notification, or on a button over the call's screen that stays until you answer it or the call ends. About 12 MB an hour, or smaller or larger in Settings → Saving → Quality; a call that comes in quiet is saved louder. A Quick Settings tile turns recording on and off, and a long press on it opens JemRec. → [more](docs/ARCHITECTURE.md#recording-and-being-asked) |
 | **Start at the answer** | Exact call tracking cuts the ringing, skips calls nobody answered, and splits call waiting into one recording per call. → [more](docs/ARCHITECTURE.md#exact-call-tracking) |
 | **Record only the calls you want** | All your contacts, all but some, only some, or none - and other numbers on their own switch. → [more](docs/ARCHITECTURE.md#whose-calls-to-record) |
-| **Messenger calls** | WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both sides, each switched on separately, with the caller's name from the app's notification. Android 14+. → [more](docs/ARCHITECTURE.md#messenger-calls) |
+| **Messenger calls** | WhatsApp, Telegram, Viber, and Google Meet calls and meetings, both sides, each switched on separately, with the caller's name from the app's notification. Android 14+. Your phone records phone calls itself? Switch *Phone calls* off, and JemRec records only these. → [more](docs/ARCHITECTURE.md#messenger-calls) |
 | **See every call** | The Calls tab is your call log, each call with its recording - or, if there is none, why. Search either list, or narrow it with a tap. Each part of a call recorded in parts says which it is: Part 1 of 2. → [more](docs/ARCHITECTURE.md#the-calls-tab) |
 | **Name files your way** | By date and time, with the caller, with the phone number for a program that sorts them, or the way Honor's Phone app plays them from its call history. → [more](docs/ARCHITECTURE.md#file-names) |
 | **Play, keep, clean up** | A call plays as its waveform, to see where people talk, with both sides in both ears - one earbud is enough - and plays on with the screen off, under the phone's media controls; held to your ear, it moves to the earpiece and the screen goes dark, as in a call. A keep mark, a 30-day Recently deleted, and auto-delete for old or very short ones. → [more](docs/ARCHITECTURE.md#playing-in-the-background) |
@@ -459,6 +458,25 @@ caller's name from, and whether the app lets its call audio be recorded. The
 apps' own builds are recognised outside the Play Store too: Signal's APK from
 signal.org, Telegram's from telegram.org. More in
 [discussion #96](https://github.com/jemcik/JemRec/discussions/96).
+
+</details>
+
+<details>
+<summary><b>My phone already records phone calls. Can JemRec record only messenger calls?</b></summary>
+
+<br>
+
+Yes, since 1.24, on Android 14 or later, where messenger calls can be recorded:
+switch *Phone calls* off in Settings. JemRec then leaves phone calls alone - no
+recording, no question, no notification - and still records the messengers you
+switched on, or asks about them, as you set it. The Calls tab says *Phone calls
+off* beside a phone call it left alone, and the header says that only messenger
+calls are recorded. The answering machine has its own switch, and goes on
+answering; a call you take from it is not recorded from there on.
+
+It also keeps two recorders off one call, where either may lose a side or its
+sound - but for a call the answering machine takes. JemRec has not been tried
+beside a phone's own recorder.
 
 </details>
 
@@ -863,7 +881,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 4260 tests, screenshots of the screens included
+    ./gradlew test              # 4310 tests, screenshots of the screens included
 
 | | |
 | --- | --- |
