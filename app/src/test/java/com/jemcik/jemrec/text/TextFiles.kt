@@ -1,0 +1,86 @@
+package com.jemcik.jemrec.text
+
+import com.jemcik.jemrec.contract.Repo
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+/** The text files as they are written: res/values in one language. */
+internal class TextFiles(private val folder: File) {
+    private val roots: List<Element> by lazy {
+        folder.listFiles { f -> f.name.startsWith("strings") && f.extension == "xml" }.orEmpty().sortedBy { it.name }
+            .map { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it).documentElement }
+    }
+
+    private fun all(tag: String): List<Element> = roots.flatMap { root ->
+        root.getElementsByTagName(tag).let { found -> (0 until found.length).map { found.item(it) as Element } }
+    }
+
+    /** Every <string>, by name, as Android reads it. */
+    val texts: Map<String, String> by lazy { all("string").associate { it.getAttribute("name") to read(it.textContent) } }
+
+    /** Names marked translatable="false". */
+    val fixed: Set<String> by lazy { all("string").filter { it.getAttribute("translatable") == "false" }.map { it.getAttribute("name") }.toSet() }
+
+    /** Every <plurals>, by name: quantity to text. */
+    val counts: Map<String, Map<String, String>> by lazy {
+        all("plurals").associate { plural ->
+            val items = plural.getElementsByTagName("item")
+            plural.getAttribute("name") to (0 until items.length).map { items.item(it) as Element }
+                .associate { it.getAttribute("quantity") to read(it.textContent) }
+        }
+    }
+
+    /** Names given twice, in one file or two. */
+    val twice: Set<String> by lazy {
+        (all("string") + all("plurals")).groupingBy { it.getAttribute("name") }.eachCount().filterValues { it > 1 }.keys
+    }
+
+    /** The texts as a screen has them, for a check that looks for one: the
+     *  menus by their names here, and one of a thing counted as 1. */
+    val shown: List<String> by lazy {
+        val one = counts.values.flatMap { it.entries }.map { (quantity, text) -> if (quantity == "one") text.replace("%1\$s", "1") else text }
+        (texts.values + one).map { text -> Regex("""\{(\w+)\}""").replace(text) { texts["menu_" + it.groupValues[1]] ?: it.value } }
+    }
+
+    companion object {
+        val english by lazy { TextFiles(Repo.file("app/src/main/res/values")) }
+
+        /** Every translation: its folder's name, and it. */
+        val translations: Map<String, TextFiles> by lazy {
+            Repo.file("app/src/main/res").listFiles { f -> f.isDirectory && Regex("values-[a-z]{2}(-r[A-Z]{2})?").matches(f.name) }
+                .orEmpty().associate { it.name to TextFiles(it) }
+        }
+
+        /** Each translation's language, as Android tags one: "uk", "pt-BR". */
+        val languages: List<String> by lazy { translations.keys.map { it.removePrefix("values-").replace("-r", "-") } }
+
+        /** aapt's reading of a text: white space as one space unless in
+         *  quotes, a backslash's escapes undone. */
+        internal fun read(raw: String): String {
+            val out = StringBuilder()
+            var quoted = false
+            var i = 0
+            val s = raw.trim()
+            while (i < s.length) {
+                val c = s[i]
+                when {
+                    c == '\\' && i + 1 < s.length -> {
+                        i++
+                        when (s[i]) {
+                            'n' -> out.append('\n')
+                            't' -> out.append('\t')
+                            'u' -> { out.append(s.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }
+                            else -> out.append(s[i])
+                        }
+                    }
+                    c == '"' -> quoted = !quoted
+                    c.isWhitespace() && !quoted -> if (out.isEmpty() || out.last() != ' ') out.append(' ')
+                    else -> out.append(c)
+                }
+                i++
+            }
+            return out.toString()
+        }
+    }
+}

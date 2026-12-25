@@ -33,10 +33,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,7 +92,7 @@ internal fun SelectableAvatar(
             // And named: what it shows - a photo, initials, a person - says
             // nothing to a screen reader, which read "Not checked, checkbox"
             // alone (Android's "Label elements"; review, 2026-11-18).
-            .semantics { contentDescription = caller ?: "Unknown caller" },
+            .semantics { contentDescription = caller ?: words(R.string.row_unknown_caller) },
         contentAlignment = Alignment.Center,
     ) {
         if (rotation <= 90f) {

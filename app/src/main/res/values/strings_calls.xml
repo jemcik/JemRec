@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <!-- The length of a recording under a minute: "45 s". %1$s: seconds. -->
+    <string name="calls_length_seconds">%1$s s</string>
+    <!-- Titles, where nobody is known by name or number. -->
+    <string name="calls_who_incoming">Incoming call</string>
+    <string name="calls_who_outgoing">Outgoing call</string>
+    <!-- %1$s: the recording's length, "3:21" or "45 s". -->
+    <string name="calls_saved_text">Recorded, %1$s</string>
+    <!-- A call whose recording was cut in two or more. %1$s: how many parts. %2$s: their length together, "3:21" or "45 s". -->
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">Recorded in %1$s part, %2$s</item>
+        <item quantity="other">Recorded in %1$s parts, %2$s</item>
+    </plurals>
+    <!-- The same, some of the call between the parts lost. %3$s: how many seconds of it. -->
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">Recorded in %1$s part, %2$s; about %3$s s between them not recorded</item>
+        <item quantity="other">Recorded in %1$s parts, %2$s; about %3$s s between them not recorded</item>
+    </plurals>
+    <!-- Buttons of a notification: open the recording and play it, share it, delete it, put a deleted one back. -->
+    <string name="calls_action_play">Play</string>
+    <string name="calls_action_share">Share</string>
+    <string name="calls_action_delete">Delete</string>
+    <string name="calls_action_undo">Undo</string>
+    <!-- A button: runs JemRec's own check of whether it can record on this phone. -->
+    <string name="calls_action_self_test">Self-test</string>
+    <!-- On the lock screen, in place of the notification with the name: titles. -->
+    <string name="calls_locked_saved">Call recorded</string>
+    <string name="calls_locked_problem">A call recording needs a look</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">New message</string>
+    <!-- %1$s: the caller's name or number. -->
+    <string name="calls_message_title_from">Message from %1$s</string>
+    <!-- %1$s: the message's length, "1:05" or "45 s". -->
+    <string name="calls_message_text">%1$s message</string>
+    <!-- %1$s: the message's length, "1:05" or "45 s". %2$s: seconds. -->
+    <string name="calls_message_cut_short">%1$s message, cut short: the recording stopped about %2$s s before the caller hung up</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">Recording stopped early</string>
+    <!-- %1$s: the caller's name or number, or "Incoming call" / "Outgoing call". %2$s: the length recorded, "3:21" or "45 s". %3$s: seconds. -->
+    <string name="calls_early_text">%1$s, %2$s recorded. It stopped about %3$s s before the call ended: the recorder was ended, or the call\'s sound could not be taken.</string>
+    <!-- The same, the recording in two or more parts. %3$s: how many parts. %4$s: seconds. -->
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, %2$s recorded in %3$s part. It stopped about %4$s s before the call ended: the recorder was ended, or the call\'s sound could not be taken.</item>
+        <item quantity="other">%1$s, %2$s recorded in %3$s parts. It stopped about %4$s s before the call ended: the recorder was ended, or the call\'s sound could not be taken.</item>
+    </plurals>
+    <!-- May follow either of the two above. -->
+    <string name="calls_early_silent">No sound came through in what was recorded.</string>
+    <!-- Said as soon as it is known. %1$s: seconds. -->
+    <string name="calls_early_last_call">The recording of your last call stopped about %1$s s before the call ended, so its last part was not recorded: the recorder was ended, or the call\'s sound could not be taken.</string>
+    <!-- The same of an older call. %1$s: its date and time, "23 Dec, 14:05". %2$s: seconds. -->
+    <string name="calls_early_call_of">The recording of your call of %1$s stopped about %2$s s before the call ended, so its last part was not recorded: the recorder was ended, or the call\'s sound could not be taken.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Call recorded, but silent</string>
+    <!-- First. %1$s: the caller's name or number, or "Incoming call" / "Outgoing call". %2$s: the recording's length, "3:21" or "45 s". -->
+    <string name="calls_silent_text">%1$s, %2$s. No sound came through.</string>
+    <!-- The same, the recording in two or more parts. %3$s: how many. -->
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %2$s in %3$s part. No sound came through.</item>
+        <item quantity="other">%1$s, %2$s in %3$s parts. No sound came through.</item>
+    </plurals>
+    <!-- Second, for a phone call. -->
+    <string name="calls_silent_why">This happens on calls over Wi-Fi calling, and on some phones always.</string>
+    <!-- Or this. "Phone calls in mono" is a switch in JemRec's Settings, under Troubleshooting. -->
+    <string name="calls_silent_why_mono">This happens on calls over Wi-Fi calling, and on some phones always; there, Phone calls in mono (Settings, Troubleshooting) may bring it back.</string>
+    <!-- Last. -->
+    <string name="calls_silent_self_test">Run the self-test to check this phone.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">Moved to Recently deleted, where it can be restored for %1$s days.</string>
+    <!-- A call whose recording is in two parts. %1$s: days, always 30. -->
+    <string name="calls_moved_both">Both parts moved to Recently deleted, where they can be restored for %1$s days.</string>
+    <!-- In three or more. %1$s: how many parts. %2$s: days, always 30. -->
+    <plurals name="calls_moved_all">
+        <item quantity="one">All %1$s part moved to Recently deleted, where it can be restored for %2$s days.</item>
+        <item quantity="other">All %1$s parts moved to Recently deleted, where they can be restored for %2$s days.</item>
+    </plurals>
+    <!-- Only some of the parts moved. %1$s: how many moved. %2$s: how many there are. %3$s: days, always 30. -->
+    <plurals name="calls_moved_some">
+        <item quantity="one">%1$s of %2$s parts moved to Recently deleted, where it can be restored for %3$s days.</item>
+        <item quantity="other">%1$s of %2$s parts moved to Recently deleted, where they can be restored for %3$s days.</item>
+    </plurals>
+    <!-- After "1 of 2 parts moved...": the other parts. Android asks the user about each file that is not JemRec's own. %1$s: how many parts. -->
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">%1$s more needs Android\'s yes: delete it from JemRec\'s list.</item>
+        <item quantity="other">%1$s more need Android\'s yes: delete them from JemRec\'s list.</item>
+    </plurals>
+    <!-- %1$s: how many parts of the recording. -->
+    <plurals name="calls_delete_failed">
+        <item quantity="one">%1$s could not be deleted.</item>
+        <item quantity="other">%1$s could not be deleted.</item>
+    </plurals>
+    <!-- What became of a tap on Delete or Undo, where it could not be done. "It" is the recording. -->
+    <string name="calls_note_in_trash_already">Already in Recently deleted.</string>
+    <string name="calls_note_not_deleted">Could not delete the recording.</string>
+    <string name="calls_note_open_to_delete">Open JemRec to delete this recording.</string>
+    <string name="calls_note_folder_unreachable">Could not reach the recording\'s folder to bring it back.</string>
+    <string name="calls_note_gone">Could not bring it back: it was deleted for good.</string>
+    <string name="calls_note_part_gone">Could not bring it all back: part of it was deleted for good.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Could not bring it all back: part of it was deleted for good, the rest is in Recently deleted.</string>
+    <string name="calls_note_open_for_it">Open JemRec to bring it back, from Recently deleted.</string>
+    <string name="calls_note_open_for_rest">Open JemRec to bring the rest back, from Recently deleted.</string>
+    <string name="calls_note_still_in_trash">Could not bring it back. It is in Recently deleted.</string>
+    <string name="calls_note_rest_still_in_trash">Could not bring it all back: the rest is in Recently deleted.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Call not recorded</string>
+    <string name="calls_not_recorded_part_title">Part of a call not saved</string>
+    <!-- "Answering machine" is a page in JemRec's Settings; the test call is on it. -->
+    <string name="calls_not_recorded_greeting_failed">The answering machine answered a call, but could not play your greeting, so it hung up. Run the test call in Settings, Answering machine.</string>
+    <string name="calls_not_recorded_no_audio">No call audio came through. Some phones do not allow calls to be recorded.</string>
+    <!-- "The recorder" is the part of JemRec that records, a program of its own. -->
+    <string name="calls_not_saved_unreachable">The recorder could not be reached.</string>
+    <!-- "It" is the recording. -->
+    <string name="calls_not_saved_nowhere">There was nowhere to save it.</string>
+    <string name="calls_not_saved_not_written">The recording could not be written. Is the storage full?</string>
+    <string name="calls_not_saved_unpublished">The recording could not be written.</string>
+    <!-- "It" is the recording. -->
+    <string name="calls_not_saved_broke_off">Something went wrong while saving it.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">A call was not recorded</item>
+        <item quantity="other">%1$s calls were not recorded</item>
+    </plurals>
+    <!-- Under the first five of those calls, a line each. %1$s: how many more calls. -->
+    <string name="calls_missed_more">…and %1$s more</string>
+    <!-- Last, under the list. -->
+    <string name="calls_missed_self_test">Run the self-test to see why.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Missed call</string>
+    <!-- %1$s: the caller's name or number. -->
+    <string name="calls_hung_up_title_from">Missed call from %1$s</string>
+    <string name="calls_hung_up_text">Hung up during the greeting. No message.</string>
+    <!-- Its button: opens the phone app with the number in it. -->
+    <string name="calls_action_call_back">Call back</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Record this call?</string>
+    <!-- Which call it asks about. -->
+    <string name="calls_ask_text_incoming">Incoming call in progress.</string>
+    <string name="calls_ask_text_outgoing">Outgoing call in progress.</string>
+    <!-- %1$s: the app the call is in, "WhatsApp". -->
+    <string name="calls_ask_text_app">%1$s call in progress.</string>
+    <!-- The same, in a messenger JemRec does not know. -->
+    <string name="calls_ask_text_app_other">Other app call in progress.</string>
+    <!-- Its buttons. The first is also on the notification of a call not being recorded: "Tap Record to record it from now on". -->
+    <string name="calls_ask_record">Record</string>
+    <string name="calls_ask_not_now">Not now</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Recording call</string>
+    <string name="calls_now_recording_text">Saving this call</string>
+    <string name="calls_now_in_progress">Call in progress</string>
+    <string name="calls_now_in_progress_text">JemRec is handling this call</string>
+    <string name="calls_now_stopped">Recording stopped</string>
+    <string name="calls_now_stopped_trying">Trying again - this part of the call is not recorded</string>
+    <string name="calls_now_stopped_for_good">The rest of this call is not recorded</string>
+    <!-- A title, over one of the four after it. -->
+    <string name="calls_now_not_recording">Not recording this call</string>
+    <!-- "Record" is the button under it (calls_ask_record). -->
+    <string name="calls_now_not_recording_tap_record">Tap Record to record it from now on</string>
+    <string name="calls_now_not_recording_why">Tap to see why</string>
+    <string name="calls_now_not_recording_phone_calls_off">Phone calls are off in Settings</string>
+    <!-- "This app" is the messenger the call is in. -->
+    <string name="calls_now_not_recording_app_off">This app\'s calls are off in Settings</string>
+    <!-- The answering machine has taken a call. -->
+    <string name="calls_now_message">Taking a message</string>
+    <string name="calls_now_message_text">Your greeting is playing; your microphone is muted</string>
+    <!-- The user is trying the answering machine with a call of their own. -->
+    <string name="calls_now_testing">Testing the answering machine</string>
+    <string name="calls_now_testing_text">Your greeting is playing to the caller</string>
+    <!-- Buttons while a message is being taken: take the call over from the answering machine, or end it. -->
+    <string name="calls_action_talk">Talk to them</string>
+    <string name="calls_action_hang_up">Hang up</string>
+    <!-- With no call up: JemRec looks whether its recorder still runs. -->
+    <string name="calls_now_cable">Checking the recorder</string>
+    <string name="calls_now_cable_text">A USB cable went in or came out</string>
+    <string name="calls_now_checking">Checking JemRec</string>
+    <string name="calls_now_checking_text">Making sure it keeps running</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">After a call</string>
+    <!-- Play, Share and Delete are its buttons. -->
+    <string name="calls_channel_after_text">The recording of the call that just ended, with Play, Share and Delete</string>
+    <string name="calls_channel_missed">Missed calls</string>
+    <string name="calls_channel_missed_text">A call the answering machine took, where the caller hung up during the greeting</string>
+    <string name="calls_channel_problems">Recording problems</string>
+    <string name="calls_channel_problems_text">When a call goes unrecorded, or something stops JemRec recording</string>
+    <string name="calls_channel_messages">Messages</string>
+    <!-- Play, Share and Delete are its buttons. -->
+    <string name="calls_channel_messages_text">A message the answering machine took, with Play, Share and Delete</string>
+    <string name="calls_channel_messages_old">Earlier messages</string>
+    <!-- 1.16 is a version of JemRec. -->
+    <string name="calls_channel_messages_old_text">Messages from before JemRec 1.16, until they are dismissed</string>
+    <string name="calls_channel_ask">Record this call?</string>
+    <string name="calls_channel_ask_text">Asked at the start of a call when automatic recording is off</string>
+    <!-- The one that is up during a call. -->
+    <string name="calls_channel_now">Call recording</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">Recording saved elsewhere</string>
+    <!-- One of these four, then the last. %1$s: the chosen folder's name. %2$s: the folder it was saved in, "Recordings/JemRec". -->
+    <string name="calls_elsewhere_named">JemRec can no longer reach %1$s, the folder you chose - moved, deleted, its drive taken out, or its access taken back - so this call was saved in %2$s.</string>
+    <!-- %1$s: the chosen folder's name. "JemRec's own storage" is the app's private files. -->
+    <string name="calls_elsewhere_named_own_storage">JemRec can no longer reach %1$s, the folder you chose - moved, deleted, its drive taken out, or its access taken back - so this call was saved in JemRec\'s own storage.</string>
+    <!-- The chosen folder's name not known. %1$s: the folder it was saved in, "Recordings/JemRec". -->
+    <string name="calls_elsewhere_unnamed">JemRec can no longer reach the folder you chose - moved, deleted, its drive taken out, or its access taken back - so this call was saved in %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec can no longer reach the folder you chose - moved, deleted, its drive taken out, or its access taken back - so this call was saved in JemRec\'s own storage.</string>
+    <string name="calls_elsewhere_choose">Choose the folder again in JemRec.</string>
+    <!-- Its button: opens Android's folder picker. -->
+    <string name="calls_action_choose_again">Choose again</string>
+    <!-- Alone, in Settings, in place of the name of a chosen folder that has none. -->
+    <string name="calls_folder_chosen">the folder you chose</string>
+
+    <!-- A recording and a call in the lists. -->
+    <!-- A call with neither a name nor a number: a withheld number. -->
+    <string name="calls_unknown_number">Unknown number</string>
+    <!-- Someone in the phone's contacts with no name there. -->
+    <string name="calls_unnamed_contact">Unnamed contact</string>
+    <!-- A messenger's call with nobody named, and what kind of recording plays. %1$s: the app, "WhatsApp". -->
+    <string name="calls_app_call">%1$s call</string>
+    <!-- The same, in a messenger JemRec does not know. -->
+    <string name="calls_app_call_other">Other app call</string>
+    <!-- A messenger JemRec does not know, in place of its name. -->
+    <string name="calls_app_other">Other app</string>
+    <!-- When a call was. %1$s: a time, "16:53". -->
+    <string name="calls_when_today">Today %1$s</string>
+    <!-- A file's size, in megabytes, kilobytes or bytes. %1$s: the number. -->
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <!-- On home, last in the card about recordings from before JemRec was installed again: which permission shows them. Android's own question comes after it. -->
+    <string name="calls_audio_access">Allow access to audio files to show them.</string>
+    <!-- The same on Android 12. -->
+    <string name="calls_audio_access_12">Allow access to photos and media to show them: Android 12 has no choice for audio alone.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <!-- One the answering machine took. -->
+    <string name="calls_play_message">Message</string>
+    <string name="calls_play_phone_call">Phone call</string>
+    <!-- On the locked screen, with nothing of who it was with. -->
+    <string name="calls_play_locked_title">Call recording</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">imo may play a call as media with Bluetooth headphones: not recorded</string>
+    <string name="calls_app_note_imo_lite">imo Lite may play a call as media: not recorded</string>
+    <!-- "Original sound for musicians" is Zoom's own setting. -->
+    <string name="calls_app_note_zoom">May not be recorded with Original sound for musicians on</string>
+    <!-- "Your side": the user's own voice alone. A restart of the phone. -->
+    <string name="calls_app_note_wechat">After a WeChat stream or screen share: only your side, until a restart</string>
+</resources>

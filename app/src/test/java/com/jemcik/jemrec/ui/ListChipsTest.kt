@@ -5,15 +5,18 @@ import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito
 
 /** The lists' chips, by one rule: a chip only where it would narrow its list
  *  to some of it - and the Calls tab's filters. */
 class ListChipsTest {
+    @get:Rule val english = EnglishText()
 
     private val now = System.currentTimeMillis()
     private val day = 24L * 60 * 60 * 1000

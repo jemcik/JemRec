@@ -4,7 +4,10 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recorder.DaemonClient
+import com.jemcik.jemrec.text.Menu
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -69,22 +72,23 @@ object UsbDefault {
     /** The notification's button's PendingIntent (see post). */
     internal const val SET_NONE_REQUEST = 3901
 
-    const val TITLE = "Locking your phone stops the recorder"
-    const val ACTION = "Set to No data transfer"
+    val TITLE: String get() = words(R.string.phone_usb_title)
+    val ACTION: String get() = words(R.string.phone_usb_set)
 
     /** Whether [functions] hold a data function: anything but debugging. */
     fun dataMode(functions: Long): Boolean = functions and FUNCTION_ADB.inv() != 0L
 
     /** [functions] in the words Developer options lists them in (AOSP
-     *  Settings' "Use USB for" choices). */
+     *  Settings' "Use USB for" choices). PTP and MIDI are so in every
+     *  language. */
     fun name(functions: Long): String = when {
-        functions and FUNCTION_MTP != 0L -> "File transfer"
+        functions and FUNCTION_MTP != 0L -> Menu.FILE_TRANSFER.shown()
         functions and FUNCTION_PTP != 0L -> "PTP"
-        functions and (FUNCTION_RNDIS or FUNCTION_NCM) != 0L -> "USB tethering"
+        functions and (FUNCTION_RNDIS or FUNCTION_NCM) != 0L -> Menu.USB_TETHERING.shown()
         functions and FUNCTION_MIDI != 0L -> "MIDI"
-        functions and FUNCTION_UVC != 0L -> "Webcam"
-        dataMode(functions) -> "a data mode"
-        else -> "No data transfer"
+        functions and FUNCTION_UVC != 0L -> Menu.WEBCAM.shown()
+        dataMode(functions) -> words(R.string.phone_usb_mode_other)
+        else -> Menu.NO_DATA_TRANSFER.shown()
     }
 
     /**
@@ -96,22 +100,13 @@ object UsbDefault {
      * snackbar's goes in seconds).
      */
     fun words(functions: Long, didNotStay: Boolean): String {
-        val now = name(functions)
-        val again = if (didNotStay) {
-            " To set it by hand: Developer options, Default USB configuration, No data transfer."
-        } else {
-            ""
-        }
-        return "Developer options' Default USB configuration is $now. With your screen lock, Android " +
-            "switches USB at every lock and unlock, and each switch stops JemRec's recorder, which may " +
-            "stay stopped until you open JemRec. Calls while the phone is locked can go unrecorded, and locking it " +
-            "during a call cuts the recording. With No data transfer, a computer only charges the phone " +
-            "until you choose File transfer in the USB notification.$again"
+        val cost = words(R.string.phone_usb_text, name(functions))
+        return if (didNotStay) cost + " " + words(R.string.phone_usb_by_hand) else cost
     }
 
     /** The notification's one line, collapsed. */
     private fun collapsed(functions: Long): String =
-        "Default USB configuration is ${name(functions)}: calls while the phone is locked can go unrecorded."
+        words(R.string.phone_usb_short, name(functions))
 
     /** The recorder's last answer; null before any. */
     fun stored(context: Context): Long? {
@@ -231,6 +226,10 @@ object UsbDefault {
      * Not after "Not now" for these functions.
      */
     fun tellIfAtRisk(context: Context) = tell(context, postNew = true)
+
+    /** The language changed: what the notification says, if it is up, said
+     *  again in the new one, quietly (LanguageChange). */
+    fun refresh(context: Context) = tell(context, postNew = false)
 
     /**
      * [tellIfAtRisk], and a reading's look ([postNew] false: taken back or
@@ -379,15 +378,15 @@ object UsbDefault {
     /** What the screen says of each outcome, in a snackbar; [cause] is the
      *  last revive's (RecorderHealth.cause), for [Outcome.NOT_STARTED]. */
     internal fun said(outcome: Outcome, cause: com.jemcik.jemrec.recorder.RecorderHealth.Problem?): String = when (outcome) {
-        Outcome.SETTING -> "Setting Default USB configuration to No data transfer"
-        Outcome.NONE_ALREADY -> "Default USB configuration is No data transfer already"
+        Outcome.SETTING -> words(R.string.phone_usb_setting)
+        Outcome.NONE_ALREADY -> words(R.string.phone_usb_already)
         // Busy is a call ringing or up, recorded or not, a fetch - the app
         // collecting a recording, as right after every call - or a message
         // handed over still settling, which comes only with a call up or
         // just ended.
-        Outcome.BUSY -> "Not during a call, or while a recording is saved: try again in a moment"
-        Outcome.UNREADABLE -> "JemRec could not change it: set it in Developer options, Default USB configuration"
-        Outcome.NO_ANSWER -> "JemRec's recorder did not answer: try again in a moment"
+        Outcome.BUSY -> words(R.string.phone_usb_busy)
+        Outcome.UNREADABLE -> words(R.string.phone_usb_not_changed)
+        Outcome.NO_ANSWER -> words(R.string.phone_usb_no_answer)
         // Not "did not answer, try again in a moment": no retry starts it
         // until its cause goes - Wi-Fi, the network allowed, the pairing -
         // so in Start recorder's words for each (reviews, rounds 2 and 4).

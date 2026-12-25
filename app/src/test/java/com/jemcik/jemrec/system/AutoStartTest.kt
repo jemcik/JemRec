@@ -1,8 +1,10 @@
 package com.jemcik.jemrec.system
 
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -12,6 +14,7 @@ import org.junit.Test
  * AutoStart.instructionFor).
  */
 class AutoStartTest {
+    @get:Rule val english = EnglishText()
 
     @Test fun anHonorIsToldManageManuallyOnAppLaunch() {
         assertEquals("App launch", AutoStart.labelFor("com.hihonor.systemmanager"))

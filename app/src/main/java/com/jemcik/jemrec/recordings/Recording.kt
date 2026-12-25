@@ -3,11 +3,12 @@ package com.jemcik.jemrec.recordings
 import android.content.Context
 import android.content.IntentSender
 import android.net.Uri
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.minutesSeconds
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.jemcik.jemrec.text.Dates
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.words
 
 /**
  * One recording, described the way a person would describe it.
@@ -124,6 +125,11 @@ data class Recording(
         }
 }
 
+/** A call in [app] with nobody named - "Viber call": a recording's headline
+ *  then, which a row looks for so as not to name the app twice. */
+internal fun appCall(app: String): String =
+    if (app == VoipApps.otherLabel) words(R.string.calls_app_call_other) else words(R.string.calls_app_call, app)
+
 /** The outcome of moving a whole list of them to the trash at once. */
 data class BulkDeleteResult(
     val deleted: Int,
@@ -223,19 +229,9 @@ internal object Recordings {
     }
 
     /** "Today 16:53" reads better than a date for the common case, which is a
-     *  call from the last few minutes. In Latin digits and English words in
-     *  any language, as the app's other times are (the looks' fonts have no
-     *  Arabic-Indic digits). */
-    internal fun whenLabel(millis: Long): String {
-        val stamp = Date(millis)
-        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
-        val time = SimpleDateFormat("HH:mm", Locale.US).format(stamp)
-        return if (day.format(stamp) == day.format(Date())) {
-            "Today $time"
-        } else {
-            SimpleDateFormat("d MMM, HH:mm", Locale.US).format(stamp)
-        }
-    }
+     *  call from the last few minutes. */
+    internal fun whenLabel(millis: Long): String =
+        if (Dates.isToday(millis)) words(R.string.calls_when_today, Dates.time(millis)) else Dates.dayAndTime(millis)
 
     internal fun duration(millis: Long): String {
         if (millis <= 0) return "--:--"
@@ -243,8 +239,8 @@ internal object Recordings {
     }
 
     private fun size(bytes: Long): String = when {
-        bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / 1024.0 / 1024.0)
-        bytes >= 1024 -> "%d KB".format(bytes / 1024)
-        else -> "$bytes B"
+        bytes >= 1024 * 1024 -> words(R.string.calls_size_mb, "%.1f".format(Words.locale, bytes / 1024.0 / 1024.0))
+        bytes >= 1024 -> words(R.string.calls_size_kb, "%d".format(Words.locale, bytes / 1024))
+        else -> words(R.string.calls_size_b, bytes)
     }
 }

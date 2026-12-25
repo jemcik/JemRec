@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.phoneName
+import com.jemcik.jemrec.text.words
 
 /**
  * The vendor screen that decides whether this app may start after a reboot.
@@ -129,21 +132,21 @@ internal object AutoStart {
     /**
      * What to call it on this phone, because the screens have different names
      * and telling someone to look for "App launch" on a Xiaomi sends them
-     * hunting. Falls back to the generic phrasing, which is what the phone's
-     * own page in Settings will show them.
+     * hunting. [ANY_LABEL] where it is not known: the sentence it goes into
+     * then has words of its own for it (surviveSummary).
      */
     fun label(context: Context): String = labelFor(candidate(context)?.component?.packageName) ?: ANY_LABEL
 
     /** [label] where the screen's own name is not known. */
-    internal const val ANY_LABEL = "the app's start-up settings"
+    internal const val ANY_LABEL = ""
 
     /** The screen's own name, or null for one whose name is not known here. */
     internal fun labelFor(pkg: String?): String? = when (pkg) {
-        "com.hihonor.systemmanager", "com.huawei.systemmanager" -> "App launch"
-        "com.miui.securitycenter" -> "Autostart"
-        "com.coloros.safecenter", "com.oppo.safe" -> "Startup manager"
-        "com.vivo.permissionmanager", "com.iqoo.secure" -> "Background start-up"
-        "com.samsung.android.lool" -> "Battery"
+        "com.hihonor.systemmanager", "com.huawei.systemmanager" -> phoneName(R.string.phone_menu_app_launch)
+        "com.miui.securitycenter" -> phoneName(R.string.phone_menu_autostart)
+        "com.coloros.safecenter", "com.oppo.safe" -> phoneName(R.string.phone_menu_startup_manager)
+        "com.vivo.permissionmanager", "com.iqoo.secure" -> phoneName(R.string.phone_menu_background_startup)
+        "com.samsung.android.lool" -> phoneName(R.string.phone_menu_battery)
         else -> null
     }
 
@@ -176,21 +179,24 @@ internal object AutoStart {
      * [label] fits a button and the step that names it ("Tap App launch
      * below."); a screen whose name is not known here - an Asus's, a Meizu's -
      * gets a capitalised generic one, where Settings' sentence ("Allow JemRec
-     * in the app's start-up settings") reads [label]'s lower-case fallback.
+     * in the app's start-up settings") is a text of its own ([ANY_LABEL]).
      */
     internal fun screenFor(pkg: String?, activity: String?): Screen =
-        Screen(labelFor(pkg) ?: "Start-up settings", instructionFor(pkg, activity))
+        Screen(labelFor(pkg) ?: words(R.string.phone_startup_screen), instructionFor(pkg, activity))
 
     internal fun instructionFor(pkg: String?, activity: String?): String = when {
         activity?.endsWith(".ProtectActivity") == true ->
-            "Find JemRec and switch it on, so it is protected."
+            words(R.string.phone_startup_do_protected)
         pkg == "com.hihonor.systemmanager" || pkg == "com.huawei.systemmanager" ->
-            "Find JemRec, switch it to Manage manually, and leave its switches on."
+            words(R.string.phone_startup_do_manually, phoneName(R.string.phone_menu_manage_manually))
         pkg == "com.miui.securitycenter" || pkg == "com.coloros.safecenter" || pkg == "com.oppo.safe" ||
             pkg == "com.vivo.permissionmanager" || pkg == "com.letv.android.letvsafe" ->
-            "Find JemRec and turn its switch on."
+            words(R.string.phone_startup_do_switch)
         pkg == "com.samsung.android.lool" ->
-            "Open Background usage limits, then Never sleeping apps, and add JemRec."
-        else -> "Find JemRec and allow it to start and run in the background."
+            words(
+                R.string.phone_startup_do_never_sleeping,
+                phoneName(R.string.phone_menu_background_limits), phoneName(R.string.phone_menu_never_sleeping),
+            )
+        else -> words(R.string.phone_startup_do_any)
     }
 }

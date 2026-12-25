@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Setup's screens and pairing (setup_), and what JemRec says of the phone's own
+  settings and of its recorder (phone_): battery, USB, stopped, port, autostart.
+  "The recorder" is the part of JemRec that records calls; it runs by itself
+  and has to be started after the phone restarts.
+-->
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+
+    <string name="setup_title">Set up JemRec</string>
+    <string name="setup_intro">A few short steps, all on this phone.</string>
+    <!-- The heading instead, when a phone set up long ago is asked one new question. -->
+    <string name="setup_title_one_question">One question</string>
+    <!-- Under "One question". -->
+    <string name="setup_intro_one_question">JemRec now asks this once of everyone.</string>
+    <!-- Beside a spinner, while JemRec looks how far setup has come. -->
+    <string name="setup_checking">Checking...</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">Open settings</string>
+    <!-- Button. -->
+    <string name="setup_try_again">Try again</string>
+    <!-- Button: pairs JemRec with this phone once more. In setup, and on the notification that says the recorder is down. -->
+    <string name="setup_pair_again">Pair again</string>
+    <!-- Button: puts a report of how setup went on the clipboard, for the developer. -->
+    <string name="setup_copy_report">Copy a report</string>
+    <!-- Shown for a moment after a report was copied. -->
+    <string name="setup_report_copied">Report copied</string>
+    <!-- A step: which button to tap. %1$s: the button's name. Also in a notification, of its own button. -->
+    <string name="setup_tap_below">Tap %1$s below.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+
+    <string name="setup_permissions_title">Allow permissions</string>
+    <!-- %1$s: the card's button, "Allow". %2$s: the button in Android's own question (phone_menu_allow). -->
+    <string name="setup_permissions_text">Tap %1$s below, then %2$s to each question Android asks.</string>
+    <!-- "They": the permissions. -->
+    <string name="setup_permissions_why">They let JemRec show you when a call is being recorded, and find recordings it made before. It never uses your microphone.</string>
+    <!-- Button. -->
+    <string name="setup_permissions_allow">Allow</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+
+    <string name="setup_debugging_title">{usb_debugging} stays on</string>
+    <string name="setup_debugging_text">JemRec records through Android\'s debugging tools, so {usb_debugging} stays on for as long as it is installed. If it is turned off, JemRec turns it back on. {wireless_debugging} is on only for the few seconds JemRec takes to start its recorder; if you switch it on yourself, JemRec leaves it on.</string>
+    <string name="setup_debugging_risk">While {usb_debugging} is on, a computer you have allowed before can connect over a cable; while {wireless_debugging} is on, a computer paired with this phone can connect on the same Wi-Fi. To switch debugging off for good, uninstall JemRec first.</string>
+    <string name="setup_debugging_question">Android shows a notification each time JemRec connects to start its recorder, and while a computer\'s cable is in. Should JemRec hide it?</string>
+    <!-- "Settings": JemRec's own. -->
+    <string name="setup_debugging_hidden_note">Hidden, nothing on screen reminds you that debugging is on. You can change this later in Settings.</string>
+    <!-- Button, an answer to "Should JemRec hide it?" - the notification. -->
+    <string name="setup_debugging_keep">Keep it</string>
+    <!-- Button, the other answer. -->
+    <string name="setup_debugging_hide">Hide it</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">Keep JemRec paired</string>
+    <!-- %1$s: the number of days. -->
+    <plurals name="setup_keep_paired_text">
+        <item quantity="one">Android forgets JemRec\'s pairing %1$s day after it is made. Calls are still recorded, but the next time the recorder has to start again - after the phone restarts, say - you would have to pair again.</item>
+        <item quantity="other">Android forgets JemRec\'s pairing %1$s days after it is made. Calls are still recorded, but the next time the recorder has to start again - after the phone restarts, say - you would have to pair again.</item>
+    </plurals>
+    <!-- The last "Settings": JemRec's own. -->
+    <string name="setup_keep_paired_how">JemRec can turn Android\'s pairing timeout off - {adb_timeout}, in {developer_options} on phones that show it - so no pairing is forgotten, nor a computer you allowed for {usb_debugging}. You can change this later in Settings.</string>
+    <!-- Button: leave Android's timeout as it is. -->
+    <string name="setup_keep_paired_no">Leave it</string>
+    <!-- Button: "it" is JemRec. -->
+    <string name="setup_keep_paired_yes">Keep it paired</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+
+    <string name="setup_background_title">Let JemRec keep running</string>
+    <string name="setup_background_text">This phone can stop apps in the background to save power. If it stops JemRec, a call can go unrecorded until you open the app again.</string>
+    <!-- The last step. -->
+    <string name="setup_background_come_back">Come back to JemRec - it moves on by itself.</string>
+    <!-- "Settings": JemRec's own. -->
+    <string name="setup_background_note">JemRec cannot check this setting, so it only asks once. You can change it later from Settings.</string>
+    <!-- Button: skip this step. -->
+    <string name="setup_background_not_now">Not now</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+
+    <string name="setup_developer_title">Turn on {developer_options}</string>
+    <string name="setup_developer_text">This sounds technical. It is not, and nothing about your phone changes.</string>
+    <!-- A step. %1$s, %2$s: where some makers put it (phone_menu_software_information, phone_menu_version); %3$s: what one maker calls it (phone_menu_os_version). -->
+    <string name="setup_developer_step_tap">Find {build_number} and tap it seven times. On some phones it sits inside %1$s or %2$s, or the row itself is called %3$s.</string>
+    <!-- A step. -->
+    <string name="setup_developer_step_pin">Type your PIN if asked.</string>
+    <!-- The last step. "It notices": that they are on now. -->
+    <string name="setup_developer_step_back">Come back to JemRec - it notices on its own.</string>
+    <!-- Android's own message, "You are now a developer!". -->
+    <string name="setup_developer_worked">A message saying you are now a developer means it worked.</string>
+    <!-- Button: opens the phone's page of that name. -->
+    <string name="setup_developer_open">{about_phone}</string>
+    <!-- "Carry on": with the button under this text, "They are on already". -->
+    <string name="setup_developer_hidden">Some phones do not tell JemRec when {developer_options} are on. If yours are on and this card is still here, carry on.</string>
+    <!-- Button. "They": Developer options. -->
+    <string name="setup_developer_are_on">They are on already</string>
+
+    <!-- ===== Setup: pairing ===== -->
+
+    <string name="setup_pairing_title">Pair with this phone</string>
+    <string name="setup_pairing_title_debugging">Turn on debugging and pair</string>
+    <!-- The pairing worked once and is gone. The next three are one paragraph, the middle one not always there. -->
+    <string name="setup_pairing_lost">{wireless_debugging} no longer lets JemRec in, as happens once its pairing is deleted.</string>
+    <!-- "It": the pairing. %1$s: the number of days; %2$s: the setting's name (setup_keep_paired_title). "Settings": JemRec's own. -->
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="one">Android deletes it %1$s day after it is made, unless %2$s is on in Settings.</item>
+        <item quantity="other">Android deletes it %1$s days after it is made, unless %2$s is on in Settings.</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">Pair again to record calls; your recordings and settings stay as they are.</string>
+    <!-- "Settings": the phone's. -->
+    <string name="setup_pairing_text">Android shows the pairing code in a small window that closes if you leave Settings, so you type it into the JemRec notification instead.</string>
+    <string name="setup_pairing_wifi_first">Be on Wi-Fi first: {wireless_debugging} only stays on with Wi-Fi.</string>
+    <!-- On OPPO, OnePlus and realme phones. %1$s: the switch's name (phone_menu_system_optimization); %2$s: its name on older phones (phone_menu_disable_monitoring); %3$s: its name on others, where it works the other way round (phone_menu_monitoring). "Apps section": a heading in Developer options. -->
+    <string name="setup_pairing_one_more_switch">This phone will not let JemRec finish setting up until one more switch is on, in {developer_options} too: %1$s, at the end of the Apps section (on older phones: %2$s; where it says just %3$s, turn that off instead). Not there? Set the phone\'s language to English, turn it on, then set the language back. Leave it that way afterwards.</string>
+    <!-- "The code box": the field on JemRec's notification where the code is typed. -->
+    <string name="setup_pairing_notifications_off">JemRec\'s notifications are turned off, so the code box cannot appear. Turn them on first.</string>
+    <!-- Button. -->
+    <string name="setup_pairing_turn_on_notifications">Turn on notifications</string>
+    <!-- A step, both switches on already. %1$s: the button (setup_open_settings). "Settings": the phone's. "The code window": Android's small window with the code. -->
+    <string name="setup_pairing_step_open_all">Tap %1$s below, open {wireless_debugging} (search Settings for it if needed) and tap {pair_with_code}. Leave the code window open.</string>
+    <!-- A step. "The code window": Android's small window with the code. -->
+    <string name="setup_pairing_step_open">Open {wireless_debugging} and tap {pair_with_code}. Leave the code window open.</string>
+    <!-- A step. %1$s: the button on the notification (setup_enter_code). -->
+    <string name="setup_pairing_step_code">Swipe down from the top of the screen, tap %1$s on the JemRec notification, type the six digits and send.</string>
+    <!-- A step. "It connects": JemRec does. The notification goes once the recorder is up (PairingService). -->
+    <string name="setup_pairing_step_done">The notification says what happens next. If a switch went off, turn it back on - it connects by itself, no new code needed. When the notification is gone, all is ready: come back here.</string>
+    <!-- Under the steps. One of the two texts after this one can follow it. -->
+    <string name="setup_pairing_waiting">The JemRec notification is already waiting for you - if it slides away, swipe down again.</string>
+    <!-- "It": the pairing. -->
+    <string name="setup_pairing_lasts">You only do this once; the phone remembers it after restarts.</string>
+    <!-- "It": the pairing. %1$s: the number of days; %2$s: the setting's name (setup_keep_paired_title). "Settings": JemRec's own. -->
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="one">The phone remembers it after restarts, for %1$s day - unless %2$s is on in Settings.</item>
+        <item quantity="other">The phone remembers it after restarts, for %1$s days - unless %2$s is on in Settings.</item>
+    </plurals>
+    <!-- Button: puts JemRec's notification with the code field up again. -->
+    <string name="setup_pairing_show_again">Show the code field again</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">Tap %1$s below and search for {developer_options} - usually under %2$s.</string>
+    <!-- The same step, where Developer options is in no menu. "Settings": the phone's. -->
+    <string name="setup_step_developer_top">Tap %1$s below and search for {developer_options} - usually in the main Settings list.</string>
+    <!-- Can follow either: Developer options may not be on yet. "Them": Developer options. -->
+    <string name="setup_step_developer_missing">Not there? Turn them on first: {about_phone}, then tap {build_number} seven times.</string>
+    <!-- The next five are one step, each for what is off now. "Cable": a USB cable. -->
+    <string name="setup_step_both_off">Turn on {usb_debugging} and {wireless_debugging} - both, in any order. No cable needed.</string>
+    <string name="setup_step_usb_off">Turn on {usb_debugging} too - {wireless_debugging} is already on. No cable needed.</string>
+    <string name="setup_step_wireless_off_usb_unknown">Turn on {wireless_debugging}, and {usb_debugging} if it is not on yet - in any order. No cable needed.</string>
+    <string name="setup_step_usb_unknown">Check that {usb_debugging} is on too - {wireless_debugging} is. No cable needed.</string>
+    <string name="setup_step_wireless_off">Turn on {wireless_debugging} too - {usb_debugging} is already on.</string>
+    <!-- Can follow any of the five. -->
+    <string name="setup_step_looks_on">If a switch already looks on, turn it off and on once.</string>
+    <!-- Follows them always. -->
+    <string name="setup_step_usb_goes_off">Some phones switch {usb_debugging} off each time {developer_options} opens - if it is off again when you come back to that screen, turn it on again.</string>
+    <!-- Can come last. %1$s: the box in Android's own question about the Wi-Fi network (phone_menu_always_allow). -->
+    <string name="setup_step_allow_network">If asked to allow this network, tick %1$s.</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+
+    <string name="setup_connect_title">Finish connecting</string>
+    <string name="setup_connect_text">Already paired - JemRec only needs to reach this phone once. You will not pair again.</string>
+    <!-- The last step. "That screen": Developer options. -->
+    <string name="setup_connect_step_stay">Stay on that screen a few seconds so JemRec connects, then come back here.</string>
+    <string name="setup_connect_refused">{wireless_debugging} answers, but turns JemRec away, as it does once a pairing is deleted. Pair again; nothing else is lost.</string>
+    <!-- One of the next four, then one of the two after them, in one paragraph. "Both switches": USB debugging and Wireless debugging. -->
+    <string name="setup_connect_nothing_answers">Both switches are on, but nothing on this phone answers for {wireless_debugging}.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">{wireless_debugging} is on, but nothing on this phone answers for {wireless_debugging}.</string>
+    <string name="setup_connect_unproved">Both switches are on, and something answers for {wireless_debugging}, but JemRec could not confirm it is this phone\'s own.</string>
+    <string name="setup_connect_unproved_usb_unknown">{wireless_debugging} is on, and something answers for {wireless_debugging}, but JemRec could not confirm it is this phone\'s own.</string>
+    <!-- "Settings": the phone's. -->
+    <string name="setup_connect_off_and_on">In Settings, turn {wireless_debugging} off and on again - JemRec connects while you are there - then come back.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">In Settings, turn {wireless_debugging} off and on again, and check that {usb_debugging} is on - JemRec connects while you are there - then come back.</string>
+    <!-- %1$s: the button (setup_try_again). -->
+    <string name="setup_connect_not_reached">Both switches are on, but JemRec could not reach this phone just now. Tap %1$s.</string>
+    <!-- %1$s: the button (setup_try_again). -->
+    <string name="setup_connect_not_reached_usb_unknown">{wireless_debugging} is on, but JemRec could not reach this phone just now. Check that {usb_debugging} is on too, then tap %1$s.</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+
+    <string name="setup_finish_title">Almost done</string>
+    <!-- "Paired": the phone and JemRec are. -->
+    <string name="setup_finish_text">Paired. JemRec is starting the recorder now. This takes a few seconds, and there is nothing left for you to do.</string>
+    <!-- %1$s: what went wrong, one sentence or more: setup_finish_lost_connection, phone_grant_..., setup_finish_unknown, or an error's own words in English. -->
+    <string name="setup_finish_failed">Paired, but starting the recorder did not work: %1$s</string>
+    <!-- After the colon of setup_finish_failed, when the error says nothing of itself. -->
+    <string name="setup_finish_unknown">something went wrong</string>
+    <!-- %1$s: an error's own words, in English; %2$s: the button (setup_try_again). -->
+    <string name="setup_finish_lost_connection">JemRec lost its connection to this phone (%1$s). Check that {wireless_debugging} is still on, then tap %2$s.</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">Pairing</string>
+    <!-- The notification's title. -->
+    <string name="setup_pairing_notification_title">JemRec — pairing</string>
+    <!-- One line, before the notification is opened up. "The pairing dialog": Android's window with the code. -->
+    <string name="setup_pairing_notification_short">Open the pairing dialog, then type the code here.</string>
+    <!-- "Settings": the phone's. "This shade": the notification panel. "The dialog": Android's window with the code. -->
+    <string name="setup_pairing_notification_text">In Settings, open {wireless_debugging} and tap \"{pair_with_code}\". Then swipe this shade down over it and type the six digits here — you never have to leave the dialog.</string>
+    <!-- Inside the empty field the code is typed into. -->
+    <string name="setup_pairing_code_hint">6-digit code</string>
+    <!-- Button on the notification: opens the field for the code. -->
+    <string name="setup_enter_code">Enter code</string>
+    <!-- Under way, the code just typed. -->
+    <string name="setup_pairing_under_way">Pairing…</string>
+    <string name="setup_pairing_not_six_digits">That was not six digits. Try again.</string>
+    <!-- "The pairing dialog": Android's window with the code. "Settings": the phone's. %1$s: the notification's button (setup_enter_code). -->
+    <string name="setup_pairing_no_dialog">No pairing dialog found. Open it in Settings and tap %1$s again.</string>
+    <!-- "The dialog": Android's window with the code. -->
+    <string name="setup_pairing_failed">Pairing failed. Reopen the dialog for a fresh code and try again.</string>
+    <!-- "The dialog": Android's window with the code. -->
+    <string name="setup_pairing_timed_out">Pairing did not finish in time. Reopen the dialog for a fresh code and try again.</string>
+    <!-- "I": JemRec. "It will say": JemRec will. -->
+    <string name="setup_pairing_connect_timed_out">Paired! I could not connect in time. Reopen JemRec to finish - it will say which switch to turn on. No need to pair again.</string>
+    <string name="setup_pairing_finish_timed_out">Paired, but setup did not finish in time. Reopen JemRec - it will finish on its own. No need to pair again.</string>
+    <!-- %1$s: an error's own words, in English. -->
+    <string name="setup_pairing_wrong">Something went wrong: %1$s</string>
+    <string name="setup_pairing_starting_recorder">Paired. Starting the recorder…</string>
+    <string name="setup_pairing_recorder_failed">Paired, but the recorder did not start. Reopen JemRec - it will finish on its own.</string>
+    <!-- "I": JemRec. "Both": the two switches. -->
+    <string name="setup_pairing_both_off">Paired! In {developer_options} turn on {usb_debugging} and {wireless_debugging} - any order. I connect the moment both are on.</string>
+    <!-- In Developer options the one switch is a few rows above the other. -->
+    <string name="setup_pairing_usb_off">Paired! {usb_debugging} switched itself off - turn it on again (a couple of rows above {wireless_debugging}). Connecting meanwhile…</string>
+    <!-- "I": JemRec. The last "it": Wireless debugging. -->
+    <string name="setup_pairing_wireless_off_usb_unknown">Paired! {wireless_debugging} is off - turn it on again, and {usb_debugging} too if it is not on. I connect the moment it is on.</string>
+    <!-- "I": JemRec. -->
+    <string name="setup_pairing_wireless_off">Paired! {wireless_debugging} switched itself off - turn it on again. I connect the moment it is on.</string>
+    <string name="setup_pairing_connecting">Paired. Connecting…</string>
+    <string name="setup_pairing_connecting_usb_unknown">Paired. Connecting… If this takes long, check that {usb_debugging} is on too.</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+
+    <string name="setup_log_check_notifications">check your notifications - you can type the code there</string>
+    <string name="setup_log_recorder_started">recorder started</string>
+    <!-- %1$s: what went wrong, one sentence or more (the same as in setup_finish_failed). -->
+    <string name="setup_log_not_finished">could not finish setup: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">could not start the recorder: it needs Wi-Fi for a few seconds, or Start without Wi-Fi\'s port</string>
+    <string name="phone_not_started_network">could not start the recorder: Android has not allowed {wireless_debugging} on this Wi-Fi</string>
+    <string name="phone_not_started_connect">could not start the recorder: JemRec cannot connect to {wireless_debugging} - the pairing may be gone</string>
+    <!-- "It": the recorder. -->
+    <string name="phone_not_started_other">could not start the recorder: it would not start on this network</string>
+    <string name="phone_not_started_off">could not start the recorder: JemRec is off, or setup has not finished</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+
+    <string name="phone_down_title">JemRec is not recording calls</string>
+    <string name="phone_down_wifi">Calls are not being recorded until the phone is on Wi-Fi for a few seconds. Any network will do - it does not need internet. JemRec restarts on its own.</string>
+    <!-- %1$s: this notification's button (phone_down_allow_wifi). %2$s, %3$s: the box and the button in Android's own question (phone_menu_always_allow_network, phone_menu_allow). -->
+    <string name="phone_down_network">Android has not allowed {wireless_debugging} on this Wi-Fi, and JemRec needs it for a few seconds to restart the recorder. Tap %1$s, tick %2$s, and tap %3$s.</string>
+    <!-- Button: Android asks again whether to allow this Wi-Fi network. -->
+    <string name="phone_down_allow_wifi">Allow this Wi-Fi</string>
+    <string name="phone_down_connect">JemRec cannot connect to {wireless_debugging}. The phone may have forgotten its pairing. Pairing again takes a minute.</string>
+    <string name="phone_down_other">JemRec could not restart the recorder on this network. Open JemRec, or try another Wi-Fi network.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+
+    <string name="phone_off_title">JemRec is still off</string>
+    <!-- Button: turns JemRec on. -->
+    <string name="phone_off_turn_on">Turn on</string>
+    <!-- One to three of these make the text. -->
+    <string name="phone_off_calls">Calls are not being recorded.</string>
+    <string name="phone_off_answering">The answering machine is off too.</string>
+    <string name="phone_off_needs_wifi">Turning JemRec on needs Wi-Fi.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+
+    <string name="phone_stopped_title">JemRec was stopped in the background</string>
+    <string name="phone_stopped_text">This phone stopped JemRec in the background, so a call could go unrecorded.</string>
+    <string name="phone_held_back_title">JemRec was held back in the background</string>
+    <!-- %1$s: a number of minutes, 1 or more; "min" is short for minutes. -->
+    <string name="phone_held_back_text">This phone kept JemRec from restarting the recorder for about %1$s min, so a call could go unrecorded.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+
+    <string name="phone_battery_title">Battery use is {restricted}</string>
+    <!-- One of the next five, then phone_battery_do. The first four differ in what it costs, in this order: JemRec asks first and no call can be asked about; it asks first and some cannot; every call is saved late; some are. "It": JemRec. -->
+    <string name="phone_battery_ask_first_none">Android does not let a {restricted} app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and no call can be asked about, so none is recorded.</string>
+    <string name="phone_battery_ask_first_some">Android does not let a {restricted} app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and calls it cannot ask about are not recorded.</string>
+    <string name="phone_battery_every_call">Android does not let a {restricted} app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and every call is saved only when you open it.</string>
+    <string name="phone_battery_some_calls">Android does not let a {restricted} app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and some calls are saved only when you open it.</string>
+    <!-- JemRec records no calls now, only answers them. -->
+    <string name="phone_battery_no_calls">Android does not let a {restricted} app run in the background: a recorder that stops may stay stopped until you open JemRec.</string>
+    <!-- "Its": JemRec's. -->
+    <string name="phone_battery_do">Allow its background use on {app_info}\'s battery page.</string>
+    <!-- Button on the notification. -->
+    <string name="phone_battery_open">Open {app_info}</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+
+    <string name="phone_usb_title">Locking your phone stops the recorder</string>
+    <!-- Button: changes that setting of Android's. -->
+    <string name="phone_usb_set">Set to {no_data_transfer}</string>
+    <!-- %1$s: what the setting is now, as Android names it (File transfer, PTP, USB tethering...) or phone_usb_mode_other. -->
+    <string name="phone_usb_text">{developer_options}\' {default_usb} is %1$s. With your screen lock, Android switches USB at every lock and unlock, and each switch stops JemRec\'s recorder, which may stay stopped until you open JemRec. Calls while the phone is locked can go unrecorded, and locking it during a call cuts the recording. With {no_data_transfer}, a computer only charges the phone until you choose {file_transfer} in the USB notification.</string>
+    <!-- Can follow it: the way through the phone's menus. -->
+    <string name="phone_usb_by_hand">To set it by hand: {developer_options}, {default_usb}, {no_data_transfer}.</string>
+    <!-- One line, before the notification is opened up. %1$s: as in phone_usb_text. -->
+    <string name="phone_usb_short">{default_usb} is %1$s: calls while the phone is locked can go unrecorded.</string>
+    <!-- Instead of a choice's name, when JemRec does not know it: the phone gives a computer its data, not only charges. -->
+    <string name="phone_usb_mode_other">a data mode</string>
+    <!-- What a tap on "Set to No data transfer" came to, at the foot of the screen, with no full stop. -->
+    <string name="phone_usb_setting">Setting {default_usb} to {no_data_transfer}</string>
+    <string name="phone_usb_already">{default_usb} is {no_data_transfer} already</string>
+    <string name="phone_usb_busy">Not during a call, or while a recording is saved: try again in a moment</string>
+    <string name="phone_usb_not_changed">JemRec could not change it: set it in {developer_options}, {default_usb}</string>
+    <string name="phone_usb_no_answer">JemRec\'s recorder did not answer: try again in a moment</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+
+    <string name="phone_grant_refused">Android would not let JemRec change debugging settings.</string>
+    <string name="phone_grant_not_given">Android did not give JemRec the permission to change debugging settings, and did not say why.</string>
+    <!-- On OPPO, OnePlus and realme phones. %1$s, %2$s, %3$s: as in setup_pairing_one_more_switch; %4$s: the button (setup_try_again). "Apps section": a heading in Developer options. -->
+    <string name="phone_grant_one_more_switch">This phone needs one more switch on first. In {developer_options}, turn on %1$s, at the end of the Apps section (on older phones: %2$s; where it says just %3$s, turn that off instead). Not there? Set the phone\'s language to English, turn it on, then set the language back. Then tap %4$s, and leave it that way afterwards.</string>
+    <!-- "The switch for it": for that permission. %1$s: the button (setup_try_again). -->
+    <string name="phone_grant_restart">The switch for it in {developer_options} is already set, so restart the phone, then open JemRec on Wi-Fi and tap %1$s.</string>
+    <!-- %1$s: the switch's name (phone_menu_usb_debugging_security); %2$s: the button (setup_try_again). -->
+    <string name="phone_grant_xiaomi">Turn on \"%1$s\" in {developer_options}, then tap %2$s.</string>
+    <!-- "It": that permission. %1$s, %2$s: the switch's two names on OPPO, OnePlus and realme (phone_menu_system_optimization, phone_menu_disable_monitoring); %3$s: Xiaomi's (phone_menu_usb_debugging_security); %4$s: the button (setup_try_again). -->
+    <string name="phone_grant_any_phone">Some phones keep a switch for it in {developer_options}: %1$s or %2$s on OPPO, OnePlus and realme, \"%3$s\" on Xiaomi. Turn on the one this phone has, then tap %4$s.</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">Find JemRec and switch it on, so it is protected.</string>
+    <!-- Honor and Huawei. %1$s: the choice's name (phone_menu_manage_manually). "Its switches": the ones that screen then shows for JemRec. -->
+    <string name="phone_startup_do_manually">Find JemRec, switch it to %1$s, and leave its switches on.</string>
+    <!-- Xiaomi, OPPO, vivo and others: a list of apps with a switch each. -->
+    <string name="phone_startup_do_switch">Find JemRec and turn its switch on.</string>
+    <!-- Samsung. %1$s, %2$s: two of its menus (phone_menu_background_limits, phone_menu_never_sleeping). -->
+    <string name="phone_startup_do_never_sleeping">Open %1$s, then %2$s, and add JemRec.</string>
+    <!-- Any other phone. -->
+    <string name="phone_startup_do_any">Find JemRec and allow it to start and run in the background.</string>
+    <!-- Such a screen where its name is not known: on the button that opens it, and in "Tap ... below". -->
+    <string name="phone_startup_screen">Start-up settings</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">App launch</string>
+    <!-- Honor and Huawei, in App launch: the other choice than "Manage automatically". -->
+    <string name="phone_menu_manage_manually">Manage manually</string>
+    <!-- Honor and Huawei: the Settings menu Developer options is in. -->
+    <string name="phone_menu_system_updates">System &amp; updates</string>
+    <!-- Xiaomi, Redmi and POCO: the screen where an app may start by itself. -->
+    <string name="phone_menu_autostart">Autostart</string>
+    <!-- Xiaomi, Redmi and POCO: the Settings menu Developer options is in. -->
+    <string name="phone_menu_additional_xiaomi">Additional settings</string>
+    <!-- Xiaomi, Redmi and POCO: a switch in Developer options, not the same as USB debugging. -->
+    <string name="phone_menu_usb_debugging_security">USB debugging (Security settings)</string>
+    <!-- Xiaomi, Redmi and POCO: what the row Build number is called. -->
+    <string name="phone_menu_os_version">OS version</string>
+    <!-- OPPO, realme and OnePlus: the screen where an app may start by itself. -->
+    <string name="phone_menu_startup_manager">Startup manager</string>
+    <!-- OPPO, OnePlus and realme: the Settings menu Developer options is in. -->
+    <string name="phone_menu_additional_oppo">Additional settings</string>
+    <!-- OPPO, OnePlus and realme: a switch in Developer options. -->
+    <string name="phone_menu_system_optimization">Disable system optimization</string>
+    <!-- OPPO, OnePlus and realme: the same switch on older phones. -->
+    <string name="phone_menu_disable_monitoring">Disable permission monitoring</string>
+    <!-- OPPO, OnePlus and realme: the same switch on some phones, on where the other is off. -->
+    <string name="phone_menu_monitoring">Permission monitoring</string>
+    <!-- OnePlus: the page of About phone that Build number is on. -->
+    <string name="phone_menu_version">Version</string>
+    <!-- vivo and iQOO: the screen where an app may start by itself. -->
+    <string name="phone_menu_background_startup">Background start-up</string>
+    <!-- Samsung: its battery page. -->
+    <string name="phone_menu_battery">Battery</string>
+    <!-- Samsung, on that page. -->
+    <string name="phone_menu_background_limits">Background usage limits</string>
+    <!-- Samsung, in Background usage limits: a list of apps. -->
+    <string name="phone_menu_never_sleeping">Never sleeping apps</string>
+    <!-- Samsung: the page of About phone that Build number is on. -->
+    <string name="phone_menu_software_information">Software information</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">Allow</string>
+    <!-- The box in its question about debugging on this Wi-Fi network: phone_menu_always_allow_network, or the start of it. -->
+    <string name="phone_menu_always_allow">Always allow</string>
+    <string name="phone_menu_always_allow_network">Always allow on this network</string>
+    <!-- The button in its folder picker. -->
+    <string name="phone_menu_use_folder">Use this folder</string>
+</resources>

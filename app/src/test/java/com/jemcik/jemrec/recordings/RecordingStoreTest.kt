@@ -255,8 +255,8 @@ class RecordingStoreTest {
         assertTrue(RecordingStore.setTree(app, root))
         assertEquals("the folder you chose", RecordingStore.describe(app))
         // Said once, where a name cannot be read; else with the name.
-        assertEquals("the folder you chose", RecordingStore.chosenWords(RecordingStore.describe(app)))
-        assertEquals("Calls, the folder you chose", RecordingStore.chosenWords("Calls"))
+        assertNull(RecordingStore.nameOf(RecordingStore.describe(app)))
+        assertEquals("Calls", RecordingStore.nameOf("Calls"))
         val noId = "content://${FakeFolder.AUTHORITY}/document/1".toUri()
         PickerGrants.offer(noId)
         assertTrue(RecordingStore.setTree(app, noId))

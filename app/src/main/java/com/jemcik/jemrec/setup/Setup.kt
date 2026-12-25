@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbIdentity
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.calls.CoverageHistory
@@ -30,6 +31,7 @@ import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.system.DeviceSkin
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.system.ShellGrant
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -669,6 +671,10 @@ object Setup {
         return SetupStep.FINISHING
     }
 
+    /** Setup's last step not done, and [why], as the screen says it: to be
+     *  said in the language of whoever asks. */
+    class Unfinished(val why: () -> String) : IllegalStateException(why())
+
     /**
      * The automatic half: take the permission, then start the recorder.
      *
@@ -696,10 +702,7 @@ object Setup {
                 // blamed on a switch.
                 val ran = AdbTransport.exec(ShellGrant.grantCommand(pkg, PERMISSION)).getOrElse {
                     val why = it.message ?: it.javaClass.simpleName
-                    error(
-                        "JemRec lost its connection to this phone ($why). Check that Wireless " +
-                            "debugging is still on, then tap Try again.",
-                    )
+                    throw Unfinished { words(R.string.setup_finish_lost_connection, why, words(R.string.setup_try_again)) }
                 }
                 ran to AdbTransport.exec(ShellGrant.readBackCommand(pkg, PERMISSION)).getOrNull()
             }
@@ -710,7 +713,7 @@ object Setup {
                 val property = if (ShellGrant.actAsRefused) "true"
                 else AdbTransport.exec("getprop ${ShellGrant.MONITORING_PROPERTY}").getOrNull()
                 Log.i(TAG, "setup: ${ShellGrant.MONITORING_PROPERTY}=[${property?.trim()}]")
-                error(ShellGrant.advice(outcome, DeviceSkin.current(), ShellGrant.monitoring(property)))
+                throw Unfinished { ShellGrant.advice(outcome, DeviceSkin.current(), ShellGrant.monitoring(property)) }
             }
         }
 

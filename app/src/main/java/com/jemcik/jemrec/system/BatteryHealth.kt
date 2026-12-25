@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.PhoneCallsSetting
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.words
 
 /**
  * Whether the user's Battery setting for JemRec is *Restricted*, and the way
@@ -52,8 +56,11 @@ import com.jemcik.jemrec.capture.PhoneCallsSetting
  */
 object BatteryHealth {
 
-    /** The words "Not now" put away (words): the notice back once they say
-     *  more - "some calls" become "every call" with tracking turned off. */
+    /** The [Cost] "Not now" put away, by name: the notice back once it is
+     *  another - "some calls" become "every call" with tracking turned off.
+     *  Until 1.25 the English words themselves, which a change of language
+     *  would have taken for new ones; put away then, they still count
+     *  ([putAway]). */
     private const val KEY_DISMISSED = "battery_restricted_dismissed_words"
     private const val KEY_TOLD = "battery_restricted_told"
 
@@ -63,7 +70,25 @@ object BatteryHealth {
     /** The Open App info button's PendingIntent (see post). */
     internal const val APP_INFO_REQUEST = 3801
 
-    const val TITLE = "Battery use is Restricted"
+    val TITLE: String get() = words(R.string.phone_battery_title)
+    private val ACTION: String get() = words(R.string.phone_battery_open)
+
+    /** What Restricted costs, as things are set ([costOf]). */
+    private enum class Cost(@param:StringRes val text: Int) {
+        NO_CALLS(R.string.phone_battery_no_calls),
+        ASK_FIRST_NONE(R.string.phone_battery_ask_first_none),
+        ASK_FIRST_SOME(R.string.phone_battery_ask_first_some),
+        EVERY_CALL(R.string.phone_battery_every_call),
+        SOME_CALLS(R.string.phone_battery_some_calls),
+    }
+
+    private fun costOf(askFirst: Boolean, trackingOff: Boolean, recordsCalls: Boolean): Cost = when {
+        !recordsCalls -> Cost.NO_CALLS
+        askFirst && trackingOff -> Cost.ASK_FIRST_NONE
+        askFirst -> Cost.ASK_FIRST_SOME
+        trackingOff -> Cost.EVERY_CALL
+        else -> Cost.SOME_CALLS
+    }
 
     /** What it costs, in the card's and the notification's words. With
      *  exact call tracking off Android refuses every call's wake (measured,
@@ -75,18 +100,10 @@ object BatteryHealth {
      *  ([recordsCalls]: phone calls off, no messenger on) none is missed, and
      *  it says only that the recorder stays stopped - the answering machine's,
      *  if that is on. */
-    fun words(askFirst: Boolean, trackingOff: Boolean, recordsCalls: Boolean = true): String {
-        val cost = when {
-            askFirst && trackingOff -> "no call can be asked about, so none is recorded"
-            askFirst -> "calls it cannot ask about are not recorded"
-            trackingOff -> "every call is saved only when you open it"
-            else -> "some calls are saved only when you open it"
-        }
-        return "Android does not let a Restricted app run in the background: a recorder that stops " +
-            "may stay stopped until you open JemRec" +
-            (if (recordsCalls) ", missing calls meanwhile, and $cost. " else ". ") +
-            "Allow its background use on App info's battery page."
-    }
+    fun words(askFirst: Boolean, trackingOff: Boolean, recordsCalls: Boolean = true): String =
+        words(costOf(askFirst, trackingOff, recordsCalls))
+
+    private fun words(cost: Cost): String = words(cost.text) + " " + words(R.string.phone_battery_do)
 
     /** Android's word, a question to its activity manager. */
     fun restricted(context: Context): Boolean =
@@ -135,16 +152,23 @@ object BatteryHealth {
      */
     fun notice(context: Context, restricted: Boolean?): Boolean {
         restricted ?: return false
-        val askFirst = PhoneCallsSetting.asksAboutCalls(context)
         val prefs = Prefs.of(context)
         if (!restricted) {
             if (prefs.contains(KEY_DISMISSED)) prefs.edit { remove(KEY_DISMISSED) }
             return false
         }
-        return !(dismissable(askFirst) && prefs.getString(KEY_DISMISSED, null) == currentWords(context))
+        return !putAway(context)
     }
 
-    private fun currentWords(context: Context): String = words(
+    /** Put away with "Not now" for what it costs now. */
+    private fun putAway(context: Context): Boolean = dismissable(PhoneCallsSetting.asksAboutCalls(context)) &&
+        Prefs.of(context).getString(KEY_DISMISSED, null).let { kept ->
+            kept != null && (kept == currentCost(context).name || kept == Words.inEnglish { currentWords(context) })
+        }
+
+    private fun currentWords(context: Context): String = words(currentCost(context))
+
+    private fun currentCost(context: Context): Cost = costOf(
         askFirst = PhoneCallsSetting.asksAboutCalls(context),
         trackingOff = !com.jemcik.jemrec.calls.CallTracking.enabled(context),
         recordsCalls = PhoneCallsSetting.recordsCalls(context),
@@ -174,7 +198,7 @@ object BatteryHealth {
             return
         }
         val words = currentWords(context)
-        if (toldOrPutAway(context, words)) return
+        if (toldOrPutAway(context)) return
         // Built before the lock - its PendingIntents ask Android's activity
         // manager - so Not now, on the main thread, waits on a notify at
         // most (review round 3: lock contention is an ANR cause,
@@ -182,17 +206,13 @@ object BatteryHealth {
         postOnce(context, build(context, words, quietly = false), words)
     }
 
-    /** Told already, or put away with "Not now" for the [words] it would
+    /** Told already, or put away with "Not now" for what it would
      *  say: switched off, what was told is taken back and forgotten, the
      *  dismissal kept - so switched on again it was posted anew, with its
      *  sound, its tap opening home with the card still put away (review
      *  round 10). */
-    private fun toldOrPutAway(context: Context, words: String): Boolean {
-        val prefs = Prefs.of(context)
-        if (prefs.getBoolean(KEY_TOLD, false)) return true
-        val askFirst = PhoneCallsSetting.asksAboutCalls(context)
-        return dismissable(askFirst) && prefs.getString(KEY_DISMISSED, null) == words
-    }
+    private fun toldOrPutAway(context: Context): Boolean =
+        Prefs.of(context).getBoolean(KEY_TOLD, false) || putAway(context)
 
     /** JemRec on and set up: only then is it said. */
     private fun onAndSetUp(context: Context): Boolean =
@@ -206,7 +226,7 @@ object BatteryHealth {
     @androidx.annotation.VisibleForTesting
     @Synchronized
     internal fun postOnce(context: Context, notification: android.app.Notification, words: String) {
-        if (toldOrPutAway(context, words) || !onAndSetUp(context) || currentWords(context) != words) return
+        if (toldOrPutAway(context) || !onAndSetUp(context) || currentWords(context) != words) return
         val seen = com.jemcik.jemrec.calls.AfterCall.notifyProblem(context, NOTIFICATION_ID, notification, "battery")
         // Told once - if it could be seen; else at the next start.
         if (seen) Prefs.of(context).edit { putBoolean(KEY_TOLD, true) }
@@ -247,10 +267,7 @@ object BatteryHealth {
     @androidx.annotation.VisibleForTesting
     @Synchronized
     internal fun repost(context: Context, notification: android.app.Notification, words: String) {
-        val prefs = Prefs.of(context)
-        if (!prefs.getBoolean(KEY_TOLD, false)) return
-        val askFirst = PhoneCallsSetting.asksAboutCalls(context)
-        if (dismissable(askFirst) && prefs.getString(KEY_DISMISSED, null) == words) return
+        if (!Prefs.of(context).getBoolean(KEY_TOLD, false) || putAway(context)) return
         // The words again, as postOnce: a mode changed twice in between left
         // the older words over the newer (review round 5).
         if (currentWords(context) != words) return
@@ -275,7 +292,7 @@ object BatteryHealth {
             com.jemcik.jemrec.DeepLink.intent(context, com.jemcik.jemrec.DeepLink.Kind.BATTERY_SETTINGS),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return com.jemcik.jemrec.calls.AfterCall.problem(context, TITLE, words, home, "Open App info" to appInfo)
+        return com.jemcik.jemrec.calls.AfterCall.problem(context, TITLE, words, home, ACTION to appInfo)
             .setOnlyAlertOnce(quietly)
             .build()
     }
@@ -285,7 +302,7 @@ object BatteryHealth {
      *  it pointed to was put away (review round 9). */
     @Synchronized
     fun dismiss(context: Context) {
-        Prefs.of(context).edit { putString(KEY_DISMISSED, currentWords(context)) }
+        Prefs.of(context).edit { putString(KEY_DISMISSED, currentCost(context).name) }
         com.jemcik.jemrec.calls.AfterCall.cancelProblem(context, NOTIFICATION_ID)
     }
 

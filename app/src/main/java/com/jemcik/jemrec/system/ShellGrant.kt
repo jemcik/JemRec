@@ -1,5 +1,8 @@
 package com.jemcik.jemrec.system
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.phoneName
+import com.jemcik.jemrec.text.words
 
 /**
  * Whether setup's `pm grant` gave JemRec WRITE_SECURE_SETTINGS, and when it
@@ -128,6 +131,10 @@ internal object ShellGrant {
      * just Permission monitoring, on by default, to be turned off - Shizuku's
      * guide says 'Disable "Permission monitoring"', and Octoclip's notes give
      * ColorOS in Chinese that label - so that wording is named too.
+     *
+     * In English for the self-test's report. What the screens say is in
+     * whole sentences of their own (setup_pairing_one_more_switch,
+     * phone_grant_one_more_switch), which have the same words.
      */
     const val SWITCH = "Disable system optimization, at the end of the Apps section " +
         "(on older phones: Disable permission monitoring; where it says just Permission " +
@@ -137,25 +144,33 @@ internal object ShellGrant {
     /** Why setup did not finish, and what to do. [monitoring]: see [monitoring]. */
     fun advice(outcome: Outcome, skin: DeviceSkin, monitoring: Boolean?): String {
         val what = if (outcome == Outcome.REFUSED) {
-            "Android would not let JemRec change debugging settings."
+            words(R.string.phone_grant_refused)
         } else {
-            "Android did not give JemRec the permission to change debugging settings, and did not say why."
+            words(R.string.phone_grant_not_given)
         }
+        val again = words(R.string.setup_try_again)
         val todo = when {
             monitoring == true || (monitoring == null && skin == DeviceSkin.OPLUS) ->
-                "This phone needs one more switch on first. In Developer options, turn on $SWITCH. " +
-                    "Then tap Try again, and leave it that way afterwards."
+                words(
+                    R.string.phone_grant_one_more_switch,
+                    phoneName(R.string.phone_menu_system_optimization),
+                    phoneName(R.string.phone_menu_disable_monitoring),
+                    phoneName(R.string.phone_menu_monitoring),
+                    again,
+                )
             // The switch is on and the grant still did not take. A restart is
             // a guess, unmeasured: what else could hold the old answer.
-            monitoring == false ->
-                "The switch for it in Developer options is already set, so restart the phone, " +
-                    "then open JemRec on Wi-Fi and tap Try again."
+            monitoring == false -> words(R.string.phone_grant_restart, again)
             skin == DeviceSkin.XIAOMI ->
-                "Turn on \"USB debugging (Security settings)\" in Developer options, then tap Try again."
+                words(R.string.phone_grant_xiaomi, phoneName(R.string.phone_menu_usb_debugging_security), again)
             else ->
-                "Some phones keep a switch for it in Developer options: Disable system optimization " +
-                    "or Disable permission monitoring on OPPO, OnePlus and realme, \"USB debugging " +
-                    "(Security settings)\" on Xiaomi. Turn on the one this phone has, then tap Try again."
+                words(
+                    R.string.phone_grant_any_phone,
+                    phoneName(R.string.phone_menu_system_optimization),
+                    phoneName(R.string.phone_menu_disable_monitoring),
+                    phoneName(R.string.phone_menu_usb_debugging_security),
+                    again,
+                )
         }
         return "$what $todo"
     }

@@ -4,6 +4,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 
 /**
  * The one question turning JemRec off can ask: with When JemRec is off set to
@@ -18,14 +20,9 @@ import androidx.compose.runtime.Composable
 internal fun TurnOffAwayFromWifiDialog(onTurnOff: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Turn off away from Wi-Fi?") },
-        text = {
-            Text(
-                "JemRec can only turn back on over Wi-Fi. Until you join one, calls aren't " +
-                    "recorded and the answering machine is off.",
-            )
-        },
-        confirmButton = { TextButton(onClick = onTurnOff) { Text("Turn off") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        title = { Text(words(R.string.plan_off_title)) },
+        text = { Text(words(R.string.plan_off_text)) },
+        confirmButton = { TextButton(onClick = onTurnOff) { Text(words(R.string.plan_off_yes)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(words(R.string.plan_off_cancel)) } },
     )
 }

@@ -5,15 +5,18 @@ import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito
 
 /** The Calls tab's rows: which calls are marked as nobody answering, and
  *  whose a recorded call's row is. */
 class CallRowsTest {
+    @get:Rule val english = EnglishText()
 
     private val uri: Uri = Mockito.mock(Uri::class.java)
 

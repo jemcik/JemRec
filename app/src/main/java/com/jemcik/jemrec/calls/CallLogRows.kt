@@ -3,6 +3,8 @@ package com.jemcik.jemrec.calls
 import android.content.Context
 import android.database.Cursor
 import android.provider.CallLog
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 
 /**
  * The phone's call log, row by row, for every query JemRec makes of it: each
@@ -14,7 +16,7 @@ internal object CallLogRows {
 
     /** What a person sees for a call with neither a name nor a number: a
      *  withheld number is still worth saying so. */
-    const val UNKNOWN = "Unknown number"
+    val UNKNOWN: String get() = words(R.string.calls_unknown_number)
 
     /**
      * A call the answering machine took and the user never did, as the

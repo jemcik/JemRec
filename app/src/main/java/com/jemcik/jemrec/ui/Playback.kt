@@ -11,16 +11,18 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.google.common.util.concurrent.ListenableFuture
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.capture.PlaybackService
 import com.jemcik.jemrec.playback.Output
 import com.jemcik.jemrec.playback.PlayThrough
-import com.jemcik.jemrec.playback.PlaybackRules
+import com.jemcik.jemrec.playback.PlaybackTitles
 import com.jemcik.jemrec.playback.SessionPlayer
 import com.jemcik.jemrec.playback.SoundPosition
 import com.jemcik.jemrec.recordings.PlacesAnswered
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.Waveforms
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -90,7 +92,7 @@ internal class Playback(
         override fun onEvents(player: Player, events: Player.Events) = showPlayback()
 
         override fun onPlayerError(error: PlaybackException) {
-            log.tell("could not play that recording")
+            log.tell(words(R.string.list_cannot_play))
             stopPlayback()
         }
     }
@@ -110,14 +112,14 @@ internal class Playback(
         // app can hold the call's audio mode with a recording still playing.
         val pausing = state.value.playingName == recording.name && state.value.playing
         if (!pausing && inCall()) {
-            log.tell("a recording does not play during a call")
+            log.tell(words(R.string.list_not_during_call))
             return
         }
         // Nor while a greeting's take may have the microphone: over the
         // loudspeaker it would go into the greeting (SessionPlayer refuses
         // the media notification's Play then too).
         if (!pausing && Greeting.takeListening) {
-            log.tell("a recording does not play while your greeting is recorded")
+            log.tell(words(R.string.list_not_during_greeting))
             return
         }
         if (state.value.playingName != recording.name) {
@@ -147,10 +149,10 @@ internal class Playback(
     }
 
     /** A recording as the session plays it: named for the system's controls
-     *  (PlaybackRules.titles), its uri sent as the request's, which reaches
+     *  (PlaybackTitles.of), its uri sent as the request's, which reaches
      *  the session where a MediaItem's own does not. */
     private fun mediaItem(recording: Recording): MediaItem {
-        val titles = PlaybackRules.titles(recording.caller, recording.app, recording.message, recording.whenLabel)
+        val titles = PlaybackTitles.of(recording.caller, recording.app, recording.message, recording.whenLabel)
         return MediaItem.Builder()
             .setMediaId(recording.name)
             .setUri(recording.uri)
@@ -178,7 +180,7 @@ internal class Playback(
             if (c == null) {
                 Log.e("JemRec", "playback: no session")
                 if (waiting.isNotEmpty()) {
-                    log.tell("could not play that recording")
+                    log.tell(words(R.string.list_cannot_play))
                     stopPlayback()
                 }
                 return@addListener

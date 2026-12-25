@@ -3,14 +3,17 @@ package com.jemcik.jemrec.calls
 import com.jemcik.jemrec.calls.CallLedger.Ledger
 import com.jemcik.jemrec.calls.CallLedger.Recorded
 import com.jemcik.jemrec.calls.CallLogLookup.LoggedCall
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
 
 /** Which logged calls the missed-call check reports, and which it must not. */
 class MissedCallsTest {
+    @get:Rule val english = EnglishText()
 
     private val covered = 1_791_500_000_000L
     private val call = covered + 60 * 60 * 1000L

@@ -5,6 +5,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 
 /**
  * Ask first's question as a window (RecordPromptActivity): a dialog, over the
@@ -17,9 +19,9 @@ internal fun RecordThisCallDialog(call: String, onRecord: () -> Unit, onNotNow: 
     val haptics = LocalHapticFeedback.current
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Record this call?") },
+        title = { Text(words(R.string.ask_dialog_title)) },
         text = { Text(call) },
-        confirmButton = { TextButton(onClick = { haptics.tap(); onRecord() }) { Text("Record") } },
-        dismissButton = { TextButton(onClick = { haptics.tap(); onNotNow() }) { Text("Not now") } },
+        confirmButton = { TextButton(onClick = { haptics.tap(); onRecord() }) { Text(words(R.string.ask_dialog_yes)) } },
+        dismissButton = { TextButton(onClick = { haptics.tap(); onNotNow() }) { Text(words(R.string.ask_dialog_no)) } },
     )
 }

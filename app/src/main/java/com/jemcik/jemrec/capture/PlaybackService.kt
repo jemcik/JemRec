@@ -46,7 +46,7 @@ import com.jemcik.jemrec.playback.SoundPosition
  * from this standard session alone, with nothing Honor-specific.
  *
  * What it shows: the caller's name once the phone is unlocked, and
- * PlaybackRules.LOCKED_TITLE while it is locked - the user's choice. One
+ * PlaybackTitles.LOCKED while it is locked - the user's choice. One
  * session feeds every surface, so the switch is made in the session itself,
  * when the screen goes off and when the phone is unlocked.
  *
@@ -203,7 +203,7 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         private const val TAG = "JemRec"
-        private const val CHANNEL_ID = "playback"
+        internal const val CHANNEL_ID = "playback"
 
         /**
          * A connection accepted with [players], and the session commands

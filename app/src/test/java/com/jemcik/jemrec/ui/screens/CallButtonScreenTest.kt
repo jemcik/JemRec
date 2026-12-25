@@ -58,6 +58,9 @@ import org.robolectric.shadows.ShadowSettings
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(sdk = [36], qualifiers = ScreenTest.PHONE)
 class CallButtonScreenTest : ScreenTest() {
+    /** The question, as it is handed it. */
+    override val given = listOf("Incoming call in progress\\.")
+
 
     private val app = RuntimeEnvironment.getApplication()
     private var recorder: FakeRecorder? = null

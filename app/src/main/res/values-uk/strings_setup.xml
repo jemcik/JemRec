@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">Налаштуйте JemRec</string>
+    <string name="setup_intro">Кілька коротких кроків, усі на цьому телефоні.</string>
+    <string name="setup_title_one_question">Одне запитання</string>
+    <string name="setup_intro_one_question">Це нове запитання. JemRec поставить його лише раз.</string>
+    <string name="setup_checking">Перевірка…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">Відкрити налаштування</string>
+    <string name="setup_try_again">Повторити</string>
+    <string name="setup_pair_again">Сполучити знову</string>
+    <string name="setup_copy_report">Скопіювати звіт</string>
+    <string name="setup_report_copied">Звіт скопійовано</string>
+    <string name="setup_tap_below">Торкніться «%1$s» нижче.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">Надайте дозволи</string>
+    <string name="setup_permissions_text">Торкніться «%1$s» нижче, а потім «%2$s» в кожному запиті Android.</string>
+    <string name="setup_permissions_why">З ними JemRec показує вам, що виклик записується, і знаходить записи, які зробив раніше. Мікрофон телефона він ніколи не використовує.</string>
+    <string name="setup_permissions_allow">Дозволити</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">«{usb_debugging}» лишається ввімкненим</string>
+    <string name="setup_debugging_text">JemRec записує за допомогою інструментів налагодження Android, тому «{usb_debugging}» увімкнено весь час, доки JemRec встановлено. Якщо вимкнути цей перемикач, JemRec увімкне його знову. «{wireless_debugging}» вмикається лише на кілька секунд, потрібних JemRec, щоб запустити рекордер. Якщо ви ввімкнете його самі, JemRec його не чіпатиме.</string>
+    <string name="setup_debugging_risk">Поки ввімкнено «{usb_debugging}», комп’ютер, якому ви раніше дозволили доступ, може підключитися кабелем. Поки ввімкнено «{wireless_debugging}», комп’ютер, сполучений із цим телефоном, може підключитися в тій самій мережі Wi-Fi. Щоб вимкнути налагодження назавжди, спершу видаліть JemRec.</string>
+    <string name="setup_debugging_question">Android показує сповіщення щоразу, коли JemRec підключається, щоб запустити рекордер, і поки під’єднано кабель комп’ютера. Приховувати це сповіщення?</string>
+    <string name="setup_debugging_hidden_note">Якщо приховати, ніщо на екрані не нагадуватиме, що налагодження ввімкнено. Змінити це можна потім у налаштуваннях.</string>
+    <string name="setup_debugging_keep">Показувати</string>
+    <string name="setup_debugging_hide">Приховувати</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">Не розривати сполучення</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="one">Android забуває сполучення з JemRec через %1$s день після створення. Виклики й далі записуватимуться, але коли рекордеру знову треба буде запуститися, наприклад після перезавантаження телефона, вам доведеться сполучати знову.</item>
+        <item quantity="few">Android забуває сполучення з JemRec через %1$s дні після створення. Виклики й далі записуватимуться, але коли рекордеру знову треба буде запуститися, наприклад після перезавантаження телефона, вам доведеться сполучати знову.</item>
+        <item quantity="many">Android забуває сполучення з JemRec через %1$s днів після створення. Виклики й далі записуватимуться, але коли рекордеру знову треба буде запуститися, наприклад після перезавантаження телефона, вам доведеться сполучати знову.</item>
+        <item quantity="other">Android забуває сполучення з JemRec через %1$s дня після створення. Виклики й далі записуватимуться, але коли рекордеру знову треба буде запуститися, наприклад після перезавантаження телефона, вам доведеться сполучати знову.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec може скасувати цей строк (на деяких телефонах це пункт «{adb_timeout}» у розділі «{developer_options}»). Тоді Android не забуватиме ні сполучень, ні комп’ютерів, яким ви дозволили «{usb_debugging}». Змінити це можна потім у налаштуваннях.</string>
+    <string name="setup_keep_paired_no">Не змінювати</string>
+    <string name="setup_keep_paired_yes">Не розривати</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">Дозвольте JemRec працювати у фоні</string>
+    <string name="setup_background_text">Цей телефон може зупиняти додатки у фоні, щоб заощадити заряд. Якщо він зупинить JemRec, виклики можуть не записуватися, доки ви знову не відкриєте додаток.</string>
+    <string name="setup_background_come_back">Поверніться в JemRec – далі він продовжить сам.</string>
+    <string name="setup_background_note">JemRec не може перевірити це налаштування, тому питає лише раз. Змінити його можна потім у налаштуваннях.</string>
+    <string name="setup_background_not_now">Не зараз</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">Увімкніть «{developer_options}»</string>
+    <string name="setup_developer_text">Звучить складно, але це не так, і з вашим телефоном нічого не станеться.</string>
+    <string name="setup_developer_step_tap">Знайдіть «{build_number}» і торкніться цього пункту сім разів. На деяких телефонах він у розділі «%1$s» чи «%2$s» або сам називається «%3$s».</string>
+    <string name="setup_developer_step_pin">Введіть PIN-код, якщо телефон попросить.</string>
+    <string name="setup_developer_step_back">Поверніться в JemRec – він усе помітить сам.</string>
+    <string name="setup_developer_worked">Якщо з’явилося повідомлення, що ви тепер розробник, усе вийшло.</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">Деякі телефони не повідомляють JemRec, що «{developer_options}» увімкнено. Якщо у вас увімкнено, а ця картка досі тут, просто продовжуйте.</string>
+    <string name="setup_developer_are_on">Уже ввімкнено</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">Сполучіть JemRec із телефоном</string>
+    <string name="setup_pairing_title_debugging">Увімкніть налагодження й сполучіть JemRec</string>
+    <string name="setup_pairing_lost">«{wireless_debugging}» більше не дозволяє JemRec підключитися: так буває, коли сполучення видалено.</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="one">Android видаляє його через %1$s день після створення, якщо в налаштуваннях не ввімкнено «%2$s».</item>
+        <item quantity="few">Android видаляє його через %1$s дні після створення, якщо в налаштуваннях не ввімкнено «%2$s».</item>
+        <item quantity="many">Android видаляє його через %1$s днів після створення, якщо в налаштуваннях не ввімкнено «%2$s».</item>
+        <item quantity="other">Android видаляє його через %1$s дня після створення, якщо в налаштуваннях не ввімкнено «%2$s».</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">Сполучіть знову, щоб записувати виклики; ваші записи й налаштування залишаться як є.</string>
+    <string name="setup_pairing_text">Android показує код у маленькому вікні, яке закривається, якщо вийти з налаштувань, тому код ви вводите в сповіщенні JemRec.</string>
+    <string name="setup_pairing_wifi_first">Спершу підключіться до Wi-Fi: «{wireless_debugging}» працює лише з Wi-Fi.</string>
+    <string name="setup_pairing_one_more_switch">Цей телефон не дасть JemRec завершити налаштування, доки не ввімкнути ще один перемикач, теж у розділі «{developer_options}»: «%1$s», у кінці розділу про додатки (на старіших телефонах – «%2$s»; якщо там просто «%3$s», вимкніть цей пункт). Немає? Змініть мову телефона на англійську, увімкніть цей перемикач і поверніть мову назад. Після цього більше його не чіпайте.</string>
+    <string name="setup_pairing_notifications_off">Сповіщення JemRec вимкнено, тому поле для коду не може з’явитися. Спершу ввімкніть їх.</string>
+    <string name="setup_pairing_turn_on_notifications">Увімкнути сповіщення</string>
+    <string name="setup_pairing_step_open_all">Торкніться «%1$s» нижче, відкрийте «{wireless_debugging}» (за потреби скористайтеся пошуком у налаштуваннях) і торкніться «{pair_with_code}». Не закривайте вікно з кодом.</string>
+    <string name="setup_pairing_step_open">Відкрийте «{wireless_debugging}» і торкніться «{pair_with_code}». Не закривайте вікно з кодом.</string>
+    <string name="setup_pairing_step_code">Проведіть униз від верхнього краю екрана, торкніться «%1$s» у сповіщенні JemRec, введіть шість цифр і надішліть.</string>
+    <string name="setup_pairing_step_done">Сповіщення скаже, що далі. Якщо якийсь перемикач вимкнувся, увімкніть його знову – JemRec підключиться сам, новий код не потрібен. Коли сповіщення зникне, усе готово: поверніться сюди.</string>
+    <string name="setup_pairing_waiting">Сповіщення JemRec уже чекає на вас. Якщо воно зникло з екрана, знову проведіть униз.</string>
+    <string name="setup_pairing_lasts">Це потрібно зробити лише раз: телефон пам’ятає сполучення й після перезавантажень.</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="one">Телефон пам’ятає сполучення й після перезавантажень, протягом %1$s дня, а якщо в налаштуваннях увімкнено «%2$s» – постійно.</item>
+        <item quantity="few">Телефон пам’ятає сполучення й після перезавантажень, протягом %1$s днів, а якщо в налаштуваннях увімкнено «%2$s» – постійно.</item>
+        <item quantity="many">Телефон пам’ятає сполучення й після перезавантажень, протягом %1$s днів, а якщо в налаштуваннях увімкнено «%2$s» – постійно.</item>
+        <item quantity="other">Телефон пам’ятає сполучення й після перезавантажень, протягом %1$s дня, а якщо в налаштуваннях увімкнено «%2$s» – постійно.</item>
+    </plurals>
+    <string name="setup_pairing_show_again">Показати поле коду ще раз</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">Торкніться «%1$s» нижче й знайдіть «{developer_options}» – зазвичай у розділі «%2$s».</string>
+    <string name="setup_step_developer_top">Торкніться «%1$s» нижче й знайдіть «{developer_options}» – зазвичай в основному списку налаштувань.</string>
+    <string name="setup_step_developer_missing">Немає? Спершу ввімкніть: відкрийте «{about_phone}» і торкніться «{build_number}» сім разів.</string>
+    <string name="setup_step_both_off">Увімкніть «{usb_debugging}» і «{wireless_debugging}» – обидва, у будь-якому порядку. Кабель не потрібен.</string>
+    <string name="setup_step_usb_off">«{wireless_debugging}» уже ввімкнено, увімкніть ще й «{usb_debugging}». Кабель не потрібен.</string>
+    <string name="setup_step_wireless_off_usb_unknown">Увімкніть «{wireless_debugging}», а також «{usb_debugging}», якщо його ще не ввімкнено, – у будь-якому порядку. Кабель не потрібен.</string>
+    <string name="setup_step_usb_unknown">«{wireless_debugging}» увімкнено, перевірте, чи ввімкнено також «{usb_debugging}». Кабель не потрібен.</string>
+    <string name="setup_step_wireless_off">«{usb_debugging}» уже ввімкнено, увімкніть ще й «{wireless_debugging}».</string>
+    <string name="setup_step_looks_on">Якщо перемикач уже виглядає ввімкненим, вимкніть його й увімкніть знову.</string>
+    <string name="setup_step_usb_goes_off">Деякі телефони вимикають «{usb_debugging}» щоразу, коли відкривається розділ «{developer_options}». Якщо ви повернулися на той екран, а перемикач знову вимкнено, увімкніть його ще раз.</string>
+    <string name="setup_step_allow_network">Якщо Android запитає, чи дозволити цю мережу, позначте «%1$s».</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">Завершіть підключення</string>
+    <string name="setup_connect_text">Уже сполучено – JemRec лише має один раз підключитися до цього телефона. Сполучати знову не доведеться.</string>
+    <string name="setup_connect_step_stay">Побудьте на тому екрані кілька секунд, щоб JemRec підключився, а потім поверніться сюди.</string>
+    <string name="setup_connect_refused">«{wireless_debugging}» відповідає, але не дозволяє JemRec підключитися: так буває, коли сполучення видалено. Сполучіть знову; більше нічого не втрачено.</string>
+    <string name="setup_connect_nothing_answers">Обидва перемикачі ввімкнено, але «{wireless_debugging}» на цьому телефоні не відповідає.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">«{wireless_debugging}» увімкнено, але на цьому телефоні не відповідає.</string>
+    <string name="setup_connect_unproved">Обидва перемикачі ввімкнено, і на запит до «{wireless_debugging}» щось відповідає, але JemRec не зміг підтвердити, що це саме цей телефон.</string>
+    <string name="setup_connect_unproved_usb_unknown">«{wireless_debugging}» увімкнено, і на запит щось відповідає, але JemRec не зміг підтвердити, що це саме цей телефон.</string>
+    <string name="setup_connect_off_and_on">У налаштуваннях вимкніть і знову ввімкніть «{wireless_debugging}» – JemRec підключиться, поки ви там, – і поверніться.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">У налаштуваннях вимкніть і знову ввімкніть «{wireless_debugging}» та перевірте, чи ввімкнено «{usb_debugging}» – JemRec підключиться, поки ви там, – і поверніться.</string>
+    <string name="setup_connect_not_reached">Обидва перемикачі ввімкнено, але зараз JemRec не зміг підключитися до цього телефона. Торкніться «%1$s».</string>
+    <string name="setup_connect_not_reached_usb_unknown">«{wireless_debugging}» увімкнено, але зараз JemRec не зміг підключитися до цього телефона. Перевірте, чи ввімкнено також «{usb_debugging}», і торкніться «%1$s».</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">Майже готово</string>
+    <string name="setup_finish_text">Сполучено. JemRec зараз запускає рекордер. Це займе кілька секунд, і від вас більше нічого не потрібно.</string>
+    <string name="setup_finish_failed">Сполучено, але рекордер не запустився: %1$s</string>
+    <string name="setup_finish_unknown">щось пішло не так</string>
+    <string name="setup_finish_lost_connection">JemRec утратив зв’язок із цим телефоном (%1$s). Перевірте, чи досі ввімкнено «{wireless_debugging}», і торкніться «%2$s».</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">Сполучення</string>
+    <string name="setup_pairing_notification_title">JemRec – сполучення</string>
+    <string name="setup_pairing_notification_short">Відкрийте вікно з кодом, а потім введіть код тут.</string>
+    <string name="setup_pairing_notification_text">У налаштуваннях відкрийте «{wireless_debugging}» і торкніться «{pair_with_code}». Потім потягніть цю панель униз поверх вікна й введіть шість цифр тут – виходити з вікна не потрібно.</string>
+    <string name="setup_pairing_code_hint">Код із 6 цифр</string>
+    <string name="setup_enter_code">Ввести код</string>
+    <string name="setup_pairing_under_way">Сполучення…</string>
+    <string name="setup_pairing_not_six_digits">Це не шість цифр. Спробуйте ще раз.</string>
+    <string name="setup_pairing_no_dialog">Вікна з кодом не знайдено. Відкрийте його в налаштуваннях і знову торкніться «%1$s».</string>
+    <string name="setup_pairing_failed">Не вдалося сполучити. Відкрийте вікно знову, щоб отримати новий код, і повторіть.</string>
+    <string name="setup_pairing_timed_out">Сполучення не завершилося вчасно. Відкрийте вікно знову, щоб отримати новий код, і повторіть.</string>
+    <string name="setup_pairing_connect_timed_out">Сполучено! Але підключитися вчасно не вдалося. Відкрийте JemRec знову, щоб завершити: він скаже, який перемикач увімкнути. Сполучати знову не потрібно.</string>
+    <string name="setup_pairing_finish_timed_out">Сполучено, але налаштування не завершилося вчасно. Відкрийте JemRec знову – він завершить усе сам. Сполучати знову не потрібно.</string>
+    <string name="setup_pairing_wrong">Щось пішло не так: %1$s</string>
+    <string name="setup_pairing_starting_recorder">Сполучено. Рекордер запускається…</string>
+    <string name="setup_pairing_recorder_failed">Сполучено, але рекордер не запустився. Відкрийте JemRec знову – він завершить усе сам.</string>
+    <string name="setup_pairing_both_off">Сполучено! У розділі «{developer_options}» увімкніть «{usb_debugging}» і «{wireless_debugging}» у будь-якому порядку. JemRec підключиться, щойно ви ввімкнете обидва.</string>
+    <string name="setup_pairing_usb_off">Сполучено! Перемикач «{usb_debugging}» вимкнувся сам – увімкніть його знову (кількома рядками вище за «{wireless_debugging}»). Тим часом JemRec підключається…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">Сполучено! «{wireless_debugging}» вимкнено – увімкніть його знову, а також «{usb_debugging}», якщо його не ввімкнено. JemRec підключиться одразу після цього.</string>
+    <string name="setup_pairing_wireless_off">Сполучено! Перемикач «{wireless_debugging}» вимкнувся сам – увімкніть його знову. JemRec підключиться одразу після цього.</string>
+    <string name="setup_pairing_connecting">Сполучено. Підключення…</string>
+    <string name="setup_pairing_connecting_usb_unknown">Сполучено. Підключення… Якщо це триває довго, перевірте, чи ввімкнено також «{usb_debugging}».</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">перегляньте сповіщення – код можна ввести там</string>
+    <string name="setup_log_recorder_started">рекордер запущено</string>
+    <string name="setup_log_not_finished">не вдалося завершити налаштування: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">не вдалося запустити рекордер: потрібен Wi-Fi на кілька секунд або порт функції «Запуск без Wi-Fi»</string>
+    <string name="phone_not_started_network">не вдалося запустити рекордер: Android не дозволив «{wireless_debugging}» у цій мережі Wi-Fi</string>
+    <string name="phone_not_started_connect">не вдалося запустити рекордер: JemRec не може підключитися до «{wireless_debugging}» – можливо, сполучення втрачено</string>
+    <string name="phone_not_started_other">не вдалося запустити рекордер: він не запускається в цій мережі</string>
+    <string name="phone_not_started_off">не вдалося запустити рекордер: JemRec вимкнено або налаштування не завершено</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec не записує виклики</string>
+    <string name="phone_down_wifi">Виклики не записуються, доки телефон не побуде кілька секунд у мережі Wi-Fi. Підійде будь-яка, навіть без інтернету. JemRec перезапуститься сам.</string>
+    <string name="phone_down_network">Android не дозволив «{wireless_debugging}» у цій мережі Wi-Fi, а JemRec потребує його на кілька секунд, щоб перезапустити рекордер. Торкніться «%1$s», позначте «%2$s» й торкніться «%3$s».</string>
+    <string name="phone_down_allow_wifi">Дозволити цей Wi-Fi</string>
+    <string name="phone_down_connect">JemRec не може підключитися до «{wireless_debugging}». Можливо, телефон забув сполучення. Сполучити знову можна за хвилину.</string>
+    <string name="phone_down_other">JemRec не зміг перезапустити рекордер у цій мережі. Відкрийте JemRec або спробуйте іншу мережу Wi-Fi.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec досі вимкнено</string>
+    <string name="phone_off_turn_on">Увімкнути</string>
+    <string name="phone_off_calls">Виклики не записуються.</string>
+    <string name="phone_off_answering">Автовідповідач теж вимкнено.</string>
+    <string name="phone_off_needs_wifi">Щоб увімкнути JemRec, потрібен Wi-Fi.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec зупинено у фоні</string>
+    <string name="phone_stopped_text">Цей телефон зупинив JemRec у фоні, тому якийсь виклик міг не записатися.</string>
+    <string name="phone_held_back_title">Телефон не давав JemRec працювати у фоні</string>
+    <string name="phone_held_back_text">Цей телефон приблизно %1$s хв не давав JemRec перезапустити рекордер, тому якийсь виклик міг не записатися.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">Батарея: «{restricted}»</string>
+    <string name="phone_battery_ask_first_none">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж JemRec не може запитати про жоден виклик, тому жоден не записується.</string>
+    <string name="phone_battery_ask_first_some">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж виклики, про які JemRec не може запитати, не записуються.</string>
+    <string name="phone_battery_every_call">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж кожен виклик зберігається лише тоді, коли ви відкриєте JemRec.</string>
+    <string name="phone_battery_some_calls">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж деякі виклики зберігаються лише тоді, коли ви відкриєте JemRec.</string>
+    <string name="phone_battery_no_calls">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec.</string>
+    <string name="phone_battery_do">Дозвольте йому роботу у фоні на сторінці батареї в розділі «{app_info}».</string>
+    <string name="phone_battery_open">Відкрити «{app_info}»</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">Блокування телефона зупиняє рекордер</string>
+    <string name="phone_usb_set">Вибрати «{no_data_transfer}»</string>
+    <string name="phone_usb_text">У розділі «{developer_options}» для «{default_usb}» вибрано «%1$s». Із блокуванням екрана Android перемикає USB щоразу, коли телефон блокується й розблоковується, і кожне перемикання зупиняє рекордер JemRec, який може не запуститися, доки ви не відкриєте JemRec. Виклики на заблокованому телефоні можуть не записатися, а блокування під час виклику обриває запис. Якщо вибрати «{no_data_transfer}», комп’ютер лише заряджатиме телефон, доки ви не виберете «{file_transfer}» у сповіщенні про USB.</string>
+    <string name="phone_usb_by_hand">Щоб змінити це самостійно: «{developer_options}», «{default_usb}», «{no_data_transfer}».</string>
+    <string name="phone_usb_short">Для «{default_usb}» вибрано «%1$s»: виклики на заблокованому телефоні можуть не записатися.</string>
+    <string name="phone_usb_mode_other">режим передавання даних</string>
+    <string name="phone_usb_setting">Для «{default_usb}» встановлюється «{no_data_transfer}»</string>
+    <string name="phone_usb_already">Для «{default_usb}» уже вибрано «{no_data_transfer}»</string>
+    <string name="phone_usb_busy">Зараз триває виклик або зберігається запис: спробуйте трохи згодом</string>
+    <string name="phone_usb_not_changed">JemRec не зміг це змінити: зробіть це самі в розділі «{developer_options}», «{default_usb}»</string>
+    <string name="phone_usb_no_answer">Рекордер JemRec не відповів: спробуйте трохи згодом</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android не дав JemRec змінити налаштування налагодження.</string>
+    <string name="phone_grant_not_given">Android не надав JemRec дозволу змінювати налаштування налагодження й не пояснив чому.</string>
+    <string name="phone_grant_one_more_switch">На цьому телефоні спершу потрібно ввімкнути ще один перемикач. У розділі «{developer_options}» увімкніть «%1$s», у кінці розділу про додатки (на старіших телефонах – «%2$s»; якщо там просто «%3$s», вимкніть цей пункт). Немає? Змініть мову телефона на англійську, увімкніть цей перемикач і поверніть мову назад. Потім торкніться «%4$s» і більше не чіпайте цього перемикача.</string>
+    <string name="phone_grant_restart">Потрібний для цього перемикач у розділі «{developer_options}» уже в правильному положенні, тому перезавантажте телефон, відкрийте JemRec, коли є Wi-Fi, і торкніться «%1$s».</string>
+    <string name="phone_grant_xiaomi">Увімкніть «%1$s» у розділі «{developer_options}» і торкніться «%2$s».</string>
+    <string name="phone_grant_any_phone">На деяких телефонах для цього є перемикач у розділі «{developer_options}»: «%1$s» або «%2$s» на OPPO, OnePlus і realme, «%3$s» на Xiaomi. Увімкніть той, що є на вашому телефоні, і торкніться «%4$s».</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">Знайдіть JemRec і ввімкніть його, щоб він був захищений.</string>
+    <string name="phone_startup_do_manually">Знайдіть JemRec, виберіть для нього «%1$s» і залиште перемикачі ввімкненими.</string>
+    <string name="phone_startup_do_switch">Знайдіть JemRec і ввімкніть його перемикач.</string>
+    <string name="phone_startup_do_never_sleeping">Відкрийте «%1$s», потім «%2$s» і додайте JemRec.</string>
+    <string name="phone_startup_do_any">Знайдіть JemRec і дозвольте йому запускатися й працювати у фоні.</string>
+    <string name="phone_startup_screen">Налаштування запуску</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">Запуск додатків</string>
+    <string name="phone_menu_manage_manually">Ручне керування</string>
+    <string name="phone_menu_system_updates">Система й оновлення</string>
+    <string name="phone_menu_autostart">Автозапуск</string>
+    <string name="phone_menu_additional_xiaomi">Додаткові налаштування</string>
+    <string name="phone_menu_usb_debugging_security">Налагодження USB (Налаштування безпеки)</string>
+    <string name="phone_menu_os_version">Версія ОС</string>
+    <string name="phone_menu_startup_manager">Менеджер запуску</string>
+    <string name="phone_menu_additional_oppo">Додаткові налаштування</string>
+    <string name="phone_menu_system_optimization">Вимкнути оптимізацію системи (Disable system optimization)</string>
+    <string name="phone_menu_disable_monitoring">Вимкнути моніторинг дозволів (Disable permission monitoring)</string>
+    <string name="phone_menu_monitoring">Моніторинг дозволів (Permission monitoring)</string>
+    <string name="phone_menu_version">Версія</string>
+    <string name="phone_menu_background_startup">Запуск у фоновому режимі</string>
+    <string name="phone_menu_battery">Акумулятор</string>
+    <string name="phone_menu_background_limits">Обмеження фонового використання</string>
+    <string name="phone_menu_never_sleeping">Програми, які ніколи не переходять у режим сну</string>
+    <string name="phone_menu_software_information">Відомості про ПЗ</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">Дозволити</string>
+    <string name="phone_menu_always_allow">Завжди дозволяти</string>
+    <string name="phone_menu_always_allow_network">Завжди дозволяти в цій мережі</string>
+    <string name="phone_menu_use_folder">Використовувати цю папку</string>
+</resources>

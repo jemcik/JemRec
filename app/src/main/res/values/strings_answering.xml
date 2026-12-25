@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The answering machine: it answers the phone calls the user does not take,
+  plays their recorded greeting to the caller and records the caller's message.
+  "The recorder" is JemRec's own background part that records and answers
+  calls. "Carrier" is the mobile operator, whose own voicemail is not JemRec's.
+-->
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s seconds</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <!-- A counter while the greeting is being recorded. %1$s: seconds so far, "12 s". -->
+    <string name="answer_take_time">%1$s s</string>
+    <!-- When a pause ends. %1$s: a day, "3 Nov". %2$s: a time, "14:30". Put where another text says "until", "on" or "from". -->
+    <string name="answer_day_and_time">%1$s at %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Answering machine</string>
+    <!-- The answering machine is switched off: under its switch, and on its row in Settings. -->
+    <string name="answer_off">Off</string>
+    <!-- %1$s: a day and a time, "3 Nov at 14:30". -->
+    <string name="answer_on_paused">Paused after an emergency call, until %1$s</string>
+    <!-- %1$s: how many seconds the phone rings first, 5 to 30. -->
+    <plurals name="answer_on_strangers">
+        <item quantity="one">Answers callers you don\'t know at once, others after %1$s second</item>
+        <item quantity="other">Answers callers you don\'t know at once, others after %1$s seconds</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">Answers the phone calls you don\'t take, after %1$s second</item>
+        <item quantity="other">Answers the phone calls you don\'t take, after %1$s seconds</item>
+    </plurals>
+    <!-- Why the switch cannot be turned on yet. "The checks below" is the row Checks lower on the screen. -->
+    <string name="answer_blocked_run_checks">Run the checks below first</string>
+    <string name="answer_blocked_checks_failed">This phone failed the checks below</string>
+    <!-- Exact call tracking is a switch in Settings. -->
+    <string name="answer_blocked_call_tracking">Needs exact call tracking, in Settings</string>
+    <string name="answer_blocked_no_greeting">Add a greeting first</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Answer again now</string>
+    <string name="answer_resume_row_text">It stands down for a day after you call an emergency number</string>
+    <!-- The question that row asks. -->
+    <string name="answer_resume_title">Answer calls again?</string>
+    <string name="answer_resume_text">You called an emergency number. If they call you back while you cannot pick up, the answering machine would answer them with your greeting, instead of letting your phone ring until you can.</string>
+    <!-- After the text above. %1$s: a day and a time, "3 Nov at 14:30". -->
+    <string name="answer_resume_ends">The pause ends by itself on %1$s.</string>
+    <!-- Its two buttons. -->
+    <string name="answer_resume_yes">Answer again</string>
+    <string name="answer_resume_no">Keep paused</string>
+
+    <!-- The settings under "When it answers". -->
+    <!-- The heading over them. -->
+    <string name="answer_when_heading">When it answers</string>
+    <!-- "Whose calls to record" is the title of a row in Settings: named here as there. -->
+    <string name="answer_when_note">Which callers it answers is set by Whose calls to record, in Settings.</string>
+    <!-- A setting: how long the phone rings before the machine answers. Its value is under it: "20 seconds". -->
+    <string name="answer_delay_title">Answer after</string>
+    <!-- %1$s: the delay chosen, "20 seconds". %2$s: a number of seconds, the carrier's own, "15". -->
+    <string name="answer_delay_too_late">%1$s - your carrier\'s voicemail answers first, at %2$s</string>
+    <string name="answer_delay_text">How long it rings before JemRec answers. Your carrier\'s own voicemail, if you have it, must wait longer.</string>
+    <!-- A setting: what happens while Android's Do Not Disturb is on. -->
+    <string name="answer_dnd_title">With {do_not_disturb} on</string>
+    <string name="answer_dnd_text">For callers {do_not_disturb} would silence. Callers it lets through ring as usual.</string>
+    <!-- After the text above, when callers not in the contacts are answered at once. -->
+    <string name="answer_dnd_text_strangers">Callers you don\'t know are answered at once either way.</string>
+    <!-- Its value: the phone rings twice. -->
+    <string name="answer_dnd_two_rings">After 2 rings</string>
+    <!-- The same, as a choice. %1$s: seconds, always 5. -->
+    <string name="answer_dnd_two_rings_choice">After 2 rings (about %1$s seconds)</string>
+    <!-- A choice, and the value shown once chosen: these callers are answered after as long as all others ("Answer after"). -->
+    <string name="answer_same_delay">The same delay</string>
+    <!-- The other choice for callers not in the contacts: answered as soon as they ring. -->
+    <string name="answer_at_once">At once</string>
+    <!-- A setting: when callers who are not in the contacts are answered. -->
+    <string name="answer_strangers_title">Numbers not in your contacts</string>
+    <string name="answer_strangers_text">Hidden numbers too. Answered at once, your phone may still ring for a moment. Numbers you have called ring as usual. Spam callers hear your greeting too.</string>
+    <!-- The lines under that setting. "Whose calls to record" is the title of a row in Settings. "Them": callers not in the contacts. -->
+    <string name="answer_strangers_left_out">Not answered: Whose calls to record leaves them out</string>
+    <!-- "Needs": JemRec's permission to read them is missing. -->
+    <string name="answer_strangers_needs">Needs your call log and contacts. The same delay until then.</string>
+    <string name="answer_strangers_needs_nobody">Needs your call log and contacts. Not answered until then.</string>
+    <!-- The same, longer, in the setting's dialog. -->
+    <string name="answer_strangers_left_out_text">Not answered now: Whose calls to record leaves these callers out.</string>
+    <string name="answer_strangers_needs_text">Needs your call log and contacts, to know who is calling. Until then, these callers ring as long as everyone else.</string>
+    <string name="answer_strangers_needs_nobody_text">Needs your call log and contacts, to know who is calling. Until then, nobody is answered.</string>
+    <!-- The dialog's button: asks Android for those permissions. -->
+    <string name="answer_strangers_allow">Allow</string>
+    <!-- A setting on a phone with two SIMs: which SIM's calls are answered. Its value: a SIM's name, or both. -->
+    <string name="answer_sim_title">Answer on</string>
+    <string name="answer_sim_both">Both SIMs</string>
+    <!-- In place of a SIM's name, when the phone gives none. -->
+    <string name="answer_sim_unnamed">SIM</string>
+    <!-- A setting: how long a caller's message may be. -->
+    <string name="answer_longest_title">Longest message</string>
+    <!-- Its value. %1$s: "30 seconds", "1 minute", "2 minutes". -->
+    <string name="answer_longest_value">%1$s, then it hangs up</string>
+    <!-- %1$s: seconds, always 30. -->
+    <string name="answer_longest_value_no_limit">No limit - it hangs up after %1$s seconds of silence</string>
+    <!-- The dialog's text, with a beep after the greeting, and without one. -->
+    <string name="answer_longest_text_beep">How long a caller can speak after the beep before JemRec hangs up and saves the message.</string>
+    <string name="answer_longest_text_greeting">How long a caller can speak after your greeting before JemRec hangs up and saves the message.</string>
+    <!-- After either. "No limit" is the choice below. -->
+    <string name="answer_longest_text_no_limit">No limit waits for the caller to hang up, or to fall silent.</string>
+    <!-- A choice, beside "30 seconds" and "2 minutes". -->
+    <string name="answer_no_limit">No limit</string>
+    <!-- The question asked before "No limit" is set. -->
+    <string name="answer_no_limit_title">No limit?</string>
+    <!-- %1$s: seconds, always 30. -->
+    <string name="answer_no_limit_text">The message runs until the caller hangs up, or until they have been silent for %1$s seconds. Until then your phone is in that call: you cannot make a call without ending it, and other calls wait. A caller somewhere noisy may never count as silent, and then it lasts until they hang up.</string>
+    <!-- Its buttons: set it, or not. -->
+    <string name="answer_no_limit_yes">No limit</string>
+    <string name="answer_no_limit_no">Cancel</string>
+
+    <!-- The greeting: what callers hear. -->
+    <!-- The heading. -->
+    <string name="answer_greeting_heading">Greeting</string>
+    <!-- The first row's title: being recorded, there is one, there is none. -->
+    <string name="answer_greeting_recording">Recording your greeting</string>
+    <string name="answer_greeting_yours">Your greeting</string>
+    <string name="answer_greeting_none">No greeting yet</string>
+    <!-- The line under it. %1$s: seconds, always 30. "Stop" is the button below. -->
+    <string name="answer_greeting_speak">Speak now. Tap Stop when you are done (%1$s seconds at most).</string>
+    <string name="answer_greeting_waiting">Waiting for the recorder...</string>
+    <!-- %1$s: the greeting's length, "6 seconds". -->
+    <string name="answer_greeting_playing">%1$s. Playing - tap to stop</string>
+    <string name="answer_greeting_play">%1$s. Tap to play it</string>
+    <string name="answer_greeting_add">Record what callers hear, or use an audio file</string>
+    <!-- A row: picks a sound file from the phone as the greeting. -->
+    <string name="answer_file_title">Use an audio file</string>
+    <string name="answer_file_reading">Reading the file...</string>
+    <!-- %1$s: seconds, always 30. -->
+    <string name="answer_file_kinds">MP3, WAV, OGG or M4A, %1$s seconds at most</string>
+    <!-- A switch, and the line under it: on, off. -->
+    <string name="answer_beep_title">Beep after your greeting</string>
+    <string name="answer_beep_on">Tells callers when to speak</string>
+    <string name="answer_beep_off">Callers hear only your greeting</string>
+    <!-- Buttons under the greeting: start recording it, record it anew, stop recording, delete it. -->
+    <string name="answer_record">Record</string>
+    <string name="answer_record_again">Record again</string>
+    <string name="answer_record_stop">Stop</string>
+    <string name="answer_greeting_delete">Delete</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">The recorder could not start recording. Is it running?</string>
+    <string name="answer_take_in_call">Not during a call: the call keeps the microphone. Record it after the call.</string>
+    <!-- Self-test is a button on JemRec's screen Diagnostics. -->
+    <string name="answer_take_call_stuck">The recorder thinks a call is still going on, and none is. Run Diagnostics\' Self-test.</string>
+    <string name="answer_take_cut_by_call">The take stopped for a call, and was not kept. Record it again after the call.</string>
+    <string name="answer_take_empty">Nothing was recorded. Try again.</string>
+    <string name="answer_take_not_sent">The recorder did not send the take. Try again.</string>
+    <string name="answer_take_silent">Nothing was heard. Hold the phone as for a call, and speak.</string>
+    <string name="answer_take_too_short">That was too short for a greeting. Try again.</string>
+    <string name="answer_take_too_long">That was too long for a greeting. Try again.</string>
+    <!-- Why a picked audio file did not become the greeting, in the same line. -->
+    <string name="answer_file_busy">Another greeting was being made. Choose the file again.</string>
+    <string name="answer_file_silent">Nothing can be heard in that file.</string>
+    <string name="answer_file_too_short">That file is too short for a greeting.</string>
+    <!-- %1$s: seconds, always 30. -->
+    <string name="answer_file_too_long">That file is longer than %1$s seconds.</string>
+    <string name="answer_file_not_audio">This phone cannot play that file. Try an MP3 or WAV.</string>
+    <!-- Too many megabytes. %1$s: seconds, always 30. -->
+    <string name="answer_file_too_big">That file is too big: a greeting is %1$s seconds at most.</string>
+    <string name="answer_file_unreadable">That file could not be read. Copy it to the phone and try again.</string>
+    <!-- For both. -->
+    <string name="answer_greeting_not_saved">The greeting could not be saved. Is the phone\'s storage full?</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <!-- The heading. -->
+    <string name="answer_test_heading">Test on this phone</string>
+    <!-- A row: checks made with no call. A tap runs them. -->
+    <string name="answer_checks_title">Checks</string>
+    <string name="answer_checks_running">Checking...</string>
+    <string name="answer_checks_not_run">Not run yet - tap to run</string>
+    <string name="answer_checks_passed">Passed: this phone can play a greeting into a call. A test call tells for sure.</string>
+    <!-- Why they failed. "Here": on this phone. -->
+    <string name="answer_checks_no_mute">This phone does not let the recorder mute your microphone, so a caller would hear the room.</string>
+    <string name="answer_checks_no_calls">The recorder cannot tell when another app is in a call here, so it would never answer.</string>
+    <string name="answer_checks_no_permission">The recorder lacks a permission it needs here.</string>
+    <string name="answer_checks_no_output">This phone has no way to play a greeting into a call: its audio has no in-call music output.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Test call</string>
+    <!-- The line under it while a test is under way. -->
+    <string name="answer_test_preparing">Getting the recorder ready...</string>
+    <!-- JemRec is calling the number the user gave. -->
+    <string name="answer_test_calling">Calling...</string>
+    <string name="answer_test_asking">Asking the recorder how it went...</string>
+    <!-- %1$s: a time, "14:30". -->
+    <string name="answer_test_waiting">Waiting for someone to call, until %1$s</string>
+    <string name="answer_test_playing">Testing - your greeting is playing to the call</string>
+    <string name="answer_test_none">Not tested on this phone yet</string>
+    <!-- How the tests came out. %1$s: a kind of phone call, "2G", "VoLTE", "Wi-Fi Calling", "an unknown call type", or several, "2G and VoLTE". -->
+    <string name="answer_result_works">Works on %1$s</string>
+    <string name="answer_result_likely">Very likely works on %1$s</string>
+    <string name="answer_result_fails">Does not work on %1$s</string>
+    <!-- One kind of call. -->
+    <string name="answer_result_unfinished">Test on %1$s did not finish</string>
+    <!-- Several kinds of call. -->
+    <string name="answer_result_unfinished_many">Tests on %1$s did not finish</string>
+    <!-- Two of the results above in one line: "Works on 2G; Does not work on VoLTE". %1$s: what came before, %2$s: the next. -->
+    <string name="answer_result_more">%1$s; %2$s</string>
+    <!-- Kinds of phone call, put in place of %1$s above and in "in the ... test" below. The others (2G, 3G, VoLTE, VoNR) are the same in every language. The first: calls over Wi-Fi, as Android names them. -->
+    <string name="answer_type_wifi_calling">Wi-Fi Calling</string>
+    <string name="answer_type_unknown">an unknown call type</string>
+    <!-- Why results are gone: a new version of JemRec cleared them. -->
+    <string name="answer_cleared_volte">Your VoLTE test was cleared by an update: test it again</string>
+    <string name="answer_cleared_all">Your tests were cleared by an update: test again</string>
+    <!-- The results left, and why others are gone. %1$s: "Works on 2G". %2$s: one of the two above. -->
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">Best: someone calls you. The next call in three minutes is answered with a short tone, your greeting and a beep, whoever is calling - then you are asked whether they heard the greeting. Ask them to say a few words after the beep at the end, not the tone before your greeting: that checks a message would be recorded.</string>
+    <string name="answer_test_text_no_beep">Best: someone calls you. The next call in three minutes is answered with a short tone and your greeting, whoever is calling - then you are asked whether they heard the greeting. Ask them to say a few words once your greeting ends, not after the tone before it: that checks a message would be recorded.</string>
+    <!-- In place of it within a day of an emergency call. %1$s: a day and a time, "3 Nov at 14:30". "Them": the emergency service. -->
+    <string name="answer_test_text_paused">Someone calling you is a test again from %1$s, a day after your emergency call: until then, the caller may be them calling back.</string>
+    <string name="answer_test_text_number">Or JemRec calls a number that answers by itself, such as your carrier\'s information line, and measures what it can.</string>
+    <!-- The field for that number, and what is wrong with one typed in. -->
+    <string name="answer_test_number">Number to call</string>
+    <string name="answer_test_number_code">A code ending in # is not a call</string>
+    <string name="answer_test_number_emergency">Never an emergency number</string>
+    <!-- Its two buttons: the test is someone calling this phone, or this phone calling the number. -->
+    <string name="answer_test_by_someone">Someone calls me</string>
+    <string name="answer_test_by_number">Call the number</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">Did the caller hear your greeting?</string>
+    <string name="answer_heard_text">All of it, from the start, and no sound from around this phone.</string>
+    <string name="answer_heard_yes">Yes</string>
+    <string name="answer_heard_no">No</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Messages</string>
+    <!-- What it found. %1$s: the kind of call tested, "2G", "VoLTE", "Wi-Fi Calling". "Silent": nothing was recorded of the caller. -->
+    <string name="answer_messages_stopped">Recording stopped in the %1$s test.</string>
+    <string name="answer_messages_silent">Silent after your greeting in the %1$s test.</string>
+    <string name="answer_messages_stopped_no_mono">Recording stopped in the %1$s test, and this phone would not record it in mono.</string>
+    <string name="answer_messages_silent_no_mono">Silent after your greeting in the %1$s test, and this phone would not record it in mono.</string>
+    <!-- What to try, after one of the first two. "Phone calls in mono" is the title of a switch in Settings: named here as there. Three lines at most with the text before it. -->
+    <string name="answer_messages_mono_not_used">Phone calls in mono is not used for these calls.</string>
+    <string name="answer_messages_mono_on">Switch on Phone calls in mono, then test again.</string>
+    <string name="answer_messages_mono_off">Switch off Phone calls in mono, then test again.</string>
+    <string name="answer_messages_if_spoke_mono_on">If the caller spoke, switch on Phone calls in mono.</string>
+    <string name="answer_messages_if_spoke_mono_off">If the caller spoke, switch off Phone calls in mono.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Carrier voicemail</string>
+    <string name="answer_carrier_asking">Asking your carrier... this takes a few seconds</string>
+    <string name="answer_carrier_not_asked">Tap to ask your carrier when its voicemail answers</string>
+    <string name="answer_carrier_off">Off: nothing answers before JemRec</string>
+    <!-- %1$s: a number of seconds, most often 5 to 30. -->
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Answers unanswered calls after %1$s second</item>
+        <item quantity="other">Answers unanswered calls after %1$s seconds</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Your carrier did not say</string>
+    <!-- The dialog: this, then one of the two below. "Timer": how long it rings before the voicemail answers. -->
+    <string name="answer_carrier_text">Your carrier\'s own voicemail takes calls nobody answers, after its own timer. JemRec has to answer first.</string>
+    <string name="answer_carrier_text_ask">JemRec can ask your carrier for the timer.</string>
+    <string name="answer_carrier_text_wait">JemRec can ask your carrier for the timer, and make it wait the longest it allows, 30 seconds - your carrier\'s voicemail then still takes calls JemRec does not. It is your carrier\'s setting, so it stays if JemRec goes.</string>
+    <!-- Its buttons. The first makes the carrier's voicemail wait 30 seconds. -->
+    <string name="answer_carrier_wait">Wait 30 seconds</string>
+    <string name="answer_carrier_ask">Ask the carrier</string>
+    <string name="answer_carrier_close">Close</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Copy a report</string>
+    <string name="answer_report_text">This phone and what the tests found, to paste into a report on GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">When it answers, your microphone is muted and your greeting plays to the caller, then a beep.</string>
+    <string name="answer_about_plays">When it answers, your microphone is muted and your greeting plays to the caller.</string>
+    <!-- "Talk to them" is the button on that notification. -->
+    <string name="answer_about_message">Their message is saved like any recording, marked as a message, and a notification tells you. While they speak you can still take the call: Talk to them in the notification, or unmute on the call screen.</string>
+    <string name="answer_about_which_calls">It answers phone calls only - not WhatsApp, Telegram, Viber or Google Meet calls - and never while you are on another call, a messenger call or in a meeting, or roaming, or for a day after you call an emergency number. If JemRec cannot tell who is calling, it lets the phone ring.</string>
+    <string name="answer_about_experimental">JemRec records your greeting the way it records calls, through its recorder, so it never needs permission to use the microphone. Experimental: tested on two phones, an Honor on 2G calls and a Galaxy S23 over Wi-Fi Calling. The test call here is how to know it works on yours.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">Paused after an emergency call</string>
+    <string name="answer_summary_unavailable">Not available on this phone</string>
+    <!-- Exact call tracking is a switch in Settings. -->
+    <string name="answer_summary_needs_tracking">Off - needs exact call tracking</string>
+    <!-- On. %1$s: how many seconds the phone rings before it answers, 5 to 30. "Test again": an update cleared the results of the test calls. -->
+    <plurals name="answer_summary_after">
+        <item quantity="one">After %1$s second</item>
+        <item quantity="other">After %1$s seconds</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">After %1$s second - test again after the update</item>
+        <item quantity="other">After %1$s seconds - test again after the update</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">After %1$s second - not tested on this phone yet</item>
+        <item quantity="other">After %1$s seconds - not tested on this phone yet</item>
+    </plurals>
+    <!-- The same, with callers who are not in the contacts answered at once. -->
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">After %1$s second, callers you don\'t know at once</item>
+        <item quantity="other">After %1$s seconds, callers you don\'t know at once</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">After %1$s second, callers you don\'t know at once - test again after the update</item>
+        <item quantity="other">After %1$s seconds, callers you don\'t know at once - test again after the update</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">After %1$s second, callers you don\'t know at once - not tested on this phone yet</item>
+        <item quantity="other">After %1$s seconds, callers you don\'t know at once - not tested on this phone yet</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <!-- A change did not reach the recorder now: when it will. "Next check": JemRec looks at its recorder every 15 minutes. -->
+    <string name="answer_told_settings_later">the recorder will pick up the answering machine at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_told_greeting_later">the recorder will get the new greeting at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_told_greeting_once_on">the recorder will get the new greeting once the answering machine is on</string>
+    <string name="answer_told_greeting_drop_later">the recorder will drop the greeting at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_told_checks_need_recorder">the answering machine\'s checks need the recorder running</string>
+    <!-- Why no test call was started. "Armed": ready, the next call is answered as the test. -->
+    <string name="answer_told_no_test_paused">no test call for a day after an emergency call - unless you answer again now</string>
+    <string name="answer_told_no_test_emergency">an emergency number is never called for a test</string>
+    <string name="answer_told_test_arming">a test call is being armed already</string>
+    <string name="answer_told_test_read_first">the last test call is read first; start the next one when it is</string>
+    <string name="answer_told_test_bad_number">that number cannot be dialled</string>
+    <string name="answer_told_test_no_greeting">the recorder does not have your greeting yet - try again in a moment</string>
+    <string name="answer_told_test_busy">the last test call is still going on</string>
+    <string name="answer_told_test_unanswered_incoming">the recorder did not answer, and may have armed the test all the same: a call in the next three minutes may be answered with your greeting, unread</string>
+    <string name="answer_told_test_unanswered_outgoing">the recorder did not answer, and may be placing the call all the same; how it goes is not read</string>
+    <string name="answer_told_test_not_armed">the recorder could not arm a test call</string>
+    <!-- How a test call ended. -->
+    <string name="answer_told_test_restarted">the recorder restarted, so no test call is armed now</string>
+    <string name="answer_told_test_gone">the recorder no longer has this test call</string>
+    <string name="answer_told_test_no_call">no test call came</string>
+    <string name="answer_told_test_recording_stopped">the recording stopped during the test call, so a message could be cut short or lost</string>
+    <string name="answer_told_test_not_muted">the microphone did not stay muted, so the caller would hear the room</string>
+    <string name="answer_told_test_other_way">the greeting did not reach the call; the next test tries the other way</string>
+    <!-- After "Wait 30 seconds" for the carrier's voicemail: why it did not change. -->
+    <string name="answer_told_carrier_no_answer">no answer came from the recorder; ask your carrier again to see if it took</string>
+    <string name="answer_told_carrier_off">your carrier\'s voicemail is off, so there was nothing to change</string>
+    <string name="answer_told_carrier_unreadable">the phone\'s forwarding could not be read, so nothing was changed</string>
+    <string name="answer_told_carrier_did_not_say">your carrier did not say when its voicemail answers, so nothing was changed</string>
+    <string name="answer_told_carrier_timeout">no answer came in time</string>
+    <!-- Fixed dialing numbers: Android's setting that lets a SIM call only listed numbers. -->
+    <string name="answer_told_carrier_fixed_dialing">the phone\'s fixed dialing numbers did not allow the change</string>
+    <string name="answer_told_carrier_not_taken">this phone or carrier does not take this change</string>
+    <string name="answer_told_carrier_no_reason">the change did not go through, and no reason was given</string>
+    <string name="answer_told_carrier_recorder">the recorder could not make the change on this phone</string>
+</resources>

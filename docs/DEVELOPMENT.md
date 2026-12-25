@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4317 JVM tests, no device needed - 3346 for the app, 959 for the daemon and
+4388 JVM tests, no device needed - 3417 for the app, 959 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -337,7 +337,7 @@ each AVD runs.
   changed. The licence texts in the app's assets are in the APK, and take
   the core.
 
-- **A change with no platform tag** (save, screens): its checks on the
+- **A change with no platform tag** (save, screens, language): its checks on the
   Android 12 and 17 AVDs, the oldest and the newest.
 - **A change with a platform tag** (call, answer, messenger, play, revive,
   debugging, ask, where the platform differs under the code): its checks in
@@ -497,7 +497,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 346 tests cover the picks it would have made for releases on main (1.10
+Those 349 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -1450,6 +1450,12 @@ Android's own screens, JemRec's process ended under each, every setting but the
 messenger apps back as it was, those the recorder keeps in it too, the people
 of *Whose calls to record* found by their numbers among contacts made anew, and
 what no file may touch left alone.
+And its language changed under it (`language`, 1.25): to Ukrainian in the middle
+of a recorded call, and back to English with JemRec not running. The call is
+saved whole; its notifications, the channels' names in Android's settings and
+the screens are in the language of now. From Android 13 it is JemRec's own
+language that changes, on 12 the phone's, which a small probe run as the shell
+sets (`LanguageProbe`).
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
 page's position where its last packet ends, the last page marked - read from
 its bytes without the app's code, and every recording this install owns so
@@ -1462,6 +1468,54 @@ but an emulator, and needs a `google_apis` image.
 A pre-push hook runs the tests and lint before anything leaves the machine:
 
     git config core.hooksPath tools/hooks
+
+## Adding a language
+
+The text is in `app/src/main/res/values/strings*.xml`, each with a comment where
+the English alone does not say where it stands, what goes into its places or how
+much room it has. A language is one more folder:
+
+1. `res/values-<language>/`, with the same files. `language` in `strings.xml` is
+   the folder's own code and `language_name` the language's name for itself.
+2. The code in `localeFilters` in `app/build.gradle.kts`. Android's language page
+   lists it by itself.
+3. The names of Android's menus (`strings_menus.xml`) from AOSP's own translation
+   ([SettingsLib](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SettingsLib/res/),
+   and Settings), not one of ours: they are what the user looks for.
+4. In `TranslationsTest`: the plural forms the language counts by (`quantities`),
+   what it puts in quotes that is on no screen (`quotedOtherwise`), and the words
+   it may keep in Latin letters. The test reads « » as the marks round the name
+   of a screen or a setting: a language with others gives it its own.
+
+Then the tests say what is wrong with it:
+
+- `TranslationsTest`: a text missing or left over, a plural form the language
+  needs and has not, a place (`%1$s`) or a menu's token lost or added, a text left
+  in English, a screen or setting named in a sentence otherwise than on the
+  screen itself.
+- The screen tests draw each screen a second and a third time, before they are
+  done with it: with every text in marks, where one with none is text left in the
+  code, and in each translation, where a row's supporting text keeps to three
+  lines, no word is broken in the middle and nothing is cut off that is not in
+  English. To look at them all, `mkdir app/build/screens-<language>` and run
+  them: each screen is drawn into that folder in the language.
+- `SettingsLinesTest`: every line a setting can say under its name, in each look
+  and each language, in three lines.
+- `TextInCodeTest` looks for text given straight to a screen, a notification or a
+  message, and `TextCallsTest` that each call gives its text the values it has
+  places for, that none is read once and kept, and that no text is unused.
+- Android's lint: a text with no translation, a plural with a form missing.
+
+None of them can say whether the words are right. For that a translation is read
+twice by readers who did not write it: one compares each text with the English and
+the place it is shown; the other sees the translation alone and puts it back into
+English, and where that differs, the meaning was lost. On Ukrainian (2026-12-23)
+the two found 111 and 34 of 1,212 texts to change, by readers of half the texts
+each. A fault worth knowing before starting: a name or a word put into a sentence
+stays as it is, so the sentence must not ask for another ending («Повідомлення від
+Олена» - it became «Повідомлення: Олена»).
+
+A new text needs every translation in the same change: the build fails without.
 
 ## Checks beyond the tests
 

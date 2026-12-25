@@ -118,12 +118,13 @@ object Greeting {
     /** How the last take made past its screen ended, when not as a
      *  greeting: for the screen opened since, which showed the old greeting
      *  with no word of it. Shown once; a new take makes it moot. */
-    private val ending = AtomicReference<String?>(null)
+    private val ending = AtomicReference<(() -> String)?>(null)
 
-    fun ended(words: String) = ending.set(words)
+    /** [words], said as they are shown: the language may have changed. */
+    fun ended(words: () -> String) = ending.set(words)
 
     /** The ending kept, once; null if none. */
-    fun takeEnding(): String? = ending.getAndSet(null)
+    fun takeEnding(): String? = ending.getAndSet(null)?.invoke()
 
     /**
      * How to stop the greeting's preview now playing, in whichever window:

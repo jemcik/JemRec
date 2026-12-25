@@ -243,7 +243,7 @@ object FileNames {
      * access can read.
      */
     internal fun forLog(name: String): String =
-        parse(name)?.let { "%1\$tY%1\$tm%1\$td_%1\$tH%1\$tM%1\$tS".format(it.startedAt) } ?: "a recording"
+        parse(name)?.let { "%1\$tY%1\$tm%1\$td_%1\$tH%1\$tM%1\$tS".format(Locale.US, it.startedAt) } ?: "a recording"
 
     /** What a name says about its call. */
     internal data class Parsed(

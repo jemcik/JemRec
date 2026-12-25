@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 
 /**
  * Whose calls to record: all of them unless the user narrows it down. "Whose
@@ -193,7 +195,7 @@ object CallRules {
                 if (!cursor.moveToFirst()) return@use null
                 Chosen(
                     key = key,
-                    name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: "Unnamed contact",
+                    name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: words(R.string.calls_unnamed_contact),
                     photo = cursor.getString(1)?.takeIf { it.isNotBlank() }?.toUri(),
                 )
             }

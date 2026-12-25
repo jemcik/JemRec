@@ -9,6 +9,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallButton
@@ -34,6 +35,7 @@ import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.RecordingStore
 import com.jemcik.jemrec.recordings.Retention
 import com.jemcik.jemrec.setup.Setup
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.Looks
@@ -88,7 +90,7 @@ internal class SettingsActions(
         }
         opened.onFailure {
             Log.w("JemRec", "settings: no app to open the newest release - ${it.javaClass.simpleName}")
-            log.tell("No browser on this phone to open it")
+            log.tell(words(R.string.plan_tell_no_browser))
         }
     }
 
@@ -272,13 +274,13 @@ internal class SettingsActions(
             // Said over Android's list, which names every app, not just
             // JemRec: a snackbar would wait under it.
             if (CallButton.openSettings(app)) {
-                Toast.makeText(app, "Choose JemRec and allow it", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, words(R.string.plan_tell_overlay_choose), Toast.LENGTH_LONG).show()
             } else {
-                log.tell("This phone has no page to allow it on")
+                log.tell(words(R.string.plan_tell_overlay_no_page))
             }
         }
         if (!wanted && allowed) {
-            log.tell("Android still lets JemRec display over other apps. You can take that back in its settings.")
+            log.tell(words(R.string.plan_tell_overlay_still_allowed))
         }
     }
 
@@ -375,7 +377,7 @@ internal class SettingsActions(
     fun addRuleContact(contact: Uri) {
         actions.run(Action.RULE_CONTACT_ADDED) {
             val added = withContext(Dispatchers.IO) { CallRules.add(app, contact) }
-            if (!added) log.tell("could not add that contact")
+            if (!added) log.tell(words(R.string.plan_tell_contact_not_added))
             reading.now()
         }
     }
@@ -511,7 +513,7 @@ internal class SettingsActions(
             } else {
                 // Android would not let JemRec keep it: the folder before
                 // stays, and the user is told, not left to find out.
-                log.tell("Android did not let JemRec keep that folder. Recordings still go where they went.")
+                log.tell(words(R.string.plan_tell_folder_not_kept))
             }
             reading.now()
         }
@@ -534,7 +536,7 @@ internal class SettingsActions(
         RecorderTile.setAdded(app, added)
         state.update { it.copy(tileAdded = added) }
         if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
-            log.tell("it is in your Quick Settings panel already")
+            log.tell(words(R.string.plan_tell_tile_there))
         }
     }
 }

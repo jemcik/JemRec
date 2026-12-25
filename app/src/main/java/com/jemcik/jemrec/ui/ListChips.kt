@@ -1,9 +1,11 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.text.words
 
 /*
  * The chips over the two lists: the one rule that says which are drawn (the
@@ -38,12 +40,12 @@ internal data class ListChip(val kind: ChipKind, val source: String? = null)
 /** A chip's name in words: on the side panel's chips (WordChip), and in the
  *  line that says what narrows a list (narrowedBy) - one name for both. */
 internal fun chipName(chip: ListChip): String = when (chip.kind) {
-    ChipKind.SEARCH -> "Search"
-    ChipKind.FAVORITES -> "Favourites"
-    ChipKind.SOURCE -> chip.source.let { if (it == PHONE_SOURCE) "Phone" else VoipApps.labelForTag(it) ?: it.orEmpty() }
-    ChipKind.KEPT -> "Kept"
-    ChipKind.MESSAGES -> "Messages"
-    ChipKind.NOT_RECORDED -> "Not recorded"
+    ChipKind.SEARCH -> words(R.string.filter_search)
+    ChipKind.FAVORITES -> words(R.string.filter_favourites)
+    ChipKind.SOURCE -> chip.source.let { if (it == PHONE_SOURCE) words(R.string.filter_phone) else VoipApps.labelForTag(it) ?: it.orEmpty() }
+    ChipKind.KEPT -> words(R.string.filter_kept)
+    ChipKind.MESSAGES -> words(R.string.filter_messages)
+    ChipKind.NOT_RECORDED -> words(R.string.filter_not_recorded)
 }
 
 /**
@@ -56,7 +58,7 @@ internal fun narrowedBy(on: Set<ListChip>, query: String): List<String> = buildL
     ChipKind.entries.filter { it != ChipKind.SEARCH }.forEach { kind ->
         on.filter { it.kind == kind }.forEach { add(chipName(it)) }
     }
-    query.trim().takeIf { it.isNotEmpty() }?.let { add("\u201C$it\u201D") }
+    query.trim().takeIf { it.isNotEmpty() }?.let { add(words(R.string.filter_quoted, it)) }
 }
 
 /** An item of a list as the chips see it: a recording, or a call. [source]

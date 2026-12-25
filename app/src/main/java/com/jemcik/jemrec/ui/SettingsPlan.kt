@@ -1,11 +1,16 @@
 package com.jemcik.jemrec.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.listed
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.SettingsFile.Outcome
 
 /** One line of what an import would change; [alarm] in red. */
@@ -95,11 +100,7 @@ internal class SettingsPlan(
             rules.change?.let { changes.add(0, it) }
             if (!rules.needsContacts) rules.held?.let { notUsed += it }
             if (unusable > 0) {
-                notUsed += if (unusable == 1) {
-                    "1 setting in the file is not one this version of JemRec can use"
-                } else {
-                    "$unusable settings in the file are not ones this version of JemRec can use"
-                }
+                notUsed += counted(R.plurals.plan_not_used, unusable)
             }
             return SettingsPlan(
                 changes, notUsed, rules.needsContacts,
@@ -118,14 +119,20 @@ internal class SettingsPlan(
 /** Why the rules on whose calls to record decide only whom the answering
  *  machine answers once [file] is imported - phone calls switched off, or
  *  JemRec asking about each - or null where they decide the recording too. */
-private fun notForRecording(context: Context, file: SettingsFile.Contents): String? {
+private fun notForRecording(context: Context, file: SettingsFile.Contents): NotRecording? {
     val mode = RecordingMode.entries.firstOrNull { it.name == file.values["recording_mode"] } ?: RecordingMode.of(context)
     val phoneCalls = file.values[PhoneCallsSetting.KEY] as? Boolean ?: PhoneCallsSetting.of(context)
     return when {
-        !phoneCalls -> "while phone calls are not recorded"
-        mode == RecordingMode.ON_DEMAND -> "while JemRec asks about each call"
+        !phoneCalls -> NotRecording.PHONE_CALLS_OFF
+        mode == RecordingMode.ON_DEMAND -> NotRecording.ASKS_EACH
         else -> null
     }
+}
+
+/** [text]: what the rules decide then. */
+private enum class NotRecording(@param:StringRes val text: Int) {
+    PHONE_CALLS_OFF(R.string.plan_rules_note_calls_off),
+    ASKS_EACH(R.string.plan_rules_note_asks),
 }
 
 /** What the file's rules on whose calls to record come to here. */
@@ -136,21 +143,18 @@ private class RulesPlan(
     val line: String? = null,
     val missing: List<String> = emptyList(),
     val needsContacts: Boolean = false,
-    /** Why the file's rules do not go in, in words: this phone's stay. */
+    /** Why the file's rules do not go in, in words: this phone's stay. Said
+     *  wherever they are not used: with nothing said, an import that left
+     *  them out read as one that had nothing to change (1.23's review). */
     val held: String? = null,
 )
-
-/** Said wherever the file's rules on whose calls to record are not used: with
- *  nothing said, an import that left them out read as one that had nothing to
- *  change (1.23's review). */
-internal fun rulesHeld(why: String): String = "Whose calls to record stays as it was here: $why"
 
 /**
  * "Only these people" with nobody chosen records no contact at all, so rules
  * that ask for people go in with at least one of them, or not at all: the
  * file's choice, its other-numbers switch and its people together.
  */
-private fun rules(context: Context, wanted: SettingsFile.Rules, notRecording: String?): RulesPlan {
+private fun rules(context: Context, wanted: SettingsFile.Rules, notRecording: NotRecording?): RulesPlan {
     val now = SettingsFile.Rules(CallRules.contacts(context), CallRules.otherNumbers(context), null)
     if (!wanted.needsPeople) {
         val change = ruleChange(now, wanted, ChosenPeople.count(context), people = 0, notRecording)
@@ -158,22 +162,18 @@ private fun rules(context: Context, wanted: SettingsFile.Rules, notRecording: St
         return RulesPlan(change.takeUnless { it.from == it.to })
     }
     if (wanted.people.isNullOrEmpty()) {
-        val whom = when (wanted.leftOut) {
-            0 -> "the file has nobody JemRec can look for"
-            1 -> "JemRec could not read the contacts when it made the file, so the person chosen then is not in it"
-            else -> "JemRec could not read the contacts when it made the file, so the ${wanted.leftOut} people chosen then are not in it"
-        }
-        return RulesPlan(held = rulesHeld(whom))
+        val leftOut = wanted.leftOut
+        return RulesPlan(held = if (leftOut == 0) words(R.string.plan_held_nobody) else counted(R.plurals.plan_held_left_out, leftOut))
     }
     if (!CallLogLookup.photosGranted(context)) {
-        return RulesPlan(needsContacts = true, held = rulesHeld("JemRec could not read your contacts. Allow them and import the file again"))
+        return RulesPlan(needsContacts = true, held = words(R.string.plan_held_contacts_not_read))
     }
     val looked = ChosenPeople.find(context, wanted.people)
     val here = ChosenPeople.here(context)
-    if (looked == null || here == null) return RulesPlan(held = rulesHeld("your contacts did not answer. Import the file again"))
+    if (looked == null || here == null) return RulesPlan(held = words(R.string.plan_held_contacts_no_answer))
     if (looked.found.isEmpty()) {
-        val nobody = if (looked.missing.size == 1) "the person in the file is not in your contacts" else "none of the people in the file are in your contacts"
-        return RulesPlan(held = rulesHeld(nobody), missing = looked.missing)
+        val nobody = if (looked.missing.size == 1) R.string.plan_held_person_not_here else R.string.plan_held_people_not_here
+        return RulesPlan(held = words(nobody), missing = looked.missing)
     }
     val ids = looked.found.map { it.id }.toSet()
     if (wanted.contacts == now.contacts && wanted.others == now.others && here.map { it.id }.toSet() == ids) {
@@ -181,13 +181,15 @@ private fun rules(context: Context, wanted: SettingsFile.Rules, notRecording: St
     }
     // A number in no contact is one of the other numbers to the rules
     // (CallRules.keeps), whoever it is.
-    val stranger = "Not in this phone's contacts, so " + when {
-        notRecording != null -> "the answering machine ${if (wanted.others) "answers" else "does not answer"} this number"
-        else -> "calls with this number are ${if (wanted.others) "recorded" else "not recorded"}"
-    }
+    val stranger = words(
+        when {
+            notRecording != null -> if (wanted.others) R.string.plan_person_not_here_answered else R.string.plan_person_not_here_not_answered
+            else -> if (wanted.others) R.string.plan_person_not_here_recorded else R.string.plan_person_not_here_not_recorded
+        },
+    )
     val shown = looked.found.map { FilePerson(it.name, looked.apart[it.id]?.let(::apart)) } +
         looked.missing.map { FilePerson(it, stranger) } +
-        here.filterNot { it.id in ids }.map { FilePerson(it.name, "Chosen on this phone, not in the file: taken off the list") }
+        here.filterNot { it.id in ids }.map { FilePerson(it.name, words(R.string.plan_person_taken_off)) }
     return RulesPlan(
         ruleChange(now, wanted, here.size, looked.found.size, notRecording), looked.found, shown,
         line = rulesListLine(rulesState(wanted, looked.found.size, recording = notRecording == null)),
@@ -201,12 +203,8 @@ private fun rules(context: Context, wanted: SettingsFile.Rules, notRecording: St
  *  numbers, and the name alone would not say so. */
 private fun apart(numbers: List<String>): String {
     val more = numbers.size - 1
-    val which = numbers.first() + when (more) {
-        0 -> ""
-        1 -> " and 1 more number"
-        else -> " and $more more numbers"
-    }
-    return "The file also has $which for this person, not in this contact"
+    return if (more == 0) words(R.string.plan_person_other_number, numbers.first())
+    else counted(R.plurals.plan_person_other_numbers, more, numbers.first(), more)
 }
 
 /** [rules] with [chosen] people in their list, for Settings' own words of
@@ -218,18 +216,18 @@ private fun rulesState(rules: SettingsFile.Rules, chosen: Int, recording: Boolea
     ruleChosen = List(chosen) { CallRules.Chosen("$it", "", null) },
 )
 
-private fun ruleChange(now: SettingsFile.Rules, wanted: SettingsFile.Rules, here: Int, people: Int, notRecording: String?): SettingsChange {
+private fun ruleChange(now: SettingsFile.Rules, wanted: SettingsFile.Rules, here: Int, people: Int, notRecording: NotRecording?): SettingsChange {
     // Settings says no more of the rules in Ask first, or with phone calls
     // off, than that they are not used for recording; what they are changed to is said all the same.
-    fun words(rules: SettingsFile.Rules, chosen: Int) =
-        rulesSummary(rulesState(rules, chosen, recording = true)).let { if (it.nothing && notRecording != null) RulesSummary("Nobody") else it }
-    val to = words(wanted, people)
-    val from = words(now, here)
+    fun summary(rules: SettingsFile.Rules, chosen: Int) =
+        rulesSummary(rulesState(rules, chosen, recording = true)).let { if (it.nothing && notRecording != null) RulesSummary(words(R.string.plan_rules_nobody)) else it }
+    val to = summary(wanted, people)
+    val from = summary(now, here)
     return SettingsChange(
-        "Whose calls to record", from.text,
+        words(R.string.plan_rules_title), from.text,
         // As many people, and not the same ones.
-        if (wanted.needsPeople && to.text == from.text) "${to.text}, not the same ones" else to.text,
-        note = notRecording?.let { "Decides only whom the answering machine answers, $it" },
+        if (wanted.needsPeople && to.text == from.text) words(R.string.plan_rules_other_people, to.text) else to.text,
+        note = notRecording?.let { words(it.text) },
         alarm = to.nothing,
     )
 }
@@ -237,12 +235,23 @@ private fun ruleChange(now: SettingsFile.Rules, wanted: SettingsFile.Rules, here
 /** As many numbers as a row's three lines have room for, and how many more. */
 private const val NUMBERS_SHOWN = 2
 
-private fun numbers(all: List<String>): String =
-    all.take(NUMBERS_SHOWN).joinToString(", ") + if (all.size > NUMBERS_SHOWN) " and ${all.size - NUMBERS_SHOWN} more" else ""
+private fun missingSummary(all: List<String>): String {
+    val shown = all.take(NUMBERS_SHOWN).joinToString(", ")
+    return if (all.size > NUMBERS_SHOWN) words(R.string.plan_left_missing_text_more, shown, all.size - NUMBERS_SHOWN)
+    else words(R.string.plan_left_missing_text, shown)
+}
 
 /** One thing still to do by hand after an import, and where it is done. */
 internal data class LeftToDo(val place: Place, val title: String, val summary: String) {
     enum class Place { FOLDER, HONOR_FOLDER, WHOSE_CALLS, MACHINE, RECORD_BUTTON, CALLER_NAMES, START_WITHOUT_WIFI, MONO, PERMISSIONS }
+}
+
+/** What waits for the call log and the contacts: [alone], a sentence of its
+ *  own, and [named] among others. */
+private enum class Waits(@param:StringRes val alone: Int, @param:StringRes val named: Int) {
+    RULES(R.string.plan_left_allow_rules, R.string.plan_waits_rules),
+    FILE_NAMES(R.string.plan_left_allow_file_names, R.string.plan_waits_file_names),
+    MACHINE(R.string.plan_left_allow_machine, R.string.plan_waits_machine),
 }
 
 /**
@@ -255,50 +264,49 @@ internal fun leftToDo(left: LeftByHand, state: UiState, answer: AnswerUi): List<
     if (!state.canReadCallLog || !state.canReadContacts) {
         val rulesSet = state.ruleContacts != CallRules.Contacts.ALL || !state.ruleOtherNumbers
         val waiting = listOfNotNull(
-            "Whose calls to record".takeIf { rulesSet || left.nobodyChosen },
+            Waits.RULES.takeIf { rulesSet || left.nobodyChosen },
             // A number is the call log's to give, a name too: the contacts
             // only add to it.
-            "File names".takeIf { state.fileNames != FileNames.Format.DATE && !state.canReadCallLog },
-            "the answering machine".takeIf { (answer.enabled || ByHand.MACHINE in left.had) && strangersSummary(answer, state).problem },
+            Waits.FILE_NAMES.takeIf { state.fileNames != FileNames.Format.DATE && !state.canReadCallLog },
+            Waits.MACHINE.takeIf { (answer.enabled || ByHand.MACHINE in left.had) && strangersSummary(answer, state).problem },
         )
         if (waiting.isNotEmpty()) {
-            val need = if (waiting.size == 1 && waiting[0] != "File names") "needs" else "need"
-            val whatWaits = listOf(waiting.dropLast(1).joinToString(", "), waiting.last()).filter(String::isNotEmpty).joinToString(" and ")
-            line(LeftToDo.Place.PERMISSIONS, "Allow your call log and contacts", "$whatWaits $need them".replaceFirstChar(Char::uppercase))
+            val summary = waiting.singleOrNull()?.let { words(it.alone) } ?: words(R.string.plan_left_allow_several, listed(waiting.map { words(it.named) }))
+            line(LeftToDo.Place.PERMISSIONS, words(R.string.plan_allow_title), summary)
         }
     }
     if (honorNames && state.honorDialer && !state.inHonorFolder) {
-        line(LeftToDo.Place.HONOR_FOLDER, "Choose ${FileNames.HONOR_FOLDER}", "Honor's Phone app plays recordings from this folder only")
+        line(LeftToDo.Place.HONOR_FOLDER, words(R.string.plan_left_honor_folder, FileNames.HONOR_FOLDER), words(R.string.plan_left_honor_folder_text))
     } else if (ByHand.FOLDER in left.had && state.usingDefaultFolder) {
-        line(LeftToDo.Place.FOLDER, "Choose your recordings folder", "Until then, they go to the standard Recordings folder")
+        line(LeftToDo.Place.FOLDER, words(R.string.plan_left_folder), words(R.string.plan_left_folder_text))
     }
     val peopleIn = SettingsFile.needsPeople(state.ruleContacts) && state.ruleChosen.isNotEmpty()
     if (left.nobodyChosen && left.missing.isEmpty() && !peopleIn) {
-        line(LeftToDo.Place.WHOSE_CALLS, "Choose the people in Whose calls to record", "Until then, it stays as it was on this phone")
+        line(LeftToDo.Place.WHOSE_CALLS, words(R.string.plan_left_people), words(R.string.plan_left_people_text))
     }
     if (left.missing.isNotEmpty() && state.ruleChosen.count { it.key !in left.chosen } < left.missing.size) {
         line(
             LeftToDo.Place.WHOSE_CALLS,
-            if (left.missing.size == 1) "Add 1 person missing from your contacts" else "Add ${left.missing.size} people missing from your contacts",
-            "${numbers(left.missing)}. Then choose them in Whose calls to record",
+            counted(R.plurals.plan_left_missing, left.missing.size),
+            missingSummary(left.missing),
         )
     }
     if (ByHand.MACHINE in left.had && !answer.enabled) {
         line(
-            LeftToDo.Place.MACHINE, "Turn on the answering machine",
-            if (answer.greetingSeconds == null) "Record a greeting first, or use an audio file" else "Your greeting is here already",
+            LeftToDo.Place.MACHINE, words(R.string.plan_left_machine),
+            words(if (answer.greetingSeconds == null) R.string.plan_left_machine_no_greeting else R.string.plan_left_machine_greeting),
         )
     }
     if (ByHand.RECORD_BUTTON in left.had && !state.callButton && !state.automatic) {
-        line(LeftToDo.Place.RECORD_BUTTON, "Turn on Record button over calls", "Android has to allow it on each phone")
+        line(LeftToDo.Place.RECORD_BUTTON, words(R.string.plan_left_record_button), words(R.string.plan_left_record_button_text))
     }
     if (ByHand.CALLER_NAMES in left.had && !state.voipNames && state.voipSupported && state.voipEnabled.isNotEmpty() && state.voipInstalled.isNotEmpty()) {
-        line(LeftToDo.Place.CALLER_NAMES, "Turn on Show who called", "For messenger calls. Android has to allow it on each phone")
+        line(LeftToDo.Place.CALLER_NAMES, words(R.string.plan_left_caller_names), words(R.string.plan_left_caller_names_text))
     }
     if (ByHand.START_WITHOUT_WIFI in left.had && !state.startWithoutWifi) {
-        line(LeftToDo.Place.START_WITHOUT_WIFI, "Turn on Start without Wi-Fi", "It opens a debugging port to any network, so a file never turns it on")
+        line(LeftToDo.Place.START_WITHOUT_WIFI, words(R.string.plan_left_start_without_wifi), words(R.string.plan_left_start_without_wifi_text))
     }
     if (ByHand.MONO in left.had && !state.monoCalls) {
-        line(LeftToDo.Place.MONO, "Phone calls in mono, if you need it", "Turn it on if phone calls have only your voice here too")
+        line(LeftToDo.Place.MONO, words(R.string.plan_left_mono), words(R.string.plan_left_mono_text))
     }
 }

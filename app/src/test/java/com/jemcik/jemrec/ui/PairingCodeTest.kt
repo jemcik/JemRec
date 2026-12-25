@@ -1,11 +1,14 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 /** What the reply field's text becomes before it is sent to adbd as a pairing code. */
 class PairingCodeTest {
+    @get:Rule val english = EnglishText()
 
     @Test fun sixDigitsPassThroughWhateverSeparatesThem() {
         assertEquals("123456", pairingCodeFrom("123456"))

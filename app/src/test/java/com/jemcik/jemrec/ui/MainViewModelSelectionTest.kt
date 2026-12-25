@@ -3,12 +3,14 @@ package com.jemcik.jemrec.ui
 import android.app.Application
 import android.net.Uri
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito
 
@@ -23,6 +25,7 @@ import org.mockito.Mockito
  * one keeps them, and select-all respecting both the query and the page.
  */
 class MainViewModelSelectionTest {
+    @get:Rule val english = EnglishText()
 
     private val uri: Uri = Mockito.mock(Uri::class.java)
 

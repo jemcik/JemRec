@@ -1,6 +1,11 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.setup.SetupStep
+import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.listed
+import com.jemcik.jemrec.text.words
 
 /**
  * What the home screen's header says, worked out once for all three looks so
@@ -122,24 +127,24 @@ internal fun rowMarks(state: UiState, answering: Boolean) = marks(state, answeri
 
 /** Auto-delete's age, short: "90D", "6M", "1Y" - as Settings offers them. */
 internal fun ageMark(days: Int): String = when (days) {
-    180 -> "6M"
-    365 -> "1Y"
-    else -> "${days}D"
+    180 -> words(R.string.header_mark_months)
+    365 -> words(R.string.header_mark_year)
+    else -> words(R.string.header_mark_days, days)
 }
 
 /** The same age, short, in words: "90 d", "6 mo", "1 yr" - Memo's line. */
 internal fun ageShort(days: Int): String = when (days) {
-    180 -> "6 mo"
-    365 -> "1 yr"
-    else -> "$days d"
+    180 -> words(R.string.header_short_months)
+    365 -> words(R.string.header_short_year)
+    else -> words(R.string.header_short_days, days)
 }
 
 /** The same age in words: what a screen reader hears in the header, and
  *  what Settings offers. */
 internal fun ageWords(days: Int): String = when (days) {
-    180 -> "6 months"
-    365 -> "1 year"
-    else -> "$days days"
+    180 -> words(R.string.header_months)
+    365 -> words(R.string.header_year)
+    else -> counted(R.plurals.header_days, days)
 }
 
 /** The settings that have a mark, in the order the headers show them. */
@@ -167,12 +172,12 @@ internal fun headerMark(setting: Marked, marks: Marks, status: RecorderStatus): 
     // Nothing read yet: no mark lit, as none has been read (CHECKING).
     val read = status != RecorderStatus.CHECKING
     return when (setting) {
-        Marked.MODE -> HeaderMark(setting, if (marks.automatic) "AUTO" else "ASK", read && status != RecorderStatus.OFF && marks.recordsCalls)
-        Marked.ANSWERING -> HeaderMark(setting, if (marks.answering && !marks.recordsCalls) "ANS ONLY" else "ANS", read && marks.answering)
-        Marked.MESSENGERS -> HeaderMark(setting, if (marks.messengers && !marks.phoneCalls) "MSG ONLY" else "MSG", read && marks.messengers)
+        Marked.MODE -> HeaderMark(setting, if (marks.automatic) words(R.string.header_mark_auto) else words(R.string.header_mark_ask), read && status != RecorderStatus.OFF && marks.recordsCalls)
+        Marked.ANSWERING -> HeaderMark(setting, if (marks.answering && !marks.recordsCalls) words(R.string.header_mark_answering_only) else words(R.string.header_mark_answering), read && marks.answering)
+        Marked.MESSENGERS -> HeaderMark(setting, if (marks.messengers && !marks.phoneCalls) words(R.string.header_mark_messengers_only) else words(R.string.header_mark_messengers), read && marks.messengers)
         Marked.AUTO_DELETE -> HeaderMark(
             setting,
-            if (marks.autoDeleteDays > 0) "DEL ${ageMark(marks.autoDeleteDays)}" else "DEL",
+            if (marks.autoDeleteDays > 0) words(R.string.header_mark_delete_after, ageMark(marks.autoDeleteDays)) else words(R.string.header_mark_delete),
             read && marks.autoDeleteDays > 0,
             marks.autoDeleteDays,
         )
@@ -191,7 +196,7 @@ internal fun litMarks(marks: Marks, status: RecorderStatus): List<HeaderMark> =
 /** What the header asks of the user while nothing can be recorded; each
  *  look words it its own way. [tap], where the words are a tap: what
  *  TalkBack says the tap does (instructionTap). */
-internal enum class Instruction(val tap: String? = null, val cannotAsk: Boolean = false) {
+internal enum class Instruction(@param:StringRes private val tapText: Int? = null, val cannotAsk: Boolean = false) {
     /** Recording is off: the record control turns it on. */
     SWITCH_ON,
     /** Off with all debugging (When JemRec is off): the record control turns
@@ -199,27 +204,32 @@ internal enum class Instruction(val tap: String? = null, val cannotAsk: Boolean 
      *  and then it is a plain SWITCH_ON. */
     SWITCH_ON_OVER_WIFI,
     /** Android has not allowed this Wi-Fi: a tap asks. */
-    ALLOW_WIFI("Allow this Wi-Fi"),
+    ALLOW_WIFI(R.string.header_tap_allow_wifi),
     /** No Wi-Fi: the recorder comes back by itself once there is one. */
     JOIN_WIFI,
     /** On Wi-Fi, and Wireless debugging turns JemRec away - a deleted
      *  pairing, likeliest: a tap opens setup's pairing step. */
-    PAIR_AGAIN("Pair again"),
+    PAIR_AGAIN(R.string.header_tap_pair),
     /** On Wi-Fi, and the recorder did not come back for a reason no revive
      *  has named yet: a tap tries again. */
-    START_AGAIN("Start the recorder again"),
+    START_AGAIN(R.string.header_tap_start_again),
     /** Ask first cannot ask (cannotAsk): a tap turns the notifications on
      *  as home's notice does - Android's question first where the
      *  permission is what is missing, else its settings for JemRec or for
      *  the question (rememberTurnOnNotifications). */
-    TURN_ON_NOTIFICATIONS("Turn on notifications", cannotAsk = true),
+    TURN_ON_NOTIFICATIONS(R.string.header_tap_notifications, cannotAsk = true),
     /** Ask first cannot ask with the Battery setting Restricted and exact
      *  call tracking or phone calls off (cannotAsk): a tap opens App info,
      *  where it is lifted (BatteryHealth). */
-    ALLOW_BACKGROUND("Open App info", cannotAsk = true),
+    ALLOW_BACKGROUND(R.string.header_tap_battery, cannotAsk = true),
     /** Phone calls switched off, no messenger on, and no answering machine: a
      *  tap opens Settings at Phone calls. */
-    CHOOSE_CALLS("Choose which calls to record"),
+    CHOOSE_CALLS(R.string.header_tap_choose_calls),
+    ;
+
+    /** Read as it is asked: an enum is made once, and a text kept in one
+     *  would stay in the language of then. */
+    val tap: String? get() = tapText?.let { words(it) }
 }
 
 /**
@@ -263,9 +273,6 @@ internal fun pairingLostOnHome(state: UiState): Boolean =
     state.step == SetupStep.READY && state.screen == Screen.HOME && !state.daemonRunning &&
         recorderStatus(state) == RecorderStatus.CANNOT && state.onWifi && state.pairingRefused
 
-/** The messenger calls setting, as the header's sentence names it. */
-private const val MESSENGER_CALLS = "messenger calls"
-
 /**
  * All of it as one sentence, for TalkBack: a screen reader hears the state,
  * then what is on - the order a sighted glance takes. Not the last call: the
@@ -276,42 +283,46 @@ internal fun headerSpeech(state: UiState, marks: Marks): String {
     val status = recorderStatus(state, marks)
     val first = when (status) {
         RecorderStatus.OFF -> when {
-            onNeedsWifi(state) -> "Off, with debugging off. Calls are not recorded; turning on needs Wi-Fi."
-            state.debuggingOff -> "Off, with debugging off. Calls are not recorded."
-            else -> "Off. Calls are not recorded."
+            onNeedsWifi(state) -> words(R.string.header_say_off_needs_wifi)
+            state.debuggingOff -> words(R.string.header_say_off_debugging)
+            else -> words(R.string.header_say_off)
         }
-        RecorderStatus.STARTING -> "Starting."
+        RecorderStatus.STARTING -> words(R.string.header_say_starting)
         // Nothing read: nothing said of the settings either.
-        RecorderStatus.CHECKING -> return "Checking."
+        RecorderStatus.CHECKING -> return words(R.string.header_say_checking)
         RecorderStatus.READY -> when {
-            marks.phoneCalls -> if (marks.automatic) "Ready to record. Records automatically." else "Ready to record. Asks before each call."
-            !marks.messengers -> "Ready to take messages. Calls are not recorded."
-            marks.automatic -> "Ready to record. Records messenger calls only, automatically."
-            else -> "Ready to record. Messenger calls only, and asks before each."
+            marks.phoneCalls -> if (marks.automatic) words(R.string.header_say_auto) else words(R.string.header_say_asks)
+            !marks.messengers -> words(R.string.header_say_messages)
+            marks.automatic -> words(R.string.header_say_messengers_auto)
+            else -> words(R.string.header_say_messengers_ask)
         }
         RecorderStatus.CANNOT -> when (instruction(state, marks)) {
-            Instruction.CHOOSE_CALLS -> "Cannot record. Phone calls and messenger calls are off."
-            Instruction.ALLOW_WIFI -> "Cannot record. Android has not allowed this Wi-Fi."
-            Instruction.PAIR_AGAIN -> "Cannot record. Wireless debugging turns JemRec away; pair again."
-            Instruction.START_AGAIN -> "Cannot record. The recorder did not start; start it again."
-            Instruction.TURN_ON_NOTIFICATIONS -> "Cannot record. Ask first asks in a notification, and it is off."
-            Instruction.ALLOW_BACKGROUND -> "Cannot record. With the battery use Restricted, Ask first cannot ask."
-            else -> "Cannot record. Join any Wi-Fi; it resumes on its own."
+            Instruction.CHOOSE_CALLS -> words(R.string.header_say_choose_calls)
+            Instruction.ALLOW_WIFI -> words(R.string.header_say_allow_wifi)
+            Instruction.PAIR_AGAIN -> words(R.string.header_say_pair)
+            Instruction.START_AGAIN -> words(R.string.header_say_start_again)
+            Instruction.TURN_ON_NOTIFICATIONS -> words(R.string.header_say_notifications)
+            Instruction.ALLOW_BACKGROUND -> words(R.string.header_say_battery)
+            else -> words(R.string.header_say_join_wifi)
         }
     }
+    // Each as its own sentence, and as a thing in a list of them.
     val on = buildList {
-        if (marks.answering) add("answering machine")
-        // With phone calls off, ready, they were just said.
-        if (marks.messengers && (marks.phoneCalls || status != RecorderStatus.READY)) add(MESSENGER_CALLS)
-        if (marks.autoDeleteDays > 0) add("auto-delete after ${ageWords(marks.autoDeleteDays)}")
+        if (marks.answering) add(words(R.string.header_say_answering_on) to words(R.string.header_say_answering))
+        // With phone calls off, ready, they were just said. "Messenger
+        // calls" is plural: "Messenger calls is on" was what TalkBack said on
+        // the Honor (2026-11-20).
+        if (marks.messengers && (marks.phoneCalls || status != RecorderStatus.READY)) {
+            add(words(R.string.header_say_messengers_on) to words(R.string.header_say_messengers))
+        }
+        if (marks.autoDeleteDays > 0) {
+            val age = ageWords(marks.autoDeleteDays)
+            add(words(R.string.header_say_delete_on, age) to words(R.string.header_say_delete, age))
+        }
     }
-    val onPart = when (on.size) {
-        0 -> ""
-        // "Messenger calls" is plural: "Messenger calls is on" was what
-        // TalkBack said on the Honor (2026-11-20).
-        1 -> " ${on[0].replaceFirstChar { it.uppercase() }} ${if (on[0] == MESSENGER_CALLS) "are" else "is"} on."
-        else -> " " + (on.dropLast(1).joinToString(", ") + " and " + on.last())
-            .replaceFirstChar { it.uppercase() } + " are on."
+    return when (on.size) {
+        0 -> first
+        1 -> "$first ${on.single().first}"
+        else -> first + " " + words(R.string.header_say_all_on, listed(on.map { it.second })).replaceFirstChar { it.uppercase() }
     }
-    return first + onPart
 }

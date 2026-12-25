@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <!-- The gear in the header, read out by a screen reader. -->
+    <string name="home_open_settings">Settings</string>
+    <!-- The record control in the header, read out: a switch. -->
+    <string name="home_record_switch">Record calls</string>
+    <!-- A tab: the calls JemRec recorded. -->
+    <string name="home_tab_recordings">Recordings</string>
+    <!-- A tab: every call in the phone's call log. -->
+    <string name="home_tab_calls">Calls</string>
+    <!-- How many, read out: beside the Recordings tab and beside a day. -->
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s recording</item>
+        <item quantity="other">%1$s recordings</item>
+    </plurals>
+    <!-- How many, read out: beside a day on the Calls tab. -->
+    <plurals name="list_calls">
+        <item quantity="one">%1$s call</item>
+        <item quantity="other">%1$s calls</item>
+    </plurals>
+    <string name="home_delete_one_title">Delete this recording?</string>
+    <!-- The same for several, two or more. -->
+    <plurals name="home_delete_many_title">
+        <item quantity="one">Delete %1$s recording?</item>
+        <item quantity="other">Delete %1$s recordings?</item>
+    </plurals>
+    <!-- The question before one recording is deleted. %1$s: a number of days, 30. -->
+    <string name="home_delete_one_text">It goes to Recently deleted, in Settings, where it can be restored for %1$s days.</string>
+    <!-- The same for several. %1$s: how many, two or more. %2$s: days, 30. -->
+    <string name="home_delete_many_text">All %1$s of them go to Recently deleted, in Settings, where they can be restored for %2$s days.</string>
+    <!-- Its button. -->
+    <string name="home_delete_yes">Delete</string>
+    <!-- A dialog's button: do nothing. -->
+    <string name="home_cancel">Cancel</string>
+    <!-- A card on home: asks for the call log and contacts permissions. -->
+    <string name="home_who_called_title">Show who called</string>
+    <string name="home_who_called_text">JemRec can label each recording with the contact\'s name and photo, or the number if they are not in your contacts. That means permission to read your call log, which holds the name, and your contacts, which hold the photo. The call log also lets JemRec tell you if a call ever goes by unrecorded.\n\nNothing else changes, and you can say no to either.</string>
+    <!-- Its button. -->
+    <string name="home_who_called_allow">Allow</string>
+    <!-- The x over the list while recordings are being selected, read out. -->
+    <string name="home_select_cancel">Cancel selection</string>
+    <!-- Over the list while none is selected yet. -->
+    <string name="home_select_title">Select recordings</string>
+    <!-- Over the list: how many recordings are picked. -->
+    <plurals name="home_selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+    <string name="home_select_all">Select all</string>
+    <!-- A button over the selected recordings, read out: takes their keep mark (a bookmark: never deleted by auto-delete) away. -->
+    <string name="home_keep_stop_selected">Stop keeping selected</string>
+    <!-- The same button: marks them to keep. -->
+    <string name="home_keep_selected">Keep selected</string>
+    <!-- The bin over the selected recordings, read out. -->
+    <string name="home_delete_selected">Delete selected</string>
+    <string name="home_empty_title">No recordings yet</string>
+    <!-- Followed by a sentence asking for access to audio files. -->
+    <string name="home_empty_before">If JemRec was installed on this phone before, the calls it recorded then are still here.</string>
+    <!-- A button under the empty list: lets JemRec read the phone's audio files. -->
+    <string name="home_empty_allow">Allow</string>
+    <!-- The list, narrowed so that nothing is left. Messages: those the answering machine took. -->
+    <string name="home_no_match_messages">No messages match.</string>
+    <string name="home_no_match_kept">No kept recordings match.</string>
+    <!-- Starred: with people starred in the phone's contacts. -->
+    <string name="home_no_match_starred">No starred recordings match.</string>
+    <string name="home_no_match">No recordings match your search or filter.</string>
+    <!-- A tip above the list, shown once. -->
+    <string name="home_select_tip">Tap a photo, or press and hold a call, to select recordings</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Notifications are off</string>
+    <string name="home_notify_off_nothing">JemRec cannot tell you anything, not even when something stops it.</string>
+    <string name="home_notify_off_ask">Ask first asks whether to record each call in a notification, so while JemRec\'s notifications are off, no call is recorded. Nor can it tell you when something stops it recording.</string>
+    <string name="home_notify_off_ask_button">JemRec still asks with its button over calls, but cannot tell you anything: not that a call was recorded, and not when something stops it recording.</string>
+    <string name="home_notify_off_auto">JemRec still records your calls, but cannot tell you anything: not that a call was recorded, and not when something stops it recording.</string>
+    <string name="home_notify_ask_off_title">Ask first cannot ask</string>
+    <string name="home_notify_ask_off_text">Its question, \"Record this call?\", comes as a notification, and that notification is off in Android\'s settings - so no call is being recorded.</string>
+    <string name="home_notify_ask_quiet_title">Ask first\'s question will not pop up</string>
+    <string name="home_notify_ask_quiet_text">\"Record this call?\" is set not to pop up in Android\'s settings, so during a call it waits in the notification shade, easy to miss - and a call it is not answered for is not recorded.</string>
+    <string name="home_notify_ask_brief_title">Ask first\'s question will not stay up</string>
+    <string name="home_notify_ask_brief_text">JemRec\'s full-screen notifications are off in Android\'s settings, so during a call \"Record this call?\" stays on screen for a minute rather than until you answer it, then waits in the notification shade, easy to miss.</string>
+    <string name="home_notify_problems_title">Problem alerts are off</string>
+    <string name="home_notify_problems_text">If a call goes unrecorded, or something stops JemRec recording, it cannot tell you: its \"Recording problems\" notifications are off in Android\'s settings.</string>
+    <!-- The card's button: opens Android's notification settings. -->
+    <string name="home_notify_turn_on">Turn on</string>
+    <!-- A card's button: opens Android's page about JemRec. -->
+    <string name="home_battery_open">Open {app_info}</string>
+    <string name="home_folder_lost_title">Your recordings folder cannot be reached</string>
+    <!-- %1$s: the folder's name. -->
+    <string name="home_folder_lost_named">JemRec can no longer reach %1$s, the folder you chose - moved, deleted, its drive taken out, or its access taken back. New recordings go to the standard Recordings folder until you choose it again, and the ones in it do not show here.</string>
+    <!-- The same where the folder has no name to show. -->
+    <string name="home_folder_lost_text">JemRec can no longer reach the folder you chose - moved, deleted, its drive taken out, or its access taken back. New recordings go to the standard Recordings folder until you choose it again, and the ones in it do not show here.</string>
+    <!-- Added after it on Honor phones. Sounds/CallRecord is a folder. -->
+    <string name="home_folder_lost_honor">Honor\'s Phone app plays only recordings in Sounds/CallRecord.</string>
+    <!-- The card's button: opens Android's folder picker. -->
+    <string name="home_folder_lost_choose">Choose again</string>
+    <!-- The card's other button. -->
+    <string name="home_folder_lost_standard">Use the standard folder</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Ready to record</string>
+    <string name="header_memo_starting">Starting...</string>
+    <string name="header_memo_checking">Checking...</string>
+    <!-- JemRec is switched off. -->
+    <string name="header_memo_off">Off</string>
+    <string name="header_memo_cannot">Cannot record</string>
+    <string name="header_memo_switch_on">Tap the button to record calls</string>
+    <!-- JemRec turned Android's debugging off with itself; it can be turned on only over Wi-Fi. -->
+    <string name="header_memo_needs_wifi">Debugging off · turn on over Wi-Fi</string>
+    <string name="header_memo_allow_wifi">Tap to allow this Wi-Fi</string>
+    <string name="header_memo_join_wifi">Join any Wi-Fi to resume</string>
+    <string name="header_memo_pair">Tap to pair again</string>
+    <!-- It: the recorder. -->
+    <string name="header_memo_start_again">Tap to start it again</string>
+    <string name="header_memo_notifications">Tap to turn on notifications</string>
+    <!-- Restricted: Android's battery setting for JemRec. -->
+    <string name="header_memo_battery">Battery {restricted} · tap to allow</string>
+    <string name="header_memo_choose_calls">All calls off · tap to choose</string>
+    <!-- How calls are recorded: without asking. -->
+    <string name="header_memo_automatic">Automatic</string>
+    <!-- How calls are recorded: JemRec asks at each one. -->
+    <string name="header_memo_asks">Asks each call</string>
+    <!-- No call is recorded; the answering machine takes messages. -->
+    <string name="header_memo_messages_only">Messages only</string>
+    <!-- Only messenger apps' calls are recorded, without asking. -->
+    <string name="header_memo_messengers_only">Messengers only</string>
+    <!-- Only messenger apps' calls, and JemRec asks at each. -->
+    <string name="header_memo_asks_messengers">Asks, messengers only</string>
+    <string name="header_memo_answering_on">Answering machine on</string>
+    <string name="header_memo_messengers_on">Messenger calls on</string>
+    <!-- %1$s: "90 days", "6 months", "1 year". -->
+    <string name="header_memo_auto_delete">Auto-delete after %1$s</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">REC READY</string>
+    <string name="header_deck_starting">STARTING</string>
+    <string name="header_deck_checking">CHECKING</string>
+    <string name="header_deck_off">OFF</string>
+    <string name="header_deck_cannot">CAN\'T REC</string>
+    <!-- REC is the button beside it. -->
+    <string name="header_deck_switch_on">PRESS REC TO RECORD CALLS</string>
+    <string name="header_deck_needs_wifi">DEBUGGING OFF · REC NEEDS WI-FI</string>
+    <string name="header_deck_allow_wifi">TAP TO ALLOW THIS WI-FI</string>
+    <string name="header_deck_join_wifi">JOIN ANY WI-FI · RESUMES ITSELF</string>
+    <string name="header_deck_pair">TAP TO PAIR AGAIN</string>
+    <string name="header_deck_start_again">TAP TO START IT AGAIN</string>
+    <string name="header_deck_notifications">TAP TO TURN ON NOTIFICATIONS</string>
+    <string name="header_deck_battery">TAP TO ALLOW BACKGROUND USE</string>
+    <string name="header_deck_choose_calls">ALL CALLS OFF · TAP TO CHOOSE</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">TAP THE BUTTON TO RECORD CALLS</string>
+    <string name="header_multi_needs_wifi">DEBUGGING OFF · ON NEEDS WI-FI</string>
+    <string name="header_multi_allow_wifi">TAP TO ALLOW THIS WI-FI</string>
+    <string name="header_multi_join_wifi">JOIN ANY WI-FI · RESUMES ITSELF</string>
+    <string name="header_multi_pair">TAP TO PAIR AGAIN</string>
+    <string name="header_multi_start_again">TAP TO START IT AGAIN</string>
+    <string name="header_multi_notifications">TAP TO TURN ON NOTIFICATIONS</string>
+    <string name="header_multi_battery">TAP TO ALLOW BACKGROUND USE</string>
+    <string name="header_multi_choose_calls">ALL CALLS OFF · TAP TO CHOOSE</string>
+    <string name="header_multi_ready">ARMED</string>
+    <string name="header_multi_starting">ARMING</string>
+    <string name="header_multi_checking">CHECKING</string>
+    <string name="header_multi_off">DISARMED</string>
+    <!-- No kind of call is chosen to be recorded. -->
+    <string name="header_multi_no_calls">NO CALLS</string>
+    <!-- JemRec cannot ask whether to record. -->
+    <string name="header_multi_cannot_ask">CAN\'T ASK</string>
+    <!-- The recorder is not running. -->
+    <string name="header_multi_no_link">NO LINK</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most five or six letters, the "only" ones ten. -->
+    <!-- Calls are recorded without asking. -->
+    <string name="header_mark_auto">AUTO</string>
+    <!-- JemRec asks at each call. -->
+    <string name="header_mark_ask">ASK</string>
+    <!-- Only the answering machine works; no call is recorded. -->
+    <string name="header_mark_answering_only">ANS ONLY</string>
+    <!-- The answering machine is on. -->
+    <string name="header_mark_answering">ANS</string>
+    <!-- Only messenger apps' calls are recorded. -->
+    <string name="header_mark_messengers_only">MSG ONLY</string>
+    <!-- Messenger apps' calls are recorded. -->
+    <string name="header_mark_messengers">MSG</string>
+    <!-- Auto-delete is on. %1$s: "90D", "6M" or "1Y". -->
+    <string name="header_mark_delete_after">DEL %1$s</string>
+    <!-- Auto-delete. -->
+    <string name="header_mark_delete">DEL</string>
+    <!-- Six months, in a mark: "DEL 6M". -->
+    <string name="header_mark_months">6M</string>
+    <!-- One year, in a mark. -->
+    <string name="header_mark_year">1Y</string>
+    <!-- Days, in a mark: "DEL 90D". -->
+    <string name="header_mark_days">%1$sD</string>
+    <!-- Six months, short. -->
+    <string name="header_short_months">6 mo</string>
+    <string name="header_short_year">1 yr</string>
+    <!-- Days, short: "90 d". -->
+    <string name="header_short_days">%1$s d</string>
+    <string name="header_months">6 months</string>
+    <string name="header_year">1 year</string>
+    <!-- Auto-delete's age: 7, 30, 90 days. In "Auto-delete after 90 days", and alone. -->
+    <plurals name="header_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Allow this Wi-Fi</string>
+    <string name="header_tap_pair">Pair again</string>
+    <string name="header_tap_start_again">Start the recorder again</string>
+    <string name="header_tap_notifications">Turn on notifications</string>
+    <string name="header_tap_battery">Open {app_info}</string>
+    <string name="header_tap_choose_calls">Choose which calls to record</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">Off, with debugging off. Calls are not recorded; turning on needs Wi-Fi.</string>
+    <string name="header_say_off_debugging">Off, with debugging off. Calls are not recorded.</string>
+    <string name="header_say_off">Off. Calls are not recorded.</string>
+    <string name="header_say_starting">Starting.</string>
+    <string name="header_say_checking">Checking.</string>
+    <string name="header_say_auto">Ready to record. Records automatically.</string>
+    <string name="header_say_asks">Ready to record. Asks before each call.</string>
+    <string name="header_say_messages">Ready to take messages. Calls are not recorded.</string>
+    <string name="header_say_messengers_auto">Ready to record. Records messenger calls only, automatically.</string>
+    <string name="header_say_messengers_ask">Ready to record. Messenger calls only, and asks before each.</string>
+    <string name="header_say_choose_calls">Cannot record. Phone calls and messenger calls are off.</string>
+    <string name="header_say_allow_wifi">Cannot record. Android has not allowed this Wi-Fi.</string>
+    <string name="header_say_pair">Cannot record. {wireless_debugging} turns JemRec away; pair again.</string>
+    <string name="header_say_start_again">Cannot record. The recorder did not start; start it again.</string>
+    <string name="header_say_notifications">Cannot record. Ask first asks in a notification, and it is off.</string>
+    <string name="header_say_battery">Cannot record. With the battery use {restricted}, Ask first cannot ask.</string>
+    <string name="header_say_join_wifi">Cannot record. Join any Wi-Fi; it resumes on its own.</string>
+    <!-- What is on, when it is only this. -->
+    <string name="header_say_answering_on">Answering machine is on.</string>
+    <string name="header_say_messengers_on">Messenger calls are on.</string>
+    <!-- %1$s: "90 days", "6 months", "1 year". -->
+    <string name="header_say_delete_on">Auto-delete after %1$s is on.</string>
+    <!-- When it is two or three of them: %1$s is a list, "answering machine, messenger calls and auto-delete after 90 days". Its first letter becomes a capital. -->
+    <string name="header_say_all_on">%1$s are on.</string>
+    <string name="header_say_answering">answering machine</string>
+    <string name="header_say_messengers">messenger calls</string>
+    <string name="header_say_delete">auto-delete after %1$s</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Whose calls to record</string>
+    <string name="title_messenger_calls">Messenger calls</string>
+    <string name="title_diagnostics">Diagnostics</string>
+    <string name="title_answering_machine">Answering machine</string>
+    <string name="title_recently_deleted">Recently deleted</string>
+    <string name="title_theme">Theme</string>
+    <string name="title_when_off">When JemRec is off</string>
+    <string name="title_settings_file">Export or import settings</string>
+    <string name="title_settings">Settings</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec could not reach the folder that holds that recording</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_recording_gone">that recording is no longer there</string>
+    <!-- Snackbars: the phone has no app that can open Android's picker. -->
+    <string name="pick_no_app_folder">This phone has no app to choose a folder with.</string>
+    <string name="pick_no_app_contact">This phone has no app to choose a contact with.</string>
+    <string name="pick_no_app_file">This phone has no app to choose a file with.</string>
+    <string name="pick_no_app_place">This phone has no app to choose a place for the file with.</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_cannot_play">could not play that recording</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_not_during_call">a recording does not play during a call</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_not_during_greeting">a recording does not play while your greeting is recorded</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_cannot_prepare_share">could not prepare that recording to share</string>
+    <!-- The title of Android's share sheet. -->
+    <string name="list_share_title">Share recording</string>
+    <!-- A snackbar; its first letter becomes a capital. -->
+    <string name="list_cannot_share">could not share that recording</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Share as</string>
+    <string name="share_m4a_text">Converts first - plays on iPhone, Mac, Windows, anything</string>
+    <string name="share_m4a">Any device (.m4a)</string>
+    <string name="share_ogg_text">No conversion, smaller - best for Android and desktop</string>
+    <string name="share_ogg">Original (.ogg)</string>
+    <string name="share_cancel">Cancel</string>
+    <string name="share_converting">Converting to .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <!-- What a tap on a row does, read out. -->
+    <string name="row_play_action">Play</string>
+    <!-- The row's state while selecting, read out. -->
+    <string name="row_selected">Selected</string>
+    <string name="row_not_selected">Not selected</string>
+    <!-- What a tap does while selecting, read out. -->
+    <string name="row_deselect">Deselect</string>
+    <string name="row_select">Select</string>
+    <!-- What pressing and holding a row does, read out. -->
+    <string name="row_start_selecting">Start selecting</string>
+    <!-- The star on a photo, read out: starred in the phone's contacts. -->
+    <string name="row_favourite">Favourite contact</string>
+    <!-- A call recorded in several files. %1$s: this one, %2$s: how many. -->
+    <string name="row_part">Part %1$s of %2$s</string>
+    <!-- A handset icon, read out: not a messenger's call. -->
+    <string name="row_phone_call">Phone call</string>
+    <!-- An icon, read out: the answering machine took it. -->
+    <string name="row_message">Message</string>
+    <!-- The bookmark on a recording, read out: auto-delete leaves it alone. -->
+    <string name="row_kept">Kept - tap to stop keeping</string>
+    <string name="row_keep">Keep: never auto-delete</string>
+    <string name="row_share">Share</string>
+    <string name="row_on_earpiece">Playing through the earpiece - tap for the loudspeaker</string>
+    <string name="row_on_speaker">Playing through the loudspeaker - tap for the earpiece</string>
+    <string name="row_collapse">Collapse player</string>
+    <!-- The round key on a row and in the player, read out. -->
+    <string name="row_play">Play</string>
+    <string name="row_pause">Pause</string>
+    <!-- The slider under a recording that plays, read out. -->
+    <string name="row_position">Position in the recording</string>
+    <!-- After it, read out: where in the recording, and its length. "0:12 of 3:21". -->
+    <string name="row_position_value">%1$s of %2$s</string>
+    <string name="row_unknown_caller">Unknown caller</string>
+    <!-- A turning circle, read out. -->
+    <string name="list_loading">Loading</string>
+    <string name="list_no_matches">No matches</string>
+    <!-- An arrow, read out: they called. -->
+    <string name="row_incoming">Incoming</string>
+    <!-- An arrow, read out: you called. -->
+    <string name="row_outgoing">Outgoing</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_earlier">Earlier</string>
+    <!-- Files with no time in their name. -->
+    <string name="day_other">Other recordings</string>
+    <!-- Multitrack's count at the end of a heading, in capitals. Recordings are clips there, as in an audio editor. -->
+    <!-- Calls of that day. -->
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s CALL</item>
+        <item quantity="other">%1$s CALLS</item>
+    </plurals>
+    <!-- Recordings of that day. -->
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s CLIP</item>
+        <item quantity="other">%1$s CLIPS</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Search</string>
+    <!-- People starred in the phone's contacts. -->
+    <string name="filter_favourites">Favourites</string>
+    <!-- Phone calls, not a messenger's. -->
+    <string name="filter_phone">Phone</string>
+    <!-- Recordings marked to keep. -->
+    <string name="filter_kept">Kept</string>
+    <!-- What the answering machine took. -->
+    <string name="filter_messages">Messages</string>
+    <string name="filter_not_recorded">Not recorded</string>
+    <!-- What was typed into search, in this language's quotation marks. -->
+    <string name="filter_quoted">“%1$s”</string>
+    <!-- After the filters' names: "Kept · 2 of 52". %1$s: shown, %2$s: all. -->
+    <string name="filter_shown">%1$s of %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Only calls with favourite contacts</string>
+    <string name="filter_say_kept_calls">Only calls whose recording is kept</string>
+    <string name="filter_say_kept">Only recordings marked to keep</string>
+    <string name="filter_say_messages">Only messages</string>
+    <string name="filter_say_not_recorded">Only calls not recorded</string>
+    <string name="filter_say_search_calls">Search calls</string>
+    <string name="filter_say_search_recordings">Search recordings</string>
+    <!-- A button: takes every filter off. -->
+    <string name="filter_show_all">Show all</string>
+    <!-- In the empty search field. -->
+    <string name="filter_search_hint">Search by name or number</string>
+    <string name="filter_say_phone">Only phone calls</string>
+    <!-- %1$s: a messenger app, WhatsApp. -->
+    <string name="filter_say_app">Only %1$s calls</string>
+    <string name="filter_clear">Clear search</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <!-- The caller did, while the answering machine's greeting played. -->
+    <string name="call_hung_up">Hung up during the greeting</string>
+    <!-- The user stopped the answering machine. At most as long as the text above. -->
+    <string name="call_hung_up_by_you">You hung up at the greeting</string>
+    <string name="call_greeting_failed">Greeting could not play</string>
+    <string name="call_test">Answering machine test</string>
+    <!-- Its recording is there. -->
+    <string name="call_in_trash">In Recently deleted</string>
+    <string name="call_deleted">Recording deleted</string>
+    <!-- In a folder JemRec can no longer read. -->
+    <string name="call_out_of_reach">Recording out of reach</string>
+    <!-- By Whose calls to record. -->
+    <string name="call_left_out">Left out by your settings</string>
+    <string name="call_too_short">Too short</string>
+    <string name="call_pending">Recorded, not saved yet</string>
+    <string name="call_recording_off">Recording was off</string>
+    <string name="call_phone_calls_off">Phone calls off</string>
+    <!-- JemRec asked, and the answer was not Record. -->
+    <string name="call_ask_first">Ask first, not recorded</string>
+    <string name="call_not_recorded">Not recorded</string>
+    <string name="call_no_recording">No recording</string>
+    <string name="call_incoming">Incoming</string>
+    <!-- The user called; nobody answered. -->
+    <string name="call_no_answer">No answer</string>
+    <string name="call_outgoing">Outgoing</string>
+    <string name="call_missed">Missed</string>
+    <string name="call_declined">Declined</string>
+    <string name="call_blocked">Blocked</string>
+    <string name="call_voicemail">Voicemail</string>
+    <!-- On another device. -->
+    <string name="call_elsewhere">Answered elsewhere</string>
+    <!-- The Calls tab before the permission is given. -->
+    <string name="calls_tab_title">See every call here</string>
+    <string name="calls_tab_text">This tab is your phone\'s call log, with each call\'s recording beside it - and, for a call that was not recorded, why. It needs permission to read your call log, and your contacts for names and photos. Nothing leaves the phone.</string>
+    <string name="calls_tab_allow">Allow</string>
+    <string name="calls_tab_empty">No calls in the call log yet.</string>
+    <string name="calls_no_match_unrecorded">No unrecorded calls match.</string>
+    <string name="calls_no_match_messages">No messages match.</string>
+    <string name="calls_no_match_kept">No calls with a kept recording match.</string>
+    <string name="calls_no_match_favourites">No calls with favourite contacts match.</string>
+    <string name="calls_no_match">No calls match your search.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <!-- The button, read out. -->
+    <string name="pill_say_record">Record this call</string>
+    <string name="pill_record">Record</string>
+    <!-- Its x, read out: do not record this call. -->
+    <string name="pill_not_now">Not now</string>
+    <!-- The call is being recorded. -->
+    <string name="pill_recording">Recording</string>
+    <string name="pill_starting">Starting</string>
+    <!-- The same words as the notification's title. -->
+    <string name="ask_dialog_title">Record this call?</string>
+    <string name="ask_dialog_yes">Record</string>
+    <string name="ask_dialog_no">Not now</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Recording calls</string>
+    <string name="tile_off_debugging">Off, debugging off</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_say_on">JemRec, recording calls</string>
+    <string name="tile_say_off_debugging">JemRec, off, with debugging off</string>
+    <string name="tile_say_off">JemRec, off</string>
+
+    <!-- Recently deleted. -->
+    <!-- A snackbar; its first letter becomes a capital. %1$s: a file name. %2$s: Android's reason. -->
+    <string name="trash_could_not_restore">could not restore %1$s: %2$s</string>
+    <!-- %1$s: how many. A snackbar, or the first of a few parts with commas between; its first letter becomes a capital. -->
+    <string name="trash_restored">restored %1$s</string>
+    <!-- %1$s: how many. -->
+    <string name="trash_deleted_for_good">deleted for good %1$s</string>
+    <!-- After "restored 3, ". %1$s: how many. -->
+    <string name="trash_could_not">could not do %1$s</string>
+    <!-- After "moved 3 to Recently deleted, ": Android will ask about these itself. %1$s: how many. -->
+    <string name="trash_asking">asking Android about %1$s</string>
+    <!-- %1$s: how many. -->
+    <string name="trash_moved">moved %1$s to Recently deleted</string>
+    <!-- After the text above and a comma. %1$s: how many. -->
+    <string name="trash_could_not_move">could not move %1$s</string>
+    <!-- %1$s: days, 30. -->
+    <string name="trash_empty">Nothing here. Deleted recordings wait here for %1$s days, and can be restored until then.</string>
+    <!-- %1$s: days, 30. Restore is a button on this screen. -->
+    <string name="trash_text">Each recording here is removed for good %1$s days after it was deleted. Until then, Restore puts it back in the list.</string>
+    <string name="trash_restore_all">Restore all</string>
+    <string name="trash_delete_all">Delete all for good</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_ask_one">Delete it for good?</string>
+    <!-- How many, two or more. -->
+    <plurals name="trash_ask_many">
+        <item quantity="one">Delete all %1$s for good?</item>
+        <item quantity="other">Delete all %1$s for good?</item>
+    </plurals>
+    <string name="trash_ask_one_text">The recording in Recently deleted is deleted now, and cannot be restored.</string>
+    <!-- How many, two or more. -->
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">All %1$s recording in Recently deleted is deleted now, and cannot be restored.</item>
+        <item quantity="other">All %1$s recordings in Recently deleted are deleted now, and cannot be restored.</item>
+    </plurals>
+    <string name="trash_ask_yes">Delete for good</string>
+    <string name="trash_ask_cancel">Cancel</string>
+    <!-- When a recording in Recently deleted goes for good. Non-breaking spaces, so that it wraps whole. -->
+    <string name="trash_goes_today">goes\u00A0today</string>
+    <string name="trash_goes_tomorrow">goes\u00A0tomorrow</string>
+    <!-- Two or more. -->
+    <plurals name="trash_goes_in">
+        <item quantity="one">goes\u00A0in\u00A0%1$s\u00A0day</item>
+        <item quantity="other">goes\u00A0in\u00A0%1$s\u00A0days</item>
+    </plurals>
+</resources>

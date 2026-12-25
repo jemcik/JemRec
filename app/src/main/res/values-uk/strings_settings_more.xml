@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Вимкнути без Wi-Fi?</string>
+    <string name="plan_off_text">JemRec може знову ввімкнутися лише через Wi-Fi. Доки ви не підключитеся до мережі Wi-Fi, виклики не записуватимуться, а автовідповідач не працюватиме.</string>
+    <string name="plan_off_yes">Вимкнути</string>
+    <string name="plan_off_cancel">Скасувати</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">На цьому телефоні немає браузера, щоб це відкрити</string>
+    <string name="plan_tell_overlay_choose">Виберіть JemRec і надайте дозвіл</string>
+    <string name="plan_tell_overlay_no_page">На цьому телефоні немає сторінки, щоб це дозволити</string>
+    <string name="plan_tell_overlay_still_allowed">Android і далі дозволяє JemRec показуватися поверх інших додатків. Цей дозвіл можна забрати в налаштуваннях Android.</string>
+    <string name="plan_tell_contact_not_added">не вдалося додати цей контакт</string>
+    <string name="plan_tell_folder_not_kept">Android не дав JemRec постійного доступу до цієї папки. Записи й далі зберігаються там, де й раніше.</string>
+    <string name="plan_tell_tile_there">плитка вже є на панелі швидких налаштувань</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Експорт налаштувань</string>
+    <string name="file_export_text_people">Зберігає ваш вибір у файл разом із номерами телефонів людей, вибраних у «Чиї виклики записувати»</string>
+    <string name="file_export_text_no_people">Зберігає ваш вибір у файл. Без номерів телефонів: окремих людей не вибрано</string>
+    <string name="file_export_text_nobody">Зберігає ваш вибір у файл. Без номерів телефонів: у «Чиї виклики записувати» нікого не вибрано</string>
+    <string name="file_export_text_contacts_not_read">Зберігає ваш вибір у файл, але без вибраних вами людей: JemRec не може прочитати ваші контакти</string>
+    <string name="file_export_not_saved">Не вдалося зберегти файл. Спробуйте інше місце</string>
+    <string name="file_import">Імпорт налаштувань</string>
+    <string name="file_import_text">Спершу показує, що зміниться</string>
+    <string name="file_import_not_read">Не вдалося прочитати цей файл. Скопіюйте його на телефон і спробуйте ще раз</string>
+    <string name="file_import_not_ours">Це не файл налаштувань JemRec</string>
+    <string name="file_import_newer">Цей файл створив новіший JemRec. Спершу оновіть JemRec на цьому телефоні</string>
+    <string name="file_footer">Більшість налаштувань переноситься. Не переносяться записи, привітання, увімкнений автовідповідач і сполучення JemRec, а також те, про що Android питає вас на кожному телефоні. Після імпорту JemRec покаже, що лишилося зробити.</string>
+    <string name="file_tell_saved">Налаштування збережено</string>
+    <string name="file_tell_saved_without_people">Налаштування збережено, але без людей із «Чиї виклики записувати»: JemRec не зміг прочитати ваші контакти</string>
+    <string name="file_tell_not_saved">Не вдалося зберегти файл налаштувань</string>
+    <string name="file_tell_not_imported_yet">Налаштування ще не імпортовано: на цьому телефоні тим часом щось змінилося</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="one">Файл змінить %1$s налаштування на цьому телефоні.</item>
+        <item quantity="few">Файл змінить %1$s налаштування на цьому телефоні.</item>
+        <item quantity="many">Файл змінить %1$s налаштувань на цьому телефоні.</item>
+        <item quantity="other">Файл змінить %1$s налаштування на цьому телефоні.</item>
+    </plurals>
+    <string name="file_asking_nothing">Більше нічого на цьому телефоні файл не змінить.</string>
+    <string name="file_asking_again">На цьому телефоні тим часом щось змінилося. Ось що файл змінить тепер.</string>
+    <string name="plan_allow_title">Дозвольте доступ до журналу викликів і контактів</string>
+    <plurals name="file_allow_text">
+        <item quantity="one">Щоб знайти %1$s людину з файлу для «Чиї виклики записувати». Без цього там усе лишиться, як є</item>
+        <item quantity="few">Щоб знайти %1$s людей із файлу для «Чиї виклики записувати». Без цього там усе лишиться, як є</item>
+        <item quantity="many">Щоб знайти %1$s людей із файлу для «Чиї виклики записувати». Без цього там усе лишиться, як є</item>
+        <item quantity="other">Щоб знайти %1$s людини з файлу для «Чиї виклики записувати». Без цього там усе лишиться, як є</item>
+    </plurals>
+    <string name="file_cancel">Скасувати</string>
+    <string name="file_import_yes">Імпортувати</string>
+    <string name="file_done">Готово</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Автоматичний запис</string>
+    <string name="file_phone_calls">Телефонні виклики</string>
+    <string name="file_answer_after">Автовідповідач: Відповідати через</string>
+    <string name="file_answer_dnd">Автовідповідач: У режимі «{do_not_disturb}»</string>
+    <string name="file_answer_strangers">Автовідповідач: Номери не з ваших контактів</string>
+    <string name="file_answer_longest">Автовідповідач: Найдовше повідомлення</string>
+    <string name="file_answer_beep">Автовідповідач: Сигнал після привітання</string>
+    <string name="file_messengers">Виклики в месенджерах</string>
+    <string name="file_tracking">Точне відстеження викликів</string>
+    <string name="file_theme">Тема</string>
+    <string name="file_light_dark">Світла чи темна</string>
+    <string name="file_play">Де відтворювати записи</string>
+    <string name="file_both_ears">Обидва голоси в обох навушниках</string>
+    <string name="file_names">Назви файлів</string>
+    <string name="file_quality">Якість</string>
+    <string name="file_delete_old">Автовидалення старих записів</string>
+    <string name="file_delete_short">Автовидалення коротких викликів</string>
+    <string name="file_after_call">Показувати кожен виклик після завершення</string>
+    <string name="file_when_off">Коли JemRec вимкнено</string>
+    <string name="file_off_reminder">Нагадати, якщо JemRec лишився вимкненим</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">Увімкнено</string>
+    <string name="file_off">Вимкнено</string>
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s секунда</item>
+        <item quantity="few">%1$s секунди</item>
+        <item quantity="many">%1$s секунд</item>
+        <item quantity="other">%1$s секунди</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s хвилина</item>
+        <item quantity="few">%1$s хвилини</item>
+        <item quantity="many">%1$s хвилин</item>
+        <item quantity="other">%1$s хвилини</item>
+    </plurals>
+    <string name="file_answer_no_limit">Без обмеження</string>
+    <string name="file_answer_two_rings">Після 2 гудків (приблизно %1$s секунд)</string>
+    <string name="file_answer_same_delay">Та сама затримка</string>
+    <string name="file_answer_at_once">Одразу</string>
+    <string name="file_messenger_not_here">%1$s (ще немає на цьому телефоні)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">Разом із ним вимкнеться автовідповідач</string>
+    <string name="file_delete_old_note">Старші записи на цьому телефоні перейдуть у «Нещодавно видалені» на %1$s днів. Захищені не видаляються</string>
+    <string name="file_delete_short_note">Коротші записи на цьому телефоні перейдуть у «Нещодавно видалені» на %1$s днів. Захищені не видаляються</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">Виклики в месенджерах: щоб записувати їх, потрібен Android 14 або новіший</string>
+    <string name="file_not_here_earpiece">Де відтворювати записи: на цьому телефоні немає розмовного динаміка</string>
+    <string name="file_not_here_honor">Назви файлів: на цьому телефоні немає додатка «Телефон» від Honor</string>
+    <plurals name="plan_not_used">
+        <item quantity="one">%1$s налаштування з файлу ця версія JemRec використати не може</item>
+        <item quantity="few">%1$s налаштування з файлу ця версія JemRec використати не може</item>
+        <item quantity="many">%1$s налаштувань із файлу ця версія JemRec використати не може</item>
+        <item quantity="other">%1$s налаштування з файлу ця версія JemRec використати не може</item>
+    </plurals>
+    <string name="plan_held_nobody">«Чиї виклики записувати» лишається, як було: у файлі немає нікого, кого JemRec міг би шукати</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="one">«Чиї виклики записувати» лишається, як було: коли JemRec створював файл, він не зміг прочитати контакти, тому %1$s вибраної тоді людини в ньому немає</item>
+        <item quantity="few">«Чиї виклики записувати» лишається, як було: коли JemRec створював файл, він не зміг прочитати контакти, тому %1$s вибраних тоді людей у ньому немає</item>
+        <item quantity="many">«Чиї виклики записувати» лишається, як було: коли JemRec створював файл, він не зміг прочитати контакти, тому %1$s вибраних тоді людей у ньому немає</item>
+        <item quantity="other">«Чиї виклики записувати» лишається, як було: коли JemRec створював файл, він не зміг прочитати контакти, тому %1$s вибраних тоді людей у ньому немає</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">«Чиї виклики записувати» лишається, як було: JemRec не зміг прочитати ваші контакти. Дозвольте доступ і імпортуйте файл знову</string>
+    <string name="plan_held_contacts_no_answer">«Чиї виклики записувати» лишається, як було: не вдалося вчасно отримати ваші контакти. Імпортуйте файл знову</string>
+    <string name="plan_held_person_not_here">«Чиї виклики записувати» лишається, як було: людини з файлу немає у ваших контактах</string>
+    <string name="plan_held_people_not_here">«Чиї виклики записувати» лишається, як було: нікого з людей із файлу немає у ваших контактах</string>
+    <string name="plan_held_people_not_read">«Чиї виклики записувати» лишається, як було: не всіх людей із файлу вдалося прочитати з ваших контактів. Імпортуйте файл знову</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Чиї виклики записувати</string>
+    <string name="plan_rules_nobody">Нічиї</string>
+    <string name="plan_rules_other_people">%1$s, але інші</string>
+    <string name="plan_rules_note_calls_off">Визначає лише, кому відповідає автовідповідач, поки телефонні виклики не записуються</string>
+    <string name="plan_rules_note_asks">Визначає лише, кому відповідає автовідповідач, поки JemRec питає про кожен виклик</string>
+    <string name="plan_person_other_number">У файлі для цієї людини є ще %1$s, якого немає в цьому контакті</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">У файлі для цієї людини є ще %1$s і %2$s номер, яких немає в цьому контакті</item>
+        <item quantity="few">У файлі для цієї людини є ще %1$s і %2$s номери, яких немає в цьому контакті</item>
+        <item quantity="many">У файлі для цієї людини є ще %1$s і %2$s номерів, яких немає в цьому контакті</item>
+        <item quantity="other">У файлі для цієї людини є ще %1$s і %2$s номера, яких немає в цьому контакті</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">Немає в контактах цього телефона, тому виклики з цим номером записуються</string>
+    <string name="plan_person_not_here_not_recorded">Немає в контактах цього телефона, тому виклики з цим номером не записуються</string>
+    <string name="plan_person_not_here_answered">Немає в контактах цього телефона, тому автовідповідач відповідає на цей номер</string>
+    <string name="plan_person_not_here_not_answered">Немає в контактах цього телефона, тому автовідповідач не відповідає на цей номер</string>
+    <string name="plan_person_taken_off">Вибрано на цьому телефоні, у файлі немає: буде прибрано зі списку</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="one">Змінено %1$s налаштування.</item>
+        <item quantity="few">Змінено %1$s налаштування.</item>
+        <item quantity="many">Змінено %1$s налаштувань.</item>
+        <item quantity="other">Змінено %1$s налаштування.</item>
+    </plurals>
+    <string name="file_imported_same">Нічого змінювати: на цьому телефоні вже такі самі налаштування.</string>
+    <string name="file_imported_nothing">Нічого не змінено.</string>
+    <string name="file_left_title">Лишилося зробити тут</string>
+    <string name="plan_left_allow_rules">Потрібні для «Чиї виклики записувати»</string>
+    <string name="plan_left_allow_file_names">Потрібні для назв файлів</string>
+    <string name="plan_left_allow_machine">Потрібні для автовідповідача</string>
+    <string name="plan_left_allow_several">Потрібні, щоб працювали: %1$s</string>
+    <string name="plan_waits_rules">«Чиї виклики записувати»</string>
+    <string name="plan_waits_file_names">«Назви файлів»</string>
+    <string name="plan_waits_machine">автовідповідач</string>
+    <string name="plan_left_honor_folder">Виберіть %1$s</string>
+    <string name="plan_left_honor_folder_text">Додаток «Телефон» від Honor відтворює записи лише з цієї папки</string>
+    <string name="plan_left_folder">Виберіть папку для записів</string>
+    <string name="plan_left_folder_text">Доти вони зберігаються у стандартній папці Recordings</string>
+    <string name="plan_left_people">Виберіть людей у «Чиї виклики записувати»</string>
+    <string name="plan_left_people_text">Доти там усе, як було на цьому телефоні</string>
+    <plurals name="plan_left_missing">
+        <item quantity="one">Додайте %1$s людину, якої немає у ваших контактах</item>
+        <item quantity="few">Додайте %1$s людей, яких немає у ваших контактах</item>
+        <item quantity="many">Додайте %1$s людей, яких немає у ваших контактах</item>
+        <item quantity="other">Додайте %1$s людини, яких немає у ваших контактах</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. Потім виберіть їх у «Чиї виклики записувати»</string>
+    <string name="plan_left_missing_text_more">%1$s і ще %2$s. Потім виберіть їх у «Чиї виклики записувати»</string>
+    <string name="plan_left_machine">Увімкніть автовідповідач</string>
+    <string name="plan_left_machine_no_greeting">Спершу запишіть привітання або виберіть аудіофайл</string>
+    <string name="plan_left_machine_greeting">Ваше привітання вже тут</string>
+    <string name="plan_left_record_button">Увімкніть «Кнопка запису поверх викликів»</string>
+    <string name="plan_left_record_button_text">Android має дозволити це на кожному телефоні</string>
+    <string name="plan_left_caller_names">Увімкніть «Показувати, хто дзвонив»</string>
+    <string name="plan_left_caller_names_text">Для викликів у месенджерах. Android має дозволити це на кожному телефоні</string>
+    <string name="plan_left_start_without_wifi">Увімкніть «Запуск без Wi-Fi»</string>
+    <string name="plan_left_start_without_wifi_text">Відкриває порт налагодження для будь-якої мережі, тому файл ніколи його не вмикає</string>
+    <string name="plan_left_mono">«Телефонні виклики в моно», якщо потрібно</string>
+    <string name="plan_left_mono_text">Увімкніть, якщо й тут у телефонних викликах чути лише ваш голос</string>
+</resources>

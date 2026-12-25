@@ -9,7 +9,9 @@ import android.telephony.PhoneNumberUtils
 import android.util.Log
 import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallLogLookup
+import com.jemcik.jemrec.text.words
 
 /**
  * The people chosen under Whose calls to record, on their way to another
@@ -90,7 +92,7 @@ internal object ChosenPeople {
     /** How many are chosen here, the contacts allowed or not. Blocking. */
     fun count(context: Context): Int = (if (CallLogLookup.photosGranted(context)) here(context)?.size else null) ?: links(context).size
 
-    private fun name(inContacts: String?): String = inContacts?.takeIf(String::isNotBlank) ?: "Unnamed contact"
+    private fun name(inContacts: String?): String = inContacts?.takeIf(String::isNotBlank) ?: words(R.string.calls_unnamed_contact)
 
     /** [people] looked for here ([match]); null if the contacts did not
      *  answer. Blocking. */

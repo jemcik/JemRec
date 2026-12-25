@@ -1,11 +1,13 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Application
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.RecordingMarks
 import com.jemcik.jemrec.recordings.RecordingTags
-import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -201,8 +203,8 @@ internal class RecordingsList(
                 // dialog comes next - so it is counted as asked, not as failed.
                 trash.report(
                     result,
-                    done = { "moved $it to Recently deleted" },
-                    couldNot = { "could not move $it" },
+                    done = { words(R.string.trash_moved, it) },
+                    couldNot = { words(R.string.trash_could_not_move, it) },
                     leaving = true,
                 )
                 state.update { it.copy(selecting = false, selected = emptySet()) }

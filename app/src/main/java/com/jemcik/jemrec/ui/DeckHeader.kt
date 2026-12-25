@@ -29,9 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.DeckColors
 import com.jemcik.jemrec.ui.theme.LookFonts
 import com.jemcik.jemrec.ui.theme.deckColors
@@ -100,11 +102,11 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
     val glow = deckGlow(c, ink)
     val small = deckSmall(c, ink)
     val word = when (status) {
-        RecorderStatus.READY -> "REC READY"
-        RecorderStatus.STARTING -> "STARTING"
-        RecorderStatus.CHECKING -> "CHECKING"
-        RecorderStatus.OFF -> "OFF"
-        RecorderStatus.CANNOT -> "CAN'T REC"
+        RecorderStatus.READY -> words(R.string.header_deck_ready)
+        RecorderStatus.STARTING -> words(R.string.header_deck_starting)
+        RecorderStatus.CHECKING -> words(R.string.header_deck_checking)
+        RecorderStatus.OFF -> words(R.string.header_deck_off)
+        RecorderStatus.CANNOT -> words(R.string.header_deck_cannot)
     }
     // Under the word: the marks while it can record; what to do while it
     // cannot - the old header's second line, the Wi-Fi question a tap away.
@@ -157,15 +159,15 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
 }
 
 private fun deckWords(instruction: Instruction): String = when (instruction) {
-    Instruction.SWITCH_ON -> "PRESS REC TO RECORD CALLS"
-    Instruction.SWITCH_ON_OVER_WIFI -> "DEBUGGING OFF · REC NEEDS WI-FI"
-    Instruction.ALLOW_WIFI -> "TAP TO ALLOW THIS WI-FI"
-    Instruction.JOIN_WIFI -> "JOIN ANY WI-FI · RESUMES ITSELF"
-    Instruction.PAIR_AGAIN -> "TAP TO PAIR AGAIN"
-    Instruction.START_AGAIN -> "TAP TO START IT AGAIN"
-    Instruction.TURN_ON_NOTIFICATIONS -> "TAP TO TURN ON NOTIFICATIONS"
-    Instruction.ALLOW_BACKGROUND -> "TAP TO ALLOW BACKGROUND USE"
-    Instruction.CHOOSE_CALLS -> "ALL CALLS OFF · TAP TO CHOOSE"
+    Instruction.SWITCH_ON -> words(R.string.header_deck_switch_on)
+    Instruction.SWITCH_ON_OVER_WIFI -> words(R.string.header_deck_needs_wifi)
+    Instruction.ALLOW_WIFI -> words(R.string.header_deck_allow_wifi)
+    Instruction.JOIN_WIFI -> words(R.string.header_deck_join_wifi)
+    Instruction.PAIR_AGAIN -> words(R.string.header_deck_pair)
+    Instruction.START_AGAIN -> words(R.string.header_deck_start_again)
+    Instruction.TURN_ON_NOTIFICATIONS -> words(R.string.header_deck_notifications)
+    Instruction.ALLOW_BACKGROUND -> words(R.string.header_deck_battery)
+    Instruction.CHOOSE_CALLS -> words(R.string.header_deck_choose_calls)
 }
 
 /** The state in the LCD's dots: shrunk to fit one line, unless not

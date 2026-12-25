@@ -33,7 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallButton.Face
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
@@ -70,17 +72,17 @@ internal fun CallButtonPill(face: Face, onRecord: () -> Unit, onNotNow: () -> Un
                         .fillMaxHeight()
                         .heightIn(min = HEIGHT)
                         .clickable(role = Role.Button) { haptics.tap(); onRecord() }
-                        .semantics(mergeDescendants = true) { contentDescription = "Record this call" }
+                        .semantics(mergeDescendants = true) { contentDescription = words(R.string.pill_say_record) }
                         .padding(start = 20.dp, end = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Dot()
-                    Text("Record", style = MaterialTheme.typography.titleMedium)
+                    Text(words(R.string.pill_record), style = MaterialTheme.typography.titleMedium)
                 }
                 VerticalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 IconButton(onClick = { haptics.tap(); onNotNow() }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Not now")
+                    Icon(Icons.Filled.Close, contentDescription = words(R.string.pill_not_now))
                 }
             }
             Face.STARTING, Face.RECORDING -> Row(
@@ -94,7 +96,7 @@ internal fun CallButtonPill(face: Face, onRecord: () -> Unit, onNotNow: () -> Un
                 // Lit once the recorder has said it records, not before.
                 if (face == Face.RECORDING) Dot()
                 Text(
-                    if (face == Face.RECORDING) "Recording" else "Starting",
+                    if (face == Face.RECORDING) words(R.string.pill_recording) else words(R.string.pill_starting),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }

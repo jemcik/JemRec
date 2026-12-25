@@ -3,7 +3,11 @@ package com.jemcik.jemrec.ui
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
+import com.jemcik.jemrec.calls.CallLogRows
+import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.hex
+import com.jemcik.jemrec.recordings.appCall
+import com.jemcik.jemrec.text.Words
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -38,12 +42,23 @@ internal object CallerColours {
 
     /** [name]'s key: what is kept in its place. */
     fun keyOf(name: String): String = keys.getOrPut(name) {
-        hex(MessageDigest.getInstance("SHA-256").digest(name.lowercase().toByteArray()).take(6))
+        hex(MessageDigest.getInstance("SHA-256").digest(lasting(name).lowercase().toByteArray()).take(6))
+    }
+
+    private val lasting = ConcurrentHashMap<String, String>()
+
+    /** [name], or in English where it is JemRec's own words for a caller with
+     *  none - "Unknown number", "Viber call": in another language since, it
+     *  keeps its colour as a name does. */
+    private fun lasting(name: String): String = lasting.getOrPut(name) {
+        val own = listOf<() -> String>({ CallLogRows.UNKNOWN }) +
+            VoipApps.KNOWN.map { it.label }.distinct().map { app -> { appCall(app) } } + { appCall(VoipApps.otherLabel) }
+        own.firstOrNull { it() == name }?.let { Words.inEnglish(it) } ?: name
     }
 
     /** The colour by the name's hash alone: before 0.19 every colour, now
      *  the fallback, and the first choice of those least used. */
-    fun legacyIndex(name: String, hues: Int = HUES): Int = abs(name.lowercase().hashCode() % hues)
+    fun legacyIndex(name: String, hues: Int = HUES): Int = abs(lasting(name).lowercase().hashCode() % hues)
 
     /** Whether [name] gets a caller's colour: a name, not a bare number,
      *  which gets the neutral one. */

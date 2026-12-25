@@ -10,6 +10,9 @@
 //     android.jar's stubs return defaults (isReturnDefaultValues), so a "pure"
 //     function that starts calling Android still passes them. The list grows as
 //     the 1.0 restructuring pulls decisions out of Android-bound objects.
+//     Since 1.25 the app's words come from its resources, so a file that
+//     words anything is not pure: the words live beside it (PlaybackTitles
+//     for PlaybackRules, DayWords for DaySections).
 //   - PIT (./gradlew :pure-tests:pitest), which runs on plain JVM bytecode and
 //     not on an Android module. Like the daemon's, a report, not a gate.
 //
@@ -34,7 +37,6 @@ val pure = listOf(
     "audio/OpusHead",
     "audio/OpusPackets",
     "audio/PlainSound",
-    "capture/CallNotice",
     "capture/StandDown",
     "playback/AtTheEar",
     "playback/BothEars",
@@ -60,7 +62,6 @@ val pureTests = listOf(
     "audio/OpusHeadTest",
     "audio/OpusPacketsTest",
     "audio/PlainSoundTest",
-    "capture/CallNoticeTest",
     "capture/StandDownTest",
     "playback/AtTheEarTest",
     "playback/BothEarsTest",

@@ -62,11 +62,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.GreetingFile
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.setup.SetupStep
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import kotlinx.coroutines.delay
@@ -227,26 +229,26 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
     ) { uri -> if (uri != null) vm.onFolderChosen(uri) }
     // Each picker is another app's, and a phone may have it missing or
     // switched off: Android throws then, and the tap ended JemRec.
-    val choose: (String, () -> Unit) -> Unit = { what, open ->
+    val choose: (Int, () -> Unit) -> Unit = { noApp, open ->
         try {
             open()
         } catch (_: ActivityNotFoundException) {
-            vm.noAppToChoose(what)
+            vm.noAppToChoose(noApp)
         }
     }
-    val pickFolder: (android.net.Uri?) -> Unit = { start -> choose("a folder") { folderPicker.launch(start) } }
+    val pickFolder: (android.net.Uri?) -> Unit = { start -> choose(R.string.pick_no_app_folder) { folderPicker.launch(start) } }
     // A notification's Choose again (DeepLink.Kind.CHOOSE_FOLDER).
     LaunchedEffect(vm) { vm.folderPickRequests.collect { start -> pickFolder(start) } }
     // And Whose calls' contact picker, for the same reason.
     val contactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickContact(),
     ) { uri -> if (uri != null) vm.addRuleContact(uri) }
-    val pickContact = { choose("a contact") { contactPicker.launch(null) } }
+    val pickContact = { choose(R.string.pick_no_app_contact) { contactPicker.launch(null) } }
     // And the answering machine's, for a greeting from an audio file.
     val greetingPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) vm.answer.useFile(uri) }
-    val pickGreeting = { choose("a file") { greetingPicker.launch(GreetingFile.TYPES) } }
+    val pickGreeting = { choose(R.string.pick_no_app_file) { greetingPicker.launch(GreetingFile.TYPES) } }
     // And Export or import settings' two. Opened with every type: a file
     // sent through a messenger or a cloud can come back without its own, and
     // Android's picker greys what does not match. What is in it decides.
@@ -256,8 +258,8 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
     val settingsPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) vm.settingsFile.open(uri) }
-    val saveSettings = { choose("a place for the file") { settingsSaver.launch(settingsFileName()) } }
-    val pickSettings = { choose("a file") { settingsPicker.launch(arrayOf("*/*")) } }
+    val saveSettings = { choose(R.string.pick_no_app_place) { settingsSaver.launch(settingsFileName()) } }
+    val pickSettings = { choose(R.string.pick_no_app_file) { settingsPicker.launch(arrayOf("*/*")) } }
     // The record control's question, when turning off would leave JemRec
     // needing Wi-Fi it has not got (MainViewModel.toggleRecording). Here, not
     // in MainScreen, so the screen tests draw it as the app does.
@@ -541,15 +543,15 @@ internal fun AppHeader(state: UiState, vm: MainViewModel, panel: (@Composable ()
     }
     SettingsBar(
         title = when (state.screen) {
-            Screen.WHOSE_CALLS -> "Whose calls to record"
-            Screen.MESSENGER_CALLS -> "Messenger calls"
-            Screen.DIAGNOSTICS -> "Diagnostics"
-            Screen.ANSWERING_MACHINE -> "Answering machine"
-            Screen.TRASH -> "Recently deleted"
-            Screen.THEME -> "Theme"
-            Screen.WHEN_OFF -> "When JemRec is off"
-            Screen.SETTINGS_FILE -> "Export or import settings"
-            else -> "Settings"
+            Screen.WHOSE_CALLS -> words(R.string.title_whose_calls)
+            Screen.MESSENGER_CALLS -> words(R.string.title_messenger_calls)
+            Screen.DIAGNOSTICS -> words(R.string.title_diagnostics)
+            Screen.ANSWERING_MACHINE -> words(R.string.title_answering_machine)
+            Screen.TRASH -> words(R.string.title_recently_deleted)
+            Screen.THEME -> words(R.string.title_theme)
+            Screen.WHEN_OFF -> words(R.string.title_when_off)
+            Screen.SETTINGS_FILE -> words(R.string.title_settings_file)
+            else -> words(R.string.title_settings)
         },
         busy = state.busy,
         onBack = { haptics.tap(); vm.back() },

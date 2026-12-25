@@ -13,11 +13,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.setup.Setup
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -65,8 +67,8 @@ object OffReminder {
      *  at how long that takes, not a measurement. */
     internal const val AFTER_MS = 60L * 60 * 1000
 
-    internal const val TITLE = "JemRec is still off"
-    internal const val ACTION = "Turn on"
+    internal val TITLE: String get() = words(R.string.phone_off_title)
+    internal val ACTION: String get() = words(R.string.phone_off_turn_on)
 
     /** The group a reminder posted in a call is put in (AfterCall.silenced). */
     private const val SILENT_GROUP = "jemrec.off.silent"
@@ -146,9 +148,9 @@ object OffReminder {
      *  when it is not: Android cuts a background app off from the recorder's
      *  loopback in Doze and the restricted bucket. */
     internal fun words(answeringMachine: Boolean, needsWifi: Boolean): String = listOfNotNull(
-        "Calls are not being recorded.",
-        "The answering machine is off too.".takeIf { answeringMachine },
-        "Turning JemRec on needs Wi-Fi.".takeIf { needsWifi },
+        words(R.string.phone_off_calls),
+        if (answeringMachine) words(R.string.phone_off_answering) else null,
+        if (needsWifi) words(R.string.phone_off_needs_wifi) else null,
     ).joinToString(" ")
 
     /**

@@ -1,0 +1,577 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Settings screens. A row there is a setting's name and, under it, a line
+  that says what it is set to: that line has room for three lines on a narrow
+  phone, so keep it short. A setting named inside another text is written
+  exactly as its own name (settings_..._title) has it.
+-->
+<resources>
+    <!-- Buttons and marks shared by the Settings screens -->
+    <!-- Button that closes a dialog and changes nothing. -->
+    <string name="settings_cancel">Cancel</string>
+    <!-- Button that closes a dialog where the choice is already made. -->
+    <string name="settings_done">Done</string>
+    <!-- Button that asks Android for a permission: the call log and the contacts. -->
+    <string name="settings_allow">Allow</string>
+    <!-- The arrow at the top of a screen, read out by a screen reader. -->
+    <string name="settings_back">Back</string>
+    <!-- Printed on a switch that is on: a very short word, in capitals. -->
+    <string name="settings_switch_on">ON</string>
+    <!-- Printed on a switch that is off: a very short word, in capitals. -->
+    <string name="settings_switch_off">OFF</string>
+    <!-- Button on a card that asks for something: put it off. -->
+    <string name="settings_notice_not_now">Not now</string>
+    <!-- The x on a tip, read out by a screen reader: put the tip away. -->
+    <string name="settings_tip_dismiss">Dismiss tip</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Show who called</string>
+    <string name="settings_who_text">Each recording labelled with the contact\'s name and photo, or the number, and a warning if a call ever goes by unrecorded. Needs your call log and contacts. Applies to recordings you already have.</string>
+
+    <!-- Settings, the Recording group -->
+    <!-- Heading of a group of settings: how calls are recorded. -->
+    <string name="settings_group_recording">Recording</string>
+    <string name="settings_automatic_title">Automatic recording</string>
+    <!-- Automatic recording is on: calls are recorded without asking. -->
+    <string name="settings_automatic_on">Without asking</string>
+    <!-- Automatic recording is off. -->
+    <string name="settings_automatic_off">Asks with a notification as a call starts. Its first seconds are lost</string>
+    <string name="settings_button_title">Record button over calls</string>
+    <!-- Record button over calls, off. -->
+    <string name="settings_button_off">Asks with a button on the call screen instead of a pop-up</string>
+    <!-- Record button over calls, on, but not used now. Automatic recording is a setting. -->
+    <string name="settings_button_waits">Only while Automatic recording is off</string>
+    <!-- Display over other apps is Android's own name for the permission. -->
+    <string name="settings_button_refused">Not shown: needs Display over other apps. Switch off and on to allow it</string>
+    <!-- Record button over calls, on. -->
+    <string name="settings_button_on">Stays on the call screen until you answer it or the call ends</string>
+    <!-- A switch: whether ordinary phone calls are recorded, as against messenger calls. -->
+    <string name="settings_phone_title">Phone calls</string>
+    <!-- Phone calls, on: they are recorded. -->
+    <string name="settings_phone_recorded">Recorded. Turn off if your phone records them itself</string>
+    <!-- Phone calls, on: JemRec asks about each one. -->
+    <string name="settings_phone_asked">Asked about. Turn off if your phone records them itself</string>
+    <!-- Phone calls, off: they are not recorded. -->
+    <string name="settings_phone_off">Not recorded</string>
+    <string name="settings_phone_off_messengers">Not recorded. Messenger calls still are</string>
+    <string name="settings_phone_off_machine">Not recorded. The answering machine still takes messages</string>
+    <!-- Under Phone calls or Whose calls to record, in red: as set, nothing is recorded. -->
+    <string name="settings_nothing_recorded">No call will be recorded</string>
+    <string name="settings_rules_title">Whose calls to record</string>
+    <string name="settings_machine_title">Answering machine</string>
+    <string name="settings_messengers_title">Messenger calls</string>
+    <string name="settings_tracking_title">Exact call tracking</string>
+    <!-- Exact call tracking, on. "At the answer": the moment the call is answered. -->
+    <string name="settings_tracking_on">Starts each recording at the answer, and skips calls nobody answered</string>
+    <!-- Exact call tracking, off. -->
+    <string name="settings_tracking_off">Recordings start when a call does, ringing included</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Turn off the answering machine too?</string>
+    <!-- Answering machine, at the end, is the setting's name. -->
+    <string name="settings_tracking_ask_text">The answering machine needs exact call tracking to answer calls, so it goes off with it. Turning tracking back on leaves the machine off: switch it on again in Answering machine.</string>
+    <!-- Button: turn off exact call tracking and the answering machine. -->
+    <string name="settings_tracking_ask_both">Turn both off</string>
+
+    <!-- Settings, the Look group -->
+    <!-- Heading of a group of settings: how JemRec looks. -->
+    <string name="settings_group_look">Look</string>
+    <string name="settings_theme_title">Theme</string>
+    <!-- A row that opens Android's own page where JemRec's language is chosen. -->
+    <string name="settings_language_title">Language</string>
+
+    <!-- Settings, the Playing group -->
+    <!-- Heading of a group of settings: how recordings are played. -->
+    <string name="settings_group_playing">Playing</string>
+    <!-- A setting, and the title of its dialog: where recordings play, the loudspeaker or the earpiece. -->
+    <string name="settings_play_title">Play recordings</string>
+    <string name="settings_play_intro">Headphones or Bluetooth, when they are in, always come first. The player\'s button moves the recording playing, until the next.</string>
+    <!-- Recordings play through this. -->
+    <string name="settings_play_loudspeaker">Loudspeaker</string>
+    <!-- Recordings play through the loudspeaker, and through the earpiece while the phone is held to the ear. -->
+    <string name="settings_play_both">Loudspeaker, earpiece at your ear</string>
+    <!-- Recordings play through this: the small speaker held to the ear in a call. -->
+    <string name="settings_play_earpiece">Earpiece</string>
+    <!-- Under Loudspeaker. -->
+    <string name="settings_play_loudspeaker_detail">Holding the phone to your ear changes nothing</string>
+    <!-- Under "Loudspeaker, earpiece at your ear". -->
+    <string name="settings_play_both_detail">Hold the phone to your ear for the earpiece, lower it for the loudspeaker</string>
+    <!-- Under Earpiece: recordings stay on it. -->
+    <string name="settings_play_earpiece_detail">Never moves to the loudspeaker by itself</string>
+    <!-- A switch, for headphones: both people of a call are heard in the left ear and in the right. -->
+    <string name="settings_both_ears_title">Both sides in both ears</string>
+    <string name="settings_both_ears_on">Each ear hears the whole call</string>
+    <string name="settings_both_ears_off">Each side of the call in its own ear, as recorded</string>
+
+    <!-- Settings, the Saving group -->
+    <!-- Heading of a group of settings: how recordings are kept. -->
+    <string name="settings_group_saving">Saving</string>
+    <!-- A setting, and the title of its dialog. The folder's name is under it. -->
+    <string name="settings_folder_title">Saving to</string>
+    <!-- Recordings is the folder's name on the phone. -->
+    <string name="settings_folder_default">The phone\'s standard Recordings folder. Any file manager or music app can open these.</string>
+    <!-- Under the folder's name. Recordings is the standard folder's name on the phone. -->
+    <string name="settings_folder_lost">A folder you chose - but JemRec can no longer reach it: moved, deleted, its drive taken out, or its access taken back. Until you choose it again, new recordings go to the standard Recordings folder, and the ones in it do not show.</string>
+    <!-- Under the folder's name: it is not the standard one. -->
+    <string name="settings_folder_chosen">A folder you chose.</string>
+    <!-- Button: choose another folder. -->
+    <string name="settings_folder_change">Change</string>
+    <!-- Button: go back to the standard folder. -->
+    <string name="settings_folder_use_default">Use default</string>
+    <!-- A setting, and the title of its dialog: how recordings' files are named. -->
+    <string name="settings_names_title">File names</string>
+    <!-- How files are named: by the call's date and time. -->
+    <string name="settings_names_date">Date and time</string>
+    <!-- How files are named: the date and time, then who called. -->
+    <string name="settings_names_caller">With the caller</string>
+    <!-- How files are named: the date and time, then the phone number. -->
+    <string name="settings_names_number">With the phone number</string>
+    <!-- How files are named: as the Phone app on Honor phones expects. -->
+    <string name="settings_names_honor">For Honor\'s Phone app</string>
+    <!-- Under File names, in red: what the choice still needs. -->
+    <string name="settings_names_needs_call_log">Needs your call log. Named by date and time until then.</string>
+    <!-- Under File names, in red. %1$s: a folder, Sounds/CallRecord. -->
+    <string name="settings_names_needs_folder">Not saving to %1$s yet</string>
+    <!-- In the dialog, about "Date and time": what the name says. -->
+    <string name="settings_names_about_date">When the call began, and which way it went.</string>
+    <!-- In the dialog, about "With the caller". "The same": the date, the time and which way the call went. -->
+    <string name="settings_names_about_caller">The same, then the contact\'s name or the number - easier to find in a file manager or on a computer.</string>
+    <!-- In the dialog, about "With the phone number". "The same": the date, the time and which way the call went. -->
+    <string name="settings_names_about_number">The same, then the number with its country code, even a contact\'s - for a program that sorts recordings by number. A hidden number leaves the date and time; a messenger call has no number, so its name ends with the app.</string>
+    <!-- In the dialog, about "For Honor's Phone app". %1$s: a folder, Sounds/CallRecord. -->
+    <string name="settings_names_about_honor">The name Honor\'s own recorder uses. Honor\'s Phone app then shows a play button on the call in its history - as long as the recordings are in %1$s.</string>
+    <!-- Follows each of the four above. -->
+    <string name="settings_names_about_new_only">New recordings only: the ones you have keep their names.</string>
+    <!-- In the dialog, in red, over the button Allow. -->
+    <string name="settings_names_ask_call_log">Needs your call log, to know who each call was with. Until then, recordings are named by date and time.</string>
+    <!-- In the dialog, in red. %1$s: a folder, Sounds/CallRecord. %2$s, %3$s: the buttons of Android's own folder picker (phone_menu_use_folder, phone_menu_allow). -->
+    <string name="settings_names_ask_folder">Recordings are not going to %1$s yet. Choose it, then tap %2$s and %3$s.</string>
+    <!-- Button: opens Android's folder picker. -->
+    <string name="settings_names_choose_folder">Choose the folder</string>
+    <!-- A setting, and the title of its dialog: how good recordings sound, and how big they are. -->
+    <string name="settings_quality_title">Quality</string>
+    <!-- Under Quality. %1$s: the quality chosen, as named below (Smallest, Standard...). %2$s: a number. -->
+    <string name="settings_quality_summary">%1$s, about %2$s MB an hour</string>
+    <string name="settings_quality_intro">For calls recorded from now on. Recordings already made keep theirs.</string>
+    <!-- A quality: the smallest files. -->
+    <string name="settings_quality_smallest">Smallest</string>
+    <!-- A quality. -->
+    <string name="settings_quality_standard">Standard</string>
+    <!-- A quality. -->
+    <string name="settings_quality_high">High</string>
+    <!-- A quality: the best. -->
+    <string name="settings_quality_highest">Highest</string>
+    <!-- Under a quality in the dialog. %1$s and %2$s: numbers. -->
+    <string name="settings_quality_detail">%1$s kbps, about %2$s MB an hour.</string>
+    <!-- Under Smallest. %1$s and %2$s: numbers. "The two sides": the voices of the two people. -->
+    <string name="settings_quality_detail_smallest">%1$s kbps, about %2$s MB an hour. The two sides of a call may blend into one.</string>
+    <!-- Under Highest. %1$s and %2$s: numbers. JemRec 1.2 is a version. -->
+    <string name="settings_quality_detail_highest">%1$s kbps, about %2$s MB an hour, as every recording was before JemRec 1.2.</string>
+    <!-- A setting, and the title of its dialog. -->
+    <string name="settings_old_title">Auto-delete old recordings</string>
+    <!-- A setting, and the title of its dialog. -->
+    <string name="settings_short_title">Auto-delete short calls</string>
+    <!-- In both auto-delete dialogs. Recently deleted is a row's name. %1$s: a number of days, always 30. -->
+    <string name="settings_auto_delete_intro">Recordings you mark to keep are never removed. Anything removed waits in Recently deleted for %1$s days first.</string>
+    <!-- Auto-delete old recordings: they are not deleted at any age. -->
+    <string name="settings_old_never">Never</string>
+    <!-- Auto-delete old recordings: which are deleted. -->
+    <string name="settings_old_6_months">Older than 6 months</string>
+    <!-- Auto-delete old recordings: which are deleted. -->
+    <string name="settings_old_1_year">Older than 1 year</string>
+    <!-- Auto-delete old recordings: which are deleted. %1$s: 30 or 90. -->
+    <plurals name="settings_old_days">
+        <item quantity="one">Older than %1$s day</item>
+        <item quantity="other">Older than %1$s days</item>
+    </plurals>
+    <!-- Auto-delete short calls: they are not deleted. -->
+    <string name="settings_short_off">Off</string>
+    <!-- Auto-delete short calls: which are deleted. %1$s: 5, 10 or 30. -->
+    <plurals name="settings_short_seconds">
+        <item quantity="one">Shorter than %1$s second</item>
+        <item quantity="other">Shorter than %1$s seconds</item>
+    </plurals>
+    <!-- A row that opens the deleted recordings. -->
+    <string name="settings_trash_title">Recently deleted</string>
+    <!-- Under Recently deleted: there are none. -->
+    <string name="settings_trash_empty">Empty</string>
+    <!-- Under Recently deleted. %1$s: how many recordings. %2$s: a number of days, always 30. -->
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s recording, restorable for %2$s days</item>
+        <item quantity="other">%1$s recordings, restorable for %2$s days</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <!-- Heading of a group of settings. -->
+    <string name="settings_group_notifications">Notifications and shortcuts</string>
+    <string name="settings_after_call_title">Show each call when it ends</string>
+    <!-- Show each call when it ends, on. Play, Share and Delete are the notification's buttons. -->
+    <string name="settings_after_call_on">A notification with Play, Share and Delete</string>
+    <!-- Show each call when it ends, off: a notification comes only then. -->
+    <string name="settings_after_call_off">Only when a recording comes out silent</string>
+    <!-- Quick Settings: Android's panel of tiles, pulled down from the top of the screen. -->
+    <string name="settings_tile_title">Quick Settings tile</string>
+    <!-- The tile is already there. -->
+    <string name="settings_tile_added">In your Quick Settings panel</string>
+    <string name="settings_tile_add">Turn recording on and off from the panel. Tap to add it.</string>
+    <string name="settings_tile_by_hand">Edit the Quick Settings panel and drag JemRec into place</string>
+
+    <!-- Settings, the Debugging group -->
+    <!-- Heading of a group of settings: Android's debugging, which JemRec needs. -->
+    <string name="settings_group_debugging">Debugging</string>
+    <!-- A row that opens a screen: what else is switched off when JemRec is. -->
+    <string name="settings_off_title">When JemRec is off</string>
+    <string name="settings_no_wifi_title">Start without Wi-Fi</string>
+    <!-- Start without Wi-Fi, off. "Any network": any the phone joins. -->
+    <string name="settings_no_wifi_off">Turn JemRec on with no Wi-Fi. Opens a debugging port to any network</string>
+    <!-- Start without Wi-Fi, on, the port not open yet. -->
+    <string name="settings_no_wifi_waits">Opens a debugging port the next time JemRec starts on Wi-Fi</string>
+    <!-- Under Start without Wi-Fi, this and those below: what the debugging port is doing. %1$s: the port's number, as 62817. Each has a twin for when the number is not known. -->
+    <string name="settings_port_open">Port %1$s is open to any network. Each restart needs Wi-Fi once</string>
+    <string name="settings_port_open_unnamed">The port is open to any network. Each restart needs Wi-Fi once</string>
+    <!-- Debugging is off now, so the port is shut. %1$s: the port's number. -->
+    <string name="settings_port_opens_again">Port %1$s opens again as JemRec turns on, with or without Wi-Fi</string>
+    <string name="settings_port_opens_again_unnamed">The port opens again as JemRec turns on, with or without Wi-Fi</string>
+    <!-- In red: Android did not open it. %1$s: the port's number. -->
+    <string name="settings_port_not_opened">Port %1$s would not open. JemRec asks again after a restart</string>
+    <string name="settings_port_not_opened_unnamed">The port would not open. JemRec asks again after a restart</string>
+    <!-- Start without Wi-Fi was switched off; the port closes later. %1$s: the port's number. -->
+    <string name="settings_port_closing">Port %1$s stays open until JemRec is next on Wi-Fi, or a restart</string>
+    <string name="settings_port_closing_unnamed">The port stays open until JemRec is next on Wi-Fi, or a restart</string>
+    <!-- The same, with debugging off now: it opens when debugging is on. %1$s: the port's number. -->
+    <string name="settings_port_closing_shut">Port %1$s opens with debugging until JemRec is next on Wi-Fi</string>
+    <string name="settings_port_closing_shut_unnamed">The port opens with debugging until JemRec is next on Wi-Fi</string>
+    <!-- In red: Android did not close it. %1$s: the port's number. -->
+    <string name="settings_port_not_closed">Port %1$s would not close. It stays open until a restart</string>
+    <string name="settings_port_not_closed_unnamed">The port would not close. It stays open until a restart</string>
+    <!-- The same, with debugging off now: whenever debugging is on, the port is open. %1$s: the port's number. -->
+    <string name="settings_port_not_closed_shut">Port %1$s would not close. Debugging opens it until a restart</string>
+    <string name="settings_port_not_closed_shut_unnamed">The port would not close. Debugging opens it until a restart</string>
+    <!-- Another app or a computer opened it. %1$s: the port's number. -->
+    <string name="settings_port_theirs">Port %1$s is not JemRec\'s: open to any network until a restart</string>
+    <string name="settings_port_theirs_unnamed">The port is not JemRec\'s: open to any network until a restart</string>
+    <!-- The same, with debugging off now. %1$s: the port's number. -->
+    <string name="settings_port_theirs_shut">Port %1$s is not JemRec\'s. Debugging opens it until a restart</string>
+    <string name="settings_port_theirs_shut_unnamed">The port is not JemRec\'s. Debugging opens it until a restart</string>
+    <!-- A switch: hides Android's own notification that says debugging is on. -->
+    <string name="settings_hide_title">Hide the debugging notification</string>
+    <!-- "An allowed computer": one the user let use this phone's debugging. -->
+    <string name="settings_hide_summary">{usb_debugging} stays on to record: an allowed computer can connect</string>
+    <!-- Under a switch that needs access to notifications, in red. -->
+    <string name="settings_grant_no_answer">Not turned on: the recorder did not answer. Try again once it runs</string>
+    <!-- Under a switch that needs access to notifications, in red. -->
+    <string name="settings_grant_refused">Not turned on: Android refused it</string>
+    <!-- A switch: JemRec's pairing with the phone's debugging does not run out. -->
+    <string name="settings_paired_title">Keep JemRec paired</string>
+    <!-- Keep JemRec paired, in red. -->
+    <string name="settings_paired_refused">Could not change this: Android refused it</string>
+    <!-- Keep JemRec paired: the switch itself turns on then. -->
+    <string name="settings_paired_turns_on">Turns on when the recorder is running again</string>
+    <!-- Keep JemRec paired: the switch itself turns off then. -->
+    <string name="settings_paired_turns_off">Turns off when the recorder is running again</string>
+    <!-- Keep JemRec paired, on. "Off": switching it off. "Old ones": old pairings. -->
+    <string name="settings_paired_on">Keeps every pairing and allowed computer. Off drops old ones at once</string>
+    <!-- Keep JemRec paired, off. %1$s: a number of days, mostly 7. -->
+    <plurals name="settings_paired_off">
+        <item quantity="one">Android forgets JemRec\'s pairing %1$s day after it is made: pair again</item>
+        <item quantity="other">Android forgets JemRec\'s pairing %1$s days after it is made: pair again</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <!-- Heading of a group: JemRec's settings saved to a file, or taken from one. -->
+    <string name="settings_group_file">Your settings</string>
+    <string name="settings_file_title">Export or import settings</string>
+    <!-- When exporting or importing settings is of use. -->
+    <string name="settings_file_summary">For a new phone, or after a reinstall</string>
+    <!-- After an import. %1$s: how many things the user still has to do by hand on that screen. -->
+    <plurals name="settings_file_left">
+        <item quantity="one">%1$s thing left to do here</item>
+        <item quantity="other">%1$s things left to do here</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <!-- Heading of a group of settings. -->
+    <string name="settings_group_troubleshooting">Troubleshooting</string>
+    <!-- A row that opens the phone's own screen for apps that start by themselves. -->
+    <string name="settings_survive_title">Survive a restart</string>
+    <!-- %1$s: the name of a screen in the phone's settings (App launch, Autostart, Battery...). -->
+    <string name="settings_survive_summary">Allow JemRec in %1$s, so it starts after a reboot and keeps running</string>
+    <!-- The same, where that screen's name is not known. -->
+    <string name="settings_survive_summary_any">Allow JemRec in the app\'s start-up settings, so it starts after a reboot and keeps running</string>
+    <string name="settings_mono_title">Phone calls in mono</string>
+    <!-- Phone calls in mono, on. "Both sides": both people's voices. -->
+    <string name="settings_mono_on">Both sides in one channel. Turn off if calls come out silent</string>
+    <!-- Phone calls in mono, off. -->
+    <string name="settings_mono_off">Turn on if phone calls have only your voice</string>
+    <!-- A row that opens a screen for finding out what is wrong. -->
+    <string name="settings_diagnostics_title">Diagnostics</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <!-- A row, in red. -->
+    <string name="settings_fresh_title">Start fresh</string>
+    <string name="settings_fresh_summary">Set JemRec up again from the first step. Your recordings are kept.</string>
+    <!-- Title of the dialog that asks first. -->
+    <string name="settings_fresh_ask_title">Start fresh?</string>
+    <!-- Button in the dialog: do it. -->
+    <string name="settings_fresh_confirm">Start fresh</string>
+    <!-- In the dialog, on Android 13 and later. -->
+    <string name="settings_fresh_does">JemRec will hand back the permissions you allowed, turn {wireless_debugging} off, forget its pairing and stop the recorder.</string>
+    <!-- In the dialog, on Android 12. -->
+    <string name="settings_fresh_does_12">JemRec will turn {wireless_debugging} off, forget its pairing and stop the recorder.</string>
+    <!-- Follows either of the two above. -->
+    <string name="settings_fresh_setup">Setup starts again from the first step.</string>
+    <!-- In the dialog, on Android 12. -->
+    <string name="settings_fresh_permissions_12">Android 12 does not let an app hand back the permissions you allowed: take them back in Android\'s settings, {app_info}, {permissions}, if you want them gone.</string>
+    <!-- In the dialog. Between the dashes: the two things setup was allowed. -->
+    <string name="settings_fresh_stays">What setup granted over debugging - changing settings, and notification access - stays until you uninstall JemRec, which does not use it until you set it up again.</string>
+    <!-- In the dialog. -->
+    <string name="settings_fresh_closes">The app will close. Open it again to set it up.</string>
+    <!-- In the dialog, its last line. -->
+    <string name="settings_fresh_recordings">Your recordings are NOT deleted.</string>
+
+    <!-- Settings, the About group -->
+    <!-- Heading of a group: about the app. -->
+    <string name="settings_group_about">About</string>
+    <!-- The version's number is under it. -->
+    <string name="settings_version_title">JemRec version</string>
+    <!-- A row that opens the page of the newest version. -->
+    <string name="settings_newest_title">Newest version</string>
+    <!-- Where Newest version opens. -->
+    <string name="settings_newest_summary">On GitHub, in your browser</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <!-- Not used while the setting Phone calls is off. -->
+    <string name="settings_rules_row_phone_off">Not used for recording while Phone calls is off</string>
+    <!-- Not used while the setting Automatic recording is off. -->
+    <string name="settings_rules_row_asks">Not used for recording while Automatic recording is off</string>
+    <!-- Whose calls are recorded: everyone's. -->
+    <string name="settings_rules_row_every">Every call</string>
+    <!-- Whose calls are recorded. -->
+    <string name="settings_rules_row_contacts">Your contacts, not other numbers</string>
+    <!-- Whose calls are recorded. %1$s: how many contacts are left out. -->
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">Everyone but %1$s contact</item>
+        <item quantity="other">Everyone but %1$s contacts</item>
+    </plurals>
+    <!-- Whose calls are recorded. %1$s: how many contacts are left out. -->
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">Your contacts but %1$s contact, not other numbers</item>
+        <item quantity="other">Your contacts but %1$s contacts, not other numbers</item>
+    </plurals>
+    <!-- Whose calls are recorded. -->
+    <string name="settings_rules_row_strangers">Only numbers not in your contacts</string>
+    <!-- Whose calls are recorded. %1$s: how many contacts were chosen. -->
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s contact, and numbers not in your contacts</item>
+        <item quantity="other">%1$s contacts, and numbers not in your contacts</item>
+    </plurals>
+    <!-- Whose calls are recorded. %1$s: how many contacts were chosen. -->
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">Only %1$s contact</item>
+        <item quantity="other">Only %1$s contacts</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <!-- "This": what is chosen on this screen. -->
+    <string name="settings_rules_phone_off">Phone calls are not recorded, so for now this decides only whom the answering machine answers, if it is on.</string>
+    <!-- "This": what is chosen on this screen. -->
+    <string name="settings_rules_asks">JemRec asks about each call, so for now this decides only whom the answering machine answers, if it is on.</string>
+    <string name="settings_rules_every">Every call is recorded.</string>
+    <string name="settings_rules_contacts">Calls with your contacts are recorded. Other numbers are not.</string>
+    <!-- %1$s: how many contacts are left out. -->
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">Every call is recorded, except calls with %1$s contact.</item>
+        <item quantity="other">Every call is recorded, except calls with %1$s contacts.</item>
+    </plurals>
+    <!-- %1$s: how many contacts are left out. -->
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">Calls with your contacts are recorded, except %1$s contact. Other numbers are not.</item>
+        <item quantity="other">Calls with your contacts are recorded, except %1$s contacts. Other numbers are not.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Only calls with numbers not in your contacts are recorded.</string>
+    <!-- %1$s: how many contacts were chosen. -->
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">Calls with %1$s contact, and with numbers not in your contacts, are recorded.</item>
+        <item quantity="other">Calls with %1$s contacts, and with numbers not in your contacts, are recorded.</item>
+    </plurals>
+    <!-- %1$s: how many contacts were chosen. -->
+    <plurals name="settings_rules_some">
+        <item quantity="one">Only calls with %1$s contact are recorded.</item>
+        <item quantity="other">Only calls with %1$s contacts are recorded.</item>
+    </plurals>
+    <!-- In red. "As set": with what is chosen on this screen. -->
+    <string name="settings_rules_nothing">As set, no call will be recorded.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">No call is left out. To leave some out - record only your contacts\' calls, say, or everyone\'s but a few people\'s - JemRec needs to read your call log and contacts, to tell who a call was with.</string>
+    <!-- Follows a sentence that ends "...this decides only whom the answering machine answers, if it is on." -->
+    <string name="settings_rules_needs_access_machine">For that, JemRec needs to read your call log and contacts, to tell who is calling.</string>
+    <!-- Follows either of the two above. "Until it can": until JemRec can read them. -->
+    <string name="settings_rules_machine_waits">Until it can, the answering machine answers nobody.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <!-- Heading over four buttons: All, All but, Only, None. -->
+    <string name="settings_rules_contacts_heading">Your contacts</string>
+    <!-- Button, about your contacts: record calls with all of them. The four share one line: about eight letters each. -->
+    <string name="settings_rules_choice_all">All</string>
+    <!-- Button, about your contacts: all of them but those listed below it. -->
+    <string name="settings_rules_choice_all_but">All but</string>
+    <!-- Button, about your contacts: only those listed below it. -->
+    <string name="settings_rules_choice_only">Only</string>
+    <!-- Button, about your contacts: calls with none of them. -->
+    <string name="settings_rules_choice_none">None</string>
+    <!-- Over the list of contacts, which is empty. -->
+    <string name="settings_rules_add_left_out">Add the contacts whose calls to leave out.</string>
+    <!-- Over the list of contacts, which is empty. -->
+    <string name="settings_rules_add_recorded">Add the contacts whose calls to record.</string>
+    <!-- Over the list of contacts. -->
+    <string name="settings_rules_listed_left_out">Calls with these contacts are not recorded</string>
+    <!-- Over the list of contacts. -->
+    <string name="settings_rules_listed_recorded">Calls with these contacts are recorded</string>
+    <!-- Over the list of contacts, which is empty. -->
+    <string name="settings_rules_add_not_answered">Add the contacts the answering machine should not answer.</string>
+    <!-- Over the list of contacts, which is empty. -->
+    <string name="settings_rules_add_answered">Add the contacts the answering machine should answer.</string>
+    <!-- Over the list of contacts. -->
+    <string name="settings_rules_listed_not_answered">The answering machine should not answer these contacts</string>
+    <!-- Over the list of contacts. -->
+    <string name="settings_rules_listed_answered">The answering machine should answer these contacts</string>
+    <!-- The x beside a contact in the list, read out by a screen reader. %1$s: the contact's name. -->
+    <string name="settings_rules_remove">Remove %1$s</string>
+    <!-- The list's last row: opens the phone's contacts. -->
+    <string name="settings_rules_add">Add a contact</string>
+    <!-- Heading: those who are not in the contacts. -->
+    <string name="settings_rules_others_heading">Everyone else</string>
+    <!-- A switch: record calls with these too. -->
+    <string name="settings_rules_others_title">Numbers not in your contacts</string>
+    <!-- Goes on from "Numbers not in your contacts", under it. -->
+    <string name="settings_rules_others_summary">And hidden numbers</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <!-- Phone calls and Automatic recording are settings. "This": what is chosen on this screen. -->
+    <string name="settings_rules_foot_both_off">With Phone calls and Automatic recording on, this also decides which calls are recorded.</string>
+    <!-- Phone calls is a setting. -->
+    <string name="settings_rules_foot_phone_off">With Phone calls on, this also decides which calls are recorded.</string>
+    <!-- Automatic recording is a setting. -->
+    <string name="settings_rules_foot_asks">With Automatic recording on, this also decides which calls are recorded.</string>
+    <!-- "One left out here": a call that this screen's choices leave out. -->
+    <string name="settings_rules_foot_tracked">JemRec looks up who a call is with as it rings, and one left out here leaves no recording. If the lookup fails, the call is recorded.</string>
+    <!-- "One left out here": a call that this screen's choices leave out. -->
+    <string name="settings_rules_foot_untracked">Who a call was with is only known once it ends, from the call log. So one left out here is recorded all the same, and deleted as it ends, before it is saved. If the call log has no entry for it, or another call came during it, the recording stays.</string>
+
+    <!-- Messenger calls -->
+    <!-- Under the row in Settings: this phone's Android is older. -->
+    <string name="settings_messengers_old_android">Needs Android 14 or later</string>
+    <!-- Under the row in Settings. -->
+    <string name="settings_messengers_none">None of the supported apps is installed</string>
+    <!-- Under the row in Settings: no messenger's calls are recorded. -->
+    <string name="settings_messengers_off">Off</string>
+    <!-- On its screen. %1$s: the messengers' names, as "WhatsApp, Telegram and Signal". -->
+    <string name="settings_messengers_cannot">%1$s calls cannot be recorded on this phone: its Android does not let the recorder copy another app\'s call audio. Android allows it from version 14.</string>
+    <!-- On its screen. %1$s: the messengers' names, as "WhatsApp, Telegram or Signal". -->
+    <string name="settings_messengers_not_here">None of %1$s is on this phone.</string>
+    <!-- Heading over the list of messengers, each with a switch. -->
+    <string name="settings_messengers_apps_heading">Record calls in</string>
+    <!-- Heading over one switch: who called, in messengers. -->
+    <string name="settings_messengers_names_heading">Caller names</string>
+    <!-- A switch: recordings of messenger calls say who called. -->
+    <string name="settings_messengers_names_title">Show who called</string>
+    <!-- Where the caller's name is taken from. -->
+    <string name="settings_messengers_names_summary">From each app\'s call notification</string>
+    <!-- Note at the foot of the screen. "In Recordings": JemRec's own list of them. Whose calls to record is a setting. -->
+    <string name="settings_messengers_foot_both_sides">Both sides are recorded, the way phone calls are. Each app is off until you turn it on. An app can refuse to let its calls be recorded, and Android honours that. Their recordings are in Recordings, marked with the app\'s icon; Whose calls to record does not apply to them - the switch for each app is the rule.</string>
+    <!-- Note at the foot of the screen. -->
+    <string name="settings_messengers_foot_names">These are not phone calls, so JemRec does not look them up in the call log; only the app\'s own call notification says who it was. Reading it takes notification access, which Android grants to all notifications - JemRec keeps just the caller\'s name, from these apps\' call notifications.</string>
+
+    <!-- Diagnostics -->
+    <!-- The recorder is the part of JemRec that records: its state, here and in the two below. Also under the row Diagnostics in Settings. -->
+    <string name="settings_recorder_checking">Checking the recorder</string>
+    <string name="settings_recorder_running">Recorder running</string>
+    <string name="settings_recorder_not_running">Recorder not running</string>
+    <!-- ADB: Android's debugging connection. "Only needed": the session is. -->
+    <string name="settings_diagnostics_adb_open">ADB session open. Only needed to start the recorder.</string>
+    <!-- "Normal": this is as it should be. -->
+    <string name="settings_diagnostics_adb_none">No ADB session. Normal - it is only needed to start the recorder, which then runs without it.</string>
+    <!-- Button: JemRec tests itself. Shares a line with "Start recorder". -->
+    <string name="settings_diagnostics_self_test">Self-test</string>
+    <!-- Button. -->
+    <string name="settings_diagnostics_start">Start recorder</string>
+    <!-- A row: puts a report about the last call on the clipboard. -->
+    <string name="settings_diagnostics_report_title">Copy a report</string>
+    <!-- What the report holds, and that it holds no names or phone numbers. -->
+    <string name="settings_diagnostics_report_summary">This phone and how its last call was recorded, for a report on GitHub. No names or numbers</string>
+
+    <!-- When JemRec is off -->
+    <!-- One of three choices, also under the row in Settings: only JemRec goes off. -->
+    <string name="settings_off_keep">Keep debugging on</string>
+    <!-- One of three choices, also under the row in Settings. -->
+    <string name="settings_off_hide">Hide {developer_options}</string>
+    <!-- One of three choices, also under the row in Settings. -->
+    <string name="settings_off_all">Turn all debugging off</string>
+    <!-- Under each choice, a label: what else goes off with JemRec follows it. -->
+    <string name="settings_off_label_switches">Switches off:</string>
+    <!-- Under each choice, a label: what turning JemRec back on takes follows it. -->
+    <string name="settings_off_label_back">Back on:</string>
+    <!-- After "Switches off:". -->
+    <string name="settings_off_switches_nothing">nothing else</string>
+    <!-- After "Switches off:". -->
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <!-- After "Switches off:". -->
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <!-- After "Back on:": at once, with Wi-Fi or without. -->
+    <string name="settings_off_back_instantly">instantly, anywhere</string>
+    <!-- After "Back on:": with Wi-Fi or without, in about 15 seconds. -->
+    <string name="settings_off_back_anywhere">anywhere, about 15 s</string>
+    <!-- After "Back on:": only on Wi-Fi, in about 15 seconds. -->
+    <string name="settings_off_back_wifi">needs Wi-Fi, about 15 s</string>
+    <!-- A switch: a reminder that JemRec was left off. -->
+    <string name="settings_off_remind_title">Remind me</string>
+    <string name="settings_off_remind_summary">A notification after an hour, if JemRec is still off</string>
+    <!-- Note at the foot of the screen. "Hide {developer_options}" and "Turn all debugging off" are two of the choices above. -->
+    <string name="settings_off_foot_banks">Some banking apps won\'t open while {developer_options} or debugging is on. Try Hide {developer_options} first; if your bank still refuses, Turn all debugging off. Turning JemRec back on switches back on what it switched off.</string>
+    <!-- Note at the foot of the screen. "The last two choices": of the three above. -->
+    <string name="settings_off_foot_wireless">{wireless_debugging} is off while JemRec runs: JemRec switches it on only for the few seconds it takes to start its recorder. If you switch it on yourself, the last two choices switch it off too.</string>
+    <!-- Note at the foot of the screen. %1$s: the port's number. "Turn all debugging off" is a choice above. -->
+    <string name="settings_off_foot_port">Debugging port %1$s stays open until the phone restarts - while JemRec is off too, unless Turn all debugging off goes with it.</string>
+    <!-- The same, the number not known. -->
+    <string name="settings_off_foot_port_unnamed">The debugging port stays open until the phone restarts - while JemRec is off too, unless Turn all debugging off goes with it.</string>
+    <!-- Note at the foot of the screen. Start without Wi-Fi is a setting. %1$s: the port's number. -->
+    <string name="settings_off_foot_no_wifi">With Start without Wi-Fi on, debugging port %1$s stays open while JemRec is off, unless Turn all debugging off goes with it.</string>
+    <!-- The same, the number not known. -->
+    <string name="settings_off_foot_no_wifi_unnamed">With Start without Wi-Fi on, JemRec\'s debugging port stays open while JemRec is off, unless Turn all debugging off goes with it.</string>
+    <!-- Note at the foot of the screen. Debugging, at the end, is the heading of a group in Settings. -->
+    <string name="settings_off_foot_away">To turn back on away from Wi-Fi after Turn all debugging off, switch on Start without Wi-Fi in Settings, under Debugging.</string>
+    <!-- Note at the foot of the screen. -->
+    <string name="settings_off_foot_next_time">JemRec is off now, so a new choice applies the next time you turn it off.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">All three work the same; only the look changes.</string>
+    <!-- The name of a look: simple, as a voice memo is. The three names share one line of buttons. -->
+    <string name="settings_theme_memo" translatable="false">Memo</string>
+    <!-- The name of a look: a pocket tape recorder. -->
+    <string name="settings_theme_deck" translatable="false">Deck</string>
+    <!-- The name of a look: a sound editor with many tracks. -->
+    <string name="settings_theme_multitrack" translatable="false">Multitrack</string>
+    <!-- About Memo. One line. -->
+    <string name="settings_theme_memo_about">Calm and simple, one big record button</string>
+    <!-- About Deck. One line. LCD: its display. REC is printed on its key. -->
+    <string name="settings_theme_deck_about">A pocket recorder, an LCD and a REC key</string>
+    <!-- About Multitrack. One line. -->
+    <string name="settings_theme_multitrack_about">A sound editor, a colour for each caller</string>
+    <!-- Heading over three buttons: Light, Dark, System. -->
+    <string name="settings_theme_light_dark">Light or dark</string>
+    <!-- Button: light colours. The three share one line. -->
+    <string name="settings_theme_light">Light</string>
+    <!-- Button: dark colours. -->
+    <string name="settings_theme_dark">Dark</string>
+    <!-- Button: light or dark as the phone is. -->
+    <string name="settings_theme_system">System</string>
+    <!-- Under Theme in Settings, after the look's name: "Memo · light". -->
+    <string name="settings_theme_light_summary">light</string>
+    <!-- Under Theme in Settings, after the look's name: "Memo · dark". -->
+    <string name="settings_theme_dark_summary">dark</string>
+    <!-- Under Theme in Settings, after the look's name: light or dark as the phone is. -->
+    <string name="settings_theme_system_summary">system default</string>
+    <!-- "The tile": JemRec's in Quick Settings. "Follow the phone": light or dark as the phone is. -->
+    <string name="settings_theme_follow">Notifications and the tile always follow the phone.</string>
+</resources>

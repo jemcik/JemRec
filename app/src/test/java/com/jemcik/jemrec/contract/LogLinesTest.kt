@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.contract
 
+import com.jemcik.jemrec.text.TextFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,9 +25,15 @@ import org.junit.Test
  */
 class LogLinesTest {
 
+    /** The code, and the English text it shows (res/values): the checks read
+     *  a few of Settings' lines too. */
+    private val written: String by lazy {
+        (listOf(Repo.sources) + TextFiles.english.shown).joinToString("\n")
+    }
+
     @Test
     fun everyLineTheChecksMatchIsStillWritten() {
-        val missing = matched().filter { it !in Repo.sources && it !in BUILT && it !in ANDROIDS }
+        val missing = matched().filter { it !in written && it !in BUILT && it !in ANDROIDS }
         assertTrue(
             "The emulator checks match text no source writes as it is, and BUILT does not say how it is built:\n" +
                 missing.joinToString("\n"),
@@ -34,9 +41,30 @@ class LogLinesTest {
         )
     }
 
+    /**
+     * A number with a decimal point, or a date, is written in a language
+     * named: with none, "%.1f" takes the phone's or JemRec's own, and "7.7s"
+     * was "7,7s" in Ukrainian, which the checks looking for the line missed
+     * (Android 12 emulator, 2026-12-23).
+     */
+    @Test
+    fun aNumberIsWrittenTheSameInEveryLanguage() {
+        val written = Regex("""%(?:\d+\\?\$)?[-+0-9.,]*[feEgGt][^"\n]*"[^"\n]*?\)?\s*\.format\(\s*([\w.]+)""")
+        assertEquals("7,7s", "%.1fs".format(java.util.Locale.forLanguageTag("uk"), 7.7))
+        assertEquals(listOf("seconds"), written.findAll("\"%d packets, %.1fs from %s\".format(seconds, 1)").map { it.groupValues[1] }.toList())
+        assertEquals(listOf("n"), written.findAll("(\"%.1fs of a call\").format(n)").map { it.groupValues[1] }.toList())
+        // A line written in two pieces is one.
+        val code = (Repo.app + "\n" + Repo.recorder).replace(Regex("\"\\s*\\+\\s*\""), "")
+        val found = written.findAll(code).toList()
+        assertTrue("Nothing found: the pattern is broken", found.size >= 5)
+        assertEquals(emptyList<String>(), found.filter { !it.groupValues[1].contains(Regex("Locale|locale")) }.map { it.value })
+        val java = Regex("""String\.format\(\s*"[^"\n]*%[-+0-9.,]*[feEgGt]""").findAll(code)
+        assertEquals("String.format with no Locale", emptyList<String>(), java.map { it.value }.toList())
+    }
+
     @Test
     fun everyPieceABuiltLineIsMadeOfIsStillInTheSources() {
-        val missing = BUILT.flatMap { (line, pieces) -> pieces.filter { it !in Repo.sources }.map { "$line <- $it" } }
+        val missing = BUILT.flatMap { (line, pieces) -> pieces.filter { it !in written }.map { "$line <- $it" } }
         assertTrue("A built line lost a piece:\n" + missing.joinToString("\n"), missing.isEmpty())
     }
 
@@ -169,6 +197,13 @@ class LogLinesTest {
             // ours (review r11c, L2).
             "Process:",
             "Timestamp:",
+            // The notification dump's heading of an app's own settings, read
+            // by the language check for the channels' names (channel_names,
+            // 1.25): Android's.
+            "AppSettings:",
+            // What the check's own probe says once it has set the phone's
+            // language (LanguageProbe, 1.25).
+            "the phone's language",
             // Android's refusal of a moved folder, in the exception the app
             // logs (folder_out_of_reach on 17, 1.19.2).
             "Permission Denial: opening provider com.android.externalstorage",
@@ -358,8 +393,8 @@ class LogLinesTest {
                 // someone else opened (PortChange.changePort).
                 "opening port" to listOf("\"revive: \${if (open) \"opening\" else \"closing\"} port \$port, adbd said \""),
                 // port_number_own and port_other_used: Settings' line names the
-                // port by its number (startWithoutWifiSummary, portName).
-                "Port 5555" to listOf("number?.let { \"Port \$it\" }"),
+                // port by its number (startWithoutWifiSummary).
+                "Port 5555" to listOf("Port %1\$s is open to any network"),
                 // session_proof: a connect on the classic door let go
                 // (AdbTransport.connect's check, ConnectOp's report), and the
                 // proof's own line with its time (AdbTransport.prove).

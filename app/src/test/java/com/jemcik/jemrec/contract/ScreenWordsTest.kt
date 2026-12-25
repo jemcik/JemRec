@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.contract
 
+import com.jemcik.jemrec.text.TextFiles
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,11 +88,14 @@ class ScreenWordsTest {
         assertTrue("No longer written by the app: $stale", stale.isEmpty())
     }
 
-    /** What the app writes: its string literals, those joined by `+` as one
-     *  - not its code, where a word may stand as a name (review round 9). */
+    /** What the app writes: its English text (res/values), Android's menus
+     *  named in it as in English - and its string literals, those joined by
+     *  `+` as one - not its code, where a word may stand as a name (review
+     *  round 9). */
     private val written: String by lazy {
         val joined = Repo.app.replace(Regex(""""\s*\+\s*""""), "")
-        Regex(""""((?:[^"\\\n]|\\.)*)"""").findAll(joined).joinToString("\n") { it.groupValues[1] }
+        val literals = Regex(""""((?:[^"\\\n]|\\.)*)"""").findAll(joined).map { it.groupValues[1] }
+        (literals + TextFiles.english.shown).joinToString("\n")
     }
 
     @Test fun everyWordTheChecksWaitForIsStillWritten() {

@@ -6,14 +6,16 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.text.words
 
 /** A choice's name: the row in Settings shows it as the setting's value, the
  *  screen as the choice - one wording, so the two cannot drift. */
 internal fun offModeTitle(mode: OffMode): String = when (mode) {
-    OffMode.KEEP_DEBUGGING -> "Keep debugging on"
-    OffMode.HIDE_DEVELOPER_OPTIONS -> "Hide Developer options"
-    OffMode.ALL_DEBUGGING_OFF -> "Turn all debugging off"
+    OffMode.KEEP_DEBUGGING -> words(R.string.settings_off_keep)
+    OffMode.HIDE_DEVELOPER_OPTIONS -> words(R.string.settings_off_hide)
+    OffMode.ALL_DEBUGGING_OFF -> words(R.string.settings_off_all)
 }
 
 /**
@@ -33,16 +35,17 @@ internal fun offModeTitle(mode: OffMode): String = when (mode) {
  */
 internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, String>> = when (mode) {
     OffMode.KEEP_DEBUGGING -> listOf(
-        "Switches off:" to "nothing else",
-        "Back on:" to "instantly, anywhere",
+        words(R.string.settings_off_label_switches) to words(R.string.settings_off_switches_nothing),
+        words(R.string.settings_off_label_back) to words(R.string.settings_off_back_instantly),
     )
     OffMode.HIDE_DEVELOPER_OPTIONS -> listOf(
-        "Switches off:" to "Developer options",
-        "Back on:" to "instantly, anywhere",
+        words(R.string.settings_off_label_switches) to words(R.string.settings_off_switches_hide),
+        words(R.string.settings_off_label_back) to words(R.string.settings_off_back_instantly),
     )
     OffMode.ALL_DEBUGGING_OFF -> listOf(
-        "Switches off:" to "Developer options, USB debugging",
-        "Back on:" to "${if (portSet) "anywhere" else "needs Wi-Fi"}, about 15 s",
+        words(R.string.settings_off_label_switches) to words(R.string.settings_off_switches_all),
+        words(R.string.settings_off_label_back) to
+            words(if (portSet) R.string.settings_off_back_anywhere else R.string.settings_off_back_wifi),
     )
 }
 
@@ -77,8 +80,8 @@ fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifi
             SettingsGroup {
                 row {
                     SwitchRow(
-                        title = "Remind me",
-                        summary = "A notification after an hour, if JemRec is still off",
+                        title = words(R.string.settings_off_remind_title),
+                        summary = words(R.string.settings_off_remind_summary),
                         checked = state.offReminder,
                         onCheckedChange = vm::setOffReminder,
                     )
@@ -102,26 +105,17 @@ fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifi
  * off switched off, whatever this says by then.
  */
 internal fun whenOffFooter(state: UiState): List<String> = listOfNotNull(
-    "Some banking apps won't open while Developer options or debugging is on. Try " +
-        "Hide Developer options first; if your bank still refuses, Turn all " +
-        "debugging off. Turning JemRec back on switches back on what it switched off.",
-    "Wireless debugging is off while JemRec runs: JemRec switches it on only for " +
-        "the few seconds it takes to start its recorder. If you switch it on " +
-        "yourself, the last two choices switch it off too.",
+    words(R.string.settings_off_foot_banks),
+    words(R.string.settings_off_foot_wireless),
     when {
         // Not "is open": with all debugging off adbd is stopped, and nothing
         // listens until On (as the Settings summary says). Someone else's
         // port first: open until a restart whatever the switch says.
         state.portSet && (!state.portOurs || !state.startWithoutWifi) ->
-            "${portWords(state.portNumber).replaceFirstChar { it.uppercase() }} stays open until the phone " +
-                "restarts - while JemRec is off too, unless Turn all debugging off goes with it."
+            state.portNumber?.let { words(R.string.settings_off_foot_port, it) } ?: words(R.string.settings_off_foot_port_unnamed)
         state.startWithoutWifi ->
-            "With Start without Wi-Fi on, ${state.portNumber?.let { portWords(it) } ?: "JemRec's debugging port"} " +
-                "stays open while JemRec is off, unless Turn all debugging off goes with it."
-        else ->
-            "To turn back on away from Wi-Fi after Turn all debugging off, switch on " +
-                "Start without Wi-Fi in Settings, under Debugging."
+            state.portNumber?.let { words(R.string.settings_off_foot_no_wifi, it) } ?: words(R.string.settings_off_foot_no_wifi_unnamed)
+        else -> words(R.string.settings_off_foot_away)
     },
-    "JemRec is off now, so a new choice applies the next time you turn it off."
-        .takeIf { !state.enabled },
+    if (state.enabled) null else words(R.string.settings_off_foot_next_time),
 )

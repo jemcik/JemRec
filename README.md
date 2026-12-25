@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-4317-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-4388-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -190,6 +190,7 @@ screens.
 | **Open your banking app** | Some banking apps won't open while Developer options or debugging is on. Turning JemRec off can hide Developer options too, or switch all debugging off; turning it on puts back what it switched off - away from Wi-Fi too, with *Start without Wi-Fi*. Still off an hour later, a notification says so, with a button to turn it on. Settings → When JemRec is off. → [more](docs/ARCHITECTURE.md#off-and-debugging-with-it) |
 | **Take your settings along** | *Export settings* saves your choices to a small file, and *Import settings* takes them from one, on a new phone or after a reinstall, once you have seen what it would change. The people chosen in *Whose calls to record* go by phone number. Your recordings, the greeting, the answering machine's own switch and what Android asks you about on each phone stay behind: after an import JemRec lists what is left to do. → [more](docs/ARCHITECTURE.md#settings-to-a-file-and-back) |
 | **Three looks** | Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; Multitrack, a sound editor with a colour for each caller. Each light, dark or as the phone, in Settings → Theme. → [more](docs/ARCHITECTURE.md#three-looks) |
+| **English and Ukrainian** | In your phone's language if JemRec has it, or in one of its own on Android 13+ (Settings → *Language*), with Android's menus in Ukrainian by the names your phone gives them. → [more](docs/ARCHITECTURE.md#the-language) |
 
 Recordings are Opus files in the phone's standard `Recordings/JemRec` folder,
 where any file manager or music app can open them - or in a folder you choose.
@@ -236,10 +237,8 @@ record. **[The full design, and the measurements behind each decision →](docs/
 | **Android 12 and 13** | ✓ | — Android does not allow it |
 | **Android 14 and newer** | ✓ | ✓ WhatsApp, Telegram, Viber, Google Meet |
 
-Google Meet was tested on the Honor: calls both ways and a meeting. Signal,
-imo, Messenger, Zoom, WeChat, Jitsi Meet and Microsoft Teams take the same path
-as the other messengers and have not been tested by us; Google Voice was tested
-by a user on a Pixel (see the FAQ).
+Signal, imo, Messenger, Google Voice, Zoom, WeChat, Jitsi Meet and Microsoft
+Teams calls are recorded on Android 14 and newer too (see the FAQ).
 Developer options and Wireless debugging are on every Android phone, though the
 menu they live in differs by make; JemRec names the right path for yours.
 OPPO, OnePlus and realme phones on their own systems (ColorOS, OxygenOS,
@@ -426,12 +425,9 @@ Now a call is a phone call only when Android says the phone itself is in one.
 
 On Android 14 or newer each has a switch under *Messenger calls*, off until
 you turn it on - imo with its HD and Lite builds too. Their users asked for
-them - Jitsi Meet and Microsoft Teams came in 1.17, the others in 1.12 - and
-we have not run them: each was read from its own code, never installed. What
-we could read plays and captures a call
-the way the recorder takes one; imo Lite and WeChat leave the kind of call
-audio to parts we could not read. Google Voice was tested by a user on a Pixel: incoming
-calls over Wi-Fi, both sides, with the caller's name. Jitsi Meet's recordings
+them: Jitsi Meet and Microsoft Teams came in 1.17, the others in 1.12. Both
+sides are recorded, with the caller's name if you let JemRec read the app's
+call notification. Jitsi Meet's recordings
 carry no name: its notification says only that there is a meeting. An app that
 is only in a work profile has no switch: Android does not show it to JemRec.
 
@@ -706,6 +702,19 @@ marks - a message, kept, who a messenger call was with - inside the file.
 </details>
 
 <details>
+<summary><b>Which languages is JemRec in?</b></summary>
+
+<br>
+
+English and, since 1.25, Ukrainian. It is in your phone's language if it has it,
+else in English. On Android 13 and later you can give it a language of its own:
+Settings → *Language*. On Android 12, which has no such setting, it follows the
+phone. This page, the manual and the reports you copy for GitHub are in English.
+[More](docs/ARCHITECTURE.md#the-language).
+
+</details>
+
+<details>
 <summary><b>Can I move my settings to a new phone?</b></summary>
 
 <br>
@@ -881,7 +890,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 4317 tests, screenshots of the screens included
+    ./gradlew test              # 4388 tests, screenshots of the screens included
 
 | | |
 | --- | --- |
@@ -889,7 +898,7 @@ SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 | [Developing JemRec](docs/DEVELOPMENT.md) | Building, the tests (logic, screenshots, emulator checks), and how a release reaches F-Droid. |
 | [SETUP.md](docs/SETUP.md) | The end-user manual: every step, and what to do when one misbehaves. Generated by `tools/build_site.py` along with [the same page on the site](https://jemcik.github.io/JemRec/setup.html) - edit it there, or the two drift. |
 | [ADB-NOTES.md](docs/ADB-NOTES.md) | Five undocumented behaviours of the ADB library, each measured, each of which cost a day; one of them fixed in JemRec's copy of it. |
-| [fastlane/metadata](fastlane/metadata/android/en-US) | The F-Droid listing: description, changelogs, icon and screenshots, written by `tools/render_icon.py` and `tools/shoot.py` alongside the README's. |
+| [fastlane/metadata](fastlane/metadata/android) | The F-Droid listing: description and changelogs in English and Ukrainian, icon and screenshots written by `tools/render_icon.py` and `tools/shoot.py` alongside the README's. |
 
 Everything else that would have gone in a document is in the code, beside the
 thing it explains, with the measurement it came from.

@@ -31,15 +31,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.MemoColors
 import com.jemcik.jemrec.ui.theme.memoColors
@@ -67,11 +69,11 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
     val marks = marks(state, answering)
     val status = recorderStatus(state, marks)
     val (title, titleColor) = when (status) {
-        RecorderStatus.READY -> "Ready to record" to c.ready
-        RecorderStatus.STARTING -> "Starting..." to c.idle
-        RecorderStatus.CHECKING -> "Checking..." to c.idle
-        RecorderStatus.OFF -> "Off" to c.idle
-        RecorderStatus.CANNOT -> "Cannot record" to c.alarm
+        RecorderStatus.READY -> words(R.string.header_memo_ready) to c.ready
+        RecorderStatus.STARTING -> words(R.string.header_memo_starting) to c.idle
+        RecorderStatus.CHECKING -> words(R.string.header_memo_checking) to c.idle
+        RecorderStatus.OFF -> words(R.string.header_memo_off) to c.idle
+        RecorderStatus.CANNOT -> words(R.string.header_memo_cannot) to c.alarm
     }
     Column(
         Modifier
@@ -155,17 +157,17 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
 
 /** Memo's words for what the header asks of the user. */
 private fun memoWords(instruction: Instruction): String = when (instruction) {
-    Instruction.SWITCH_ON -> "Tap the button to record calls"
-    Instruction.SWITCH_ON_OVER_WIFI -> "Debugging off · turn on over Wi-Fi"
-    Instruction.ALLOW_WIFI -> "Tap to allow this Wi-Fi"
+    Instruction.SWITCH_ON -> words(R.string.header_memo_switch_on)
+    Instruction.SWITCH_ON_OVER_WIFI -> words(R.string.header_memo_needs_wifi)
+    Instruction.ALLOW_WIFI -> words(R.string.header_memo_allow_wifi)
     // Short enough for one line on the Honor: "Join any Wi-Fi - it resumes
     // on its own" took two there, and its line kept room for both.
-    Instruction.JOIN_WIFI -> "Join any Wi-Fi to resume"
-    Instruction.PAIR_AGAIN -> "Tap to pair again"
-    Instruction.START_AGAIN -> "Tap to start it again"
-    Instruction.TURN_ON_NOTIFICATIONS -> "Tap to turn on notifications"
-    Instruction.ALLOW_BACKGROUND -> "Battery Restricted · tap to allow"
-    Instruction.CHOOSE_CALLS -> "All calls off · tap to choose"
+    Instruction.JOIN_WIFI -> words(R.string.header_memo_join_wifi)
+    Instruction.PAIR_AGAIN -> words(R.string.header_memo_pair)
+    Instruction.START_AGAIN -> words(R.string.header_memo_start_again)
+    Instruction.TURN_ON_NOTIFICATIONS -> words(R.string.header_memo_notifications)
+    Instruction.ALLOW_BACKGROUND -> words(R.string.header_memo_battery)
+    Instruction.CHOOSE_CALLS -> words(R.string.header_memo_choose_calls)
 }
 
 /** The state: shrunk to fit one line, unless not [fitted] - the full size,
@@ -224,16 +226,16 @@ private fun MemoMarks(c: MemoColors, marks: Marks, modifier: Modifier = Modifier
 /** The mode in words, and which calls it is for where not all are: short
  *  enough for the marks to stay on its line. */
 private fun memoMode(marks: Marks): String = when {
-    marks.phoneCalls -> if (marks.automatic) "Automatic" else "Asks each call"
-    !marks.messengers -> "Messages only"
-    else -> if (marks.automatic) "Messengers only" else "Asks, messengers only"
+    marks.phoneCalls -> if (marks.automatic) words(R.string.header_memo_automatic) else words(R.string.header_memo_asks)
+    !marks.messengers -> words(R.string.header_memo_messages_only)
+    else -> if (marks.automatic) words(R.string.header_memo_messengers_only) else words(R.string.header_memo_asks_messengers)
 }
 
 private fun memoMarkWords(mark: HeaderMark): String = when (mark.setting) {
     Marked.MODE -> ""
-    Marked.ANSWERING -> "Answering machine on"
-    Marked.MESSENGERS -> "Messenger calls on"
-    Marked.AUTO_DELETE -> "Auto-delete after ${ageWords(mark.days)}"
+    Marked.ANSWERING -> words(R.string.header_memo_answering_on)
+    Marked.MESSENGERS -> words(R.string.header_memo_messengers_on)
+    Marked.AUTO_DELETE -> words(R.string.header_memo_auto_delete, ageWords(mark.days))
 }
 
 /**

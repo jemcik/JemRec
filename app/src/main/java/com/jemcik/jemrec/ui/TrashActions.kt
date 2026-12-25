@@ -2,12 +2,16 @@ package com.jemcik.jemrec.ui
 
 import android.app.Application
 import android.content.IntentSender
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.BulkDeleteResult
 import com.jemcik.jemrec.recordings.DeleteResult
 import com.jemcik.jemrec.recordings.MediaStoreRecordings
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.strung
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,7 +59,7 @@ internal class TrashActions(
             is DeleteResult.NeedsConsent -> askAndroid(result.request, refused = RESTORE_CANCELLED)
             // A snackbar too, as Restore all's: the row stayed, and only
             // Diagnostics said why.
-            is DeleteResult.Failed -> log.tell("could not restore ${recording.name}: ${result.error.message}")
+            is DeleteResult.Failed -> log.tell(words(R.string.trash_could_not_restore, recording.name, "${result.error.message}"))
         }
         reading.now()
     }
@@ -65,7 +69,7 @@ internal class TrashActions(
         val all = state.value.trashed
         if (all.isEmpty()) return@run
         val result = withContext(Dispatchers.IO) { Trash.restoreAll(app, all) }
-        report(result, done = { "restored $it" }, refused = RESTORE_CANCELLED)
+        report(result, done = { words(R.string.trash_restored, it) }, refused = RESTORE_CANCELLED)
         reading.now()
     }
 
@@ -95,7 +99,7 @@ internal class TrashActions(
                 val result = withContext(Dispatchers.IO) { Trash.deleteForGood(app, still) }
                 // Any list open reads it again (RecordingsList's delete).
                 if (result.deleted > 0) RecordingLibrary.announce("deleted for good")
-                report(result, done = { "deleted for good $it" }, leaving = true, forGood = true)
+                report(result, done = { words(R.string.trash_deleted_for_good, it) }, leaving = true, forGood = true)
                 reading.now()
             } finally {
                 claims.letGo(all)
@@ -113,7 +117,7 @@ internal class TrashActions(
     fun report(
         result: BulkDeleteResult,
         done: (Int) -> String,
-        couldNot: (Int) -> String = { "could not do $it" },
+        couldNot: (Int) -> String = { words(R.string.trash_could_not, it) },
         leaving: Boolean = false,
         refused: String = DELETION_CANCELLED,
         forGood: Boolean = false,
@@ -122,12 +126,14 @@ internal class TrashActions(
         // the count asked to act on, where one found back in the list
         // (Trash.deleteForGood) was counted as asked about (1.19's lows, G4).
         val asked = result.disputed.size
-        val summary = listOfNotNull(
-            done(result.deleted).takeIf { result.deleted > 0 },
-            "asking Android about $asked".takeIf { result.needsConsent != null && asked > 0 },
-            couldNot(result.failed).takeIf { result.failed > 0 },
-        ).joinToString(", ")
-        if (result.failed > 0) log.tell(summary) else if (summary.isNotEmpty()) log.say(summary)
+        val summary = {
+            listOfNotNull(
+                done(result.deleted).takeIf { result.deleted > 0 },
+                words(R.string.trash_asking, asked).takeIf { result.needsConsent != null && asked > 0 },
+                couldNot(result.failed).takeIf { result.failed > 0 },
+            ).let(::strung)
+        }
+        if (result.failed > 0) log.tell(summary()) else Words.inEnglish(summary).takeIf { it.isNotEmpty() }?.let(log::say)
         result.needsConsent?.let {
             askAndroid(it, if (leaving) result.disputed else emptyList(), refused, if (forGood) result.disputedRecordings else emptyList())
         }

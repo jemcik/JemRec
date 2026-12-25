@@ -7,12 +7,15 @@ import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
+import com.jemcik.jemrec.text.phoneName
+import com.jemcik.jemrec.text.words
 
 /**
  * Says so when the recorder is down, instead of leaving the user to find out.
@@ -354,21 +357,17 @@ internal object RecorderHealth {
     @androidx.annotation.VisibleForTesting
     internal fun post(context: Context, problem: Problem, silent: Boolean = false) {
         val (text, button) = when (problem) {
-            Problem.NEEDS_WIFI ->
-                "Calls are not being recorded until the phone is on Wi-Fi for a few seconds. " +
-                    "Any network will do - it does not need internet. JemRec restarts on its own." to null
+            Problem.NEEDS_WIFI -> words(R.string.phone_down_wifi) to null
             Problem.NETWORK_NOT_ALLOWED ->
-                "Android has not allowed Wireless debugging on this Wi-Fi, and JemRec needs it " +
-                    "for a few seconds to restart the recorder. Tap Allow this Wi-Fi, tick Always " +
-                    "allow on this network, and tap Allow." to
-                    ("Allow this Wi-Fi" to DeepLink.intent(context, DeepLink.Kind.ALLOW_WIFI))
+                words(
+                    R.string.phone_down_network, words(R.string.phone_down_allow_wifi),
+                    phoneName(R.string.phone_menu_always_allow_network), phoneName(R.string.phone_menu_allow),
+                ) to
+                    (words(R.string.phone_down_allow_wifi) to DeepLink.intent(context, DeepLink.Kind.ALLOW_WIFI))
             Problem.CANNOT_CONNECT ->
-                "JemRec cannot connect to Wireless debugging. The phone may have forgotten " +
-                    "its pairing. Pairing again takes a minute." to
-                    ("Pair again" to DeepLink.intent(context, DeepLink.Kind.PAIR_AGAIN))
-            Problem.CANNOT_START ->
-                "JemRec could not restart the recorder on this network. Open JemRec, or try " +
-                    "another Wi-Fi network." to null
+                words(R.string.phone_down_connect) to
+                    (words(R.string.setup_pair_again) to DeepLink.intent(context, DeepLink.Kind.PAIR_AGAIN))
+            Problem.CANNOT_START -> words(R.string.phone_down_other) to null
         }
         // The tap: home, whose header says why; the button: the fix.
         val open = PendingIntent.getActivity(context, 0, DeepLink.home(context), PendingIntent.FLAG_IMMUTABLE)
@@ -381,7 +380,7 @@ internal object RecorderHealth {
             android.content.Intent(context, com.jemcik.jemrec.capture.AfterCallReceiver::class.java).setAction(ACTION_DISMISSED),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = AfterCall.problem(context, "JemRec is not recording calls", text, open, button?.first?.let { it to fix!! })
+        val notification = AfterCall.problem(context, words(R.string.phone_down_title), text, open, button?.first?.let { it to fix!! })
             .setOnlyAlertOnce(true)
             .setDeleteIntent(gone)
             .apply {

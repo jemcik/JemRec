@@ -3,13 +3,16 @@ package com.jemcik.jemrec.calls
 import com.jemcik.jemrec.calls.VoipCallNotes.Note
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.RecordingSaver
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 /** Messenger calls: which app a daemon file is, and who and which way from
  *  the app's own call notifications. */
 class VoipTest {
+    @get:Rule val english = EnglishText()
 
     private val viber = "com.viber.voip"
     private val start = 1_795_000_000_000L
@@ -244,9 +247,9 @@ class VoipTest {
         assertEquals(
             "WhatsApp, Telegram, Signal, Viber, Google Meet, imo, Messenger, Google Voice, Zoom, WeChat, " +
                 "Jitsi Meet and Microsoft Teams",
-            VoipApps.names("and"),
+            VoipApps.names(),
         )
-        assertEquals(VoipApps.TAGS.size - 1, VoipApps.names("or").split(", ", " or ").size)
+        assertEquals(VoipApps.TAGS.size - 1, VoipApps.names(or = true).split(", ", " or ").size)
     }
 
     /** Jitsi Meet's call notification names nobody, in any language; Teams'

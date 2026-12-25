@@ -311,6 +311,24 @@ class BatteryHealthTest {
         assertTrue("not said again at the next start", told() == 0)
     }
 
+    /** Put away before 1.25, when what was kept was the English sentence:
+     *  still put away after the update, in any language. */
+    @Test fun notNowHoldsThroughTheUpdate() {
+        setUpAndOn()
+        shadowOf(app.getSystemService(ActivityManager::class.java)).setBackgroundRestricted(true)
+        BatteryHealth.tellIfRestricted(app)
+        // 1.24's own sentence: the English said differently one day, this
+        // still is what a phone has kept.
+        val said = "Android does not let a Restricted app run in the background: a recorder that stops may stay stopped until " +
+            "you open JemRec, missing calls meanwhile, and some calls are saved only when you open it. " +
+            "Allow its background use on App info's battery page."
+        app.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        com.jemcik.jemrec.Prefs.of(app).edit().putString("battery_restricted_dismissed_words", said).commit()
+        assertFalse(BatteryHealth.notice(app, true))
+        org.robolectric.RuntimeEnvironment.setQualifiers("+uk-rUA")
+        assertFalse("in Ukrainian", BatteryHealth.notice(app, true))
+    }
+
     /** Put away, then JemRec switched Off and On: not posted again - the
      *  switch took back what was told and forgot it, the card stayed put
      *  away, and the notification came back with its sound (review round

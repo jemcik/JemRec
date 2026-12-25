@@ -1206,6 +1206,32 @@ class AudioServer(unittest.TestCase):
         self.assertIsNone(ec.audioserver_patchtrack(lines, "11-29 16:58:00.000"))
 
 
+class ScreenBeforeEachCheck(unittest.TestCase):
+    """JemRec comes back on the screen it was left on, even in a new process:
+    battery_restricted, run right after new_messengers, looked for home's
+    card on the Messenger calls screen (the 16 AVD, 2026-12-24)."""
+
+    def opened(self, check, previous):
+        said = []
+        with unittest.mock.patch.object(ec, "sh", said.append), \
+                unittest.mock.patch.object(ec, "set_prefs", lambda **_: None), \
+                unittest.mock.patch.object(ec, "start_recorder", lambda: said.append("the recorder")):
+            ec.order_prep(check, previous)
+        return said
+
+    def test_home_is_opened_anew_whatever_the_check_before_left(self):
+        said = self.opened(ec.battery_restricted, ec.new_messengers)
+        self.assertEqual([f"am start -W --activity-clear-task -n {ec.PKG}/.MainActivity"], said)
+
+    def test_nothing_left_on_a_fresh_boot(self):
+        self.assertEqual([], self.opened(ec.battery_restricted, None))
+
+    def test_before_the_steps_an_order_asks_for(self):
+        said = self.opened(ec.succession, ec.new_messengers)
+        self.assertIn("--activity-clear-task", said[0])
+        self.assertEqual("the recorder", said[1])
+
+
 class PassWithAFault(unittest.TestCase):
     """A try that passed with the audio server's crash where it may have
     reached what the check read is run again; one at a call's end, the

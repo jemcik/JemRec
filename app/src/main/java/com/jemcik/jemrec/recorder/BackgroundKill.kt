@@ -11,9 +11,11 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AutoStart
+import com.jemcik.jemrec.text.words
 
 /**
  * Telling the user when this phone's own power management has STOPPED JemRec in
@@ -433,8 +435,8 @@ object BackgroundKill {
         Log.i(TAG, "backgroundkill: system killed JemRec at ${kill.timestampMs} (reason ${kill.reason}, $where); warning")
         post(
             context, screen,
-            "JemRec was stopped in the background",
-            "This phone stopped JemRec in the background, so a call could go unrecorded.",
+            words(R.string.phone_stopped_title),
+            words(R.string.phone_stopped_text),
         )
     }
 
@@ -461,9 +463,8 @@ object BackgroundKill {
         Log.i(TAG, "backgroundkill: the phone held JemRec back ${tookMs / 1000} s; warning")
         post(
             context, screen,
-            "JemRec was held back in the background",
-            "This phone kept JemRec from restarting the recorder for about " +
-                "${heldBackMinutes(tookMs)} min, so a call could go unrecorded.",
+            words(R.string.phone_held_back_title),
+            words(R.string.phone_held_back_text, heldBackMinutes(tookMs)),
         )
     }
 
@@ -496,7 +497,7 @@ object BackgroundKill {
             DeepLink.intent(context, DeepLink.Kind.SETTINGS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "$what Tap ${screen.label} below. ${screen.instruction}"
+        val text = listOf(what, words(R.string.setup_tap_below, screen.label), screen.instruction).joinToString(" ")
         // Quiet when it only updates - the held-back warning is re-posted
         // with the whole time once the recorder is back.
         val notification = AfterCall.problem(context, title, text, open, screen.label to fix)

@@ -25,6 +25,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = ScreenTest.PHONE)
 class AnswerScreenshots : ScreenTest() {
 
+    /** Why a file was refused, as the state is given it. */
+    override val given = listOf("That file could not be read\\. Copy it to the phone and try again\\.")
+
     private val passed = AnswerDiagnostics.StageOne(
         permissions = true, inCallMusic = true, screening = true, describe = "HONOR BKQ-N49 (SM8850) Android API 37",
     )

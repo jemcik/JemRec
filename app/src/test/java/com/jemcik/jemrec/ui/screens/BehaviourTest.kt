@@ -202,6 +202,32 @@ class BehaviourTest : ScreenTest() {
         assertEquals(Screen.SETTINGS, vm.state.value.screen)
     }
 
+    /** Android's own page for JemRec's language, from 13. */
+    @Test fun languageOpensAndroidsPage() {
+        val vm = viewModel(Fixtures.ready().copy(screen = Screen.SETTINGS))
+        showApp(vm)
+        compose.onNodeWithText("Language").performScrollTo().performClick()
+        compose.waitForIdle()
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS, opened.action)
+        assertEquals("package:${RuntimeEnvironment.getApplication().packageName}", opened.dataString)
+    }
+
+    /** On 12, which has no such page, no row either. */
+    @Test fun noLanguageRowWhereAndroidHasNoPageForIt() {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val vm = viewModel(Fixtures.ready().copy(screen = Screen.SETTINGS))
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", 32)
+            assertFalse(com.jemcik.jemrec.system.AppLanguage.hasPage)
+            showApp(vm)
+            compose.onNodeWithText("Theme").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Language").assertDoesNotExist()
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", sdk)
+        }
+    }
+
     /** Quality chosen in its dialog: kept, on the row at once, the dialog
      *  gone - and the row says what an hour comes to. */
     @Test fun aQualityChosenIsKeptAndShown() {
@@ -797,7 +823,7 @@ class BehaviourTest : ScreenTest() {
         val take = Any()
         compose.runOnUiThread { Greeting.make(take) }
         compose.waitForIdle()
-        Greeting.ended("Nothing was heard. Hold the phone as for a call, and speak.")
+        Greeting.ended { "Nothing was heard. Hold the phone as for a call, and speak." }
         compose.runOnUiThread { Greeting.made(take) }
         compose.waitForIdle()
         assertNull(vm.answer.state.value.greetingProblem)

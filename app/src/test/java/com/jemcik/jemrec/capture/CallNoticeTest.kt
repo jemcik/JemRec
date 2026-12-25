@@ -2,12 +2,15 @@ package com.jemcik.jemrec.capture
 
 import com.jemcik.jemrec.capture.CallNotice.Notice
 import com.jemcik.jemrec.capture.CallNotice.State
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Rule
 import org.junit.Test
 
 /** What the call service's notification says, in its order of precedence. */
 class CallNoticeTest {
+    @get:Rule val english = EnglishText()
 
     private val idle = State(
         callUp = false, recording = false, notRecording = false, messageTicket = null,
