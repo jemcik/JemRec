@@ -27,8 +27,10 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallButton.Event
 import com.jemcik.jemrec.calls.CallButton.Face
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.CallButtonPill
 import com.jemcik.jemrec.ui.theme.JemRecTheme
 import com.jemcik.jemrec.ui.theme.Looks
@@ -209,7 +211,7 @@ internal class CallButtonWindow(
 
         fun add() {
             view.filterTouchesWhenObscured = true
-            view.accessibilityPaneTitle = "Record this call?"
+            view.accessibilityPaneTitle = words(R.string.calls_ask_title)
             view.setViewTreeLifecycleOwner(owner)
             view.setViewTreeSavedStateRegistryOwner(owner)
             view.addView(

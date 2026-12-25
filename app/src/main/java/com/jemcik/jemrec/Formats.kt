@@ -30,7 +30,7 @@ internal fun sumOf(input: InputStream): String {
 
 /**
  * "3:21": whole minutes, then the seconds in two digits; an hour is "60:00".
- * In Latin digits in any language, as every time the app draws (Locale.US):
+ * In Latin digits in any language (Locale.US), as the dates are (Dates):
  * the phone's own would be Arabic-Indic in Arabic or Persian, which the
  * looks' fonts do not have. What comes before - "45 s" under a minute,
  * "--:--" for a length not known - is each caller's.

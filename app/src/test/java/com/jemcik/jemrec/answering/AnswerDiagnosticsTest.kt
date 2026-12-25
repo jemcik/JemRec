@@ -2,14 +2,17 @@ package com.jemcik.jemrec.answering
 
 import com.jemcik.jemrec.answering.AnswerDiagnostics.Verdict
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** What the diagnostics make of the recorder's measurements. */
 class AnswerDiagnosticsTest {
+    @get:Rule val english = EnglishText()
 
     /** As the Honor answered stage one, 2026-10-22. */
     private val honor = CaptureDaemon.fields(

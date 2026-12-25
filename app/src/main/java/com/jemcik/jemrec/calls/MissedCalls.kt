@@ -10,10 +10,9 @@ import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.CaptureDaemon
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.Dates
+import com.jemcik.jemrec.text.words
 
 /**
  * Calls that should have been recorded and were not, said out loud.
@@ -152,11 +151,11 @@ internal object MissedCalls {
             .sortedByDescending { it.at }
         if (listed.isEmpty()) return
 
-        val title = if (listed.size == 1) "A call was not recorded" else "${listed.size} calls were not recorded"
+        val title = counted(R.plurals.calls_missed_title, listed.size)
         val lines = listed.map { "${it.label}, ${at(it.at)}, ${AfterCall.length(it.seconds.toDouble())}" }
         val body = lines.take(5).joinToString("\n") +
-            (if (lines.size > 5) "\n…and ${lines.size - 5} more" else "") +
-            "\n\nRun the self-test to see why."
+            (if (lines.size > 5) "\n" + words(R.string.calls_missed_more, lines.size - 5) else "") +
+            "\n\n" + words(R.string.calls_missed_self_test)
         val selfTest = PendingIntent.getActivity(
             context, 3201, DeepLink.intent(context, DeepLink.Kind.SELF_TEST, LINK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -167,7 +166,7 @@ internal object MissedCalls {
             context, 3202, DeepLink.intent(context, DeepLink.Kind.CALLS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = AfterCall.problem(context, title, body, calls, "Self-test" to selfTest, collapsed = lines.first())
+        val notification = AfterCall.problem(context, title, body, calls, words(R.string.calls_action_self_test) to selfTest, collapsed = lines.first())
             .setDeleteIntent(seen(context))
             .setOnlyAlertOnce(true)
             // Callers' names are not for the lock screen: there it says only
@@ -209,14 +208,7 @@ internal object MissedCalls {
         AfterCall.cancelProblem(context, NOTIFICATION_ID)
     }
 
-    /** "14:05" today, "3 Oct 14:05" before that: Latin digits and English
-     *  months, as the rest of JemRec's times, among the notification's
-     *  English words. */
-    internal fun at(millis: Long, now: Long = System.currentTimeMillis()): String {
-        val then = Calendar.getInstance().apply { timeInMillis = millis }
-        val day = Calendar.getInstance().apply { timeInMillis = now }
-        val today = then.get(Calendar.YEAR) == day.get(Calendar.YEAR) &&
-            then.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR)
-        return SimpleDateFormat(if (today) "HH:mm" else "d MMM HH:mm", Locale.US).format(Date(millis))
-    }
+    /** "14:05" today, "3 Oct 14:05" before that. */
+    internal fun at(millis: Long, now: Long = System.currentTimeMillis()): String =
+        if (Dates.isToday(millis, now)) Dates.time(millis) else "${Dates.day(millis)} ${Dates.time(millis)}"
 }

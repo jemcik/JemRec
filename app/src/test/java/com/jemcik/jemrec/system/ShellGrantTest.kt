@@ -1,9 +1,11 @@
 package com.jemcik.jemrec.system
 
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -15,6 +17,7 @@ import org.junit.Test
  * the one thing about that phone this can hold to.
  */
 class ShellGrantTest {
+    @get:Rule val english = EnglishText()
 
     private val pkg = "com.jemcik.jemrec"
     private val wss = "android.permission.WRITE_SECURE_SETTINGS"

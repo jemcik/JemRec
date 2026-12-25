@@ -6,15 +6,18 @@ import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recorder.OffMode
 import com.jemcik.jemrec.recorder.asksFirst
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** What Settings says a setting is set to: the summaries are the overview now,
  *  so a wrong one is a wrong answer at a glance. */
 class SettingsSummaryTest {
+    @get:Rule val english = EnglishText()
 
     private companion object {
         /** JemRec's own port number, as picked on one phone (StartWithoutWifi). */

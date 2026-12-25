@@ -11,14 +11,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.LocalLookChoice
 import com.jemcik.jemrec.ui.theme.Look
 
 internal fun lookName(look: Look): String = when (look) {
-    Look.MEMO -> "Memo"
-    Look.DECK -> "Deck"
-    Look.MULTITRACK -> "Multitrack"
+    Look.MEMO -> words(R.string.settings_theme_memo)
+    Look.DECK -> words(R.string.settings_theme_deck)
+    Look.MULTITRACK -> words(R.string.settings_theme_multitrack)
 }
 
 /** Android's own words: its dark theme guide offers "Light", "Dark" and
@@ -26,15 +28,16 @@ internal fun lookName(look: Look): String = when (look) {
  *  Dark theme). "Same as phone" did not fit its button (the user,
  *  2026-10-23). */
 internal fun lightDarkWord(lightDark: LightDark): String = when (lightDark) {
-    LightDark.PHONE -> "System"
-    LightDark.LIGHT -> "Light"
-    LightDark.DARK -> "Dark"
+    LightDark.PHONE -> words(R.string.settings_theme_system)
+    LightDark.LIGHT -> words(R.string.settings_theme_light)
+    LightDark.DARK -> words(R.string.settings_theme_dark)
 }
 
 /** The same in Settings' summary line, where "Deck · system" said too little. */
 internal fun lightDarkSummary(lightDark: LightDark): String = when (lightDark) {
-    LightDark.PHONE -> "system default"
-    else -> lightDarkWord(lightDark).lowercase()
+    LightDark.PHONE -> words(R.string.settings_theme_system_summary)
+    LightDark.LIGHT -> words(R.string.settings_theme_light_summary)
+    LightDark.DARK -> words(R.string.settings_theme_dark_summary)
 }
 
 /** In the guide's order, the phone's own last. */
@@ -43,9 +46,9 @@ private val LIGHT_DARK = listOf(LightDark.LIGHT, LightDark.DARK, LightDark.PHONE
 /** One line each: two read as a paragraph under a button (the user,
  *  2026-10-23). */
 private fun blurb(look: Look): String = when (look) {
-    Look.MEMO -> "Calm and simple, one big record button"
-    Look.DECK -> "A pocket recorder, an LCD and a REC key"
-    Look.MULTITRACK -> "A sound editor, a colour for each caller"
+    Look.MEMO -> words(R.string.settings_theme_memo_about)
+    Look.DECK -> words(R.string.settings_theme_deck_about)
+    Look.MULTITRACK -> words(R.string.settings_theme_multitrack_about)
 }
 
 /**
@@ -69,7 +72,7 @@ internal fun ThemeScreen(vm: MainViewModel) {
     val chosen = LocalLookChoice.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "All three work the same; only the look changes.",
+            words(R.string.settings_theme_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -87,7 +90,7 @@ internal fun ThemeScreen(vm: MainViewModel) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        SettingsHeading("Light or dark", top = 12.dp)
+        SettingsHeading(words(R.string.settings_theme_light_dark), top = 12.dp)
         ConnectedChoices(
             choices = LIGHT_DARK,
             selected = chosen.lightDark,
@@ -95,7 +98,7 @@ internal fun ThemeScreen(vm: MainViewModel) {
             onChoose = vm::setLightDark,
         )
         Text(
-            "Notifications and the tile always follow the phone.",
+            words(R.string.settings_theme_follow),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

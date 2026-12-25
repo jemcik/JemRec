@@ -3,10 +3,12 @@ package com.jemcik.jemrec
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.recordings.Recordings
 import com.jemcik.jemrec.recordings.WaveformCache
+import com.jemcik.jemrec.text.EnglishText
 import com.jemcik.jemrec.ui.CallerColours
 import com.jemcik.jemrec.ui.callLength
 import com.jemcik.jemrec.ui.clock
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -17,6 +19,7 @@ import org.junit.Test
  * waveform cache's name - as they did before the merge.
  */
 class SmallFormatsTest {
+    @get:Rule val english = EnglishText()
 
     /** A call's length on its notification: seconds under a minute. */
     @Test fun aCallsLengthOnItsNotification() {

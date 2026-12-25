@@ -1,0 +1,1 @@
+Записує обох співрозмовників: телефон, WhatsApp, Telegram, Viber, Meet. Без root

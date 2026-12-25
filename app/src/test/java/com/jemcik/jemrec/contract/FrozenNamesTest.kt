@@ -137,6 +137,7 @@ class FrozenNamesTest {
 
         val MAIN_COMPONENTS = setOf(
             ".JemRecApp",
+            ".LanguageReceiver",
             ".MainActivity",
             ".RecordPromptActivity",
             ".TurnOffQuestionActivity",

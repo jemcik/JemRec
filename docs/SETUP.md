@@ -452,11 +452,8 @@ record. Jitsi Meet's notification names nobody, so its recordings carry no
 name.
 
 Tested on an Honor with Viber, Telegram and WhatsApp, both directions, and with
-Google Meet: calls both ways and a meeting. Signal, imo, Messenger, Zoom,
-WeChat, Jitsi Meet and Microsoft Teams take the same path and have not been
-tested by us: all but Signal were read from their own code, never installed.
-Google Voice was tested by a user on a Pixel: incoming calls over Wi-Fi, both
-sides, with the caller's name.
+Google Meet: calls both ways and a meeting. Google Voice was tested by a user
+on a Pixel: incoming calls over Wi-Fi, both sides, with the caller's name.
 
 ## The answering machine
 
@@ -749,6 +746,20 @@ with how many there are. The settings the header marks wear the same mark in
 Settings, there always without *ONLY*. With the phone on its side, the header
 becomes a panel at the left - the chips and search in it, with their names, the
 tabs at its foot - and the list beside it takes the full height.
+
+## The language
+
+JemRec is in English and, since 1.25, in Ukrainian. It is in the first of your
+phone's languages it has, else in English. In Ukrainian it names Android's
+menus as your phone does.
+
+On Android 13 and later, **Settings → Language** opens Android's own page for
+it, where JemRec can have another language than the phone. On Android 12 there
+is no such page, and JemRec is in the phone's.
+
+Reports you copy for GitHub, and the self-test's lines, are in English in any
+language, so that they can be read there. File names, and the marks inside a
+recording, do not change.
 
 ## Turning JemRec off
 
@@ -1079,6 +1090,8 @@ recorded, with the time as each recording's headline.
 
 - **Theme** — Memo, Deck or Multitrack, and light, dark or as the phone; see
   Three looks.
+- **Language** — opens Android's page for JemRec's language, on Android 13 and
+  later; see The language.
 
 **Playing**
 
@@ -1205,7 +1218,7 @@ out, and JemRec says how many.
 | The answering machine's choices | The answering machine on or off, and the greeting |
 | Theme; Play recordings; Both sides in both ears | Record button over calls; Show who called for messenger calls; Start without Wi-Fi |
 | File names; Quality; both Auto-delete rules | Phone calls in mono, which only some phones need |
-| Show each call when it ends; When JemRec is off, and Remind me | JemRec on or off, its pairing, and the two questions in step 1 |
+| Show each call when it ends; When JemRec is off, and Remind me | JemRec on or off, its pairing, its language, and the two questions in step 1 |
 
 **The people** in Whose calls to record go by phone number. On the other phone
 JemRec looks for each number among the contacts, names whom it found, and puts

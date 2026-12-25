@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  JemRec's text is in this folder, a file for each part of the app, and in
+  values-uk in Ukrainian. The code reads it through words() and counted()
+  (text/Words.kt). A word in braces is one of Android's menus, named as the
+  phone names it (text/Menu.kt): never write such a name out.
+  How to add a language: docs/DEVELOPMENT.md.
+-->
 <resources>
-    <string name="app_name">JemRec</string>
+    <string name="app_name" translatable="false">JemRec</string>
+    <!-- This file's own language, for the dates and Android's menus. A translation puts its own code here. -->
+    <string name="language">en</string>
+    <!-- This language's own name for itself, as a list of languages has it: "Deutsch", "Українська". -->
+    <string name="language_name">English</string>
+    <!-- A day, as SimpleDateFormat writes it: d the day, MMM the month in short, "23 Dec". -->
+    <string name="date_day">d MMM</string>
+    <!-- "23 Dec, 16:02". %1$s: the day, %2$s: the time. -->
+    <string name="date_day_and_time">%1$s, %2$s</string>
     <!-- The notification channel of a recording playing in the background. -->
     <string name="playback_channel">Playing a recording</string>
+    <!-- Things listed in a sentence: "a, b and c". %1$s: what came before, %2$s: the last one. -->
+    <string name="list_and">%1$s and %2$s</string>
+    <!-- "a, b or c". -->
+    <string name="list_or">%1$s or %2$s</string>
+    <!-- Between those before the last: "a, b". -->
+    <string name="list_more">%1$s, %2$s</string>
 </resources>

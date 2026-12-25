@@ -30,6 +30,8 @@ import com.jemcik.jemrec.ui.surviveSummary
 import com.jemcik.jemrec.ui.testedSummary
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
+import com.jemcik.jemrec.text.SwitchedText
+import com.jemcik.jemrec.text.TextFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,7 +58,7 @@ class SettingsLinesTest : ScreenTest() {
 
     private val port = 65_535
     private val off = UiState(portNumber = port, ownPort = port)
-    private val startWithoutWifi = listOf(
+    private val startWithoutWifi get() = listOf(
         off.copy(portSet = true, portOurs = true, portCloseFailed = true, debuggingOff = true),
         off.copy(portSet = true, portOurs = true, portCloseFailed = true),
         off.copy(portSet = true, portOurs = true, debuggingOff = true),
@@ -71,7 +73,7 @@ class SettingsLinesTest : ScreenTest() {
     ).map(::startWithoutWifiSummary)
 
     /** Android's limit at its most digits the setting takes in practice. */
-    private val keepPaired = listOf(
+    private val keepPaired get() = listOf(
         UiState(keepPairedRefused = true),
         UiState(keepPairedWaiting = true),
         UiState(pairingKept = true, keepPairedWaiting = false),
@@ -79,11 +81,11 @@ class SettingsLinesTest : ScreenTest() {
         UiState(pairingDays = 365),
     ).map(::keepPairedSummary)
 
-    private val switches = startWithoutWifi + keepPaired + Setup.GrantProblem.entries.map(::grantProblem)
+    private val switches get() = startWithoutWifi + keepPaired + Setup.GrantProblem.entries.map(::grantProblem)
 
-    private val messengers = VoipApps.KNOWN.mapNotNull { it.note }
+    private val messengers get() = VoipApps.KNOWN.mapNotNull { it.note }
 
-    private val answering = listOf(
+    private val answering get() = listOf(
         // The realistic most: three call types, each its own verdict.
         testedSummary(AnswerUi(results = mapOf("2G" to Verdict.WORKS, "VoLTE" to Verdict.LIKELY, "Wi-Fi Calling" to Verdict.FAILS))),
         testedSummary(
@@ -100,13 +102,13 @@ class SettingsLinesTest : ScreenTest() {
         AnswerDiagnostics.StageOne(permissions = true, inCallMusic = false, screening = false, describe = ""),
     ).map { checkNotNull(it.problem) }
 
-    private val plain = answering +
+    private val plain get() = answering +
         (listOf("com.hihonor.systemmanager", "com.miui.securitycenter", "com.coloros.safecenter", "com.vivo.permissionmanager", "com.samsung.android.lool")
             .map { checkNotNull(AutoStart.labelFor(it)) } + AutoStart.ANY_LABEL).map(::surviveSummary)
 
-    private val choices = OffMode.entries.flatMap { mode -> listOf(false, true).map { offModeLines(mode, it) } }.distinct()
+    private val choices get() = OffMode.entries.flatMap { mode -> listOf(false, true).map { offModeLines(mode, it) } }.distinct()
 
-    private fun lines(look: Look): List<Pair<String, Int>> {
+    private fun draw(look: Look) {
         // In a group, on a page with the app's 16 dp all round (MainScreen),
         // as every settings screen draws its rows: drawn bare, a row was
         // 32 dp wider, and lines measured at three here were four there.
@@ -124,7 +126,6 @@ class SettingsLinesTest : ScreenTest() {
                 }
             }
         }
-        return summaryLines()
     }
 
     @Composable
@@ -132,11 +133,17 @@ class SettingsLinesTest : ScreenTest() {
         SwitchRow(title = "Start without Wi-Fi", checked = true, onCheckedChange = {}, summary = summary, icon = SettingsIcons.WifiOff)
 
     private fun check(look: Look) {
-        val lines = lines(look)
+        draw(look)
         val all = switches.size + messengers.size + plain.size + choices.size
-        assertEquals("every line drawn", all, lines.size)
-        val long = lines.filter { it.second > 3 }
-        assertTrue("$look: past three lines: $long", long.isEmpty())
+        val long = mutableListOf<String>()
+        for (language in listOf(SwitchedText.Shown.English) + TextFiles.languages.map(SwitchedText.Shown::Translated)) {
+            switched!!.shown = language
+            compose.waitForIdle()
+            val lines = summaryLines()
+            assertEquals("every line drawn", all, lines.size)
+            long += lines.filter { it.second > 3 }.map { "$language, ${it.second}: ${it.first}" }
+        }
+        assertTrue("$look: past three lines:\n" + long.joinToString("\n"), long.isEmpty())
     }
 
     @Test fun memo() = check(Look.MEMO)

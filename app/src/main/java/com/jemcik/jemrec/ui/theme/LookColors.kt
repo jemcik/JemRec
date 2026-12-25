@@ -14,8 +14,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.jemcik.jemrec.R
+import java.util.concurrent.ConcurrentHashMap
 import android.graphics.fonts.Font as AndroidFontFile
 import android.graphics.fonts.FontFamily as AndroidFontFamily
+import android.graphics.fonts.FontStyle as AndroidFontStyle
 
 /**
  * The colours each look draws its own pieces in - Deck's face and LCD, Memo's
@@ -249,7 +251,8 @@ fun multitrackColors(): MultitrackColors = if (LocalDark.current) MultitrackDark
  * names its point on the weight axis.
  */
 object LookFonts {
-    val lcd: FontFamily = variable(R.font.doto, FontWeight.Bold, FontWeight.Black)
+    /** Cyrillic from JetBrains Mono ([VariableChain]), as in [engraved]. */
+    val lcd: FontFamily = chained(R.font.doto, "monospace", FontWeight.Bold, FontWeight.Black)
 
     /** Share Tech Mono alone: what [engraved] falls back to where its chain
      *  cannot be built. */
@@ -260,22 +263,31 @@ object LookFonts {
      *  and Bold as Compose's synthesis did; plain Share Tech Mono last, for
      *  wherever the chain cannot be built. */
     val engraved: FontFamily = FontFamily(
-        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map(::EngravedFont) +
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { ChainedFont(it, EngravedChain) } +
             Font(R.font.share_tech_mono),
     )
 
     val mono: FontFamily = variable(
         R.font.jetbrains_mono, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold,
     )
-    val grotesk: FontFamily = variable(
-        R.font.space_grotesk, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold,
+
+    /** Cyrillic from JetBrains Mono ([VariableChain]), Multitrack's other face. */
+    val grotesk: FontFamily = chained(
+        R.font.space_grotesk, "sans-serif", FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold,
     )
 
-    private fun variable(res: Int, vararg weights: FontWeight): FontFamily = FontFamily(
-        weights.map { weight ->
-            Font(res, weight = weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
-        },
-    )
+    private fun variable(res: Int, vararg weights: FontWeight): FontFamily = FontFamily(fonts(res, weights))
+
+    private fun fonts(res: Int, weights: Array<out FontWeight>) = weights.map { weight ->
+        Font(res, weight = weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+    }
+
+    /** Each weight a chain, and the font alone after it, for wherever the
+     *  chain cannot be built. */
+    private fun chained(res: Int, system: String, vararg weights: FontWeight): FontFamily {
+        val chain = VariableChain(res, system)
+        return FontFamily(weights.map { ChainedFont(it, chain) } + fonts(res, weights))
+    }
 }
 
 /**
@@ -322,10 +334,44 @@ private object EngravedChain : AndroidFont.TypefaceLoader {
     override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface? = loadBlocking(context, font)
 }
 
-/** One weight of Deck's chain, for Compose to pick by weight. */
-private class EngravedFont(override val weight: FontWeight) :
-    AndroidFont(FontLoadingStrategy.OptionalLocal, EngravedChain, FontVariation.Settings()) {
+/**
+ * [EngravedChain] for a variable font with no Cyrillic - Doto and Space
+ * Grotesk have none of the letters (their character maps, 2026-12-23) - with
+ * a chain for each weight: the font, JetBrains Mono at the same weight (800
+ * at most, its axis's end), the phone's [system] font. Without it a Ukrainian
+ * title was in the phone's own font beside Multitrack's others, and so was the
+ * word on Deck's display.
+ */
+private class VariableChain(private val res: Int, private val system: String) : AndroidFont.TypefaceLoader {
+    private val chains = ConcurrentHashMap<Int, Typeface>()
+
+    override fun loadBlocking(context: Context, font: AndroidFont): Typeface? = runCatching {
+        chains.getOrPut(font.weight.weight) { build(context, font.weight.weight) }
+    }.getOrNull()
+
+    override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface? = loadBlocking(context, font)
+
+    private fun build(context: Context, weight: Int): Typeface {
+        fun family(res: Int, weight: Int) = AndroidFontFamily.Builder(
+            AndroidFontFile.Builder(context.resources, res).setWeight(weight).setFontVariationSettings("'wght' $weight").build(),
+        ).build()
+        return Typeface.CustomFallbackBuilder(family(res, weight))
+            .addCustomFallback(family(R.font.jetbrains_mono, weight.coerceAtMost(HEAVIEST)))
+            .setSystemFallback(system)
+            .setStyle(AndroidFontStyle(weight, AndroidFontStyle.FONT_SLANT_UPRIGHT))
+            .build()
+    }
+
+    private companion object {
+        /** The end of JetBrains Mono's weight axis. */
+        const val HEAVIEST = 800
+    }
+}
+
+/** One weight of a chain, for Compose to pick by weight. */
+private class ChainedFont(override val weight: FontWeight, private val chain: TypefaceLoader) :
+    AndroidFont(FontLoadingStrategy.OptionalLocal, chain, FontVariation.Settings()) {
     override val style: FontStyle = FontStyle.Normal
-    override fun equals(other: Any?) = other is EngravedFont && other.weight == weight
-    override fun hashCode() = weight.hashCode()
+    override fun equals(other: Any?) = other is ChainedFont && other.weight == weight && other.chain === chain
+    override fun hashCode() = 31 * System.identityHashCode(chain) + weight.hashCode()
 }

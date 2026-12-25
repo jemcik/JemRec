@@ -5,15 +5,18 @@ import com.jemcik.jemrec.calls.CallLedger
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.MissedCalls
+import com.jemcik.jemrec.text.EnglishText
 import com.jemcik.jemrec.ui.NOT_RECORDED
 import com.jemcik.jemrec.ui.outcomeWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** A message from the recorder's file to the saved recording and the Calls tab. */
 class MessageRecordingTest {
+    @get:Rule val english = EnglishText()
 
     @Test fun theRecordersNameSaysWhereTheMessageStarts() {
         assertEquals(8_120L, RecordingStore.messageStartMs("jemrec_rec_1792661198533_msg8120_in.dat"))

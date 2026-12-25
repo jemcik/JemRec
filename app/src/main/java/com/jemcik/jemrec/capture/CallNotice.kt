@@ -1,8 +1,11 @@
 package com.jemcik.jemrec.capture
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
+
 /**
  * What the call service's own notification says (CallMonitorService), from
- * what the service knows at that moment. Pure.
+ * what the service knows at that moment.
  */
 internal object CallNotice {
 
@@ -76,21 +79,21 @@ internal object CallNotice {
         // says what it is doing about THIS call. "Recording call" while it
         // records; "Call in progress" in the gap before recording starts.
         val (title, text) = when {
-            warningWake -> "Checking JemRec" to "Making sure it keeps running"
-            cableOnly -> "Checking the recorder" to "A USB cable went in or came out"
-            ticket != null && s.testing -> "Testing the answering machine" to "Your greeting is playing to the caller"
-            ticket != null -> "Taking a message" to "Your greeting is playing; your microphone is muted"
+            warningWake -> R.string.calls_now_checking to R.string.calls_now_checking_text
+            cableOnly -> R.string.calls_now_cable to R.string.calls_now_cable_text
+            ticket != null && s.testing -> R.string.calls_now_testing to R.string.calls_now_testing_text
+            ticket != null -> R.string.calls_now_message to R.string.calls_now_message_text
             s.recording && s.stopped == Stopped.TRYING ->
-                "Recording stopped" to "Trying again - this part of the call is not recorded"
+                R.string.calls_now_stopped to R.string.calls_now_stopped_trying
             s.recording && s.stopped == Stopped.FOR_GOOD ->
-                "Recording stopped" to "The rest of this call is not recorded"
-            s.recording -> "Recording call" to "Saving this call"
-            record != null -> "Not recording this call" to "Tap Record to record it from now on"
-            s.notRecording -> "Not recording this call" to "Tap to see why"
-            s.callUp && s.phoneCallsOff -> "Not recording this call" to "Phone calls are off in Settings"
-            s.callUp && s.messengerOff -> "Not recording this call" to "This app's calls are off in Settings"
-            else -> "Call in progress" to "JemRec is handling this call"
+                R.string.calls_now_stopped to R.string.calls_now_stopped_for_good
+            s.recording -> R.string.calls_now_recording to R.string.calls_now_recording_text
+            record != null -> R.string.calls_now_not_recording to R.string.calls_now_not_recording_tap_record
+            s.notRecording -> R.string.calls_now_not_recording to R.string.calls_now_not_recording_why
+            s.callUp && s.phoneCallsOff -> R.string.calls_now_not_recording to R.string.calls_now_not_recording_phone_calls_off
+            s.callUp && s.messengerOff -> R.string.calls_now_not_recording to R.string.calls_now_not_recording_app_off
+            else -> R.string.calls_now_in_progress to R.string.calls_now_in_progress_text
         }
-        return Notice(title, text, deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)
+        return Notice(words(title), words(text), deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)
     }
 }

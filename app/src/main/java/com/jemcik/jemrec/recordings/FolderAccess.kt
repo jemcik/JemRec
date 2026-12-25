@@ -6,10 +6,14 @@ import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
+import com.jemcik.jemrec.text.words
 
 /**
- * The folder chosen for recordings lost - [WHY_LOST] - and said: on home
+ * The folder chosen for recordings lost - moved, deleted, its drive taken out,
+ * or its access taken back: the same in each of the texts that say it, as two
+ * of them had lost the drive (reviews, 2026-11-18) - and said: on home
  * and in Settings while it lasts (UiState.folderLost, from [lost]), and once
  * in a notification at the first save it sent elsewhere, for whoever is not
  * opening JemRec. Until 1.2 a save fell back
@@ -20,11 +24,6 @@ internal object FolderAccess {
 
     private const val TAG = "JemRec"
     private const val KEY_TOLD = "folder_lost_told"
-
-    /** What may have happened to it, said the same in the notification, on
-     *  home and in Settings: two of them had lost the drive (reviews,
-     *  2026-11-18). */
-    const val WHY_LOST = "moved, deleted, its drive taken out, or its access taken back"
 
     /** Among the problems' ids (AfterCall's 31 and 33, MissedCalls' 32,
      *  RecorderHealth's 34, BackgroundKill's 35). */
@@ -38,15 +37,15 @@ internal object FolderAccess {
         false -> true
     }
 
-    /** A save gone to [where] instead of the folder chosen: said once, if
-     *  the folder is lost - a passing failure with the folder there is the
-     *  log's alone. */
-    fun savedElsewhere(context: Context, where: String) {
+    /** A save gone to [where] - null for JemRec's own storage - instead of the
+     *  folder chosen: said once, if the folder is lost - a passing failure
+     *  with the folder there is the log's alone. */
+    fun savedElsewhere(context: Context, where: String?) {
         // The folder looked at, read first: chosen anew or let go of since,
         // nothing is said (tellOnce).
         val tree = RecordingStore.treeUri(context)
         if (RecordingStore.folderReachable(context) != false) {
-            Log.w(TAG, "store: saved to $where though the folder chosen is there")
+            Log.w(TAG, "store: saved to ${where ?: "JemRec's own storage"} though the folder chosen is there")
             return
         }
         if (Prefs.of(context).getBoolean(KEY_TOLD, false)) return
@@ -54,9 +53,13 @@ internal object FolderAccess {
             // The words before the lock, as the PendingIntents below (review
             // round 2): reached(), on the main thread, must not wait on what
             // another thread asks Android under it.
-            val text = "JemRec can no longer reach ${RecordingStore.chosenWords(RecordingStore.describe(context))} " +
-                "- $WHY_LOST - so this call was saved in $where. " +
-                "Choose the folder again in JemRec."
+            val folder = RecordingStore.nameOf(RecordingStore.describe(context))
+            val text = when {
+                folder != null && where != null -> words(R.string.calls_elsewhere_named, folder, where)
+                folder != null -> words(R.string.calls_elsewhere_named_own_storage, folder)
+                where != null -> words(R.string.calls_elsewhere_unnamed, where)
+                else -> words(R.string.calls_elsewhere_unnamed_own_storage)
+            } + " " + words(R.string.calls_elsewhere_choose)
             // The tap: home, whose card says it too; the button: Android's
             // folder picker, at once. Built before the lock too: their
             // PendingIntents ask Android's activity manager (review round 3).
@@ -65,7 +68,7 @@ internal object FolderAccess {
                 context, 3601, DeepLink.intent(context, DeepLink.Kind.CHOOSE_FOLDER),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            tellOnce(context, AfterCall.problem(context, "Recording saved elsewhere", text, tap, "Choose again" to choose).build(), tree)
+            tellOnce(context, AfterCall.problem(context, words(R.string.calls_elsewhere_title), text, tap, words(R.string.calls_action_choose_again) to choose).build(), tree)
         }.onFailure { Log.w(TAG, "store: could not say the folder is lost", it) }
     }
 

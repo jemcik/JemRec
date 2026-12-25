@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Офіційні назви Android (AOSP: SettingsLib і Settings, values-uk, 2026-12-23). -->
+<resources>
+    <string name="menu_wireless_debugging">Налагодження через Wi-Fi</string>
+    <string name="menu_usb_debugging">Налагодження USB</string>
+    <string name="menu_developer_options">Параметри розробника</string>
+    <string name="menu_pair_with_code">Підключати пристрій за допомогою коду підключення</string>
+    <string name="menu_default_usb">Налаштування USB за умовчанням</string>
+    <string name="menu_no_data_transfer">Без передавання даних</string>
+    <string name="menu_file_transfer">Передавання файлів</string>
+    <string name="menu_usb_tethering">Режим USB-модема</string>
+    <string name="menu_webcam">Вебкамера</string>
+    <string name="menu_adb_timeout">Вимкнути час очікування авторизації ADB</string>
+    <string name="menu_system">Система</string>
+    <string name="menu_app_info">Про додаток</string>
+    <string name="menu_build_number">Номер складання</string>
+    <string name="menu_about_phone">Про телефон</string>
+    <string name="menu_permissions">Дозволи</string>
+    <string name="menu_restricted">Обмежено</string>
+    <string name="menu_do_not_disturb">Не турбувати</string>
+</resources>

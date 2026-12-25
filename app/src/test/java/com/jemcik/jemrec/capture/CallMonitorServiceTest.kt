@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.provider.CallLog
 import com.jemcik.jemrec.MainActivity
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallLedger
 import com.jemcik.jemrec.calls.CallTracking
@@ -18,6 +19,7 @@ import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.SaverFakes
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.SettingsPhone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -180,6 +183,22 @@ class CallMonitorServiceTest {
         up = true
         wake("CALL_STARTED", recfile(start + 9_000, true), incoming = true)
         assertEquals("Recording call", ongoing().title())
+    }
+
+    /** The language changed during a call: its notification is said again in
+     *  the new one, and for no other change of the phone's. */
+    @Test fun theCallsNotificationFollowsTheLanguage() {
+        RuntimeEnvironment.setQualifiers("+en-rUS")
+        wake("CALL_STARTED", recfile(start, true), incoming = true)
+        val english = ongoing()
+        assertEquals("Recording call", english.title())
+        RuntimeEnvironment.setQualifiers("+night")
+        service.onConfigurationChanged(context.resources.configuration)
+        assertSame("a phone gone dark says nothing again", english, ongoing())
+        RuntimeEnvironment.setQualifiers("+uk-rUA")
+        service.onConfigurationChanged(context.resources.configuration)
+        assertEquals(words(R.string.calls_now_recording), ongoing().title())
+        assertNotEquals("Recording call", ongoing().title())
     }
 
     /** Phone calls switched off during a recorded call, and then the recorder

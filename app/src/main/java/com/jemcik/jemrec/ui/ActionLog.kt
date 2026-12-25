@@ -34,8 +34,16 @@ internal class ActionLog(private val state: MutableStateFlow<UiState>) {
         _notices.tryEmit(text.replaceFirstChar { it.uppercase() })
     }
 
-    /** Named `say` rather than `append` on purpose: inside a buildString block
-     *  an `append` member would be shadowed by StringBuilder.append. */
+    /**
+     * In the log alone. In English, as Diagnostics is, so that what a user
+     * sends can be read - but for setup, whose screen shows the last of the
+     * log to the user (SetupScreen): what a step of it says is in
+     * JemRec's language. An error nobody foresaw is English there too
+     * (Actions).
+     *
+     * Named `say` rather than `append` on purpose: inside a buildString block
+     * an `append` member would be shadowed by StringBuilder.append.
+     */
     fun say(text: String) {
         val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
         // NEWEST FIRST. Appending put the answer at the bottom of a log that

@@ -185,6 +185,11 @@ through the real app and daemon, checking what each one leaves behind:
               ended under each: the people of Whose calls to record found
               again by their numbers, what no file may touch left alone, and
               the recorder told of all of it (1.23)
+  language    JemRec's language changed to Ukrainian in the middle of a
+              recorded call, and back to English with JemRec not running:
+              the call saved whole, its notifications, the channels and the
+              screens in the language of now (1.25); from 13 JemRec's own
+              language, on 12 the phone's
   recently-deleted  a recording deleted is brought back by Restore all in
               Recently deleted; deleted again, Delete all for good removes
               it, from Android's own trash as well, its file with it
@@ -5944,6 +5949,109 @@ def search_field():
         sh(f"am force-stop {PKG}")
     return ("keyboard up as it opened; 1234 kept the call's row, 1234zq left No matches; Clear brought it back, "
             "keyboard up; six turns kept 1234 and the keyboard, zq typed at its end")
+
+
+def app_words(language, name):
+    """JemRec's text [name] in [language], from its own files: what the check
+    looks for on a screen is what the app is built with."""
+    folder = "values" if language == "en" else f"values-{language}"
+    for path in sorted(glob.glob(os.path.join(ROOT, "app/src/main/res", folder, "strings*.xml"))):
+        for text in ElementTree.parse(path).getroot().iter("string"):
+            if text.get("name") == name:
+                return re.sub(r"\\(['\"])", r"\1", "".join(text.itertext()))
+    raise AssertionError(f"no text {name} in {folder}")
+
+
+def set_language(tag):
+    """JemRec in the language [tag], as its user changes it: its own on
+    Android's page for it from 13, the phone's on 12, which has no such page
+    (LanguageProbe). "" on 13 and later: the phone's again."""
+    if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
+        sh(f"cmd locale set-app-locales {PKG} --user 0 --locales '{tag}'")
+        return
+    prepare_fake_call()
+    said = sh("CLASSPATH=/data/local/tmp/voip-probe.jar app_process / "
+              f"com.jemcik.jemrec.probe.LanguageProbe {tag or 'en-US'} 2>&1")
+    assert "the phone's language" in said, f"the phone's language was not set: {said[-300:]}"
+
+
+def channel_names():
+    """JemRec's notification channels as Android's settings list them."""
+    record = re.search(rf"AppSettings: {PKG} .*?(?=AppSettings: |\Z)", sh("dumpsys notification --noredact"), re.S)
+    assert record, "JemRec has no notification settings"
+    return dict(re.findall(r"NotificationChannel\{mId='([^']+)', mName=(.*?), mDescription", record.group(0)))
+
+
+def language():
+    """The language changed under JemRec, twice: in the middle of a recorded
+    call, to Ukrainian, and back to English with JemRec not running. The call
+    is saved whole and named as every call is; the notification that is up
+    says the same in Ukrainian, and so do its channels, home's header and the
+    Settings screen; and with no process to hear of the change, Android's
+    broadcast starts one, which names the channels in English again. From 13
+    it is JemRec's own language, on 12 the phone's (set_language)."""
+    names = {"jemrec.messages.v2": "calls_channel_messages", "jemrec.problem.v1": "calls_channel_problems",
+             "jemrec.ask.v2": "calls_channel_ask", "jemrec.aftercall.v2": "calls_channel_after"}
+
+    def named(tongue):
+        now = channel_names()
+        return all(now.get(channel) == app_words(tongue, text) for channel, text in names.items())
+
+    notes = lambda: sh("dumpsys notification --noredact")
+    set_language("en-US")
+    try:
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        wait_for(lambda: named("en"), 15, "the channels in English")
+        past_recent_end()
+        sh("logcat -c")
+        rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(")
+        adb("emu", "gsm", "call", STRANGER_IN)
+        wait_more(r"callwatch: ringing", rings, 15, f"{STRANGER_IN} to ring")
+        time.sleep(2)
+        answer_ring(f"the call from {STRANGER_IN}")
+        wait_more(r"off-hook \(", answers, 15, f"the call from {STRANGER_IN} to be answered")
+        wait_for(lambda: app_words("en", "calls_now_recording") in notes(), 10, "the call's notification")
+        time.sleep(3)
+        set_language("uk-UA")
+        # Both in one read: posted again, it is in the dump's queue beside the
+        # one it replaces for a moment (Android 16, 2026-12-23).
+        wait_for(lambda: (now := notes()) and app_words("uk", "calls_now_recording") in now
+                 and app_words("en", "calls_now_recording") not in now, 10, "the call's notification in Ukrainian, and it alone")
+        wait_for(lambda: named("uk"), 10, "the channels in Ukrainian")
+        time.sleep(3)
+        hang_up()
+        saved_as = exact("_in_")
+        wait_for(lambda: app_words("uk", "calls_action_play") in notes(), 20, "the call's after-call notification in Ukrainian")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        ready = app_words("uk", "header_say_auto")
+        wait_for(lambda: header_says(ready), 20, "home's header in Ukrainian")
+        gear = app_words("uk", "title_settings")
+        tap_until(gear, app_words("uk", "settings_back"), 30, "Settings in Ukrainian")
+        if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
+            scroll_to(app_words("uk", "settings_language_title"))
+            assert on_screen(app_words("uk", "language_name")), "the Language row does not name the language"
+        # Ended in the background, as Android ends one for the memory: nothing
+        # of JemRec's runs when the language changes back. Asked again while it
+        # works: `am kill` leaves one that is in use.
+        assert sh(f"pidof {PKG}").strip(), "no process to end"
+        past_recent_end()
+        sh("input keyevent KEYCODE_HOME")
+
+        def gone():
+            sh(f"am kill {PKG}")
+            return not sh(f"pidof {PKG}").strip()
+        wait_for(gone, 30, "JemRec's process to end")
+        set_language("en-US")
+        wait_for(lambda: named("en"), 30, "the channels in English again, with JemRec not running")
+    finally:
+        # From 13 JemRec is the phone's own language's again, English on every
+        # AVD; on 12 the phone has been put back to it above, or is here.
+        quietly(end_any_call)
+        quietly(set_language, "")
+        sh(f"am force-stop {PKG}")
+    return f"{saved_as}; its notification, the channels and the screens in Ukrainian, then English again from no process"
 
 
 def process_death():
@@ -12787,7 +12895,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           answer_after_emergency, answer_takeover_ask_first, phone_calls_off, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file,
+          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file, language,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -12893,8 +13001,11 @@ TAGS = {
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
              "killed_mid_save", "reinstall",
              "early_end", "power_cut"),
-    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "notifications_off", "newest_version",
+    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "language", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
+    # What only the language check reads, or reads of a file whose own tags are
+    # another's: the text, the notifications said again in another language.
+    "language": ("language",),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -12940,6 +13051,8 @@ VERSIONED = {
     # decoder, which could not be given an MP3's or a WAV's end as other
     # files' until 15 (BlockCodec.untrimmed, PlainSound).
     "greeting_file": (33, 35),
+    # JemRec's own language from 13, the phone's on 12 (its own read).
+    "language": (33,),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a
@@ -13038,6 +13151,7 @@ FILE_TAGS = [
     ("tools/*", ()), ("docs/*", ()), ("fastlane/*", ()), (".gitignore", ()),
     (".github/*", ()), ("*.md", ()), ("*LICENSE*", ()), ("shellprobe/*", ()),
     # The probes the messenger checks build their stand-in calls from.
+    ("shellserver/probe/*/LanguageProbe.java", ("language",)),
     ("shellserver/probe/*", ("messenger", "call")),
     # The daemon. Its protocol files are held both ways by their own unit
     # tests (WireTest, ProtocolTest, HandshakeTest), and every check talks
@@ -13124,11 +13238,11 @@ FILE_TAGS = [
     (_A + "audio/O*", ("save",)),  # OggPages, OpusHead, OpusOggWriter, OpusPackets
     (_A + "audio/*", ("play", "save")),
     (_A + "calls/Voip*", ("messenger",)),
-    (_A + "calls/RecordPrompt.kt", ("ask",)),
+    (_A + "calls/RecordPrompt.kt", ("ask", "language")),
     (_A + "calls/CallButton*", ("ask",)),
     (_A + "calls/NotificationHealth.kt", ("ask", "screens", "call", "answer")),
     (_A + "calls/MissedCallNotice.kt", ("call", "answer")),
-    (_A + "calls/AfterCall.kt", ("call", "answer")),
+    (_A + "calls/AfterCall.kt", ("call", "answer", "language")),
     # The Calls tab's statuses: test_call_wifi reads the test call's there.
     # The Calls tab's statuses and the missed-call check, which the
     # answering machine's checks read (test_call_wifi, missed calls).
@@ -13147,11 +13261,11 @@ FILE_TAGS = [
     (_A + "capture/CaptureDaemon.kt", ("call", "revive")),
     (_A + "capture/LastCallReport.kt", ("call", "messenger")),
     (_A + "capture/PhoneCallsSetting.kt", ("call", "answer", "messenger", "ask")),
-    (_A + "capture/CallNotice.kt", ("call", "ask")),
+    (_A + "capture/CallNotice.kt", ("call", "ask", "language")),
     (_A + "capture/AudioCheck.kt", ("call", "save")),
     # Bound for apps' calls too since 1.13.5, which it tells the recorder of.
     *[(_A + f"capture/{f}.kt", ("call", "answer", "messenger")) for f in ("CallTracker", "AppCalls")],
-    (_A + "capture/CallMonitorService.kt", ("call", "answer")),  # the test call's wake
+    (_A + "capture/CallMonitorService.kt", ("call", "answer", "language")),  # the test call's wake
     (_A + "capture/*", ("call",)),
     (_A + "playback/*", ("play",)),
     *[(_A + f"recorder/{f}.kt", ("debugging", "revive")) for f in ("PortChange", "StartWithoutWifi",
@@ -13175,6 +13289,7 @@ FILE_TAGS = [
     (_A + "system/UsbDefault.kt", ("debugging", "ask")),
     (_A + "system/ShellGrant.kt", ("debugging",)),
     (_A + "system/BatteryHealth.kt", ("revive",)),
+    (_A + "system/AppLanguage.kt", ("language",)),
     (_A + "system/*", ("revive", "debugging")),
     (_A + "ui/Answer*", ("answer", "screens")),
     (_A + "ui/CallButtonPill.kt", ("ask", "screens")),
@@ -13191,6 +13306,10 @@ FILE_TAGS = [
     (_A + "RecordPromptActivity.kt", ("ask", "screens")),
     (_A + "TurnOffQuestionActivity.kt", ("debugging", "screens")),
     (_A + "JemRecApp.kt", ("call", "revive", "screens")),
+    # The text, from its files and Android's menus, and what is said again when
+    # its language changes: the language check, and every screen's words.
+    (_A + "text/*", ("screens", "debugging")),
+    (_A + "LanguageChange.kt", ("screens",)),
     (_A + "MainActivity.kt", ("screens",)),
     (_A + "DeepLink.kt", ("screens",)),
     # Prefs, held by PreferencesInventoryTest; Formats; Cancellation.
@@ -15594,7 +15713,15 @@ def order_prep(check, previous):
     a pick left out the stranger of a check picked to run ahead of it
     (incoming). And taken off again after it, as caller_id, next in CHECKS,
     does: left on, they left out the stranger of a check run after it
-    (greeting_hangup, 2026-11-13)."""
+    (greeting_hangup, 2026-11-13).
+
+    And JemRec's window made anew, on home, whatever the one before left it
+    on: it comes back where it was even after its process ends (SavedPlace),
+    so battery_restricted, run right after new_messengers for once, looked
+    for home's card on the Messenger calls screen (the 16 AVD, 2026-12-24,
+    and again with those two alone). Its process and its recorder stay."""
+    if previous:
+        sh(f"am start -W --activity-clear-task -n {PKG}/.MainActivity")
     if check is succession and previous is not rules:
         set_prefs(rules_other_numbers=False)
         start_recorder()

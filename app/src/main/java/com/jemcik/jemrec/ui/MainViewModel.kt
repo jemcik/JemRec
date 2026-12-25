@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallRules
@@ -34,11 +36,13 @@ import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AutoStart
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,8 +53,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The app's one view model, for every screen: the state they draw (UiState),
@@ -319,13 +323,13 @@ class MainViewModel @JvmOverloads constructor(
                         // silent kept every gone recording's notice up
                         // (1.19.1's review).
                         Log.i("JemRec", "link: ${link.kind} for a recording not listed while a place did not answer; its notice kept")
-                        tell("JemRec could not reach the folder that holds that recording")
+                        tell(words(R.string.list_folder_unreachable))
                         return@launch
                     }
                     if (recording == null) {
                         // Gone by another way than JemRec's: a file manager's.
                         link.name?.let { Trash.left(app, it) }
-                        tell("that recording is no longer there")
+                        tell(words(R.string.list_recording_gone))
                         return@launch
                     }
                     // Its row has to be on screen for its player to be, so
@@ -448,9 +452,24 @@ class MainViewModel @JvmOverloads constructor(
      *  let run: while the screen is up (MainScreen; WaveformFill). */
     suspend fun fillInWaveforms() = fill.whileShown()
 
+    /** The language the screen was last shown in: changed since, what was
+     *  said and kept in the old one goes. The rest is read again as it comes
+     *  forward (Reading). */
+    private var shownIn = Words.language
+
     /** The screen came forward: the pairing watched from now on, and the
      *  player shows what the session plays (Playback.shown). */
     fun screenShown() {
+        // The phone's languages too, whose menus the text names: with a
+        // language of JemRec's own, only Android's broadcast says they
+        // changed, and a maker's phone may hold one back.
+        Words.phoneChanged()
+        val now = Words.language
+        if (now != shownIn) {
+            shownIn = now
+            answer.languageChanged()
+            settingsFile.languageChanged()
+        }
         recorder.watchPairing()
         playback.shown()
     }
@@ -612,8 +631,8 @@ class MainViewModel @JvmOverloads constructor(
 
     fun onFolderChosen(uri: Uri) = settings.onFolderChosen(uri)
 
-    /** A picker Android found no app for: [what] was to be chosen. */
-    fun noAppToChoose(what: String) = tell("This phone has no app to choose $what with.")
+    /** A picker Android found no app for: [text] says what was to be chosen. */
+    fun noAppToChoose(@StringRes text: Int) = tell(words(text))
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun onTileAddAnswer(result: Int) = settings.onTileAddAnswer(result)

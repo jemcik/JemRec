@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own menus, by Android's official names: used in English, and where the phone's Settings app does not say (text/Menu.kt). -->
+<resources>
+    <string name="menu_wireless_debugging">Wireless debugging</string>
+    <string name="menu_usb_debugging">USB debugging</string>
+    <string name="menu_developer_options">Developer options</string>
+    <string name="menu_pair_with_code">Pair device with pairing code</string>
+    <string name="menu_default_usb">Default USB configuration</string>
+    <string name="menu_no_data_transfer">No data transfer</string>
+    <string name="menu_file_transfer">File transfer</string>
+    <!-- Two more choices under Default USB configuration. The webcam: the phone as a computer's camera. -->
+    <string name="menu_usb_tethering">USB tethering</string>
+    <string name="menu_webcam">Webcam</string>
+    <!-- A switch in Developer options. -->
+    <string name="menu_adb_timeout">Disable adb authorization timeout</string>
+    <!-- On a Pixel and most other phones, the Settings menu Developer options is in. -->
+    <string name="menu_system">System</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_build_number">Build number</string>
+    <string name="menu_about_phone">About phone</string>
+    <!-- A row of App info. -->
+    <string name="menu_permissions">Permissions</string>
+    <!-- An app's battery use, as App info's battery page has it. -->
+    <string name="menu_restricted">Restricted</string>
+    <string name="menu_do_not_disturb">Do Not Disturb</string>
+</resources>

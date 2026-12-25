@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Налаштування</string>
+    <string name="home_record_switch">Записувати виклики</string>
+    <string name="home_tab_recordings">Записи</string>
+    <string name="home_tab_calls">Виклики</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s запис</item>
+        <item quantity="few">%1$s записи</item>
+        <item quantity="many">%1$s записів</item>
+        <item quantity="other">%1$s запису</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s виклик</item>
+        <item quantity="few">%1$s виклики</item>
+        <item quantity="many">%1$s викликів</item>
+        <item quantity="other">%1$s виклику</item>
+    </plurals>
+    <string name="home_delete_one_title">Видалити цей запис?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">Видалити %1$s запис?</item>
+        <item quantity="few">Видалити %1$s записи?</item>
+        <item quantity="many">Видалити %1$s записів?</item>
+        <item quantity="other">Видалити %1$s запису?</item>
+    </plurals>
+    <string name="home_delete_one_text">Він потрапить у «Нещодавно видалені» в налаштуваннях, звідки його можна відновити протягом %1$s днів.</string>
+    <string name="home_delete_many_text">Усі вони (%1$s) потраплять у «Нещодавно видалені» в налаштуваннях, звідки їх можна відновити протягом %2$s днів.</string>
+    <string name="home_delete_yes">Видалити</string>
+    <string name="home_cancel">Скасувати</string>
+    <string name="home_who_called_title">Показувати, хто дзвонив</string>
+    <string name="home_who_called_text">JemRec може підписувати кожен запис ім’ям і фото контакту або номером, якщо людини немає у ваших контактах. Для цього потрібен дозвіл читати журнал викликів, де є ім’я, і контакти, де є фото. За журналом викликів JemRec також може сказати вам, якщо якийсь виклик не записався.\n\nБільше нічого не зміниться, і ви можете відмовити в будь-якому з дозволів.</string>
+    <string name="home_who_called_allow">Дозволити</string>
+    <string name="home_select_cancel">Скасувати вибір</string>
+    <string name="home_select_title">Виберіть записи</string>
+    <plurals name="home_selected">
+        <item quantity="one">Вибрано: %1$s</item>
+        <item quantity="few">Вибрано: %1$s</item>
+        <item quantity="many">Вибрано: %1$s</item>
+        <item quantity="other">Вибрано: %1$s</item>
+    </plurals>
+    <string name="home_select_all">Вибрати все</string>
+    <string name="home_keep_stop_selected">Зняти захист від автовидалення з вибраних</string>
+    <string name="home_keep_selected">Захистити вибрані від автовидалення</string>
+    <string name="home_delete_selected">Видалити вибрані</string>
+    <string name="home_empty_title">Записів ще немає</string>
+    <string name="home_empty_before">Якщо JemRec уже був на цьому телефоні, записані тоді виклики досі тут.</string>
+    <string name="home_empty_allow">Дозволити</string>
+    <string name="home_no_match_messages">Повідомлень не знайдено.</string>
+    <string name="home_no_match_kept">Захищених записів не знайдено.</string>
+    <string name="home_no_match_starred">Записів з улюбленими контактами не знайдено.</string>
+    <string name="home_no_match">За цим пошуком чи фільтром записів не знайдено.</string>
+    <string name="home_select_tip">Щоб вибрати записи, торкніться фото або натисніть і утримуйте виклик</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Сповіщення вимкнено</string>
+    <string name="home_notify_off_nothing">JemRec не може нічого вам повідомити, навіть коли щось його зупиняє.</string>
+    <string name="home_notify_off_ask">У режимі «Спершу питати» JemRec питає про кожен виклик у сповіщенні, тому, поки сповіщення JemRec вимкнено, жоден виклик не записується. Також він не може сказати вам, якщо щось зупинить запис.</string>
+    <string name="home_notify_off_ask_button">JemRec і далі питає кнопкою поверх виклику, але не може нічого вам повідомити: ні про записаний виклик, ні про те, що запис зупинився.</string>
+    <string name="home_notify_off_auto">JemRec і далі записує ваші виклики, але не може нічого вам повідомити: ні про записаний виклик, ні про те, що запис зупинився.</string>
+    <string name="home_notify_ask_off_title">JemRec не може запитати про виклик</string>
+    <string name="home_notify_ask_off_text">Запитання «Записувати цей виклик?» приходить як сповіщення, а це сповіщення вимкнено в налаштуваннях Android, тому жоден виклик не записується.</string>
+    <string name="home_notify_ask_quiet_title">Запитання про запис не спливатиме</string>
+    <string name="home_notify_ask_quiet_text">У налаштуваннях Android для «Записувати цей виклик?» вимкнено спливаючі сповіщення, тому під час виклику запитання чекає на панелі сповіщень, де його легко не помітити. Якщо на запитання не відповісти, виклик не запишеться.</string>
+    <string name="home_notify_ask_brief_title">Запитання про запис швидко зникатиме</string>
+    <string name="home_notify_ask_brief_text">У налаштуваннях Android вимкнено повноекранні сповіщення JemRec, тому під час виклику «Записувати цей виклик?» залишається на екрані хвилину, а не доти, доки ви відповісте. Далі воно чекає на панелі сповіщень, де його легко не помітити.</string>
+    <string name="home_notify_problems_title">Сповіщення про проблеми вимкнено</string>
+    <string name="home_notify_problems_text">Якщо виклик не запишеться або щось зупинить запис, JemRec не зможе вам сказати: його сповіщення «Проблеми із записом» вимкнено в налаштуваннях Android.</string>
+    <string name="home_notify_turn_on">Увімкнути</string>
+    <string name="home_battery_open">Відкрити «{app_info}»</string>
+    <string name="home_folder_lost_title">Папка для записів недоступна</string>
+    <string name="home_folder_lost_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
+    <string name="home_folder_lost_text">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
+    <string name="home_folder_lost_honor">Додаток «Телефон» від Honor відтворює лише записи з папки Sounds/CallRecord.</string>
+    <string name="home_folder_lost_choose">Вибрати знову</string>
+    <string name="home_folder_lost_standard">Вибрати стандартну папку</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Готовий записувати</string>
+    <string name="header_memo_starting">Запускається…</string>
+    <string name="header_memo_checking">Перевірка…</string>
+    <string name="header_memo_off">Вимкнено</string>
+    <string name="header_memo_cannot">Не може записувати</string>
+    <string name="header_memo_switch_on">Щоб записувати, торкніться кнопки</string>
+    <string name="header_memo_needs_wifi">Налагодження вимкнено · треба Wi-Fi</string>
+    <string name="header_memo_allow_wifi">Дозволити цей Wi-Fi</string>
+    <string name="header_memo_join_wifi">Запрацює в будь-якій мережі Wi-Fi</string>
+    <string name="header_memo_pair">Торкніться, щоб сполучити знову</string>
+    <string name="header_memo_start_again">Торкніться, щоб запустити знову</string>
+    <string name="header_memo_notifications">Увімкнути сповіщення</string>
+    <string name="header_memo_battery">Батарея: {restricted} · змінити</string>
+    <string name="header_memo_choose_calls">Усі виклики вимкнено · вибрати</string>
+    <string name="header_memo_automatic">Автоматично</string>
+    <string name="header_memo_asks">Питає щоразу</string>
+    <string name="header_memo_messages_only">Лише повідомлення</string>
+    <string name="header_memo_messengers_only">Лише месенджери</string>
+    <string name="header_memo_asks_messengers">Питає, лише месенджери</string>
+    <string name="header_memo_answering_on">Автовідповідач увімкнено</string>
+    <string name="header_memo_messengers_on">Записує виклики в месенджерах</string>
+    <string name="header_memo_auto_delete">Автовидалення через %1$s</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">ГОТОВИЙ</string>
+    <string name="header_deck_starting">ЗАПУСК</string>
+    <string name="header_deck_checking">ПЕРЕВІРКА</string>
+    <string name="header_deck_off">ВИМКНЕНО</string>
+    <string name="header_deck_cannot">НЕ ЗАПИСУЄ</string>
+    <string name="header_deck_switch_on">НАТИСНІТЬ REC, ЩОБ ЗАПИСУВАТИ</string>
+    <string name="header_deck_needs_wifi">НАЛАГОДЖЕННЯ ВИМКНЕНО · ТРЕБА WI-FI</string>
+    <string name="header_deck_allow_wifi">ДОЗВОЛИТИ ЦЕЙ WI-FI</string>
+    <string name="header_deck_join_wifi">УВІМКНЕТЬСЯ САМ У МЕРЕЖІ WI-FI</string>
+    <string name="header_deck_pair">СПОЛУЧИТИ ЗНОВУ</string>
+    <string name="header_deck_start_again">ЗАПУСТИТИ ЗНОВУ</string>
+    <string name="header_deck_notifications">УВІМКНУТИ СПОВІЩЕННЯ</string>
+    <string name="header_deck_battery">ДОЗВОЛИТИ РОБОТУ У ФОНІ</string>
+    <string name="header_deck_choose_calls">УСІ ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">ТОРКНІТЬСЯ КНОПКИ ДЛЯ ЗАПИСУ</string>
+    <string name="header_multi_needs_wifi">НАЛАГОДЖЕННЯ ВИМКНЕНО · ТРЕБА WI-FI</string>
+    <string name="header_multi_allow_wifi">ДОЗВОЛИТИ ЦЕЙ WI-FI</string>
+    <string name="header_multi_join_wifi">УВІМКНЕТЬСЯ САМ У МЕРЕЖІ WI-FI</string>
+    <string name="header_multi_pair">СПОЛУЧИТИ ЗНОВУ</string>
+    <string name="header_multi_start_again">ЗАПУСТИТИ ЗНОВУ</string>
+    <string name="header_multi_notifications">УВІМКНУТИ СПОВІЩЕННЯ</string>
+    <string name="header_multi_battery">ДОЗВОЛИТИ РОБОТУ У ФОНІ</string>
+    <string name="header_multi_choose_calls">УСІ ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
+    <string name="header_multi_ready">ГОТОВИЙ</string>
+    <string name="header_multi_starting">ЗАПУСК</string>
+    <string name="header_multi_checking">ПЕРЕВІРКА</string>
+    <string name="header_multi_off">ВИМКНЕНО</string>
+    <string name="header_multi_no_calls">БЕЗ ВИКЛИКІВ</string>
+    <string name="header_multi_cannot_ask">НЕ МОЖЕ ПИТАТИ</string>
+    <string name="header_multi_no_link">НЕМА РЕКОРДЕРА</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most five or six letters, the "only" ones ten. -->
+    <string name="header_mark_auto">АВТО</string>
+    <string name="header_mark_ask">ПИТАЄ</string>
+    <string name="header_mark_answering_only">ЛИШЕ ВІДП</string>
+    <string name="header_mark_answering">ВІДП</string>
+    <string name="header_mark_messengers_only">ЛИШЕ МЕС</string>
+    <string name="header_mark_messengers">МЕС</string>
+    <string name="header_mark_delete_after">ДО %1$s</string>
+    <string name="header_mark_delete">ВИДАЛ</string>
+    <string name="header_mark_months">6М</string>
+    <string name="header_mark_year">1Р</string>
+    <string name="header_mark_days">%1$sД</string>
+    <string name="header_short_months">6 міс</string>
+    <string name="header_short_year">1 рік</string>
+    <string name="header_short_days">%1$s дн</string>
+    <string name="header_months">6 місяців</string>
+    <string name="header_year">1 рік</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s день</item>
+        <item quantity="few">%1$s дні</item>
+        <item quantity="many">%1$s днів</item>
+        <item quantity="other">%1$s дня</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Дозволити цей Wi-Fi</string>
+    <string name="header_tap_pair">Сполучити знову</string>
+    <string name="header_tap_start_again">Запустити рекордер знову</string>
+    <string name="header_tap_notifications">Увімкнути сповіщення</string>
+    <string name="header_tap_battery">Відкрити «{app_info}»</string>
+    <string name="header_tap_choose_calls">Вибрати, які виклики записувати</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">Вимкнено разом із налагодженням. Виклики не записуються; щоб увімкнути, потрібен Wi-Fi.</string>
+    <string name="header_say_off_debugging">Вимкнено разом із налагодженням. Виклики не записуються.</string>
+    <string name="header_say_off">Вимкнено. Виклики не записуються.</string>
+    <string name="header_say_starting">Запускається.</string>
+    <string name="header_say_checking">Перевірка.</string>
+    <string name="header_say_auto">Готовий записувати. Записує автоматично.</string>
+    <string name="header_say_asks">Готовий записувати. Питає перед кожним викликом.</string>
+    <string name="header_say_messages">Готовий приймати повідомлення. Виклики не записуються.</string>
+    <string name="header_say_messengers_auto">Готовий записувати. Автоматично записує лише виклики в месенджерах.</string>
+    <string name="header_say_messengers_ask">Готовий записувати. Лише виклики в месенджерах, і щоразу питає.</string>
+    <string name="header_say_choose_calls">Не може записувати. Телефонні виклики та виклики в месенджерах вимкнено.</string>
+    <string name="header_say_allow_wifi">Не може записувати. Android не дозволив цю мережу Wi-Fi.</string>
+    <string name="header_say_pair">Не може записувати. «{wireless_debugging}» не дозволяє JemRec підключитися; сполучіть знову.</string>
+    <string name="header_say_start_again">Не може записувати. Рекордер не запустився; запустіть його знову.</string>
+    <string name="header_say_notifications">Не може записувати. Режим «Спершу питати» питає у сповіщенні, а сповіщення вимкнено.</string>
+    <string name="header_say_battery">Не може записувати. Для батареї вибрано «{restricted}», тому JemRec не може запитати про виклик.</string>
+    <string name="header_say_join_wifi">Не може записувати. Підключіться до будь-якої мережі Wi-Fi; далі все відновиться саме.</string>
+    <string name="header_say_answering_on">Автовідповідач увімкнено.</string>
+    <string name="header_say_messengers_on">Виклики в месенджерах увімкнено.</string>
+    <string name="header_say_delete_on">Автовидалення через %1$s увімкнено.</string>
+    <string name="header_say_all_on">Увімкнено: %1$s.</string>
+    <string name="header_say_answering">автовідповідач</string>
+    <string name="header_say_messengers">виклики в месенджерах</string>
+    <string name="header_say_delete">автовидалення через %1$s</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Чиї виклики записувати</string>
+    <string name="title_messenger_calls">Виклики в месенджерах</string>
+    <string name="title_diagnostics">Діагностика</string>
+    <string name="title_answering_machine">Автовідповідач</string>
+    <string name="title_recently_deleted">Нещодавно видалені</string>
+    <string name="title_theme">Тема</string>
+    <string name="title_when_off">Коли JemRec вимкнено</string>
+    <string name="title_settings_file">Експорт або імпорт налаштувань</string>
+    <string name="title_settings">Налаштування</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec не має доступу до папки з цим записом</string>
+    <string name="list_recording_gone">цього запису вже немає</string>
+    <string name="pick_no_app_folder">На цьому телефоні немає додатка, щоб вибрати папку.</string>
+    <string name="pick_no_app_contact">На цьому телефоні немає додатка, щоб вибрати контакт.</string>
+    <string name="pick_no_app_file">На цьому телефоні немає додатка, щоб вибрати файл.</string>
+    <string name="pick_no_app_place">На цьому телефоні немає додатка, щоб вибрати місце для файлу.</string>
+    <string name="list_cannot_play">не вдалося відтворити цей запис</string>
+    <string name="list_not_during_call">під час виклику записи не відтворюються</string>
+    <string name="list_not_during_greeting">поки записується привітання, записи не відтворюються</string>
+    <string name="list_cannot_prepare_share">не вдалося підготувати цей запис, щоб поділитися</string>
+    <string name="list_share_title">Поділитися записом</string>
+    <string name="list_cannot_share">не вдалося поділитися цим записом</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Поділитися у форматі</string>
+    <string name="share_m4a_text">Потребує перетворення, зате відтворюється всюди: iPhone, Mac, Windows</string>
+    <string name="share_m4a">Будь-який пристрій (.m4a)</string>
+    <string name="share_ogg_text">Без перетворення, менший файл – найкраще для Android і комп’ютера</string>
+    <string name="share_ogg">Оригінал (.ogg)</string>
+    <string name="share_cancel">Скасувати</string>
+    <string name="share_converting">Перетворення в .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Відтворити</string>
+    <string name="row_selected">Вибрано</string>
+    <string name="row_not_selected">Не вибрано</string>
+    <string name="row_deselect">Прибрати з вибраних</string>
+    <string name="row_select">Вибрати</string>
+    <string name="row_start_selecting">Почати вибір</string>
+    <string name="row_favourite">Улюблений контакт</string>
+    <string name="row_part">Част. %1$s/%2$s</string>
+    <string name="row_phone_call">Телефонний виклик</string>
+    <string name="row_message">Повідомлення</string>
+    <string name="row_kept">Захищено від автовидалення – торкніться, щоб зняти захист</string>
+    <string name="row_keep">Захистити від автовидалення</string>
+    <string name="row_share">Поділитися</string>
+    <string name="row_on_earpiece">Звук у розмовному динаміку – торкніться, щоб увімкнути гучномовець</string>
+    <string name="row_on_speaker">Звук через гучномовець – торкніться, щоб увімкнути розмовний динамік</string>
+    <string name="row_collapse">Згорнути програвач</string>
+    <string name="row_play">Відтворити</string>
+    <string name="row_pause">Призупинити</string>
+    <string name="row_position">Позиція в записі</string>
+    <string name="row_position_value">%1$s з %2$s</string>
+    <string name="row_unknown_caller">Невідомий абонент</string>
+    <string name="list_loading">Завантаження</string>
+    <string name="list_no_matches">Нічого не знайдено</string>
+    <string name="row_incoming">Вхідний</string>
+    <string name="row_outgoing">Вихідний</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Сьогодні</string>
+    <string name="day_yesterday">Учора</string>
+    <string name="day_earlier">Раніше</string>
+    <string name="day_other">Інші записи</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s ВИКЛИК</item>
+        <item quantity="few">%1$s ВИКЛИКИ</item>
+        <item quantity="many">%1$s ВИКЛИКІВ</item>
+        <item quantity="other">%1$s ВИКЛИКУ</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s ЗАПИС</item>
+        <item quantity="few">%1$s ЗАПИСИ</item>
+        <item quantity="many">%1$s ЗАПИСІВ</item>
+        <item quantity="other">%1$s ЗАПИСУ</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Пошук</string>
+    <string name="filter_favourites">Улюблені контакти</string>
+    <string name="filter_phone">Телефон</string>
+    <string name="filter_kept">Захищені</string>
+    <string name="filter_messages">Повідомлення</string>
+    <string name="filter_not_recorded">Незаписані</string>
+    <string name="filter_quoted">«%1$s»</string>
+    <string name="filter_shown">%1$s з %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Лише виклики з улюбленими контактами</string>
+    <string name="filter_say_kept_calls">Лише виклики із захищеним записом</string>
+    <string name="filter_say_kept">Лише записи, захищені від автовидалення</string>
+    <string name="filter_say_messages">Лише повідомлення</string>
+    <string name="filter_say_not_recorded">Лише незаписані виклики</string>
+    <string name="filter_say_search_calls">Шукати виклики</string>
+    <string name="filter_say_search_recordings">Шукати записи</string>
+    <string name="filter_show_all">Показати всі</string>
+    <string name="filter_search_hint">Пошук за ім’ям або номером</string>
+    <string name="filter_say_phone">Лише телефонні виклики</string>
+    <string name="filter_say_app">Лише виклики в %1$s</string>
+    <string name="filter_clear">Очистити пошук</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Не залишили повідомлення</string>
+    <string name="call_hung_up_by_you">Ви перервали привітання</string>
+    <string name="call_greeting_failed">Привітання не відтворилося</string>
+    <string name="call_test">Тест автовідповідача</string>
+    <string name="call_in_trash">У «Нещодавно видалених»</string>
+    <string name="call_deleted">Запис видалено</string>
+    <string name="call_out_of_reach">Запис недоступний</string>
+    <string name="call_left_out">Не записано через налаштування</string>
+    <string name="call_too_short">Надто короткий</string>
+    <string name="call_pending">Записано, ще не збережено</string>
+    <string name="call_recording_off">Запис було вимкнено</string>
+    <string name="call_phone_calls_off">Телефонні виклики вимкнено</string>
+    <string name="call_ask_first">«Спершу питати», не записано</string>
+    <string name="call_not_recorded">Не записано</string>
+    <string name="call_no_recording">Без запису</string>
+    <string name="call_incoming">Вхідний</string>
+    <string name="call_no_answer">Без відповіді</string>
+    <string name="call_outgoing">Вихідний</string>
+    <string name="call_missed">Пропущений</string>
+    <string name="call_declined">Відхилений</string>
+    <string name="call_blocked">Заблокований</string>
+    <string name="call_voicemail">Голосова пошта</string>
+    <string name="call_elsewhere">Відповіли деінде</string>
+    <string name="calls_tab_title">Усі виклики тут</string>
+    <string name="calls_tab_text">На цій вкладці – журнал викликів вашого телефона: поруч із кожним викликом його запис, а якщо виклик не записано – пояснення чому. Для цього потрібен дозвіл читати журнал викликів, а для імен і фото – контакти. Усі дані лишаються на телефоні.</string>
+    <string name="calls_tab_allow">Дозволити</string>
+    <string name="calls_tab_empty">У журналі викликів ще порожньо.</string>
+    <string name="calls_no_match_unrecorded">Незаписаних викликів не знайдено.</string>
+    <string name="calls_no_match_messages">Повідомлень не знайдено.</string>
+    <string name="calls_no_match_kept">Викликів із захищеним записом не знайдено.</string>
+    <string name="calls_no_match_favourites">Викликів з улюбленими контактами не знайдено.</string>
+    <string name="calls_no_match">За цим пошуком викликів не знайдено.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Записати цей виклик</string>
+    <string name="pill_record">Записати</string>
+    <string name="pill_not_now">Не зараз</string>
+    <string name="pill_recording">Записується</string>
+    <string name="pill_starting">Запускається</string>
+    <string name="ask_dialog_title">Записувати цей виклик?</string>
+    <string name="ask_dialog_yes">Записати</string>
+    <string name="ask_dialog_no">Не зараз</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Записує виклики</string>
+    <string name="tile_off_debugging">Вимкнено, налагодження теж</string>
+    <string name="tile_off">Вимкнено</string>
+    <string name="tile_say_on">JemRec, записує виклики</string>
+    <string name="tile_say_off_debugging">JemRec, вимкнено разом із налагодженням</string>
+    <string name="tile_say_off">JemRec, вимкнено</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">не вдалося відновити %1$s: %2$s</string>
+    <string name="trash_restored">відновлено: %1$s</string>
+    <string name="trash_deleted_for_good">видалено назавжди: %1$s</string>
+    <string name="trash_could_not">не вдалося: %1$s</string>
+    <string name="trash_asking">Android запитає про: %1$s</string>
+    <string name="trash_moved">переміщено в «Нещодавно видалені»: %1$s</string>
+    <string name="trash_could_not_move">не вдалося перемістити: %1$s</string>
+    <string name="trash_empty">Тут порожньо. Видалені записи зберігаються тут %1$s днів, і весь цей час їх можна відновити.</string>
+    <string name="trash_text">Кожен запис зникає звідси назавжди через %1$s днів після видалення. До того «Відновити» поверне його в список.</string>
+    <string name="trash_restore_all">Відновити всі</string>
+    <string name="trash_delete_all">Видалити всі назавжди</string>
+    <string name="trash_restore">Відновити</string>
+    <string name="trash_ask_one">Видалити його назавжди?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">Видалити всі %1$s запис назавжди?</item>
+        <item quantity="few">Видалити всі %1$s записи назавжди?</item>
+        <item quantity="many">Видалити всі %1$s записів назавжди?</item>
+        <item quantity="other">Видалити всі %1$s запису назавжди?</item>
+    </plurals>
+    <string name="trash_ask_one_text">Запис із «Нещодавно видалених» буде видалено зараз, і відновити його буде неможливо.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">Усі %1$s запис із «Нещодавно видалених» буде видалено зараз, і відновити їх буде неможливо.</item>
+        <item quantity="few">Усі %1$s записи з «Нещодавно видалених» буде видалено зараз, і відновити їх буде неможливо.</item>
+        <item quantity="many">Усі %1$s записів із «Нещодавно видалених» буде видалено зараз, і відновити їх буде неможливо.</item>
+        <item quantity="other">Усі %1$s запису з «Нещодавно видалених» буде видалено зараз, і відновити їх буде неможливо.</item>
+    </plurals>
+    <string name="trash_ask_yes">Видалити назавжди</string>
+    <string name="trash_ask_cancel">Скасувати</string>
+    <string name="trash_goes_today">зникне\u00A0сьогодні</string>
+    <string name="trash_goes_tomorrow">зникне\u00A0завтра</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">зникне\u00A0через\u00A0%1$s\u00A0день</item>
+        <item quantity="few">зникне\u00A0через\u00A0%1$s\u00A0дні</item>
+        <item quantity="many">зникне\u00A0через\u00A0%1$s\u00A0днів</item>
+        <item quantity="other">зникне\u00A0через\u00A0%1$s\u00A0дня</item>
+    </plurals>
+</resources>

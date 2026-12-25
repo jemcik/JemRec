@@ -39,7 +39,7 @@ internal interface FocusHolder {
  *
  * One recording at a time: setting another replaces it. Its end rewinds to
  * the start, paused, ready to play again - as the row's player did before.
- * [locked] swaps the caller's name for PlaybackRules.LOCKED_TITLE.
+ * [locked] swaps the caller's name for PlaybackTitles.LOCKED.
  *
  * SimpleBasePlayer is Media3's unstable API: it may change between Media3
  * versions, so the version is pinned (app/build.gradle.kts) and an update
@@ -125,8 +125,8 @@ internal class SessionPlayer(
     }
 
     private fun shown(metadata: MediaMetadata): MediaMetadata {
-        val unlocked = PlaybackRules.Titles(metadata.title?.toString().orEmpty(), metadata.artist?.toString())
-        val titles = PlaybackRules.shown(unlocked, locked)
+        val unlocked = PlaybackTitles.Titles(metadata.title?.toString().orEmpty(), metadata.artist?.toString())
+        val titles = PlaybackTitles.shown(unlocked, locked)
         return MediaMetadata.Builder().setTitle(titles.title).setArtist(titles.subtitle).build()
     }
 

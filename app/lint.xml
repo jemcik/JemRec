@@ -55,6 +55,20 @@
     <issue id="PlaySdkIndexGenericIssues" severity="ignore" />
 
     <!--
+      Asks for language splits to be off in an app bundle, where the phone's
+      store would leave a language out and the app has to fetch it. JemRec is
+      one APK, from GitHub and F-Droid, with every language in it.
+    -->
+    <issue id="AppBundleLocaleChanges" severity="ignore" />
+
+    <!--
+      Wants one ellipsis character for the three dots of "Reading the file...".
+      The English is the text JemRec always had, and moving it out of the code
+      (1.25) changed none of it.
+    -->
+    <issue id="TypographyEllipsis" severity="ignore" />
+
+    <!--
       Found in the class files of two libraries, not in the app's code:
       BouncyCastle's PKIX jar, and libadb, whose TLS to adbd on the phone
       itself is authenticated by the pairing, not by a certificate authority

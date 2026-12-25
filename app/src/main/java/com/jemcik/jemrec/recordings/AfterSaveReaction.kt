@@ -54,7 +54,7 @@ internal suspend fun AfterSave.react(
         AfterCall.notRecordedAbout(context, recfile, retried = row.tell == AfterSave.Tell.REASON, upAlready = alertUp)
     }
     when (row.tell) {
-        AfterSave.Tell.REASON -> tell((outcome as Outcome.Failed).reason)
+        AfterSave.Tell.REASON -> tell((outcome as Outcome.Failed).told)
         AfterSave.Tell.NO_AUDIO -> tell(AfterCall.NO_AUDIO)
         AfterSave.Tell.GREETING_FAILED -> tell(AfterCall.GREETING_FAILED)
         null -> Unit

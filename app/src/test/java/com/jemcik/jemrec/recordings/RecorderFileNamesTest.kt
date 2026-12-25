@@ -1,7 +1,9 @@
 package com.jemcik.jemrec.recordings
 
 import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -17,6 +19,7 @@ import org.junit.Test
  * phone call; jemrec_rec_<ms>[_in|_out]_voip-<package>.dat for a messenger's.
  */
 class RecorderFileNamesTest {
+    @get:Rule val english = EnglishText()
 
     private data class Read(
         val start: Long?,

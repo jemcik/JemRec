@@ -82,8 +82,10 @@ data class UiState(
     /** A self-test's result just arrived (its time), for Diagnostics to
      *  scroll down to; 0 once it has. */
     val selfTestShown: Long = 0L,
-    /** Setup's last step failed, and why: shown with a Try again. */
-    val finishFailed: String? = null,
+    /** Setup's last step failed, and why: shown with a Try again. Said as it
+     *  is read, so the card has it in the language of now, and the setup
+     *  report in English. */
+    val finishFailed: (() -> String)? = null,
     /** How setup's last connect went (AdbTransport.lastConnect), for the
      *  Finish connecting card to say which: nothing answers on the phone, or
      *  Wireless debugging turns JemRec away (#140). NONE until one says. */

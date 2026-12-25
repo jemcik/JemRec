@@ -49,7 +49,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.minutesSeconds
+import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookFonts
@@ -158,7 +161,7 @@ internal fun StillReading(modifier: Modifier = Modifier) {
     Box(
         modifier.defaultMinSize(CIRCLE, CIRCLE).semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
-            if (said) contentDescription = "Loading"
+            if (said) contentDescription = words(R.string.list_loading)
         },
     ) {
         if (said) CircularProgressIndicator()
@@ -177,7 +180,7 @@ internal fun NoMatches(why: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "No matches",
+            words(R.string.list_no_matches),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -200,7 +203,7 @@ internal fun NoMatches(why: String) {
 @Composable
 internal fun DayHeading(day: Day, count: Int, calls: Boolean = false) {
     // Heard with what it counts: "Today, 3" said nothing of what the 3 was.
-    val said = "$count ${if (calls) "call" else "recording"}${if (count == 1) "" else "s"}"
+    val said = counted(if (calls) R.plurals.list_calls else R.plurals.list_recordings, count)
     when (LocalLook.current) {
         Look.MEMO -> LookHeading(
             day.title, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -212,11 +215,10 @@ internal fun DayHeading(day: Day, count: Int, calls: Boolean = false) {
         )
         Look.MULTITRACK -> {
             // Recordings are the editor's clips; calls are calls.
-            val unit = if (calls) "CALL" else "CLIP"
             LookHeading(
                 day.title,
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
-                end = if (count == 1) "1 $unit" else "$count ${unit}S",
+                end = counted(if (calls) R.plurals.list_multi_calls else R.plurals.list_multi_clips, count),
                 flag = true,
                 endSaid = said,
             )
@@ -309,7 +311,7 @@ internal fun LookHeading(
 internal fun DirectionArrow(
     incoming: Boolean,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    description: String = if (incoming) "Incoming" else "Outgoing",
+    description: String = if (incoming) words(R.string.row_incoming) else words(R.string.row_outgoing),
 ) {
     // Right to left, the arrow is the mirror image - out up-left, in
     // down-right - as Material mirrors its call_made and call_received
@@ -357,7 +359,7 @@ internal fun PauseGlyph(tint: Color, modifier: Modifier = Modifier, size: Dp = 2
 }
 
 /** mm:ss, for the scrubber's two ends. In Latin digits in any language, as
- *  the rows' times are (SimpleDateFormat, Locale.US): the phone's own made
+ *  the rows' times are (text/Dates.kt): the phone's own made
  *  Arabic-Indic digits in Arabic or Persian, which the looks' fonts do not
  *  have, beside Latin ones - and so for every m:ss the app draws. */
 internal fun clock(ms: Int): String {

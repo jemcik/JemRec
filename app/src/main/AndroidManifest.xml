@@ -398,6 +398,19 @@
         </receiver>
 
         <!--
+          The language changed while JemRec was not running: its notification
+          channels named in the new one (LanguageChange). Not exported, as the
+          two above: a protected broadcast, from the system alone.
+        -->
+        <receiver
+            android:name=".LanguageReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
           Plays a recording on with the screen off, under the system's media
           controls. Exported, with Media3's intent filter, because those
           controls - the notification, the lock screen, a headset - bind to

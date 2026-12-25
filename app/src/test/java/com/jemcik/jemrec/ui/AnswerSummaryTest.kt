@@ -2,14 +2,17 @@ package com.jemcik.jemrec.ui
 
 import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.calls.CallRules
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 import java.util.TimeZone
 
 /** The answering machine's row in Settings, and why its switch may be off. */
 class AnswerSummaryTest {
+    @get:Rule val english = EnglishText()
 
     private val passed = AnswerDiagnostics.StageOne(permissions = true, inCallMusic = true, screening = false, describe = "")
     private val failed = passed.copy(inCallMusic = false)

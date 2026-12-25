@@ -1,6 +1,7 @@
 package com.jemcik.jemrec
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -8,6 +9,7 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.system.WorkAfterUnlock
+import com.jemcik.jemrec.text.Words
 
 /**
  * What runs at every start of JemRec's process, whatever started it: first,
@@ -32,6 +34,19 @@ class JemRecApp : Application(), Configuration.Provider {
     /** Asked for once, as WorkManager is first used (onCreate). */
     override val workManagerConfiguration: Configuration
         get() = WorkAfterUnlock.configuration(this)
+
+    /** JemRec's text first: anything the process does may need a word, a
+     *  receiver or a content provider before onCreate included (Words). */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        Words.from(this)
+    }
+
+    /** The phone turned, went dark, or changed its language (LanguageChange). */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        LanguageChange.configured(this)
+    }
 
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate() {
@@ -75,6 +90,7 @@ class JemRecApp : Application(), Configuration.Provider {
         // relaunch.
         ComposeFoundationFlags.isTextFieldWaitWindowFocusForInputSessionEnabled = false
         super.onCreate()
+        LanguageChange.started()
         // WorkManager, begun at every start as its own initializer did until
         // 1.17.2 (the manifest takes that out): its first step puts JemRec's
         // jobs back where Android has lost them. With the configuration
@@ -95,6 +111,9 @@ class JemRecApp : Application(), Configuration.Provider {
             runCatching {
                 com.jemcik.jemrec.calls.AfterCall.ensureChannels(app)
                 com.jemcik.jemrec.calls.RecordPrompt.ensureChannel(app)
+                // And those made before, named in the language of now: an
+                // update that brings it, or one changed meanwhile.
+                LanguageChange.renameChannels(app)
             }.onFailure { Log.w("JemRec", "notifications: channels not made at start", it) }
             // The heartbeat from before 1.2, put anew without waiting for
             // the app to be opened (RecorderKeepAlive.renewOldHeartbeat).

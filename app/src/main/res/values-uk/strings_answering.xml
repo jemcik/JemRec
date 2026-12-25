@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s секунда</item>
+        <item quantity="few">%1$s секунди</item>
+        <item quantity="many">%1$s секунд</item>
+        <item quantity="other">%1$s секунди</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s хвилина</item>
+        <item quantity="few">%1$s хвилини</item>
+        <item quantity="many">%1$s хвилин</item>
+        <item quantity="other">%1$s хвилини</item>
+    </plurals>
+    <string name="answer_take_time">%1$s с</string>
+    <string name="answer_day_and_time">%1$s о %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Автовідповідач</string>
+    <string name="answer_off">Вимкнено</string>
+    <string name="answer_on_paused">Пауза після екстреного виклику. Відновиться %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">Незнайомим відповідає одразу, решті – через %1$s секунду</item>
+        <item quantity="few">Незнайомим відповідає одразу, решті – через %1$s секунди</item>
+        <item quantity="many">Незнайомим відповідає одразу, решті – через %1$s секунд</item>
+        <item quantity="other">Незнайомим відповідає одразу, решті – через %1$s секунди</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">Відповідає на телефонні виклики через %1$s секунду</item>
+        <item quantity="few">Відповідає на телефонні виклики через %1$s секунди</item>
+        <item quantity="many">Відповідає на телефонні виклики через %1$s секунд</item>
+        <item quantity="other">Відповідає на телефонні виклики через %1$s секунди</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">Спершу виконайте перевірки нижче</string>
+    <string name="answer_blocked_checks_failed">Цей телефон не пройшов перевірок нижче</string>
+    <string name="answer_blocked_call_tracking">Потрібне «Точне відстеження викликів» у налаштуваннях</string>
+    <string name="answer_blocked_no_greeting">Спершу додайте привітання</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Відповідати вже зараз</string>
+    <string name="answer_resume_row_text">Після екстреного виклику автовідповідач мовчить добу</string>
+    <string name="answer_resume_title">Знову відповідати на виклики?</string>
+    <string name="answer_resume_text">Ви телефонували в екстрену службу. Якщо вам звідти передзвонять, а ви не зможете взяти трубку, відповість автовідповідач. Без нього телефон дзвонив би, доки ви не візьмете трубку.</string>
+    <string name="answer_resume_ends">Пауза закінчиться сама: %1$s.</string>
+    <string name="answer_resume_yes">Відповідати</string>
+    <string name="answer_resume_no">Лишити паузу</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">Коли відповідає</string>
+    <string name="answer_when_note">Кому він відповідає, визначає «Чиї виклики записувати» в налаштуваннях.</string>
+    <string name="answer_delay_title">Відповідати через</string>
+    <string name="answer_delay_too_late">%1$s – голосова пошта оператора відповідає раніше, через %2$s с</string>
+    <string name="answer_delay_text">Скільки телефон дзвонить, перш ніж JemRec відповість. Якщо у вас є голосова пошта оператора, вона має відповідати пізніше.</string>
+    <string name="answer_dnd_title">У режимі «{do_not_disturb}»</string>
+    <string name="answer_dnd_text">Діє для викликів, які режим «{do_not_disturb}» робить беззвучними. Ті, кому він дозволяє дзвонити, дзвонять як звичайно.</string>
+    <string name="answer_dnd_text_strangers">Незнайомим автовідповідач усе одно відповідає одразу.</string>
+    <string name="answer_dnd_two_rings">Після 2 гудків</string>
+    <string name="answer_dnd_two_rings_choice">Після 2 гудків (приблизно %1$s секунд)</string>
+    <string name="answer_same_delay">Та сама затримка</string>
+    <string name="answer_at_once">Одразу</string>
+    <string name="answer_strangers_title">Номери не з ваших контактів</string>
+    <string name="answer_strangers_text">Діє й для прихованих номерів. Навіть якщо відповідати одразу, телефон може на мить задзвонити. Якщо ви самі дзвонили на цей номер, телефон дзвонить як звичайно. Спамери теж почують ваше привітання.</string>
+    <string name="answer_strangers_left_out">Не відповідає: їх виключено в «Чиї виклики записувати»</string>
+    <string name="answer_strangers_needs">Потрібен доступ до журналу викликів і контактів. Поки що затримка та сама.</string>
+    <string name="answer_strangers_needs_nobody">Потрібен доступ до журналу викликів і контактів. Поки що не відповідає.</string>
+    <string name="answer_strangers_left_out_text">Зараз не відповідає: «Чиї виклики записувати» виключає ці номери.</string>
+    <string name="answer_strangers_needs_text">Щоб знати, хто дзвонить, JemRec потрібен доступ до журналу викликів і контактів. Поки його немає, для незнайомих телефон дзвонить стільки ж, скільки й для решти.</string>
+    <string name="answer_strangers_needs_nobody_text">Щоб знати, хто дзвонить, JemRec потрібен доступ до журналу викликів і контактів. Поки його немає, автовідповідач не відповідає нікому.</string>
+    <string name="answer_strangers_allow">Дозволити</string>
+    <string name="answer_sim_title">На якій SIM-карті відповідати</string>
+    <string name="answer_sim_both">Обидві SIM-карти</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">Найдовше повідомлення</string>
+    <string name="answer_longest_value">%1$s, потім завершує виклик</string>
+    <string name="answer_longest_value_no_limit">Без обмеження – завершує виклик після %1$s секунд тиші</string>
+    <string name="answer_longest_text_beep">Скільки можна говорити після сигналу, перш ніж JemRec завершить виклик і збереже повідомлення.</string>
+    <string name="answer_longest_text_greeting">Скільки можна говорити після вашого привітання, перш ніж JemRec завершить виклик і збереже повідомлення.</string>
+    <string name="answer_longest_text_no_limit">«Без обмеження» чекає, доки людина покладе трубку або замовкне.</string>
+    <string name="answer_no_limit">Без обмеження</string>
+    <string name="answer_no_limit_title">Без обмеження?</string>
+    <string name="answer_no_limit_text">Повідомлення триває, доки людина не покладе трубку або не помовчить %1$s секунд. Весь цей час ваш телефон зайнятий цим викликом: щоб подзвонити, його доведеться завершити, а інші виклики чекатимуть. Якщо там, звідки дзвонять, шумно, тиша може так і не настати, і тоді виклик триватиме, доки людина не покладе трубку.</string>
+    <string name="answer_no_limit_yes">Без обмеження</string>
+    <string name="answer_no_limit_no">Скасувати</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">Привітання</string>
+    <string name="answer_greeting_recording">Записується ваше привітання</string>
+    <string name="answer_greeting_yours">Ваше привітання</string>
+    <string name="answer_greeting_none">Привітання ще немає</string>
+    <string name="answer_greeting_speak">Говоріть. Коли закінчите, торкніться «Зупинити» (не більше ніж %1$s секунд).</string>
+    <string name="answer_greeting_waiting">Очікування рекордера…</string>
+    <string name="answer_greeting_playing">%1$s. Відтворюється – торкніться, щоб зупинити</string>
+    <string name="answer_greeting_play">%1$s. Торкніться, щоб прослухати</string>
+    <string name="answer_greeting_add">Запишіть, що почують люди, або виберіть аудіофайл</string>
+    <string name="answer_file_title">Вибрати аудіофайл</string>
+    <string name="answer_file_reading">Файл читається…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG або M4A, не довше ніж %1$s секунд</string>
+    <string name="answer_beep_title">Сигнал після привітання</string>
+    <string name="answer_beep_on">Підказує, коли говорити</string>
+    <string name="answer_beep_off">Чути лише ваше привітання</string>
+    <string name="answer_record">Записати</string>
+    <string name="answer_record_again">Записати знову</string>
+    <string name="answer_record_stop">Зупинити</string>
+    <string name="answer_greeting_delete">Видалити</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">Рекордер не зміг почати запис. Чи він працює?</string>
+    <string name="answer_take_in_call">Під час виклику мікрофон зайнятий. Запишіть привітання після нього.</string>
+    <string name="answer_take_call_stuck">Рекордер вважає, що виклик досі триває, хоча його вже немає. Запустіть «Самоперевірку» в «Діагностиці».</string>
+    <string name="answer_take_cut_by_call">Запис перервано викликом і не збережено. Запишіть знову після виклику.</string>
+    <string name="answer_take_empty">Нічого не записалося. Спробуйте ще раз.</string>
+    <string name="answer_take_not_sent">Рекордер не передав запис. Спробуйте ще раз.</string>
+    <string name="answer_take_silent">Нічого не чути. Тримайте телефон, як під час розмови, і говоріть.</string>
+    <string name="answer_take_too_short">Надто коротко для привітання. Спробуйте ще раз.</string>
+    <string name="answer_take_too_long">Надто довго для привітання. Спробуйте ще раз.</string>
+    <string name="answer_file_busy">У цей час створювалося інше привітання. Виберіть файл ще раз.</string>
+    <string name="answer_file_silent">У цьому файлі нічого не чути.</string>
+    <string name="answer_file_too_short">Цей файл надто короткий для привітання.</string>
+    <string name="answer_file_too_long">Цей файл довший за %1$s секунд.</string>
+    <string name="answer_file_not_audio">Цей телефон не може відтворити цей файл. Спробуйте MP3 або WAV.</string>
+    <string name="answer_file_too_big">Цей файл завеликий: привітання триває не більше ніж %1$s секунд.</string>
+    <string name="answer_file_unreadable">Не вдалося прочитати цей файл. Скопіюйте його на телефон і спробуйте ще раз.</string>
+    <string name="answer_greeting_not_saved">Не вдалося зберегти привітання. Можливо, на телефоні закінчилося місце?</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">Тест на цьому телефоні</string>
+    <string name="answer_checks_title">Перевірки</string>
+    <string name="answer_checks_running">Перевірка…</string>
+    <string name="answer_checks_not_run">Ще не виконано – торкніться, щоб запустити</string>
+    <string name="answer_checks_passed">Пройдено: телефон може відтворити привітання. Остаточно це покаже тестовий виклик.</string>
+    <string name="answer_checks_no_mute">Телефон не дає рекордеру вимкнути ваш мікрофон: людина чула б усе навколо вас.</string>
+    <string name="answer_checks_no_calls">Рекордер не бачить тут викликів в інших додатках, тому не відповідав би ніколи.</string>
+    <string name="answer_checks_no_permission">Рекордеру бракує дозволу, потрібного на цьому телефоні.</string>
+    <string name="answer_checks_no_output">Цей телефон не може відтворити привітання під час виклику: він не передає музику в розмову.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Тестовий виклик</string>
+    <string name="answer_test_preparing">Рекордер готується…</string>
+    <string name="answer_test_calling">Телефонує на номер…</string>
+    <string name="answer_test_asking">Рекордер повідомляє результат…</string>
+    <string name="answer_test_waiting">Чекає на виклик до %1$s</string>
+    <string name="answer_test_playing">Тест – у виклику звучить ваше привітання</string>
+    <string name="answer_test_none">На цьому телефоні ще не тестовано</string>
+    <string name="answer_result_works">Працює: %1$s</string>
+    <string name="answer_result_likely">Майже напевно працює: %1$s</string>
+    <string name="answer_result_fails">Не працює: %1$s</string>
+    <string name="answer_result_unfinished">Тест не завершено: %1$s</string>
+    <string name="answer_result_unfinished_many">Тести не завершено: %1$s</string>
+    <string name="answer_result_more">%1$s; %2$s</string>
+    <string name="answer_type_wifi_calling">виклики через Wi-Fi</string>
+    <string name="answer_type_unknown">невідомий тип виклику</string>
+    <string name="answer_cleared_volte">Тест VoLTE скинуто оновленням: повторіть</string>
+    <string name="answer_cleared_all">Тести скинуто оновленням: повторіть</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">Найкраще, щоб хтось подзвонив вам. На наступний виклик протягом трьох хвилин, хоч би хто дзвонив, JemRec відповість коротким тоном, вашим привітанням і сигналом, а потім запитає вас, чи людина почула привітання. Попросіть сказати кілька слів після сигналу в кінці, а не після тону перед привітанням: так перевіряється, чи запишеться повідомлення.</string>
+    <string name="answer_test_text_no_beep">Найкраще, щоб хтось подзвонив вам. На наступний виклик протягом трьох хвилин, хоч би хто дзвонив, JemRec відповість коротким тоном і вашим привітанням, а потім запитає вас, чи людина почула привітання. Попросіть сказати кілька слів, коли привітання закінчиться, а не після тону перед ним: так перевіряється, чи запишеться повідомлення.</string>
+    <string name="answer_test_text_paused">Перевірка викликом від іншої людини знову буде доступна %1$s, через добу після вашого екстреного виклику: доти це може передзвонювати екстрена служба.</string>
+    <string name="answer_test_text_number">Або JemRec сам подзвонить на номер, де відповідає автомат, наприклад на довідкову лінію вашого оператора, і виміряє все, що зможе.</string>
+    <string name="answer_test_number">Номер для виклику</string>
+    <string name="answer_test_number_code">Код, що закінчується на #, – це не виклик</string>
+    <string name="answer_test_number_emergency">Екстрений номер – ніколи</string>
+    <string name="answer_test_by_someone">Мені подзвонять</string>
+    <string name="answer_test_by_number">Подзвонити</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">Чи людина почула ваше привітання?</string>
+    <string name="answer_heard_text">Повністю, від самого початку, і щоб при цьому не чула, що відбувається навколо цього телефона.</string>
+    <string name="answer_heard_yes">Так</string>
+    <string name="answer_heard_no">Ні</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Повідомлення</string>
+    <string name="answer_messages_stopped">Під час тесту запис зупинився (%1$s).</string>
+    <string name="answer_messages_silent">У тесті після вашого привітання в записі тиша (%1$s).</string>
+    <string name="answer_messages_stopped_no_mono">Під час тесту запис зупинився (%1$s), а записувати виклик у моно цей телефон відмовився.</string>
+    <string name="answer_messages_silent_no_mono">У тесті після вашого привітання в записі тиша (%1$s), а записувати виклик у моно цей телефон відмовився.</string>
+    <string name="answer_messages_mono_not_used">«Телефонні виклики в моно» для таких викликів не діє.</string>
+    <string name="answer_messages_mono_on">Увімкніть «Телефонні виклики в моно» й повторіть тест.</string>
+    <string name="answer_messages_mono_off">Вимкніть «Телефонні виклики в моно» й повторіть тест.</string>
+    <string name="answer_messages_if_spoke_mono_on">Якщо людина говорила, увімкніть «Телефонні виклики в моно».</string>
+    <string name="answer_messages_if_spoke_mono_off">Якщо людина говорила, вимкніть «Телефонні виклики в моно».</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Голосова пошта оператора</string>
+    <string name="answer_carrier_asking">Запит до оператора… це займе кілька секунд</string>
+    <string name="answer_carrier_not_asked">Торкніться, щоб дізнатися в оператора, коли відповідає його голосова пошта</string>
+    <string name="answer_carrier_off">Вимкнена: раніше за JemRec ніхто не відповість</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Відповідає на неприйняті виклики через %1$s секунду</item>
+        <item quantity="few">Відповідає на неприйняті виклики через %1$s секунди</item>
+        <item quantity="many">Відповідає на неприйняті виклики через %1$s секунд</item>
+        <item quantity="other">Відповідає на неприйняті виклики через %1$s секунди</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Оператор не повідомив</string>
+    <string name="answer_carrier_text">Голосова пошта оператора приймає виклики, на які ніхто не відповів, через свій проміжок часу. JemRec має відповісти раніше.</string>
+    <string name="answer_carrier_text_ask">JemRec може дізнатися цей час в оператора.</string>
+    <string name="answer_carrier_text_wait">JemRec може дізнатися цей час в оператора й установити найдовший, який той дозволяє, – 30 секунд. Тоді голосова пошта оператора й далі прийматиме виклики, на які JemRec не відповів. Це налаштування оператора, тому воно залишиться, навіть якщо видалити JemRec.</string>
+    <string name="answer_carrier_wait">Чекати 30 секунд</string>
+    <string name="answer_carrier_ask">Запитати оператора</string>
+    <string name="answer_carrier_close">Закрити</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Скопіювати звіт</string>
+    <string name="answer_report_text">Дані про телефон і результати тестів англійською, щоб вставити у звіт на GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">Коли автовідповідач відповідає, ваш мікрофон вимкнено, а людина чує ваше привітання, потім сигнал.</string>
+    <string name="answer_about_plays">Коли автовідповідач відповідає, ваш мікрофон вимкнено, а людина чує ваше привітання.</string>
+    <string name="answer_about_message">Повідомлення зберігається як звичайний запис зі своєю позначкою, і вам приходить сповіщення. Поки людина говорить, ви ще можете прийняти виклик: торкніться «Поговорити» у сповіщенні або ввімкніть мікрофон на екрані виклику.</string>
+    <string name="answer_about_which_calls">Він відповідає лише на телефонні виклики, а не на виклики WhatsApp, Telegram, Viber чи Google Meet. Він не відповідає, коли ви вже розмовляєте – по телефону, у месенджері чи на онлайн-зустрічі, – коли ви в роумінгу та протягом доби після екстреного виклику. Якщо JemRec не може визначити, хто дзвонить, телефон просто дзвонить.</string>
+    <string name="answer_about_experimental">JemRec записує ваше привітання так само, як виклики, – через свій рекордер, тому йому ніколи не потрібен дозвіл на мікрофон. Функція експериментальна: перевірено на двох телефонах – Honor із викликами 2G і Galaxy S23 з викликами через Wi-Fi. Чи працює вона на вашому, покаже тестовий виклик тут.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">Призупинено після екстреного виклику</string>
+    <string name="answer_summary_unavailable">Недоступно на цьому телефоні</string>
+    <string name="answer_summary_needs_tracking">Вимкнено – потрібне точне відстеження викликів</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">Через %1$s секунду</item>
+        <item quantity="few">Через %1$s секунди</item>
+        <item quantity="many">Через %1$s секунд</item>
+        <item quantity="other">Через %1$s секунди</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">Через %1$s секунду – після оновлення повторіть тест</item>
+        <item quantity="few">Через %1$s секунди – після оновлення повторіть тест</item>
+        <item quantity="many">Через %1$s секунд – після оновлення повторіть тест</item>
+        <item quantity="other">Через %1$s секунди – після оновлення повторіть тест</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">Через %1$s секунду – на цьому телефоні ще не тестовано</item>
+        <item quantity="few">Через %1$s секунди – на цьому телефоні ще не тестовано</item>
+        <item quantity="many">Через %1$s секунд – на цьому телефоні ще не тестовано</item>
+        <item quantity="other">Через %1$s секунди – на цьому телефоні ще не тестовано</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">Через %1$s секунду, незнайомим – одразу</item>
+        <item quantity="few">Через %1$s секунди, незнайомим – одразу</item>
+        <item quantity="many">Через %1$s секунд, незнайомим – одразу</item>
+        <item quantity="other">Через %1$s секунди, незнайомим – одразу</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">Через %1$s секунду, незнайомим – одразу. Після оновлення повторіть тест</item>
+        <item quantity="few">Через %1$s секунди, незнайомим – одразу. Після оновлення повторіть тест</item>
+        <item quantity="many">Через %1$s секунд, незнайомим – одразу. Після оновлення повторіть тест</item>
+        <item quantity="other">Через %1$s секунди, незнайомим – одразу. Після оновлення повторіть тест</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">Через %1$s секунду, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
+        <item quantity="few">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
+        <item quantity="many">Через %1$s секунд, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
+        <item quantity="other">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">рекордер отримає налаштування автовідповідача під час наступної перевірки JemRec, зазвичай протягом 15 хвилин</string>
+    <string name="answer_told_greeting_later">рекордер отримає нове привітання під час наступної перевірки JemRec, зазвичай протягом 15 хвилин</string>
+    <string name="answer_told_greeting_once_on">рекордер отримає нове привітання, коли автовідповідач буде ввімкнено</string>
+    <string name="answer_told_greeting_drop_later">рекордер прибере привітання під час наступної перевірки JemRec, зазвичай протягом 15 хвилин</string>
+    <string name="answer_told_checks_need_recorder">для перевірок автовідповідача потрібен запущений рекордер</string>
+    <string name="answer_told_no_test_paused">протягом доби після екстреного виклику тест недоступний; щоб зробити його раніше, торкніться «Відповідати вже зараз»</string>
+    <string name="answer_told_no_test_emergency">для тесту ніколи не можна дзвонити на екстрений номер</string>
+    <string name="answer_told_test_arming">тестовий виклик уже готується</string>
+    <string name="answer_told_test_read_first">спершу зчитується результат попереднього тестового виклику; наступний почніть після цього</string>
+    <string name="answer_told_test_bad_number">на цей номер подзвонити неможливо</string>
+    <string name="answer_told_test_no_greeting">у рекордера ще немає вашого привітання – спробуйте трохи згодом</string>
+    <string name="answer_told_test_busy">попередній тестовий виклик ще триває</string>
+    <string name="answer_told_test_unanswered_incoming">рекордер не відповів, але, можливо, все одно готовий до тесту: на виклик у найближчі три хвилини може пролунати ваше привітання, а результат не зчитається</string>
+    <string name="answer_told_test_unanswered_outgoing">рекордер не відповів, але, можливо, все одно телефонує; результат не зчитається</string>
+    <string name="answer_told_test_not_armed">рекордер не зміг підготувати тестовий виклик</string>
+    <string name="answer_told_test_restarted">рекордер перезапустився, тому тестовий виклик більше не очікується</string>
+    <string name="answer_told_test_gone">рекордер більше не має даних про цей тестовий виклик</string>
+    <string name="answer_told_test_no_call">тестового виклику не було</string>
+    <string name="answer_told_test_recording_stopped">під час тестового виклику запис зупинився, тож повідомлення могло б обірватися або не зберегтися</string>
+    <string name="answer_told_test_not_muted">мікрофон не залишився вимкненим, тож людина чула б, що відбувається навколо вас</string>
+    <string name="answer_told_test_other_way">привітання не дійшло до виклику; наступний тест спробує інший спосіб</string>
+    <string name="answer_told_carrier_no_answer">рекордер не відповів; запитайте оператора знову, щоб дізнатися, чи зміну прийнято</string>
+    <string name="answer_told_carrier_off">голосову пошту оператора вимкнено, тож змінювати нічого</string>
+    <string name="answer_told_carrier_unreadable">не вдалося прочитати переадресацію телефона, тому нічого не змінено</string>
+    <string name="answer_told_carrier_did_not_say">оператор не повідомив, коли відповідає його голосова пошта, тому нічого не змінено</string>
+    <string name="answer_told_carrier_timeout">відповідь не надійшла вчасно</string>
+    <string name="answer_told_carrier_fixed_dialing">зміну заборонено: на SIM-карті ввімкнено фіксований набір номерів</string>
+    <string name="answer_told_carrier_not_taken">цей телефон або оператор не приймає такої зміни</string>
+    <string name="answer_told_carrier_no_reason">зміну не виконано, причину не вказано</string>
+    <string name="answer_told_carrier_recorder">рекордер не зміг внести цю зміну на цьому телефоні</string>
+</resources>

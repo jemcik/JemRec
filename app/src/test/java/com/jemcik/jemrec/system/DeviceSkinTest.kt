@@ -1,6 +1,9 @@
 package com.jemcik.jemrec.system
 
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -12,19 +15,20 @@ import org.junit.Test
  * was not.
  */
 class DeviceSkinTest {
+    @get:Rule val english = EnglishText()
 
     @Test fun honorAndHuaweiKeepDeveloperOptionsUnderSystemAndUpdates() {
         assertEquals(DeviceSkin.HONOR, DeviceSkin.of("HONOR", "HONOR"))
         assertEquals(DeviceSkin.HUAWEI, DeviceSkin.of("HUAWEI", "HUAWEI"))
         assertEquals("System & updates → Developer options", DeviceSkin.HONOR.developerOptionsPath)
-        assertEquals("under System & updates", DeviceSkin.HONOR.developerOptionsHint)
+        assertEquals("System & updates", DeviceSkin.HONOR.developerOptionsMenu)
     }
 
     @Test fun samsungHasDeveloperOptionsAtTheTopLevel() {
         assertEquals(DeviceSkin.SAMSUNG, DeviceSkin.of("samsung", "samsung"))
         assertEquals("Developer options", DeviceSkin.SAMSUNG.developerOptionsPath)
         // "usually under Developer options" is not a sentence anyone can act on.
-        assertEquals("in the main Settings list", DeviceSkin.SAMSUNG.developerOptionsHint)
+        assertNull(DeviceSkin.SAMSUNG.developerOptionsMenu)
     }
 
     @Test fun subBrandsResolveToTheirSettingsFamily() {
@@ -33,7 +37,7 @@ class DeviceSkinTest {
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("OnePlus", "OnePlus"))
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("realme", "realme"))
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("OPPO", "OPPO"))
-        assertEquals("under Additional settings", DeviceSkin.XIAOMI.developerOptionsHint)
+        assertEquals("Additional settings", DeviceSkin.XIAOMI.developerOptionsMenu)
     }
 
     @Test fun stockAndUnknownBothPointAtSystem() {
@@ -41,8 +45,8 @@ class DeviceSkinTest {
         assertEquals(DeviceSkin.STOCK, DeviceSkin.of("Sony", "Sony"))
         assertEquals(DeviceSkin.UNKNOWN, DeviceSkin.of("Fairphone", "Fairphone"))
         assertEquals(DeviceSkin.UNKNOWN, DeviceSkin.of(null, null))
-        assertEquals("under System", DeviceSkin.UNKNOWN.developerOptionsHint)
-        assertEquals(DeviceSkin.STOCK.developerOptionsHint, DeviceSkin.UNKNOWN.developerOptionsHint)
+        assertEquals("System", DeviceSkin.UNKNOWN.developerOptionsMenu)
+        assertEquals(DeviceSkin.STOCK.developerOptionsMenu, DeviceSkin.UNKNOWN.developerOptionsMenu)
     }
 
     /**

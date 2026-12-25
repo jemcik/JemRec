@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">Скасувати</string>
+    <string name="settings_done">Готово</string>
+    <string name="settings_allow">Дозволити</string>
+    <string name="settings_back">Назад</string>
+    <string name="settings_switch_on">УВІМК</string>
+    <string name="settings_switch_off">ВИМК</string>
+    <string name="settings_notice_not_now">Не зараз</string>
+    <string name="settings_tip_dismiss">Закрити підказку</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Показувати, хто дзвонив</string>
+    <string name="settings_who_text">Кожен запис буде підписано ім’ям і фото контакту або номером, а JemRec попередить, якщо якийсь виклик не запишеться. Потрібен доступ до журналу викликів і контактів. Діє й для наявних записів.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">Запис</string>
+    <string name="settings_automatic_title">Автоматичний запис</string>
+    <string name="settings_automatic_on">Без запитань</string>
+    <string name="settings_automatic_off">Питає сповіщенням на початку виклику. Перші секунди не записуються</string>
+    <string name="settings_button_title">Кнопка запису поверх викликів</string>
+    <string name="settings_button_off">Питати кнопкою на екрані виклику, а не сповіщенням</string>
+    <string name="settings_button_waits">Лише коли «Автоматичний запис» вимкнено</string>
+    <string name="settings_button_refused">Android не дозволяє показувати її. Вимкніть і ввімкніть знову</string>
+    <string name="settings_button_on">Лишається на екрані виклику, доки ви не виберете, чи записувати, або доки виклик не закінчиться</string>
+    <string name="settings_phone_title">Телефонні виклики</string>
+    <string name="settings_phone_recorded">Записуються. Вимкніть, якщо це робить телефон</string>
+    <string name="settings_phone_asked">JemRec питає про них. Вимкніть, якщо їх записує телефон</string>
+    <string name="settings_phone_off">Не записуються</string>
+    <string name="settings_phone_off_messengers">Не записуються, а виклики в месенджерах записуються</string>
+    <string name="settings_phone_off_machine">Не записуються. Автовідповідач і далі приймає повідомлення</string>
+    <string name="settings_nothing_recorded">Жоден виклик не записуватиметься</string>
+    <string name="settings_rules_title">Чиї виклики записувати</string>
+    <string name="settings_machine_title">Автовідповідач</string>
+    <string name="settings_messengers_title">Виклики в месенджерах</string>
+    <string name="settings_tracking_title">Точне відстеження викликів</string>
+    <string name="settings_tracking_on">Записує лише розмову, без гудків і пропущених викликів</string>
+    <string name="settings_tracking_off">Запис починається одразу, разом із гудками</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Вимкнути й автовідповідач?</string>
+    <string name="settings_tracking_ask_text">Автовідповідачу потрібне точне відстеження викликів, тому він вимкнеться разом із ним. Якщо знову ввімкнути відстеження, автовідповідач лишиться вимкненим: увімкніть його в розділі «Автовідповідач».</string>
+    <string name="settings_tracking_ask_both">Вимкнути обидва</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">Вигляд</string>
+    <string name="settings_theme_title">Тема</string>
+    <string name="settings_language_title">Мова</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">Відтворення</string>
+    <string name="settings_play_title">Де відтворювати записи</string>
+    <string name="settings_play_intro">Навушники або Bluetooth, якщо їх підключено, завжди мають перевагу. Кнопка в програвачі перемикає лише поточний запис.</string>
+    <string name="settings_play_loudspeaker">Гучномовець</string>
+    <string name="settings_play_both">Гучномовець, біля вуха – розмовний динамік</string>
+    <string name="settings_play_earpiece">Розмовний динамік</string>
+    <string name="settings_play_loudspeaker_detail">Якщо піднести телефон до вуха, нічого не зміниться</string>
+    <string name="settings_play_both_detail">Коли телефон біля вуха, звук іде з розмовного динаміка, інакше – з гучномовця</string>
+    <string name="settings_play_earpiece_detail">Ніколи не перемикається на гучномовець сам</string>
+    <string name="settings_both_ears_title">Обидва голоси в обох навушниках</string>
+    <string name="settings_both_ears_on">У кожному навушнику чути обох співрозмовників</string>
+    <string name="settings_both_ears_off">Кожен голос у своєму навушнику, як записано</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">Збереження</string>
+    <string name="settings_folder_title">Куди зберігати</string>
+    <string name="settings_folder_default">Стандартна папка телефона для записів, Recordings. Її відкриє будь-який файловий менеджер чи музичний додаток.</string>
+    <string name="settings_folder_lost">Вибрана вами папка, але JemRec більше не має до неї доступу: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Доки ви не виберете її знову, нові записи потрапляють у стандартну папку Recordings, а записи з вибраної папки тут не показано.</string>
+    <string name="settings_folder_chosen">Вибрана вами папка.</string>
+    <string name="settings_folder_change">Змінити</string>
+    <string name="settings_folder_use_default">Вибрати стандартну</string>
+    <string name="settings_names_title">Назви файлів</string>
+    <string name="settings_names_date">Дата й час</string>
+    <string name="settings_names_caller">З ім’ям абонента</string>
+    <string name="settings_names_number">З номером телефону</string>
+    <string name="settings_names_honor">Для додатка «Телефон» від Honor</string>
+    <string name="settings_names_needs_call_log">Потрібен доступ до журналу викликів. Поки що – дата й час.</string>
+    <string name="settings_names_needs_folder">Ще не зберігається в %1$s</string>
+    <string name="settings_names_about_date">Коли почався виклик і який він: вхідний чи вихідний.</string>
+    <string name="settings_names_about_caller">Те саме й ім’я контакту або номер: такий запис легше знайти у файловому менеджері чи на комп’ютері.</string>
+    <string name="settings_names_about_number">Те саме й номер із кодом країни, навіть якщо він є в контактах, – для програм, які сортують записи за номером. Якщо номер приховано, у назві лишаються дата й час. У викликів у месенджерах номера немає, тому назва закінчується назвою додатка.</string>
+    <string name="settings_names_about_honor">Назва, яку дає власний рекордер Honor. Додаток «Телефон» від Honor тоді показує кнопку відтворення біля виклику у своїй історії, якщо записи лежать у %1$s.</string>
+    <string name="settings_names_about_new_only">Лише для нових записів: наявні зберігають свої назви.</string>
+    <string name="settings_names_ask_call_log">Щоб знати, з ким був виклик, потрібен доступ до журналу викликів. Поки його немає, у назві лише дата й час.</string>
+    <string name="settings_names_ask_folder">Записи ще не потрапляють у %1$s. Виберіть цю папку, потім торкніться «%2$s» й «%3$s».</string>
+    <string name="settings_names_choose_folder">Вибрати папку</string>
+    <string name="settings_quality_title">Якість</string>
+    <string name="settings_quality_summary">%1$s, приблизно %2$s МБ на годину</string>
+    <string name="settings_quality_intro">Діє для нових записів. Наявні не змінюються.</string>
+    <string name="settings_quality_smallest">Найменша</string>
+    <string name="settings_quality_standard">Стандартна</string>
+    <string name="settings_quality_high">Висока</string>
+    <string name="settings_quality_highest">Найвища</string>
+    <string name="settings_quality_detail">%1$s кбіт/с, приблизно %2$s МБ на годину.</string>
+    <string name="settings_quality_detail_smallest">%1$s кбіт/с, приблизно %2$s МБ на годину. Голоси співрозмовників можуть змішатися.</string>
+    <string name="settings_quality_detail_highest">%1$s кбіт/с, приблизно %2$s МБ на годину, як усі записи до JemRec 1.2.</string>
+    <string name="settings_old_title">Автовидалення старих записів</string>
+    <string name="settings_short_title">Автовидалення коротких викликів</string>
+    <string name="settings_auto_delete_intro">Записи, які ви захистили від автовидалення, не видаляються. Решта після видалення ще %1$s днів зберігається в «Нещодавно видалених».</string>
+    <string name="settings_old_never">Ніколи</string>
+    <string name="settings_old_6_months">Старші за 6 місяців</string>
+    <string name="settings_old_1_year">Старші за 1 рік</string>
+    <plurals name="settings_old_days">
+        <item quantity="one">Старші за %1$s день</item>
+        <item quantity="few">Старші за %1$s дні</item>
+        <item quantity="many">Старші за %1$s днів</item>
+        <item quantity="other">Старші за %1$s дня</item>
+    </plurals>
+    <string name="settings_short_off">Вимкнено</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="one">Коротші за %1$s секунду</item>
+        <item quantity="few">Коротші за %1$s секунди</item>
+        <item quantity="many">Коротші за %1$s секунд</item>
+        <item quantity="other">Коротші за %1$s секунди</item>
+    </plurals>
+    <string name="settings_trash_title">Нещодавно видалені</string>
+    <string name="settings_trash_empty">Порожньо</string>
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s запис, можна відновити протягом %2$s днів</item>
+        <item quantity="few">%1$s записи, можна відновити протягом %2$s днів</item>
+        <item quantity="many">%1$s записів, можна відновити протягом %2$s днів</item>
+        <item quantity="other">%1$s запису, можна відновити протягом %2$s днів</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">Сповіщення та швидкий доступ</string>
+    <string name="settings_after_call_title">Показувати кожен виклик після завершення</string>
+    <string name="settings_after_call_on">Сповіщення: відтворити, поділитися, видалити</string>
+    <string name="settings_after_call_off">Лише коли запис вийшов без звуку</string>
+    <string name="settings_tile_title">Плитка швидких налаштувань</string>
+    <string name="settings_tile_added">На панелі швидких налаштувань</string>
+    <string name="settings_tile_add">Вмикайте й вимикайте запис із панелі. Торкніться, щоб додати.</string>
+    <string name="settings_tile_by_hand">Відкрийте редагування панелі швидких налаштувань і перетягніть туди плитку JemRec</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">Налагодження</string>
+    <string name="settings_off_title">Коли JemRec вимкнено</string>
+    <string name="settings_no_wifi_title">Запуск без Wi-Fi</string>
+    <string name="settings_no_wifi_off">Вмикати без Wi-Fi через порт, відкритий для всіх мереж</string>
+    <string name="settings_no_wifi_waits">Порт відкриється, коли JemRec запуститься у Wi-Fi</string>
+    <string name="settings_port_open">Порт %1$s відкритий усім. Wi-Fi потрібен після перезапуску</string>
+    <string name="settings_port_open_unnamed">Порт відкритий усім. Wi-Fi потрібен після перезапуску</string>
+    <string name="settings_port_opens_again">JemRec знову відкриє порт %1$s, навіть без Wi-Fi</string>
+    <string name="settings_port_opens_again_unnamed">JemRec знову відкриє порт, навіть без Wi-Fi</string>
+    <string name="settings_port_not_opened">Не відкрився порт %1$s. Перезавантажте телефон</string>
+    <string name="settings_port_not_opened_unnamed">Порт не відкрився. Перезавантажте телефон</string>
+    <string name="settings_port_closing">Порт %1$s відкритий до наступного Wi-Fi або перезавантаження</string>
+    <string name="settings_port_closing_unnamed">Порт відкритий до наступного Wi-Fi або перезавантаження</string>
+    <string name="settings_port_closing_shut">Порт %1$s діє з налагодженням, доки немає Wi-Fi</string>
+    <string name="settings_port_closing_shut_unnamed">Порт діє з налагодженням, доки немає Wi-Fi</string>
+    <string name="settings_port_not_closed">Порт %1$s не закрився: відкритий до перезавантаження</string>
+    <string name="settings_port_not_closed_unnamed">Порт не закрився: відкритий до перезавантаження</string>
+    <string name="settings_port_not_closed_shut">Не закрився порт %1$s. Перезавантажте телефон</string>
+    <string name="settings_port_not_closed_shut_unnamed">Порт не закрився. Перезавантажте телефон</string>
+    <string name="settings_port_theirs">Чужий порт %1$s: відкритий усім до перезавантаження</string>
+    <string name="settings_port_theirs_unnamed">Чужий порт: відкритий усім до перезавантаження</string>
+    <string name="settings_port_theirs_shut">Чужий порт %1$s: діє з налагодженням до перезавантаження</string>
+    <string name="settings_port_theirs_shut_unnamed">Чужий порт: діє з налагодженням до перезавантаження</string>
+    <string name="settings_hide_title">Приховувати сповіщення про налагодження</string>
+    <string name="settings_hide_summary">«{usb_debugging}» лишається: ваш комп’ютер має доступ</string>
+    <string name="settings_grant_no_answer">Не ввімкнено: рекордер не відповів. Повторіть згодом</string>
+    <string name="settings_grant_refused">Не ввімкнено: Android відмовив</string>
+    <string name="settings_paired_title">Не розривати сполучення</string>
+    <string name="settings_paired_refused">Не вдалося змінити: Android відмовив</string>
+    <string name="settings_paired_turns_on">Увімкнеться, коли рекордер знову працюватиме</string>
+    <string name="settings_paired_turns_off">Вимкнеться, коли рекордер знову працюватиме</string>
+    <string name="settings_paired_on">Сполучення не зникають. Вимкнете – старі одразу зникнуть</string>
+    <plurals name="settings_paired_off">
+        <item quantity="one">За %1$s день Android забуває сполучення, і потрібне нове</item>
+        <item quantity="few">За %1$s дні Android забуває сполучення, і потрібне нове</item>
+        <item quantity="many">За %1$s днів Android забуває сполучення, і потрібне нове</item>
+        <item quantity="other">За %1$s дня Android забуває сполучення, і потрібне нове</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">Ваші налаштування</string>
+    <string name="settings_file_title">Експорт або імпорт налаштувань</string>
+    <string name="settings_file_summary">Для нового телефона або після перевстановлення</string>
+    <plurals name="settings_file_left">
+        <item quantity="one">Тут лишилося зробити: %1$s</item>
+        <item quantity="few">Тут лишилося зробити: %1$s</item>
+        <item quantity="many">Тут лишилося зробити: %1$s</item>
+        <item quantity="other">Тут лишилося зробити: %1$s</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">Усунення проблем</string>
+    <string name="settings_survive_title">Запуск після перезавантаження</string>
+    <string name="settings_survive_summary">Дозвольте JemRec запускатися й працювати у фоні: «%1$s»</string>
+    <string name="settings_survive_summary_any">Дозвольте JemRec запускатися й працювати в налаштуваннях запуску додатків</string>
+    <string name="settings_mono_title">Телефонні виклики в моно</string>
+    <string name="settings_mono_on">Обидва голоси в одному каналі. Вимкніть, якщо записи без звуку</string>
+    <string name="settings_mono_off">Увімкніть, якщо в телефонних викликах чути лише ваш голос</string>
+    <string name="settings_diagnostics_title">Діагностика</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">Почати заново</string>
+    <string name="settings_fresh_summary">Налаштувати JemRec знову з першого кроку. Ваші записи залишаться.</string>
+    <string name="settings_fresh_ask_title">Почати заново?</string>
+    <string name="settings_fresh_confirm">Почати заново</string>
+    <string name="settings_fresh_does">JemRec відмовиться від наданих вами дозволів, вимкне «{wireless_debugging}», забуде сполучення й зупинить рекордер.</string>
+    <string name="settings_fresh_does_12">JemRec вимкне «{wireless_debugging}», забуде сполучення й зупинить рекордер.</string>
+    <string name="settings_fresh_setup">Налаштування почнеться з першого кроку.</string>
+    <string name="settings_fresh_permissions_12">Android 12 не дає додатку самому відмовитися від наданих вами дозволів: якщо хочете їх забрати, зробіть це в налаштуваннях Android: «{app_info}», «{permissions}».</string>
+    <string name="settings_fresh_stays">Дозволи, отримані під час налаштування через налагодження (змінювати параметри й мати доступ до сповіщень), лишаються, доки ви не видалите JemRec. Він не користується ними, доки ви не налаштуєте його знову.</string>
+    <string name="settings_fresh_closes">Додаток закриється. Відкрийте його знову, щоб налаштувати.</string>
+    <string name="settings_fresh_recordings">Ваші записи НЕ видаляються.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">Про JemRec</string>
+    <string name="settings_version_title">Версія JemRec</string>
+    <string name="settings_newest_title">Найновіша версія</string>
+    <string name="settings_newest_summary">На GitHub, у вашому браузері</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">Для запису не діє, поки «Телефонні виклики» вимкнено</string>
+    <string name="settings_rules_row_asks">Для запису не діє, поки «Автоматичний запис» вимкнено</string>
+    <string name="settings_rules_row_every">Усі виклики</string>
+    <string name="settings_rules_row_contacts">Лише ваші контакти</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">Усі, крім %1$s контакту</item>
+        <item quantity="few">Усі, крім %1$s контактів</item>
+        <item quantity="many">Усі, крім %1$s контактів</item>
+        <item quantity="other">Усі, крім %1$s контакту</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">Лише ваші контакти, крім %1$s</item>
+        <item quantity="few">Лише ваші контакти, крім %1$s</item>
+        <item quantity="many">Лише ваші контакти, крім %1$s</item>
+        <item quantity="other">Лише ваші контакти, крім %1$s</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">Лише номери не з ваших контактів</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s контакт і номери не з ваших контактів</item>
+        <item quantity="few">%1$s контакти й номери не з ваших контактів</item>
+        <item quantity="many">%1$s контактів і номери не з ваших контактів</item>
+        <item quantity="other">%1$s контакту й номери не з ваших контактів</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">Лише %1$s контакт</item>
+        <item quantity="few">Лише %1$s контакти</item>
+        <item quantity="many">Лише %1$s контактів</item>
+        <item quantity="other">Лише %1$s контакту</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">Телефонні виклики не записуються, тому поки що це визначає лише, кому відповідає автовідповідач, якщо його ввімкнено.</string>
+    <string name="settings_rules_asks">JemRec питає про кожен виклик, тому поки що це визначає лише, кому відповідає автовідповідач, якщо його ввімкнено.</string>
+    <string name="settings_rules_every">Записується кожен виклик.</string>
+    <string name="settings_rules_contacts">Записуються виклики з вашими контактами. Інші номери – ні.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">Записується кожен виклик, крім викликів з %1$s контактом.</item>
+        <item quantity="few">Записується кожен виклик, крім викликів з %1$s контактами.</item>
+        <item quantity="many">Записується кожен виклик, крім викликів з %1$s контактами.</item>
+        <item quantity="other">Записується кожен виклик, крім викликів з %1$s контакту.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">Записуються виклики з вашими контактами, крім %1$s контакту. Інші номери – ні.</item>
+        <item quantity="few">Записуються виклики з вашими контактами, крім %1$s контактів. Інші номери – ні.</item>
+        <item quantity="many">Записуються виклики з вашими контактами, крім %1$s контактів. Інші номери – ні.</item>
+        <item quantity="other">Записуються виклики з вашими контактами, крім %1$s контакту. Інші номери – ні.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Записуються лише виклики з номерами не з ваших контактів.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">Записуються виклики з %1$s контактом і з номерами не з ваших контактів.</item>
+        <item quantity="few">Записуються виклики з %1$s контактами і з номерами не з ваших контактів.</item>
+        <item quantity="many">Записуються виклики з %1$s контактами і з номерами не з ваших контактів.</item>
+        <item quantity="other">Записуються виклики з %1$s контакту і з номерами не з ваших контактів.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="one">Записуються лише виклики з %1$s контактом.</item>
+        <item quantity="few">Записуються лише виклики з %1$s контактами.</item>
+        <item quantity="many">Записуються лише виклики з %1$s контактами.</item>
+        <item quantity="other">Записуються лише виклики з %1$s контакту.</item>
+    </plurals>
+    <string name="settings_rules_nothing">За таких налаштувань жоден виклик не запишеться.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">Зараз записуються виклики з усіма. Щоб записувати, наприклад, лише контакти або всіх, крім кількох людей, JemRec потрібен доступ до журналу викликів і контактів: так він знає, з ким був виклик.</string>
+    <string name="settings_rules_needs_access_machine">Для цього JemRec потрібен доступ до журналу викликів і контактів: так він знає, хто дзвонить.</string>
+    <string name="settings_rules_machine_waits">Поки доступу немає, автовідповідач не відповідає нікому.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">Ваші контакти</string>
+    <string name="settings_rules_choice_all">Усі</string>
+    <string name="settings_rules_choice_all_but">Крім</string>
+    <string name="settings_rules_choice_only">Лише</string>
+    <string name="settings_rules_choice_none">Жодного</string>
+    <string name="settings_rules_add_left_out">Додайте контакти, виклики з якими не записувати.</string>
+    <string name="settings_rules_add_recorded">Додайте контакти, виклики з якими записувати.</string>
+    <string name="settings_rules_listed_left_out">Виклики з цими контактами не записуються</string>
+    <string name="settings_rules_listed_recorded">Виклики з цими контактами записуються</string>
+    <string name="settings_rules_add_not_answered">Додайте контакти, яким автовідповідач не має відповідати.</string>
+    <string name="settings_rules_add_answered">Додайте контакти, яким автовідповідач має відповідати.</string>
+    <string name="settings_rules_listed_not_answered">Автовідповідач не має відповідати цим контактам</string>
+    <string name="settings_rules_listed_answered">Автовідповідач має відповідати цим контактам</string>
+    <string name="settings_rules_remove">Прибрати %1$s</string>
+    <string name="settings_rules_add">Додати контакт</string>
+    <string name="settings_rules_others_heading">Усі інші</string>
+    <string name="settings_rules_others_title">Номери не з ваших контактів</string>
+    <string name="settings_rules_others_summary">А також приховані номери</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">Якщо ввімкнено «Телефонні виклики» й «Автоматичний запис», це також визначає, які виклики записуються.</string>
+    <string name="settings_rules_foot_phone_off">Якщо ввімкнено «Телефонні виклики», це також визначає, які виклики записуються.</string>
+    <string name="settings_rules_foot_asks">Якщо ввімкнено «Автоматичний запис», це також визначає, які виклики записуються.</string>
+    <string name="settings_rules_foot_tracked">JemRec дізнається, з ким виклик, поки телефон дзвонить, і виклик, який ви тут виключили, не залишає запису. Якщо дізнатися не вдалося, виклик записується.</string>
+    <string name="settings_rules_foot_untracked">З ким був виклик, стає відомо лише після його завершення, із журналу викликів. Тому виклик, який ви тут виключили, усе одно записується, а після завершення видаляється, ще до збереження. Якщо в журналі його немає або під час нього був ще один виклик, запис залишається.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Потрібен Android 14 або новіший</string>
+    <string name="settings_messengers_none">Жодного з підтримуваних додатків не встановлено</string>
+    <string name="settings_messengers_off">Вимкнено</string>
+    <string name="settings_messengers_cannot">Записати виклики %1$s на цьому телефоні неможливо: його Android не дає рекордеру копіювати звук викликів іншого додатка. Android дозволяє це з версії 14.</string>
+    <string name="settings_messengers_not_here">На цьому телефоні немає жодного з цих додатків: %1$s.</string>
+    <string name="settings_messengers_apps_heading">Записувати виклики в</string>
+    <string name="settings_messengers_names_heading">Імена абонентів</string>
+    <string name="settings_messengers_names_title">Показувати, хто дзвонив</string>
+    <string name="settings_messengers_names_summary">Зі сповіщення про виклик у кожному додатку</string>
+    <string name="settings_messengers_foot_both_sides">Записуються обидва співрозмовники, як і в телефонних викликах. Кожен додаток за замовчуванням вимкнено. Додаток може заборонити запис своїх викликів, і Android цього дотримується. Записи викликів у месенджерах є на вкладці «Записи», з піктограмою додатка. «Чиї виклики записувати» на них не діє: важливий лише перемикач додатка.</string>
+    <string name="settings_messengers_foot_names">Це не телефонні виклики, тому JemRec не шукає їх у журналі викликів. Хто дзвонив, видно лише зі сповіщення самого додатка. Щоб його прочитати, потрібен доступ до сповіщень, а Android надає його одразу до всіх. JemRec бере з них лише ім’я абонента, і лише зі сповіщень про виклики цих додатків.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">Перевірка рекордера</string>
+    <string name="settings_recorder_running">Рекордер працює</string>
+    <string name="settings_recorder_not_running">Рекордер не працює</string>
+    <string name="settings_diagnostics_adb_open">Сеанс ADB відкритий. Потрібен лише для запуску рекордера.</string>
+    <string name="settings_diagnostics_adb_none">Сеансу ADB немає, і це нормально: він потрібен, лише щоб запустити рекордер.</string>
+    <string name="settings_diagnostics_self_test">Самоперевірка</string>
+    <string name="settings_diagnostics_start">Запустити рекордер</string>
+    <string name="settings_diagnostics_report_title">Скопіювати звіт</string>
+    <string name="settings_diagnostics_report_summary">Дані про телефон і останній запис, англійською, для звіту на GitHub. Без імен і номерів</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">Не вимикати налагодження</string>
+    <string name="settings_off_hide">Приховувати «{developer_options}»</string>
+    <string name="settings_off_all">Вимикати все налагодження</string>
+    <string name="settings_off_label_switches">Вимикає:</string>
+    <string name="settings_off_label_back">Знову:</string>
+    <string name="settings_off_switches_nothing">лише JemRec</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">миттєво, будь-де</string>
+    <string name="settings_off_back_anywhere">будь-де, за 15 с</string>
+    <string name="settings_off_back_wifi">у Wi-Fi, за 15 с</string>
+    <string name="settings_off_remind_title">Нагадувати мені</string>
+    <string name="settings_off_remind_summary">Сповіщення через годину, якщо JemRec досі вимкнено</string>
+    <string name="settings_off_foot_banks">Деякі банківські додатки не відкриваються, поки ввімкнено «{developer_options}» або налагодження. Спершу спробуйте «Приховувати „{developer_options}“»; якщо банк і далі відмовляє – «Вимикати все налагодження». Коли ви знову ввімкнете JemRec, він увімкне й те, що вимкнув.</string>
+    <string name="settings_off_foot_wireless">«{wireless_debugging}» вимкнено, поки JemRec працює: він вмикає його лише на кілька секунд, потрібних, щоб запустити рекордер. Якщо ви ввімкнете його самі, останні два варіанти вимкнуть і його.</string>
+    <string name="settings_off_foot_port">Порт налагодження %1$s відкритий до перезавантаження телефона, зокрема й поки JemRec вимкнено, якщо не вибрано «Вимикати все налагодження».</string>
+    <string name="settings_off_foot_port_unnamed">Порт налагодження відкритий до перезавантаження телефона, зокрема й поки JemRec вимкнено, якщо не вибрано «Вимикати все налагодження».</string>
+    <string name="settings_off_foot_no_wifi">Якщо ввімкнено «Запуск без Wi-Fi», порт налагодження %1$s лишається відкритим, поки JemRec вимкнено, хіба що вибрано «Вимикати все налагодження».</string>
+    <string name="settings_off_foot_no_wifi_unnamed">Якщо ввімкнено «Запуск без Wi-Fi», порт налагодження JemRec лишається відкритим, поки JemRec вимкнено, хіба що вибрано «Вимикати все налагодження».</string>
+    <string name="settings_off_foot_away">Щоб після «Вимикати все налагодження» вмикати JemRec там, де немає Wi-Fi, увімкніть «Запуск без Wi-Fi» в налаштуваннях, у групі «Налагодження».</string>
+    <string name="settings_off_foot_next_time">JemRec зараз вимкнено, тому новий вибір подіє, коли ви вимкнете його наступного разу.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">Усі три працюють однаково, відрізняється лише вигляд.</string>
+    <string name="settings_theme_memo_about">Спокійна й проста, з однією великою кнопкою запису</string>
+    <string name="settings_theme_deck_about">Кишеньковий диктофон із дисплеєм і клавішею REC</string>
+    <string name="settings_theme_multitrack_about">Аудіоредактор, у кожного абонента свій колір</string>
+    <string name="settings_theme_light_dark">Світла чи темна</string>
+    <string name="settings_theme_light">Світла</string>
+    <string name="settings_theme_dark">Темна</string>
+    <string name="settings_theme_system">Системна</string>
+    <string name="settings_theme_light_summary">світла</string>
+    <string name="settings_theme_dark_summary">темна</string>
+    <string name="settings_theme_system_summary">як у системі</string>
+    <string name="settings_theme_follow">Сповіщення та плитка завжди мають тему телефона.</string>
+</resources>

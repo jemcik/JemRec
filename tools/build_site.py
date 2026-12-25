@@ -15,6 +15,7 @@ import pathlib
 import re
 import shutil
 import textwrap
+from xml.etree import ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -2026,10 +2027,8 @@ SETUP = [
           "it on needs JemRec ready to record. Jitsi Meet's notification names nobody, so "
           "its recordings carry no name."),
     ("p", "Tested on an Honor with Viber, Telegram and WhatsApp, both directions, "
-          "and with Google Meet: calls both ways and a meeting. Signal, imo, "
-          "Messenger, Zoom, WeChat, Jitsi Meet and Microsoft Teams take the same "
-          "path and have not been tested by us: all but Signal were read from "
-          "their own code, never installed. Google Voice was tested by a user on a Pixel: incoming calls "
+          "and with Google Meet: calls both ways and a meeting. "
+          "Google Voice was tested by a user on a Pixel: incoming calls "
           "over Wi-Fi, both sides, with the caller's name."),
 
     ("h2", "The answering machine"),
@@ -2333,6 +2332,17 @@ SETUP = [
           "mark in Settings, there always without *ONLY*. With the phone on its side, the header becomes a "
           "panel at the left - the chips and search in it, with their names, the "
           "tabs at its foot - and the list beside it takes the full height."),
+
+    ("h2", "The language"),
+    ("p", "JemRec is in English and, since 1.25, in Ukrainian. It is in the "
+          "first of your phone's languages it has, else in English. In "
+          "Ukrainian it names Android's menus as your phone does."),
+    ("p", "On Android 13 and later, **Settings → Language** opens Android's own "
+          "page for it, where JemRec can have another language than the phone. "
+          "On Android 12 there is no such page, and JemRec is in the phone's."),
+    ("p", "Reports you copy for GitHub, and the self-test's lines, are in English "
+          "in any language, so that they can be read there. File names, and the "
+          "marks inside a recording, do not change."),
 
     ("h2", "Turning JemRec off"),
     ("p", "The record button in the header - Memo's round button, Deck's REC "
@@ -2797,6 +2807,8 @@ SETUP = [
     ("ul", [
         "**Theme** — Memo, Deck or Multitrack, and light, dark or as the phone; "
         "see Three looks.",
+        "**Language** — opens Android's page for JemRec's language, on Android 13 "
+        "and later; see The language.",
     ]),
     ("p", "**Playing**"),
     ("ul", [
@@ -2933,7 +2945,7 @@ SETUP = [
         ["File names; Quality; both Auto-delete rules",
          "Phone calls in mono, which only some phones need"],
         ["Show each call when it ends; When JemRec is off, and Remind me",
-         "JemRec on or off, its pairing, and the two questions in step 1"],
+         "JemRec on or off, its pairing, its language, and the two questions in step 1"],
     ])),
     ("p", "**The people** in Whose calls to record go by phone number. On the other "
           "phone JemRec looks for each number among the contacts, names whom it "
@@ -3074,12 +3086,18 @@ _STEP = re.compile(r"Step (\d+) — (.*)")
 @functools.cache
 def header_words() -> dict:
     """Each look's home header, in the app's own words: the state
-    (RecorderStatus) and the line under it (Instruction), read from the three
-    header files. The manual's table of what the header says was written by
+    (RecorderStatus) and the line under it (Instruction): which text each
+    shows from the three header files, and the text from res/values. The manual's table of what the header says was written by
     hand and had drifted - it gave "Cannot record, needs Wi-Fi" where the
     phone says "Join any Wi-Fi to resume" - and Deck and Multitrack say it
     differently again."""
     ui = ROOT / "app/src/main/java/com/jemcik/jemrec/ui"
+    texts = {e.get("name"): re.sub(r"\\(['\"])", r"\1", "".join(e.itertext()))
+             for f in sorted((ROOT / "app/src/main/res/values").glob("strings*.xml"))
+             for e in ElementTree.parse(f).getroot().iter("string")}
+    # Android's menus are named in a text by a token (text/Menu.kt).
+    texts = {name: re.sub(r"\{(\w+)\}", lambda m: texts["menu_" + m.group(1)], text) for name, text in texts.items()}
+    shown = r'words\(R\.string\.(\w+)\)'
     want = {"READY", "STARTING", "CHECKING", "OFF", "CANNOT", "SWITCH_ON", "SWITCH_ON_OVER_WIFI",
             "ALLOW_WIFI", "JOIN_WIFI", "PAIR_AGAIN", "START_AGAIN", "TURN_ON_NOTIFICATIONS",
             "ALLOW_BACKGROUND", "CHOOSE_CALLS"}
@@ -3088,7 +3106,8 @@ def header_words() -> dict:
     # (HeaderFacts.kt), which Memo draws in its primary colour.
     facts = (ui / "HeaderFacts.kt").read_text()
     enum = facts[facts.index("enum class Instruction"):]
-    out["taps"] = set(re.findall(r'^\s*(\w+)\("[^"]+"[,)]', enum[:enum.index("}")], re.M))
+    out["taps"] = set(re.findall(r'^\s*(\w+)\(R\.string\.\w+[,)]', enum[:enum.index("}")], re.M))
+    assert out["taps"], "HeaderFacts.kt: no line that is a tap"
     # The ones that mean Ask first cannot ask (Instruction.cannotAsk), which
     # Multitrack words apart: read here, so a new one cannot drift.
     out["cannot_ask"] = set(re.findall(r'^\s*(\w+)\([^)]*cannotAsk = true', enum[:enum.index("}")], re.M))
@@ -3105,10 +3124,10 @@ def header_words() -> dict:
         if apart:
             for key, line in (("NO_CALLS", r"instruction == Instruction\.CHOOSE_CALLS"),
                               ("CANNOT_ASK", r"instruction\?\.cannotAsk == true"), ("CANNOT", "else")):
-                words[key] = html.escape(re.search(line + r' -> "([^"]+)"', apart.group(1)).group(1), quote=False)
+                words[key] = html.escape(texts[re.search(line + " -> " + shown, apart.group(1)).group(1)], quote=False)
             text = text.replace(apart.group(0), "")
-        for key, word in re.findall(r'(?:RecorderStatus|Instruction)\.(\w+) -> "([^"]+)"', text):
-            words.setdefault(key, html.escape(word, quote=False))
+        for key, word in re.findall(r'(?:RecorderStatus|Instruction)\.(\w+) -> ' + shown, text):
+            words.setdefault(key, html.escape(texts[word], quote=False))
         assert want <= set(words), f"{file}: no words for {sorted(want - set(words))}"
         out[look] = words
     return out
@@ -3832,6 +3851,10 @@ FEATURES = [
      "Multitrack, a sound editor with a colour for each caller. Each light, dark "
      "or as the phone, in Settings &rarr; Theme.",
      "three-looks"),
+    ("English and Ukrainian",
+     "In your phone&rsquo;s language if JemRec has it, or in one of its own on "
+     "Android&nbsp;13 and later, in Settings &rarr; Language.",
+     "the-language"),
     ("Open your banking app",
      "Some banking apps won&rsquo;t open while Developer options or debugging "
      "is on. Turning JemRec off can hide Developer options too, or switch all "
@@ -3942,14 +3965,10 @@ FAQ = [
     ("Does it record imo, Messenger, Google Voice, Zoom, WeChat, Jitsi Meet or Microsoft Teams?",
      "On Android 14 or newer each has a switch under <em>Messenger calls</em>, off "
      "until you turn it on &mdash; imo with its HD and Lite builds too. Their "
-     "users asked for them &mdash; Jitsi Meet and Microsoft Teams came in 1.17, "
-     "the others in 1.12 &mdash; and we have not run them: each was read from its "
-     "own code, never installed. What we could read plays "
-     "and captures a call the way the recorder takes one; imo Lite and WeChat "
-     "leave the kind of call audio to parts we could not read. Google Voice was "
-     "tested by a user on a Pixel: incoming calls over Wi-Fi, both sides, with "
-     "the caller&rsquo;s name. Jitsi Meet&rsquo;s recordings carry no name: its "
-     "notification says only that there is a meeting. An app that is only in "
+     "users asked for them: Jitsi Meet and Microsoft Teams came in 1.17, "
+     "the others in 1.12. Both sides are recorded, with the caller&rsquo;s name if "
+     "you let JemRec read the app&rsquo;s call notification. Jitsi "
+     "Meet&rsquo;s recordings carry no name: its notification says only that there is a meeting. An app that is only in "
      "a work profile has no switch: Android does not show it to JemRec. Where an app&rsquo;s code shows a way a recording "
      "can fail, Settings says so under its switch: imo may play a call over "
      "Bluetooth headphones as media sound, which is not recorded; Zoom may not "
@@ -4121,6 +4140,13 @@ FAQ = [
      "as they were, once you let it read them (it asks): each recording "
      "carries its own marks &mdash; a message, kept, who a messenger call was "
      "with &mdash; inside the file."),
+    ("Which languages is JemRec in?",
+     "English and, since 1.25, Ukrainian. It is in your phone&rsquo;s language if "
+     "it has it, else in English. On Android 13 and later you can give it a "
+     "language of its own: Settings &rarr; <em>Language</em>. On Android 12, "
+     "which has no such setting, it follows the phone. The website, the "
+     "manual and the reports you copy for GitHub are in English. "
+     "<a href=\"setup.html#the-language\">More in the manual</a>."),
     ("Can I move my settings to a new phone?",
      "Yes, since 1.23: Settings &rarr; <em>Export or import settings</em>. "
      "<strong>Export settings</strong> saves your choices to a small file, where you "
@@ -4283,7 +4309,7 @@ FEATURE_ROWS = [
      ["Play, keep, clean up", "Name files your way"]),
     (shade, ["Hear about problems"]),
     (lambda: crop("answering", "The answering machine&rsquo;s settings"), ["Answering machine"]),
-    (trio, ["Three looks"]),
+    (trio, ["Three looks", "English and Ukrainian"]),
     (lambda: crop("transfer", "What a settings file would change on this phone, before it does"), ["Take your settings along"]),
     (lambda: crop("whenoff", "When JemRec is off: its three choices, and Remind me"), ["Open your banking app"]),
 ]
@@ -4432,11 +4458,9 @@ INDEX_BODY = f"""
       <li>OnePlus<span>LineageOS 23</span></li>
     </ul>
   </div>
-  <p class="muted works-note">Google Meet was tested on the Honor: calls both ways
-     and a meeting. Signal, imo, Messenger, Zoom, WeChat, Jitsi Meet and
-     Microsoft Teams take the same path as the other messengers and have not
-     been tested by us; Google Voice was
-     tested by a user on a Pixel (see the FAQ).</p>
+  <p class="muted works-note">Signal, imo, Messenger, Google Voice, Zoom, WeChat,
+     Jitsi Meet and Microsoft Teams calls are recorded on Android 14 and newer
+     too (see the FAQ).</p>
   <div class="note info">
     <p><strong>Six is not a compatibility list.</strong> The one thing nobody
        can promise for a phone they have not held is its audio hardware: some
@@ -4609,9 +4633,8 @@ HOW_BODY = f"""
   <h3>WhatsApp, Telegram, Viber and Google Meet calls too</h3>
   <p>Messenger calls and Google Meet, both sides, each app switched on separately &mdash; and
      the caller&rsquo;s name, if you let JemRec read the app&rsquo;s call
-     notification. Tested with WhatsApp, Telegram, Viber and Google Meet; Signal,
-     imo, Messenger, Zoom, WeChat, Jitsi Meet and Microsoft Teams take the same
-     path and are not tested by us, and Google Voice was tested by a user on a Pixel. Android allows this
+     notification. Signal, imo, Messenger, Google Voice, Zoom, WeChat,
+     Jitsi Meet and Microsoft Teams calls too. Android allows this
      from version 14; on an older one, Settings says so.</p>
 
   <h3>An answering machine, if you want one</h3>

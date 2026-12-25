@@ -141,6 +141,19 @@ android {
 
     buildFeatures { compose = true }
 
+    // JemRec's languages. localeFilters keeps the libraries' own to the same
+    // ones: they bring text in some 80 languages, and Android takes the first
+    // of the phone's languages an app has any text in at all. A phone in
+    // Polish, then Ukrainian showed the test app in English for one library
+    // word in Polish (12 and 17 AVDs, 2026-12-23). A new language goes here,
+    // and into a values folder of its own (docs/DEVELOPMENT.md).
+    // generateLocaleConfig writes the list Android 13 and later offer on
+    // JemRec's own language page, from those folders.
+    androidResources {
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "uk")
+    }
+
     // Lint as a gate, not noise. Until 0.21 it ran on every build with its
     // warnings ignored - 108 of them, nobody reading. Now every warning is an
     // error, and there is no baseline of old ones left to hide behind: all

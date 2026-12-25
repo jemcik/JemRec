@@ -54,9 +54,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,8 +64,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.playback.Output
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.recordings.appCall
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.DeckColors
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.LocalLook
@@ -182,7 +185,7 @@ internal val LocalPlayerHere = staticCompositionLocalOf { true }
 internal fun Modifier.rowTaps(recording: Recording, state: UiState, events: RowEvents): Modifier {
     val haptics = LocalHapticFeedback.current
     if (!LocalRowsSelectable.current) {
-        return clickable(onClickLabel = "Play") { haptics.tap(); events.play(recording) }
+        return clickable(onClickLabel = words(R.string.row_play_action)) { haptics.tap(); events.play(recording) }
     }
     // Selecting, the row says whether it is picked - TalkBack's "Selected" -
     // and what a tap does to it: the custom control's own state, as Android
@@ -190,13 +193,13 @@ internal fun Modifier.rowTaps(recording: Recording, state: UiState, events: RowE
     // "Select", picked or not; only a picked row's photo said "Selected".
     val picked = state.selecting && recording.name in state.selected
     val selection = if (state.selecting) {
-        semantics { selected = picked; stateDescription = if (picked) "Selected" else "Not selected" }
+        semantics { selected = picked; stateDescription = if (picked) words(R.string.row_selected) else words(R.string.row_not_selected) }
     } else {
         this
     }
     return selection.combinedClickable(
-        onClickLabel = if (state.selecting) (if (picked) "Deselect" else "Select") else "Play",
-        onLongClickLabel = if (state.selecting) (if (picked) "Deselect" else "Select") else "Start selecting",
+        onClickLabel = if (state.selecting) (if (picked) words(R.string.row_deselect) else words(R.string.row_select)) else words(R.string.row_play_action),
+        onLongClickLabel = if (state.selecting) (if (picked) words(R.string.row_deselect) else words(R.string.row_select)) else words(R.string.row_start_selecting),
         onClick = {
             if (state.selecting) {
                 haptics.toggle(recording.name !in state.selected)
@@ -273,7 +276,7 @@ internal fun NameLine(label: String, favorite: Boolean, style: TextStyle) {
         if (favorite) {
             Icon(
                 Icons.Filled.Star,
-                contentDescription = "Favourite contact",
+                contentDescription = words(R.string.row_favourite),
                 tint = JemRecColors.favorite,
                 modifier = Modifier.size(16.dp),
             )
@@ -295,7 +298,7 @@ internal fun NameLine(label: String, favorite: Boolean, style: TextStyle) {
 internal fun RowMeta(recording: Recording, day: Day, style: TextStyle, tint: Color) {
     // Which app, by its own icon - unless the headline already says it
     // ("Viber call").
-    val app = recording.app?.takeIf { recording.caller != "$it call" }
+    val app = recording.app?.takeIf { recording.caller != appCall(it) }
     val appIcon = recording.parsedName?.app
         ?.takeIf { app != null }
         ?.let { rememberAppIcon(packagesForTag(it), 16.dp) }
@@ -308,7 +311,7 @@ internal fun RowMeta(recording: Recording, day: Day, style: TextStyle, tint: Col
         appIcon = appIcon,
         appName = app,
         message = recording.message,
-        part = recording.partOf?.let { "Part ${it.index} of ${it.of}" },
+        part = recording.partOf?.let { words(R.string.row_part, it.index, it.of) },
         // With no caller the headline already is the date.
         time = if (recording.caller != null) {
             (recording.shownAt ?: recording.startedAtMillis)?.let { timeUnder(day, it) } ?: recording.whenLabel
@@ -350,11 +353,11 @@ internal fun DetailsLine(
             }
         }
         if (phone) {
-            Icon(Icons.Filled.Call, contentDescription = "Phone call", tint = tint, modifier = Modifier.size(14.dp))
+            Icon(Icons.Filled.Call, contentDescription = words(R.string.row_phone_call), tint = tint, modifier = Modifier.size(14.dp))
         }
         if (appIcon != null) Image(appIcon, contentDescription = appName, modifier = Modifier.size(16.dp))
         if (message) {
-            Icon(messageIcon, contentDescription = "Message", tint = tint, modifier = Modifier.size(16.dp))
+            Icon(messageIcon, contentDescription = words(R.string.row_message), tint = tint, modifier = Modifier.size(16.dp))
         }
         if (time != null) {
             Text(
@@ -444,13 +447,13 @@ internal fun RowActions(recording: Recording, events: RowEvents, tint: Color, ke
         SmallIconButton({ haptics.tap(); events.toggleKept(recording) }, size) {
             Icon(
                 if (recording.kept) KeepIcons.Kept else KeepIcons.NotKept,
-                contentDescription = if (recording.kept) "Kept - tap to stop keeping" else "Keep: never auto-delete",
+                contentDescription = if (recording.kept) words(R.string.row_kept) else words(R.string.row_keep),
                 tint = if (recording.kept) kept else tint,
                 modifier = Modifier.size(20.dp),
             )
         }
         SmallIconButton({ haptics.tap(); events.share(recording) }, size) {
-            Icon(Icons.Filled.Share, contentDescription = "Share", tint = tint, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Share, contentDescription = words(R.string.row_share), tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -481,9 +484,9 @@ private fun EarpieceButton(earpiece: Boolean, events: RowEvents, tint: Color, on
         Icon(
             if (earpiece) EarpieceIcons.Ear else EarpieceIcons.Loudspeaker,
             contentDescription = if (earpiece) {
-                "Playing through the earpiece - tap for the loudspeaker"
+                words(R.string.row_on_earpiece)
             } else {
-                "Playing through the loudspeaker - tap for the earpiece"
+                words(R.string.row_on_speaker)
             },
             tint = if (earpiece) on else tint,
             modifier = Modifier.size(20.dp),
@@ -651,11 +654,12 @@ private fun PlayKey(
 ) {
     val haptics = LocalHapticFeedback.current
     val playing = state.playing && state.playingName == recording.name
+    val says = if (playing) words(R.string.row_pause) else words(R.string.row_play)
     Box(
         modifier
             .size(width, height)
-            .clickable(onClickLabel = if (playing) "Pause" else "Play") { haptics.tap(); events.play(recording) }
-            .semantics { contentDescription = if (playing) "Pause" else "Play" },
+            .clickable(onClickLabel = says) { haptics.tap(); events.play(recording) }
+            .semantics { contentDescription = says },
         contentAlignment = Alignment.Center,
     ) {
         // The marks in proportion to the key, so a smaller key is not a
@@ -692,7 +696,7 @@ private fun TransportBar(
         Row {
             RowActions(recording, events, tint, kept, size = 40.dp)
             SmallIconButton({ haptics.tap(); events.stopPlaying() }, 40.dp) {
-                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Collapse player", tint = tint)
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = words(R.string.row_collapse), tint = tint)
             }
         }
     }

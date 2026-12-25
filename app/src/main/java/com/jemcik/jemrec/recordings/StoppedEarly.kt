@@ -4,8 +4,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.util.Log
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallTracking
+import com.jemcik.jemrec.text.Dates
+import com.jemcik.jemrec.text.words
 
 /**
  * A saved call whose recording stopped well before the call did, said in a
@@ -100,20 +103,14 @@ internal object StoppedEarly {
         }
         runCatching {
             val tap = PendingIntent.getActivity(context, 0, DeepLink.home(context), PendingIntent.FLAG_IMMUTABLE)
-            val which = if (now - endedAt <= FRESH_MS) {
-                "your last call"
+            val text = if (now - endedAt <= FRESH_MS) {
+                words(R.string.calls_early_last_call, seconds)
             } else {
-                "your call of " + android.text.format.DateUtils.formatDateTime(
-                    context, start,
-                    android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
-                )
+                words(R.string.calls_early_call_of, Dates.dayAndTime(start), seconds)
             }
-            val text = "The recording of $which stopped about ${seconds} s before the call ended, so its " +
-                "last part was not recorded: the recorder was ended, or the call's sound could not " +
-                "be taken."
             AfterCall.notifyProblem(
                 context, NOTIFICATION_ID,
-                AfterCall.problem(context, "Recording stopped early", text, tap).addExtras(AfterCall.recordingTag(name, start)).build(),
+                AfterCall.problem(context, words(R.string.calls_early_title), text, tap).addExtras(AfterCall.recordingTag(name, start)).build(),
                 "save",
             )
         }.onFailure { Log.w(TAG, "save: could not say the recording stopped early", it) }

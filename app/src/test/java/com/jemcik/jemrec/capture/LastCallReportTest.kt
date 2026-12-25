@@ -2,13 +2,16 @@ package com.jemcik.jemrec.capture
 
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.CallRules.Contacts
+import com.jemcik.jemrec.text.EnglishText
 import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.rulesSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class LastCallReportTest {
+    @get:Rule val english = EnglishText()
 
     private val recorder = "Recorder: build ce05cfc6\n" +
         "Last call: a phone call, incoming. Recorded for 21.5 s."

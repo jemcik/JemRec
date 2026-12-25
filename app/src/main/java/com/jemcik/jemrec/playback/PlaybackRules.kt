@@ -2,35 +2,12 @@ package com.jemcik.jemrec.playback
 
 /**
  * What playback in the background decides, as plain Kotlin so it can be
- * tested off the phone: what the system's media controls call a recording,
- * what an audio-focus change or a pulled plug does to playing, and what a
- * controller connecting to the session may do. PlaybackService and
- * SessionPlayer carry it out.
+ * tested off the phone: what an audio-focus change or a pulled plug does to
+ * playing, and what a controller connecting to the session may do.
+ * PlaybackService and SessionPlayer carry it out. What the controls call a
+ * recording is PlaybackTitles.
  */
 internal object PlaybackRules {
-
-    /** What the media controls show while the phone is locked: nothing of
-     *  who the call was with. The lock screen is readable by whoever holds
-     *  the phone, and on the Honor (MagicOS 11, 2026-10-23) it showed the
-     *  caller's name and the controls with Media3's defaults. */
-    const val LOCKED_TITLE = "Call recording"
-
-    /** A recording as the media controls name it: who, then what and when;
-     *  with nobody known, what and when. */
-    fun titles(caller: String?, app: String?, message: Boolean, whenLabel: String): Titles {
-        val kind = when {
-            message -> "Message"
-            app != null -> "$app call"
-            else -> "Phone call"
-        }
-        return if (caller != null) Titles(caller, "$kind · $whenLabel") else Titles(kind, whenLabel)
-    }
-
-    /** What the controls show now: the user's choice (2026-10-23) - the name
-     *  once the phone is unlocked, nothing of it while it is locked. */
-    fun shown(unlocked: Titles, locked: Boolean): Titles = if (locked) Titles(LOCKED_TITLE, null) else unlocked
-
-    data class Titles(val title: String, val subtitle: String?)
 
     /** An audio-focus change, as Android's AudioManager reports it. */
     enum class Focus { GAIN, LOSS, LOSS_TRANSIENT, LOSS_TRANSIENT_CAN_DUCK }

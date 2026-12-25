@@ -2,9 +2,13 @@ package com.jemcik.jemrec.calls
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.DaemonFile
+import com.jemcik.jemrec.text.listed
+import com.jemcik.jemrec.text.words
 
 /**
  * Messenger calls: which apps' calls are recorded. None until the user turns
@@ -50,12 +54,14 @@ object VoipApps {
         val label: String,
         val tag: String,
         val settingsName: String = label,
-        /** Why a recording may fail, under the app's switch in Settings -
-         *  only where the app's own code shows a reason (1.12). */
-        val note: String? = null,
+        @param:StringRes private val noteText: Int? = null,
         /** Where its call notification says who the call is with. */
         val callerIn: CallerIn = CallerIn.TITLE_OR_TEXT,
-    )
+    ) {
+        /** Why a recording may fail, under the app's switch in Settings -
+         *  only where the app's own code shows a reason (1.12). */
+        val note: String? get() = noteText?.let { words(it) }
+    }
 
     /** Where a messenger's call notification names the caller
      *  (VoipCallNotes.callerIn). */
@@ -112,14 +118,14 @@ object VoipApps {
         App("org.thoughtcrime.securesms", "Signal", "signal"),
         App("com.viber.voip", "Viber", "viber"),
         App("com.google.android.apps.tachyon", "Google Meet", "meet"),
-        App("com.imo.android.imoim", "imo", "imo", note = IMO_BLUETOOTH),
-        App("com.imo.android.imoimhd", "imo", "imo", settingsName = "imo HD", note = IMO_BLUETOOTH),
-        App("com.imo.android.imoimlite", "imo", "imo", settingsName = "imo Lite", note = IMO_LITE_MEDIA),
+        App("com.imo.android.imoim", "imo", "imo", noteText = IMO_BLUETOOTH),
+        App("com.imo.android.imoimhd", "imo", "imo", settingsName = "imo HD", noteText = IMO_BLUETOOTH),
+        App("com.imo.android.imoimlite", "imo", "imo", settingsName = "imo Lite", noteText = IMO_LITE_MEDIA),
         App("com.facebook.orca", "Messenger", "messenger"),
         // "gvoice": the tag #95's own builds wrote, so their files read back.
         App("com.google.android.apps.googlevoice", "Google Voice", "gvoice"),
-        App("us.zoom.videomeetings", "Zoom", "zoom", note = ZOOM_ORIGINAL_SOUND),
-        App("com.tencent.mm", "WeChat", "wechat", note = WECHAT_SHARED_SOUND),
+        App("us.zoom.videomeetings", "Zoom", "zoom", noteText = ZOOM_ORIGINAL_SOUND),
+        App("com.tencent.mm", "WeChat", "wechat", noteText = WECHAT_SHARED_SOUND),
         App("org.jitsi.meet", "Jitsi Meet", "jitsi", callerIn = CallerIn.NOWHERE),
         App("com.microsoft.teams", "Microsoft Teams", "teams", callerIn = CallerIn.TITLE),
     )
@@ -127,41 +133,47 @@ object VoipApps {
     /*
      * Why a recording may fail, from each app's code (ARCHITECTURE, Messenger
      * calls; read 2026-11-28). A call is copied only as voice-call audio, in
-     * communication mode, from an app that lets it be copied.
+     * communication mode, from an app that lets it be copied. Read as they
+     * are asked for: [KNOWN] is made before a value here would be.
      */
 
     /** imo 2026.10: with a Bluetooth media device connected and not on the
      *  headset's call channel, imo plays the call on the media stream. */
-    private const val IMO_BLUETOOTH =
-        "imo may play a call as media with Bluetooth headphones: not recorded"
+    private val IMO_BLUETOOTH: Int get() = R.string.calls_app_note_imo
 
     /** imo Lite 9.8: its native engine can ask for the music stream; when,
      *  its Java does not say. */
-    private const val IMO_LITE_MEDIA = "imo Lite may play a call as media: not recorded"
+    private val IMO_LITE_MEDIA: Int get() = R.string.calls_app_note_imo_lite
 
     /** Zoom 7.2.5: Original sound keeps the phone out of communication mode,
      *  so the call is never seen - where Zoom sets the mode itself; with its
      *  own Telecom path on, which its settings decide, Android's call service
      *  sets it instead (isEnableConnectionServce). So "may". The setting's
      *  name as Zoom spells it. */
-    private const val ZOOM_ORIGINAL_SOUND = "May not be recorded with Original sound for musicians on"
+    private val ZOOM_ORIGINAL_SOUND: Int get() = R.string.calls_app_note_zoom
 
     /** WeChat 8.0.80: its capture of the phone's own sound marks the whole
      *  app uncapturable and never sets it back, and Android keeps that until
      *  a restart (PlaybackActivityMonitor). Which feature starts it is not in
      *  WeChat's Java - only Tencent's streaming SDK, from native code - so
      *  both likely ones are named. */
-    private const val WECHAT_SHARED_SOUND =
-        "After a WeChat stream or screen share: only your side, until a restart"
+    private val WECHAT_SHARED_SOUND: Int get() = R.string.calls_app_note_wechat
 
     /** For a package not on the list, which should never be recording - but
      *  a file the daemon made is saved whatever it is. Called "Messenger"
      *  until 1.12, when Meta's Messenger came on the list under that name:
-     *  the two would have shared a chip and a row label. */
-    private val OTHER = App("", "Other app", "voip")
+     *  the two would have shared a chip and a row label. Made as it is
+     *  asked for: its name is a text, in the language of the moment. */
+    private val OTHER: App get() = App("", otherLabel, OTHER_TAG)
+
+    /** What an app not in [KNOWN] is called: a sentence about its call has
+     *  words of its own, since these do not fit where a name goes in every
+     *  language. */
+    val otherLabel: String get() = words(R.string.calls_app_other)
+    private const val OTHER_TAG = "voip"
 
     /** The tags a file name can carry, for reading names back. */
-    internal val TAGS: Set<String> = (KNOWN + OTHER).map { it.tag }.toSet()
+    internal val TAGS: Set<String> = KNOWN.map { it.tag }.toSet() + OTHER_TAG
 
     fun byPackage(pkg: String?): App? = KNOWN.firstOrNull { it.pkg == pkg }
 
@@ -181,17 +193,15 @@ object VoipApps {
     internal fun directionOf(recfile: String): Boolean? = DaemonFile.parse(recfile).messengerIncoming
 
     /** "Viber", for a name's tag. */
-    fun labelForTag(tag: String?): String? = (KNOWN + OTHER).firstOrNull { it.tag == tag }?.label
+    fun labelForTag(tag: String?): String? =
+        if (tag == OTHER_TAG) OTHER.label else KNOWN.firstOrNull { it.tag == tag }?.label
 
-    /** Every app on the list, each once and in the list's order, joined with
-     *  [last] before the final one: "WhatsApp, Telegram, ... and Microsoft
-     *  Teams".
+    /** Every app on the list, each once and in the list's order, as a
+     *  sentence has them: "WhatsApp, Telegram, ... and Microsoft Teams" -
+     *  with [or], "... or Microsoft Teams".
      *  For a sentence about which apps there are, so a new app cannot be
      *  left out of it - two were, until 1.12. */
-    fun names(last: String): String {
-        val all = KNOWN.map { it.tag }.distinct().mapNotNull(::labelForTag)
-        return all.dropLast(1).joinToString(", ") + " $last " + all.last()
-    }
+    fun names(or: Boolean = false): String = listed(KNOWN.map { it.tag }.distinct().mapNotNull(::labelForTag), or)
 
     /**
      * Whether messenger calls can be recorded on this phone at all: whether

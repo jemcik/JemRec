@@ -2,6 +2,7 @@ package com.jemcik.jemrec.ui
 
 import android.app.Application
 import android.util.Log
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
@@ -19,6 +20,8 @@ import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.setup.SetupStep
 import com.jemcik.jemrec.system.AutoStart
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,19 +42,16 @@ import kotlin.coroutines.cancellation.CancellationException
  *  one that needs Wi-Fi there is none of will not come at all. */
 private const val RECORDER_ELSEWHERE_MS = 30_000L
 
-/** Why Start recorder did not start it, by the cause its revive left; null
- *  is no cause kept - JemRec off, or setup unfinished. */
-internal fun notStarted(cause: RecorderHealth.Problem?): String = when (cause) {
-    RecorderHealth.Problem.NEEDS_WIFI -> "it needs Wi-Fi for a few seconds, or Start without Wi-Fi's port"
-    RecorderHealth.Problem.NETWORK_NOT_ALLOWED -> "Android has not allowed Wireless debugging on this Wi-Fi"
-    RecorderHealth.Problem.CANNOT_CONNECT -> "JemRec cannot connect to Wireless debugging - the pairing may be gone"
-    RecorderHealth.Problem.CANNOT_START -> "it would not start on this network"
-    null -> "JemRec is off, or setup has not finished"
+/** A start that failed, and why, by the cause its revive left; null is no
+ *  cause kept - JemRec off, or setup unfinished. Start recorder's line, and
+ *  Set to No data transfer's when the recorder it needs would not start. */
+internal fun couldNotStart(cause: RecorderHealth.Problem?): String = when (cause) {
+    RecorderHealth.Problem.NEEDS_WIFI -> words(R.string.phone_not_started_wifi)
+    RecorderHealth.Problem.NETWORK_NOT_ALLOWED -> words(R.string.phone_not_started_network)
+    RecorderHealth.Problem.CANNOT_CONNECT -> words(R.string.phone_not_started_connect)
+    RecorderHealth.Problem.CANNOT_START -> words(R.string.phone_not_started_other)
+    null -> words(R.string.phone_not_started_off)
 }
-
-/** A start that failed, and why: Start recorder's line, and Set to No data
- *  transfer's when the recorder it needs would not start. */
-internal fun couldNotStart(cause: RecorderHealth.Problem?): String = "could not start the recorder: ${notStarted(cause)}"
 
 /**
  * Setup's steps and the recorder's state, from the screen: the setup check
@@ -437,7 +437,7 @@ internal class RecorderAndSetup(
      */
     fun startPairingNotification() = actions.run(Action.PAIR_FROM_SHADE) {
         PairingNotification.show(app)
-        log.say("check your notifications - you can type the code there")
+        log.say(words(R.string.setup_log_check_notifications))
     }
 
     /**
@@ -481,12 +481,13 @@ internal class RecorderAndSetup(
     private suspend fun finishSetupInternal() {
         state.update { it.copy(step = SetupStep.FINISHING, finishFailed = null) }
         Setup.finish(app)
-            .onSuccess { log.say("recorder started") }
+            .onSuccess { log.say(words(R.string.setup_log_recorder_started)) }
             .onFailure {
-                log.say("could not finish setup: ${it.message}")
+                log.say(words(R.string.setup_log_not_finished, it.message.toString()))
                 // The step is FINISHING again, and its spinner says there is
                 // nothing left to do: with a Try again it is not a dead end.
-                state.update { s -> s.copy(finishFailed = it.message ?: "something went wrong") }
+                val why = (it as? Setup.Unfinished)?.why ?: { it.message ?: words(R.string.setup_finish_unknown) }
+                state.update { s -> s.copy(finishFailed = why) }
             }
         state.update { it.copy(step = Setup.currentStep(app)) }
     }
@@ -509,7 +510,7 @@ internal class RecorderAndSetup(
         if (CaptureDaemon.revive(app, request = CaptureDaemon.Request.USER)) {
             log.say("recorder running on 127.0.0.1:${CaptureDaemon.PORT}")
         } else {
-            log.say(couldNotStart(RecorderHealth.cause(app)))
+            log.say(Words.inEnglish { couldNotStart(RecorderHealth.cause(app)) })
         }
         reading.refresh()
     }

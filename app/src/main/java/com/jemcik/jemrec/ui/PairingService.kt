@@ -11,11 +11,13 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.adb.LoopbackProbe
 import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.GlobalSettings
+import com.jemcik.jemrec.text.words
 import io.github.muntashirakon.adb.android.AdbMdns
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -153,7 +155,7 @@ class PairingService : Service() {
             val port = steps.discover(app)
             if (port == null) {
                 finishWith(
-                    "No pairing dialog found. Open it in Settings and tap Enter code again.",
+                    words(R.string.setup_pairing_no_dialog, words(R.string.setup_enter_code)),
                     withReply = true,
                 )
                 return
@@ -161,7 +163,7 @@ class PairingService : Service() {
 
             if (!steps.pair(app, port, code)) {
                 finishWith(
-                    "Pairing failed. Reopen the dialog for a fresh code and try again.",
+                    words(R.string.setup_pairing_failed),
                     withReply = true,
                 )
                 return
@@ -179,7 +181,7 @@ class PairingService : Service() {
             }
 
             stage = Stage.FINISHING
-            say("Paired. Starting the recorder…")
+            say(words(R.string.setup_pairing_starting_recorder))
             if (steps.finish(app)) {
                 Log.i(TAG, "pairing service: done")
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -187,8 +189,7 @@ class PairingService : Service() {
                 stopSelf()
             } else {
                 finishWith(
-                    "Paired, but the recorder did not start. Reopen JemRec - it will " +
-                        "finish on its own.",
+                    words(R.string.setup_pairing_recorder_failed),
                     withReply = false,
                 )
             }
@@ -239,29 +240,17 @@ class PairingService : Service() {
             val usbOff = usb == GlobalSettings.Reading.OFF
             val wd = Setup.wirelessDebuggingOn(app)
             when {
-                usbOff && !wd -> say(
-                    "Paired! In Developer options turn on USB debugging and " +
-                        "Wireless debugging - any order. I connect the moment both are on."
-                )
+                usbOff && !wd -> say(words(R.string.setup_pairing_both_off))
                 // Tried meanwhile (below), so not "the moment it is on".
-                usbOff -> say(
-                    "Paired! USB debugging switched itself off - turn it on again " +
-                        "(a couple of rows above Wireless debugging). Connecting meanwhile…"
-                )
-                !wd && usb == GlobalSettings.Reading.UNKNOWN -> say(
-                    "Paired! Wireless debugging is off - turn it on again, and USB " +
-                        "debugging too if it is not on. I connect the moment it is on."
-                )
-                !wd -> say(
-                    "Paired! Wireless debugging switched itself off - turn it on " +
-                        "again. I connect the moment it is on."
-                )
+                usbOff -> say(words(R.string.setup_pairing_usb_off))
+                !wd && usb == GlobalSettings.Reading.UNKNOWN ->
+                    say(words(R.string.setup_pairing_wireless_off_usb_unknown))
+                !wd -> say(words(R.string.setup_pairing_wireless_off))
                 else -> say(
                     if (usb == GlobalSettings.Reading.UNKNOWN) {
-                        "Paired. Connecting… If this takes long, check that USB " +
-                            "debugging is on too."
+                        words(R.string.setup_pairing_connecting_usb_unknown)
                     } else {
-                        "Paired. Connecting…"
+                        words(R.string.setup_pairing_connecting)
                     }
                 )
             }
@@ -370,10 +359,10 @@ class PairingService : Service() {
         private const val TAG = "JemRec"
 
         /** The card's words while the code is tried. */
-        internal const val PAIRING = "Pairing…"
+        internal val PAIRING: String get() = words(R.string.setup_pairing_under_way)
 
         /** The card's words for a code there is no use in trying. */
-        internal const val NOT_SIX_DIGITS = "That was not six digits. Try again."
+        internal val NOT_SIX_DIGITS: String get() = words(R.string.setup_pairing_not_six_digits)
 
         /** The steps run takes: the real ones, except in a test. */
         @Volatile internal var steps: Steps = RealSteps
@@ -430,14 +419,9 @@ internal fun pairingCodeFrom(text: CharSequence?): String? =
  * first and the last.
  */
 internal fun timedOut(stage: PairingService.Stage): String = when (stage) {
-    PairingService.Stage.PAIRING ->
-        "Pairing did not finish in time. Reopen the dialog for a fresh code and try again."
-    PairingService.Stage.CONNECTING ->
-        "Paired! I could not connect in time. Reopen JemRec to finish - it " +
-            "will say which switch to turn on. No need to pair again."
-    PairingService.Stage.FINISHING ->
-        "Paired, but setup did not finish in time. Reopen JemRec - it will finish " +
-            "on its own. No need to pair again."
+    PairingService.Stage.PAIRING -> words(R.string.setup_pairing_timed_out)
+    PairingService.Stage.CONNECTING -> words(R.string.setup_pairing_connect_timed_out)
+    PairingService.Stage.FINISHING -> words(R.string.setup_pairing_finish_timed_out)
 }
 
 /**
@@ -451,5 +435,5 @@ internal fun failureText(t: Throwable): String? =
     if (t is kotlin.coroutines.cancellation.CancellationException) {
         null
     } else {
-        "Something went wrong: ${t.message}"
+        words(R.string.setup_pairing_wrong, t.message.toString())
     }

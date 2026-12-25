@@ -1179,13 +1179,16 @@ class AnswerTestCallTest {
         assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", next.state.value.greetingProblem)
         next.readTakeEnding()
         assertEquals("said once", Greeting.takeEnding(), null)
+        // A sentence in the language JemRec had: gone with it.
+        next.languageChanged()
+        assertNull(next.state.value.greetingProblem)
     }
 
     /** A reload - one a screen closed since runs too, Delete all for good's
      *  reading outliving it - leaves a take's ending for the screen at the
      *  front, where it took it away to nowhere. */
     @Test fun aReloadLeavesATakesEndingForTheScreenInFront() {
-        Greeting.ended("Nothing was heard. Hold the phone as for a call, and speak.")
+        Greeting.ended { "Nothing was heard. Hold the phone as for a call, and speak." }
         val closed = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val gone = AnswerController(context, closed, { said += it })
         closed.cancel()

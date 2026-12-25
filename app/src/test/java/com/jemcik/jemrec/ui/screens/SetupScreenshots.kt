@@ -2,6 +2,7 @@ package com.jemcik.jemrec.ui.screens
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -95,7 +96,7 @@ class SetupScreenshots : ScreenTest() {
     private fun refusedCard(fontScale: Float = 1f) {
         val state = Fixtures.ready().copy(
             step = SetupStep.FINISHING,
-            finishFailed = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = true),
+            finishFailed = { ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = true) },
         )
         show(fontScale) { AppScaffold(state, viewModel(state)) }
         compose.onNodeWithText("Disable system optimization", substring = true).assertIsDisplayed()
@@ -164,6 +165,19 @@ class SetupScreenshots : ScreenTest() {
         }
         compose.onNodeWithText("Keep it paired").performScrollTo().assertIsDisplayed()
         snap("setup-keep-paired-2x")
+    }
+
+    /** What was just done, under the step: the newest of the log, which has
+     *  it first - the oldest was shown, and the third thing said was not. */
+    @Test fun theNewestOfTheLogIsShown() {
+        step(
+            Fixtures.ready().copy(
+                step = SetupStep.NEEDS_PAIRING,
+                log = "[10:02:00] recorder started\n\n[10:01:00] could not finish setup: it did not answer\n\n[10:00:00] check your notifications\n\n",
+            ),
+        )
+        compose.onNodeWithText("recorder started", substring = true)
+            .assertTextEquals("[10:02:00] recorder started\n\n[10:01:00] could not finish setup: it did not answer")
     }
 
     /** Back on the pairing step for a lost pairing: why, with Android's

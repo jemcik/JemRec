@@ -7,6 +7,7 @@ import com.jemcik.jemrec.setup.SetupStep
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.system.ThisPhone
+import com.jemcik.jemrec.text.Words
 
 /**
  * Copy a report, on setup's cards that can fail: this phone, where setup
@@ -57,7 +58,7 @@ internal object SetupReport {
         usb = state.usbDebugging,
         wireless = state.wirelessDebuggingOn,
         onWifi = state.onWifi,
-        finishFailed = state.finishFailed,
+        finishFailed = state.finishFailed?.let(Words::inEnglish),
         attempts = AdbTransport.attempts(),
         nowMs = System.currentTimeMillis(),
         read = Read(

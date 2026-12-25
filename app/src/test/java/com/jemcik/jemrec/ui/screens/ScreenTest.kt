@@ -18,7 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
@@ -28,10 +31,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.session.MediaController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.jemcik.jemrec.text.SwitchedText
+import com.jemcik.jemrec.text.TextFiles
+import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.LocalNow
@@ -53,6 +60,7 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 import java.util.Locale
 import java.util.TimeZone
 
@@ -186,6 +194,7 @@ abstract class ScreenTest {
             }
         }
         shownFontScale = fontScale
+        switched = SwitchedText(RuntimeEnvironment.getApplication(), Words.here()).also { Words.source = it }
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -211,6 +220,9 @@ abstract class ScreenTest {
 
     private var shownFontScale = 1f
 
+    /** The text of the screen shown, which [snap] changes under it. */
+    internal var switched: SwitchedText? = null
+
     /** Compares the screen with app/src/test/screenshots/[name].png - and at
      *  the default text size, first holds every row's supporting text to
      *  three lines (SUMMARY_TAG). */
@@ -220,7 +232,87 @@ abstract class ScreenTest {
             assertTrue("$name: supporting text past three lines: $long", long.isEmpty())
         }
         compose.onRoot().captureRoboImage(path(name), roborazziOptions = OPTIONS)
+        readInOtherLanguages(name) { path, options -> compose.onRoot().captureRoboImage(path, roborazziOptions = options) }
     }
+
+    /**
+     * The same screen with its text changed under it, then back in English:
+     * every text in marks, where one with none was left in the code; then
+     * each translation, where a row's supporting text keeps to its three
+     * lines and nothing is cut off that English is not.
+     *
+     * To look at them all: with a folder app/build/screens-uk there, each is
+     * drawn into it in Ukrainian; and so for another language's.
+     */
+    private fun readInOtherLanguages(name: String, capture: (String, RoborazziOptions) -> Unit) {
+        val text = switched ?: return
+        // Drawn in a translation to begin with (UkrainianScreenshots).
+        if (Words.language != "en") return
+        // Nor where a test holds the clock, for a cursor that never stops
+        // blinking: the changed text would not come to rest either.
+        if (!compose.mainClock.autoAdvance) return
+        val wrong = mutableListOf<String>()
+        val cutInEnglish = cutOff().map { it.first }.toSet()
+        fun say(shown: SwitchedText.Shown) {
+            text.shown = shown
+            compose.waitForIdle()
+        }
+        say(SwitchedText.Shown.Marked)
+        wrong += said().flatMap(SwitchedText::unmarked).flatMap(::notGiven).map { "left in the code: $it" }
+        for (language in TextFiles.languages) {
+            say(SwitchedText.Shown.Translated(language))
+            if (shownFontScale == 1f) wrong += summaryLines().filter { it.second > 3 }.map { "${it.second} lines: ${it.first}" }
+            wrong += cutOff().filter { it.first !in cutInEnglish }.map { "cut off: ${it.second}" }
+            val pictures = File("build/screens-$language")
+            if (pictures.isDirectory) capture(File(pictures, "$name.png").path, RoborazziOptions(taskType = RoborazziTaskType.Record))
+        }
+        say(SwitchedText.Shown.English)
+        assertTrue("$name in other languages:\n" + wrong.distinct().joinToString("\n"), wrong.isEmpty())
+    }
+
+    /** The parts of an unmarked [text] that no fixture gave the screen: a
+     *  line is often a person, an app and a time with dots between. */
+    private fun notGiven(text: String): List<String> = text.split('\u00B7', '\u2192', '\n').map(String::trim)
+        .filter { part -> part.any(Char::isLetter) && (GIVEN + given.map(::Regex)).none { it.matches(part) } }
+
+    /** What this test's own state hands its screens ready made, in English:
+     *  beside [GIVEN], and only here. */
+    open val given: List<String> = emptyList()
+
+    private fun nodes(): List<SemanticsNode> =
+        compose.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+
+    /** Everything on screen, or in a dialog over it, that is read or heard. */
+    private fun said(): List<String> = nodes().flatMap { node ->
+        val c = node.config
+        c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            listOfNotNull(
+                c.getOrNull(SemanticsProperties.StateDescription),
+                c.getOrNull(SemanticsProperties.PaneTitle),
+                c.getOrNull(SemanticsActions.OnClick)?.label,
+                c.getOrNull(SemanticsActions.OnLongClick)?.label,
+            )
+    }
+
+    /** Texts on screen now, by their place in it, that end in "..." for want of room or lose a line -
+     *  or, at the normal text size, break a word in the middle: at twice it a
+     *  long word alone is wider than its column, and Android breaks it. */
+    private fun cutOff(): List<Pair<Int, String>> = nodes().filter { it.layoutInfo.isPlaced }.mapNotNull { node ->
+        val laid = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+        // Measured line by line: hasVisualOverflow compares the box with the
+        // width the text might have taken, and says yes of a line that fits.
+        laid.firstOrNull()?.takeIf {
+            it.multiParagraph.didExceedMaxLines ||
+                it.lineCount > 0 && it.getLineBottom(it.lineCount - 1) >= it.size.height + 1 ||
+                (0 until it.lineCount).any { n -> it.isLineEllipsized(n) || it.getLineRight(n) - it.getLineLeft(n) >= it.size.width + 1 } ||
+                shownFontScale == 1f && (1 until it.lineCount).any { n -> brokenAt(it.layoutInput.text.text, it.getLineStart(n)) }
+        }?.let { node.id to it.layoutInput.text.text }
+    }
+
+    /** Whether a line that starts at [at] starts inside a word. */
+    private fun brokenAt(text: String, at: Int) = at in 1 until text.length && text[at - 1].isLetter() && text[at].isLetter()
 
     /** Each row's supporting text on screen now, with its line count. */
     fun summaryLines(): List<Pair<String, Int>> =
@@ -232,12 +324,34 @@ abstract class ScreenTest {
 
     /** The same, for a dialog - which is a window of its own, over the screen. */
     @OptIn(ExperimentalRoborazziApi::class)
-    fun snapWithDialog(name: String) = captureScreenRoboImage(path(name), roborazziOptions = OPTIONS)
+    fun snapWithDialog(name: String) {
+        captureScreenRoboImage(path(name), roborazziOptions = OPTIONS)
+        readInOtherLanguages(name) { path, options -> captureScreenRoboImage(path, roborazziOptions = options) }
+    }
 
     private fun path(name: String) = "src/test/screenshots/$name.png"
 
     companion object {
         val OPTIONS = RoborazziOptions()
+
+        /** What the screens show that is no text of JemRec's: the fixtures'
+         *  people, apps, networks and folders, a phone maker's own menu, and
+         *  the sentences a test hands a screen's state ready made. */
+        private val GIVEN = listOf(
+            "Daniel Okafor|Dr\\. Lena Vogel|Hana Sato|Marcus Chen|Olena Koval|Olivia Bennett|Priya Raman|Sofia Marchetti|Taras Shevchuk",
+            "\\p{Lu}{2}", // A person's initials.
+            "Google Meet|Google Voice|imo|imo Lite|Jitsi Meet|Messenger|Microsoft Teams|Signal|Telegram|Telegram \\(telegram\\.org\\)|" +
+                "Viber|WeChat|WhatsApp|WHATSAPP|WhatsApp, Telegram|Zoom",
+            "2G|VoLTE",
+            "Recordings/JemRec|Sounds/CallRecord",
+            "App launch|Find JemRec, switch it to Manage manually, and leave its switches on\\.", // AutoStart's, made in the test.
+            "\\d+ Oct, \\d+:\\d+|28 Sept, 09:16", // Fixtures' days, made in English.
+            "LTR|RTL|in|out", // DirectionArrowTest's own labels.
+            "Documents/Calls", // A folder the user chose.
+            "[\\w\u200B+@ ]+\\.ogg", // File names, the same in any language.
+            "Dialog|Bottom Sheet|Close sheet|Drag handle|show tooltip", // Compose's own, spoken: it brings its translations.
+            "\\[17:46:08] PASS - a call would be recorded|(recorder|codec|mode|tracking): .*", // The self-test's lines: English for all.
+        ).map(::Regex)
 
         /** The phone the screenshots are taken on: 360 dp wide, 1.5x. */
         const val PHONE = "w360dp-h800dp-hdpi"

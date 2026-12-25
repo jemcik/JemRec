@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.words
 
 /**
  * A tip: an info icon and a line or two, on the tonal card the recordings
@@ -44,7 +46,7 @@ internal fun TipCard(text: String, modifier: Modifier = Modifier, onDismiss: (()
             )
             if (onDismiss != null) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Dismiss tip")
+                    Icon(Icons.Filled.Close, contentDescription = words(R.string.settings_tip_dismiss))
                 }
             }
         }

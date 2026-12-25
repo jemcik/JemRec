@@ -52,6 +52,7 @@ this one is - or to check that it does what it says.
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
   [both sides in both ears](#both-sides-in-both-ears) · [three looks](#three-looks) ·
+  [the language](#the-language) ·
   [a tap while it checks](#a-tap-while-the-app-is-checking) · [one window](#one-window) ·
   [keeping and deleting](#keeping-deleting-and-cleaning-up) ·
   [marks inside the recording](#marks-inside-the-recording) ·
@@ -6454,8 +6455,9 @@ weight 400 for Cyrillic - every Ukrainian letter and the apostrophe U+02BC,
 and Share Tech Mono's weight (a capital's stem 0.123 of its cap height, to
 0.125) - then the phone's monospace. Of eight candidates drawn on the Honor
 the user picked it; Anonymous Pro, as wide as Share Tech Mono, drew Cyrillic
-visibly lighter (0.102). Multitrack's Cyrillic names stay in the phone's
-sans, close to Space Grotesk's shapes - the user's choice.
+visibly lighter (0.102). Multitrack's Cyrillic names stayed in the phone's
+sans until 1.25; with JemRec itself in Ukrainian its titles are Cyrillic too,
+and both take JetBrains Mono ([The language](#the-language)).
 
 On a phone on its side - a window under 480 dp tall, Android's compact
 height, and wider than it is tall - home's header becomes a side panel at the
@@ -6469,6 +6471,91 @@ On top, the header and the chips took half a landscape screen and left about
 one row in view (800 x 360 dp, every look). Android's window size classes put
 "99.78% of phones in landscape" in compact height, and show the top app bar
 only from medium height up in their example; the width is where the room is.
+
+## The language
+
+JemRec is in English and, from 1.25, in Ukrainian. It is in the first of the
+phone's languages it has, else in English; on Android 13 and later Settings →
+*Language* opens Android's own page for it, where JemRec can have one of its
+own ([app languages](https://developer.android.com/guide/topics/resources/app-languages)).
+JemRec keeps no list and no choice itself. CallVault does, and its notifications
+came out in the wrong language until each was given a context of its own
+(madkongo/CallVault, read 2026-12-23). The price is that Android 12, which has no
+such page, offers no choice.
+
+**One function.** Every text is in `res/values/strings*.xml`, and all code -
+screens, notifications, plain functions - reads it through `words(id, ...)` and
+`counted(id, n, ...)` (`text/Words.kt`), from the application's own resources.
+Android keeps those in the right language in a service, a receiver and a process
+with no screen, after a change of the phone's language and of the app's own:
+measured with a test app on the Android 12, 13, 16 and 17 emulators
+(2026-12-23). Counting is the exception: on a phone in a language JemRec is not
+in, the text is English, and Android picks "1 call" or "5 calls" by the phone's
+rules - "1 calls" in Japanese, "21 call" in Russian (`ResourcesImpl`, AOSP 12 to
+17). So a count is read from resources in the text's own language. A text is read as it is said and never kept: in an enum's
+constant or an object's `val` it would stay in the language of then, and a test
+looks for that.
+
+**Only JemRec's languages are in the APK.** The libraries bring text in some
+80. Android takes the first of the phone's languages an app has *any* text in, so
+on a phone in Polish, then Ukrainian, the test app was in English for one
+library's word in Polish (12 and 17 emulators, 2026-12-23). `localeFilters` in
+`app/build.gradle.kts` leaves them out, and the list Android's page shows is made
+from the same folders (`generateLocaleConfig`).
+
+**Android's menus by the names the phone shows.** A text that sends the user to
+one has a token, `{wireless_debugging}`, and `Menu` puts the name in: read from
+the phone's own Settings app, in the language the phone is in, and Android's
+official one (AOSP) where that has none. Makers rename them: the Honor
+(Android 17) has «Номер збірки» for Android's «Номер складання», and a label of
+its own for the row that opens Developer options. The phone's language is asked of
+`LocaleManager` from Android 13, and on 12 of the system's own resources: an
+app's there have the app's language first. Reading them takes no
+permission and no `<queries>` entry (the four emulators and the Honor,
+2026-12-23). In English the names are the ones JemRec always wrote. A maker's own
+menus - App launch, Autostart - and the buttons of Android's questions are in no
+label of the Settings app's JemRec knows, so they are in the text files, in the maker's words where a
+source for them was found. They are said in the phone's language too
+(`phoneName`): on the Honor in English, JemRec in Ukrainian sent the user to
+«Запуск додатків», a menu that phone calls "App launch" (2026-12-25).
+
+**When it changes** (`LanguageChange`), what JemRec said before is said again:
+
+- the names of its notification channels, each with the importance it has -
+  Android lowers a channel made again as less important while the user has
+  changed nothing on it;
+- the notification during a call, by the service that has it up. The recording is
+  the recorder's, a process of its own, and nothing touches it;
+- the notifications on Battery *Restricted* and the Default USB configuration, if
+  up, without a sound.
+
+Others in the shade stay as they are until they go. Screens are drawn anew by
+Android, and what was read before is read again; an error line on the greeting's
+row or on an import, and an import's open question, are put away. A process
+running hears of the change through its configuration, and one that is not is
+started by `ACTION_LOCALE_CHANGED`, which Android sends for the app's own change
+too, to that app alone (AOSP `LocaleManagerService`, Android 16).
+
+**What stays English:** logcat, the self-test's lines and the reports copied for
+GitHub, so that what a user sends can be read. A number in any of them is written with
+`Locale.US`: in Ukrainian "7.7s" was "7,7s" in logcat, and the emulator checks
+missed the line (2026-12-23). A sentence a report shares with the screen is read
+in English for it (`Words.inEnglish`). Diagnostics' log is English too, but for
+two things: what JemRec told the user where they were, in the language it was
+told in, and what a step of setup says, as setup's own screen shows the newest of that
+log.
+File names,
+folders, the marks inside a recording and the settings file hold no words of any
+language. Times and dates are in the language of the text, not of the phone, and
+in Latin digits: the looks' fonts have no others.
+
+**Letters the looks' fonts lack.** Doto (Deck's display) and Space Grotesk
+(Multitrack's titles) have no Cyrillic, and Android would put the phone's plain
+font in their place. JetBrains Mono, in the app for Deck's labels already, comes
+first (`VariableChain` in `ui/theme/LookColors.kt`).
+
+How a language is added, and what checks a translation:
+[docs/DEVELOPMENT.md](DEVELOPMENT.md#adding-a-language).
 
 ## A tap while the app is checking
 
@@ -7500,8 +7587,7 @@ on its home screen, where a notification cannot.
   the folder chosen in Settings because JemRec can no longer reach it: moved,
   deleted, its drive taken out, or its access taken back (Android may let a folder's grant go when
   the folder moves, and 17 does). Home says the same while it lasts, with *Choose again*, and
-  Settings' *Saving to* with *Change* - the causes in one wording
-  (`FolderAccess.WHY_LOST`), as two of the three had lost the drive. Choosing a folder Android would not let JemRec keep is
+  Settings' *Saving to* with *Change* - each naming the same causes, as two of the three had lost the drive. Choosing a folder Android would not let JemRec keep is
   refused, and said, rather than taken and fallen back from at every call; a
   folder chosen before lets its grant go. Saved in the folder again - a drive
   put back - what was said goes, so its next loss is said again.

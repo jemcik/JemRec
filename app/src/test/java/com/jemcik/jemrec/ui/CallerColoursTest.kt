@@ -1,5 +1,8 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.calls.CallLogRows
+import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.recordings.appCall
 import com.jemcik.jemrec.ui.theme.MultitrackDark
 import com.jemcik.jemrec.ui.theme.MultitrackLight
 import org.junit.Assert.assertEquals
@@ -69,6 +72,20 @@ class CallerColoursTest {
         assertTrue(key.all { it in "0123456789abcdef" })
         assertFalse(key.contains("olivia", ignoreCase = true))
         assertEquals(key, CallerColours.keyOf("OLIVIA BENNETT"))
+    }
+
+    /** A caller with no name is called by JemRec's own words, and keeps the
+     *  colour - the key kept before 1.25 too - in another language. */
+    @Test fun oneWithNoNameKeepsItsColourInAnotherLanguage() {
+        fun own() = listOf(CallLogRows.UNKNOWN, appCall("Viber"), appCall("WhatsApp Business"), appCall(VoipApps.otherLabel))
+        val english = own()
+        val keys = english.map(CallerColours::keyOf)
+        val colours = english.map { CallerColours.legacyIndex(it) }
+        RuntimeEnvironment.setQualifiers("+uk-rUA")
+        assertEquals("all in another language", emptyList<String>(), own().filter { it in english })
+        assertEquals(keys, own().map(CallerColours::keyOf))
+        assertEquals(colours, own().map { CallerColours.legacyIndex(it) })
+        assertEquals("a name is its own", CallerColours.keyOf("OLIVIA BENNETT"), CallerColours.keyOf("Olivia Bennett"))
     }
 
     @Test fun bothPalettesHaveAsManyColoursAsAreGiven() {

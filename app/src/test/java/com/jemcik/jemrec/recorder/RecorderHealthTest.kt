@@ -7,13 +7,16 @@ import com.jemcik.jemrec.calls.CallLedger.Recorded
 import com.jemcik.jemrec.recorder.RecorderHealth.Problem
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
+import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** When the recorder-down alert speaks, and what it says the cause is. */
 class RecorderHealthTest {
+    @get:Rule val english = EnglishText()
 
     private val since = 1_791_544_738_000L
 
@@ -124,6 +127,7 @@ class RecorderHealthTest {
 
 /** The ledger's entries survive a round trip, and rubbish does not stop it. */
 class CallLedgerTest {
+    @get:Rule val english = EnglishText()
 
     @Test fun recordingsAndReportsRoundTrip() {
         val entries = setOf(

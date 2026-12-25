@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s с</string>
+    <string name="calls_who_incoming">Вхідний виклик</string>
+    <string name="calls_who_outgoing">Вихідний виклик</string>
+    <string name="calls_saved_text">Записано, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">Записано %1$s частину, %2$s</item>
+        <item quantity="few">Записано %1$s частини, %2$s</item>
+        <item quantity="many">Записано %1$s частин, %2$s</item>
+        <item quantity="other">Записано %1$s частини, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">Записано %1$s частину, %2$s; приблизно %3$s с між ними не записано</item>
+        <item quantity="few">Записано %1$s частини, %2$s; приблизно %3$s с між ними не записано</item>
+        <item quantity="many">Записано %1$s частин, %2$s; приблизно %3$s с між ними не записано</item>
+        <item quantity="other">Записано %1$s частини, %2$s; приблизно %3$s с між ними не записано</item>
+    </plurals>
+    <string name="calls_action_play">Відтворити</string>
+    <string name="calls_action_share">Поділитися</string>
+    <string name="calls_action_delete">Видалити</string>
+    <string name="calls_action_undo">Відмінити</string>
+    <string name="calls_action_self_test">Самоперевірка</string>
+    <string name="calls_locked_saved">Виклик записано</string>
+    <string name="calls_locked_problem">Перевірте запис виклику</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">Нове повідомлення</string>
+    <string name="calls_message_title_from">Повідомлення: %1$s</string>
+    <string name="calls_message_text">Повідомлення, %1$s</string>
+    <string name="calls_message_cut_short">Повідомлення, %1$s, обірвано: запис зупинився приблизно за %2$s с до того, як людина поклала трубку</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">Запис зупинився зарано</string>
+    <string name="calls_early_text">%1$s, записано %2$s. Запис зупинився приблизно за %3$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, записано %2$s у %3$s частині. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
+        <item quantity="few">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
+        <item quantity="many">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
+        <item quantity="other">%1$s, записано %2$s у %3$s частини. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
+    </plurals>
+    <string name="calls_early_silent">У записаному немає звуку.</string>
+    <string name="calls_early_last_call">Запис вашого останнього виклику зупинився приблизно за %1$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук виклику.</string>
+    <string name="calls_early_call_of">Запис вашого виклику (%1$s) зупинився приблизно за %2$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук виклику.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Виклик записано, але без звуку</string>
+    <string name="calls_silent_text">%1$s, %2$s. Звуку немає.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %2$s у %3$s частині. Звуку немає.</item>
+        <item quantity="few">%1$s, %2$s у %3$s частинах. Звуку немає.</item>
+        <item quantity="many">%1$s, %2$s у %3$s частинах. Звуку немає.</item>
+        <item quantity="other">%1$s, %2$s у %3$s частини. Звуку немає.</item>
+    </plurals>
+    <string name="calls_silent_why">Так буває з телефонними викликами через Wi-Fi, а на деяких телефонах – завжди.</string>
+    <string name="calls_silent_why_mono">Так буває з телефонними викликами через Wi-Fi, а на деяких телефонах – завжди; на таких телефонах звук може повернути перемикач «Телефонні виклики в моно» («Налаштування», «Усунення проблем»).</string>
+    <string name="calls_silent_self_test">Запустіть самоперевірку, щоб перевірити цей телефон.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">Переміщено в «Нещодавно видалені»: звідти запис можна відновити протягом %1$s днів.</string>
+    <string name="calls_moved_both">Обидві частини переміщено в «Нещодавно видалені»: звідти їх можна відновити протягом %1$s днів.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">Усі %1$s частину переміщено в «Нещодавно видалені»: звідти їх можна відновити протягом %2$s днів.</item>
+        <item quantity="few">Усі %1$s частини переміщено в «Нещодавно видалені»: звідти їх можна відновити протягом %2$s днів.</item>
+        <item quantity="many">Усі %1$s частин переміщено в «Нещодавно видалені»: звідти їх можна відновити протягом %2$s днів.</item>
+        <item quantity="other">Усі %1$s частини переміщено в «Нещодавно видалені»: звідти їх можна відновити протягом %2$s днів.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">Переміщено в «Нещодавно видалені» %1$s частину з %2$s: звідти її можна відновити протягом %3$s днів.</item>
+        <item quantity="few">Переміщено в «Нещодавно видалені» %1$s частини з %2$s: звідти їх можна відновити протягом %3$s днів.</item>
+        <item quantity="many">Переміщено в «Нещодавно видалені» %1$s частин з %2$s: звідти їх можна відновити протягом %3$s днів.</item>
+        <item quantity="other">Переміщено в «Нещодавно видалені» %1$s частини з %2$s: звідти їх можна відновити протягом %3$s днів.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">Ще %1$s потребує згоди Android: видаліть її зі списку в JemRec.</item>
+        <item quantity="few">Ще %1$s потребують згоди Android: видаліть їх зі списку в JemRec.</item>
+        <item quantity="many">Ще %1$s потребують згоди Android: видаліть їх зі списку в JemRec.</item>
+        <item quantity="other">Ще %1$s потребують згоди Android: видаліть їх зі списку в JemRec.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">Не вдалося видалити %1$s частину.</item>
+        <item quantity="few">Не вдалося видалити %1$s частини.</item>
+        <item quantity="many">Не вдалося видалити %1$s частин.</item>
+        <item quantity="other">Не вдалося видалити %1$s частини.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">Уже в «Нещодавно видалених».</string>
+    <string name="calls_note_not_deleted">Не вдалося видалити запис.</string>
+    <string name="calls_note_open_to_delete">Відкрийте JemRec, щоб видалити цей запис.</string>
+    <string name="calls_note_folder_unreachable">Не вдалося відкрити папку запису, щоб повернути його.</string>
+    <string name="calls_note_gone">Не вдалося повернути: запис видалено назавжди.</string>
+    <string name="calls_note_part_gone">Не вдалося повернути все: частину видалено назавжди.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Не вдалося повернути все: частину видалено назавжди, решта – у «Нещодавно видалених».</string>
+    <string name="calls_note_open_for_it">Відкрийте JemRec, щоб повернути запис із «Нещодавно видалених».</string>
+    <string name="calls_note_open_for_rest">Відкрийте JemRec, щоб повернути решту з «Нещодавно видалених».</string>
+    <string name="calls_note_still_in_trash">Не вдалося повернути запис. Він у «Нещодавно видалених».</string>
+    <string name="calls_note_rest_still_in_trash">Не вдалося повернути все: решта – у «Нещодавно видалених».</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Виклик не записано</string>
+    <string name="calls_not_recorded_part_title">Частину виклику не збережено</string>
+    <string name="calls_not_recorded_greeting_failed">Автовідповідач відповів на виклик, але не зміг відтворити ваше привітання, тому поклав трубку. Зробіть тестовий виклик: «Налаштування», «Автовідповідач».</string>
+    <string name="calls_not_recorded_no_audio">Звук виклику не надійшов. Деякі телефони не дозволяють записувати виклики.</string>
+    <string name="calls_not_saved_unreachable">Не вдалося зв’язатися з рекордером.</string>
+    <string name="calls_not_saved_nowhere">Не було куди зберегти запис.</string>
+    <string name="calls_not_saved_not_written">Не вдалося зберегти запис. Можливо, пам’ять заповнена?</string>
+    <string name="calls_not_saved_unpublished">Не вдалося зберегти запис.</string>
+    <string name="calls_not_saved_broke_off">Під час збереження сталася помилка.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">Не записано %1$s виклик</item>
+        <item quantity="few">Не записано %1$s виклики</item>
+        <item quantity="many">Не записано %1$s викликів</item>
+        <item quantity="other">Не записано %1$s виклику</item>
+    </plurals>
+    <string name="calls_missed_more">…і ще %1$s</string>
+    <string name="calls_missed_self_test">Запустіть самоперевірку, щоб дізнатися чому.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Пропущений виклик</string>
+    <string name="calls_hung_up_title_from">Пропущений виклик: %1$s</string>
+    <string name="calls_hung_up_text">Поклали трубку під час привітання. Повідомлення немає.</string>
+    <string name="calls_action_call_back">Передзвонити</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Записувати цей виклик?</string>
+    <string name="calls_ask_text_incoming">Триває вхідний виклик.</string>
+    <string name="calls_ask_text_outgoing">Триває вихідний виклик.</string>
+    <string name="calls_ask_text_app">Триває виклик у %1$s.</string>
+    <string name="calls_ask_text_app_other">Триває виклик в іншому додатку.</string>
+    <string name="calls_ask_record">Записати</string>
+    <string name="calls_ask_not_now">Не зараз</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Запис виклику</string>
+    <string name="calls_now_recording_text">Цей виклик записується</string>
+    <string name="calls_now_in_progress">Триває виклик</string>
+    <string name="calls_now_in_progress_text">JemRec обробляє цей виклик</string>
+    <string name="calls_now_stopped">Запис зупинився</string>
+    <string name="calls_now_stopped_trying">Нова спроба – ця частина виклику не записується</string>
+    <string name="calls_now_stopped_for_good">Решта цього виклику не запишеться</string>
+    <string name="calls_now_not_recording">Цей виклик не записується</string>
+    <string name="calls_now_not_recording_tap_record">Торкніться «Записати», щоб записувати його відтепер</string>
+    <string name="calls_now_not_recording_why">Торкніться, щоб дізнатися чому</string>
+    <string name="calls_now_not_recording_phone_calls_off">«Телефонні виклики» вимкнено в налаштуваннях</string>
+    <string name="calls_now_not_recording_app_off">Виклики цього додатка вимкнено в налаштуваннях</string>
+    <string name="calls_now_message">Записується повідомлення</string>
+    <string name="calls_now_message_text">Звучить ваше привітання; ваш мікрофон вимкнено</string>
+    <string name="calls_now_testing">Тест автовідповідача</string>
+    <string name="calls_now_testing_text">Людина чує ваше привітання</string>
+    <string name="calls_action_talk">Поговорити</string>
+    <string name="calls_action_hang_up">Завершити</string>
+    <string name="calls_now_cable">Перевірка рекордера</string>
+    <string name="calls_now_cable_text">Кабель USB підключено або відключено</string>
+    <string name="calls_now_checking">Перевірка JemRec</string>
+    <string name="calls_now_checking_text">Щоб він і далі працював</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">Після виклику</string>
+    <string name="calls_channel_after_text">Запис щойно завершеного виклику з кнопками «Відтворити», «Поділитися» й «Видалити»</string>
+    <string name="calls_channel_missed">Пропущені виклики</string>
+    <string name="calls_channel_missed_text">Виклик, на який відповів автовідповідач, а людина поклала трубку під час привітання</string>
+    <string name="calls_channel_problems">Проблеми із записом</string>
+    <string name="calls_channel_problems_text">Коли виклик не записано або щось заважає JemRec записувати</string>
+    <string name="calls_channel_messages">Повідомлення</string>
+    <string name="calls_channel_messages_text">Повідомлення, яке прийняв автовідповідач, з кнопками «Відтворити», «Поділитися» й «Видалити»</string>
+    <string name="calls_channel_messages_old">Давніші повідомлення</string>
+    <string name="calls_channel_messages_old_text">Повідомлення, отримані до оновлення на JemRec 1.16, доки ви їх не закриєте</string>
+    <string name="calls_channel_ask">Записувати цей виклик?</string>
+    <string name="calls_channel_ask_text">Запитання на початку виклику, коли автоматичний запис вимкнено</string>
+    <string name="calls_channel_now">Запис викликів</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">Запис збережено в іншому місці</string>
+    <string name="calls_elsewhere_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено в %2$s.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
+    <string name="calls_elsewhere_unnamed">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено в %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
+    <string name="calls_elsewhere_choose">Виберіть папку знову в JemRec.</string>
+    <string name="calls_action_choose_again">Вибрати знову</string>
+    <string name="calls_folder_chosen">вибрана вами папка</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">Невідомий номер</string>
+    <string name="calls_unnamed_contact">Контакт без імені</string>
+    <string name="calls_app_call">Виклик у %1$s</string>
+    <string name="calls_app_call_other">Виклик в іншому додатку</string>
+    <string name="calls_app_other">Інший додаток</string>
+    <string name="calls_when_today">Сьогодні %1$s</string>
+    <string name="calls_size_mb">%1$s МБ</string>
+    <string name="calls_size_kb">%1$s КБ</string>
+    <string name="calls_size_b">%1$s Б</string>
+    <string name="calls_audio_access">Дозвольте доступ до аудіофайлів, щоб показати їх.</string>
+    <string name="calls_audio_access_12">Дозвольте доступ до фото й медіафайлів, щоб показати їх: Android 12 не має окремого дозволу лише для аудіо.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">Повідомлення</string>
+    <string name="calls_play_phone_call">Телефонний виклик</string>
+    <string name="calls_play_locked_title">Запис виклику</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">У навушниках Bluetooth виклик може не записатися</string>
+    <string name="calls_app_note_imo_lite">Може не записатися: додаток відтворює виклик як медіа</string>
+    <string name="calls_app_note_zoom">Може не записатися з оригінальним звуком для музикантів</string>
+    <string name="calls_app_note_wechat">Після показу екрана чути лише вас – до перезавантаження</string>
+</resources>

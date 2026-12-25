@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Turn off away from Wi-Fi?</string>
+    <string name="plan_off_text">JemRec can only turn back on over Wi-Fi. Until you join one, calls aren\'t recorded and the answering machine is off.</string>
+    <!-- Its buttons. -->
+    <string name="plan_off_yes">Turn off</string>
+    <string name="plan_off_cancel">Cancel</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">No browser on this phone to open it</string>
+    <!-- Over Android's page "Display over other apps", a list of every app. -->
+    <string name="plan_tell_overlay_choose">Choose JemRec and allow it</string>
+    <!-- "It": displaying over other apps. -->
+    <string name="plan_tell_overlay_no_page">This phone has no page to allow it on</string>
+    <!-- "Its settings": Android's. -->
+    <string name="plan_tell_overlay_still_allowed">Android still lets JemRec display over other apps. You can take that back in its settings.</string>
+    <string name="plan_tell_contact_not_added">could not add that contact</string>
+    <string name="plan_tell_folder_not_kept">Android did not let JemRec keep that folder. Recordings still go where they went.</string>
+    <!-- "It": JemRec's tile. -->
+    <string name="plan_tell_tile_there">it is in your Quick Settings panel already</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Export settings</string>
+    <!-- What the file will hold: one of the next four. "Whose calls to record" is a row in Settings, where people are chosen from the contacts. -->
+    <string name="file_export_text_people">Saves your choices to a file, with the phone numbers of the people chosen in Whose calls to record</string>
+    <string name="file_export_text_no_people">Saves your choices to a file. No phone numbers: Whose calls to record is not set to chosen people</string>
+    <string name="file_export_text_nobody">Saves your choices to a file. No phone numbers: nobody is chosen in Whose calls to record</string>
+    <string name="file_export_text_contacts_not_read">Saves your choices to a file, without anyone you chose: JemRec cannot read your contacts</string>
+    <!-- In place of those, in red. -->
+    <string name="file_export_not_saved">The file could not be saved. Try another place for it</string>
+    <string name="file_import">Import settings</string>
+    <string name="file_import_text">Shows what would change before anything does</string>
+    <!-- In place of that, in red: why the file chosen is of no use. -->
+    <string name="file_import_not_read">That file could not be read. Copy it to the phone and try again</string>
+    <string name="file_import_not_ours">That is not a JemRec settings file</string>
+    <string name="file_import_newer">A newer JemRec made that file. Update JemRec on this phone first</string>
+    <!-- Under the two rows. "Travel": go with the file to another phone. -->
+    <string name="file_footer">Most settings travel. Your recordings, the greeting, the answering machine being on and JemRec\'s pairing do not, nor does what Android asks you about on each phone. After an import JemRec lists what is left to do.</string>
+    <!-- Short answers at the foot of the screen. -->
+    <string name="file_tell_saved">Settings saved</string>
+    <string name="file_tell_saved_without_people">Settings saved, but not the people in Whose calls to record: JemRec could not read your contacts</string>
+    <string name="file_tell_not_saved">The settings file could not be saved</string>
+    <string name="file_tell_not_imported_yet">The settings are not imported yet: something changed on this phone meanwhile</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <!-- %1$s: how many settings. -->
+    <plurals name="file_asking">
+        <item quantity="one">The file would change %1$s setting on this phone.</item>
+        <item quantity="other">The file would change %1$s settings on this phone.</item>
+    </plurals>
+    <string name="file_asking_nothing">Nothing else in the file would change a setting here.</string>
+    <string name="file_asking_again">Something changed on this phone meanwhile. This is what the file would change now.</string>
+    <!-- A row to tap, before an import and after one: Android then asks for the two permissions. -->
+    <string name="plan_allow_title">Allow your call log and contacts</string>
+    <!-- Under it, before an import. %1$s: how many people. "That" is Whose calls to record. -->
+    <plurals name="file_allow_text">
+        <item quantity="one">To find the person in the file for Whose calls to record. Without it, that stays as it is here</item>
+        <item quantity="other">To find the %1$s people in the file for Whose calls to record. Without it, that stays as it is here</item>
+    </plurals>
+    <!-- Buttons. -->
+    <string name="file_cancel">Cancel</string>
+    <string name="file_import_yes">Import</string>
+    <string name="file_done">Done</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Automatic recording</string>
+    <!-- Whether the phone's own calls are recorded: on or off. -->
+    <string name="file_phone_calls">Phone calls</string>
+    <!-- Its value is a number of seconds. -->
+    <string name="file_answer_after">Answering machine: Answer after</string>
+    <!-- Its value is "After 2 rings..." or "The same delay". -->
+    <string name="file_answer_dnd">Answering machine: With {do_not_disturb} on</string>
+    <!-- Its value is "At once" or "The same delay". -->
+    <string name="file_answer_strangers">Answering machine: Numbers not in your contacts</string>
+    <string name="file_answer_longest">Answering machine: Longest message</string>
+    <string name="file_answer_beep">Answering machine: Beep after your greeting</string>
+    <!-- Which messengers' calls are recorded: its value is their names, or "Off". -->
+    <string name="file_messengers">Messenger calls</string>
+    <string name="file_tracking">Exact call tracking</string>
+    <!-- Its value is the name of one of JemRec's looks. -->
+    <string name="file_theme">Theme</string>
+    <string name="file_light_dark">Light or dark</string>
+    <!-- Where recordings are heard: from the loudspeaker or at the ear. -->
+    <string name="file_play">Play recordings</string>
+    <!-- Both sides of a call. -->
+    <string name="file_both_ears">Both sides in both ears</string>
+    <!-- How the files of recordings are named. -->
+    <string name="file_names">File names</string>
+    <!-- Of the sound of a recording. -->
+    <string name="file_quality">Quality</string>
+    <string name="file_delete_old">Auto-delete old recordings</string>
+    <string name="file_delete_short">Auto-delete short calls</string>
+    <!-- A notification after each call: on or off. -->
+    <string name="file_after_call">Show each call when it ends</string>
+    <!-- What happens to Android's debugging switches then. -->
+    <string name="file_when_off">When JemRec is off</string>
+    <string name="file_off_reminder">Remind me when JemRec is left off</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <!-- A setting that is on, or off. -->
+    <string name="file_on">On</string>
+    <string name="file_off">Off</string>
+    <!-- %1$s: a number: how soon the answering machine answers, or its longest message. -->
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s second</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
+    <!-- The longest message. %1$s: a number. -->
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <!-- The longest message. -->
+    <string name="file_answer_no_limit">No limit</string>
+    <!-- When the answering machine answers with Do Not Disturb on. %1$s: seconds, always 5. -->
+    <string name="file_answer_two_rings">After 2 rings (about %1$s seconds)</string>
+    <!-- When it answers with Do Not Disturb on, or a number not in the contacts: as long after the first ring as any other call. -->
+    <string name="file_answer_same_delay">The same delay</string>
+    <!-- When it answers a number not in the contacts. -->
+    <string name="file_answer_at_once">At once</string>
+    <!-- One in a list of messengers. %1$s: the app, "WhatsApp". -->
+    <string name="file_messenger_not_here">%1$s (not on this phone yet)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">The answering machine goes off with it</string>
+    <!-- Of recordings older than the setting says. %1$s: a number of days, always 30. "Recently deleted" is JemRec's list of what was deleted; "kept" recordings are those the user marked to keep. -->
+    <string name="file_delete_old_note">Older ones here go to Recently deleted for %1$s days. Kept ones stay</string>
+    <!-- The same of recordings shorter than the setting says. %1$s: days, always 30. -->
+    <string name="file_delete_short_note">Shorter ones here go to Recently deleted for %1$s days. Kept ones stay</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">Messenger calls: recording them needs Android 14 or later</string>
+    <string name="file_not_here_earpiece">Play recordings: this phone has no earpiece</string>
+    <string name="file_not_here_honor">File names: this phone has no Honor Phone app</string>
+    <!-- %1$s: how many settings. -->
+    <plurals name="plan_not_used">
+        <item quantity="one">%1$s setting in the file is not one this version of JemRec can use</item>
+        <item quantity="other">%1$s settings in the file are not ones this version of JemRec can use</item>
+    </plurals>
+    <!-- Why the file's people were not taken over: Whose calls to record, a row in Settings, was left alone. -->
+    <string name="plan_held_nobody">Whose calls to record stays as it was here: the file has nobody JemRec can look for</string>
+    <!-- %1$s: how many people. "It" is the file. -->
+    <plurals name="plan_held_left_out">
+        <item quantity="one">Whose calls to record stays as it was here: JemRec could not read the contacts when it made the file, so the person chosen then is not in it</item>
+        <item quantity="other">Whose calls to record stays as it was here: JemRec could not read the contacts when it made the file, so the %1$s people chosen then are not in it</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">Whose calls to record stays as it was here: JemRec could not read your contacts. Allow them and import the file again</string>
+    <string name="plan_held_contacts_no_answer">Whose calls to record stays as it was here: your contacts did not answer. Import the file again</string>
+    <string name="plan_held_person_not_here">Whose calls to record stays as it was here: the person in the file is not in your contacts</string>
+    <string name="plan_held_people_not_here">Whose calls to record stays as it was here: none of the people in the file are in your contacts</string>
+    <string name="plan_held_people_not_read">Whose calls to record stays as it was here: not all of the file\'s people could be read from your contacts. Import the file again</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Whose calls to record</string>
+    <!-- Its value: no call is recorded. -->
+    <string name="plan_rules_nobody">Nobody</string>
+    <!-- Its new value, where the people change and their number does not. %1$s: the value as Settings has it, such as "Only 2 contacts". -->
+    <string name="plan_rules_other_people">%1$s, not the same ones</string>
+    <!-- Under it: the setting then says only whose calls the answering machine takes. -->
+    <string name="plan_rules_note_calls_off">Decides only whom the answering machine answers, while phone calls are not recorded</string>
+    <string name="plan_rules_note_asks">Decides only whom the answering machine answers, while JemRec asks about each call</string>
+    <!-- Under a person of the file, by name: numbers the contact here does not have. %1$s: a phone number. -->
+    <string name="plan_person_other_number">The file also has %1$s for this person, not in this contact</string>
+    <!-- The same with more numbers. %1$s: the first of them. %2$s: how many more. -->
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">The file also has %1$s and %2$s more number for this person, not in this contact</item>
+        <item quantity="other">The file also has %1$s and %2$s more numbers for this person, not in this contact</item>
+    </plurals>
+    <!-- Under a phone number of the file that is in no contact here. -->
+    <string name="plan_person_not_here_recorded">Not in this phone\'s contacts, so calls with this number are recorded</string>
+    <string name="plan_person_not_here_not_recorded">Not in this phone\'s contacts, so calls with this number are not recorded</string>
+    <string name="plan_person_not_here_answered">Not in this phone\'s contacts, so the answering machine answers this number</string>
+    <string name="plan_person_not_here_not_answered">Not in this phone\'s contacts, so the answering machine does not answer this number</string>
+    <!-- Under someone chosen on this phone. "The list": of the people chosen. -->
+    <string name="plan_person_taken_off">Chosen on this phone, not in the file: taken off the list</string>
+
+    <!-- The same screen after an import. -->
+    <!-- %1$s: how many settings. -->
+    <plurals name="file_imported">
+        <item quantity="one">%1$s setting changed.</item>
+        <item quantity="other">%1$s settings changed.</item>
+    </plurals>
+    <string name="file_imported_same">Nothing to change: this phone has the file\'s settings already.</string>
+    <string name="file_imported_nothing">Nothing was changed.</string>
+    <!-- Over the list of what a file cannot do, and the user has to, here on this phone. Each row is a title and a line under it; a tap opens the place. -->
+    <string name="file_left_title">Left to do here</string>
+    <!-- Under "Allow your call log and contacts": what needs the two permissions. -->
+    <string name="plan_left_allow_rules">Whose calls to record needs them</string>
+    <!-- "File names": the setting that puts the caller in a recording's name. -->
+    <string name="plan_left_allow_file_names">File names need them</string>
+    <string name="plan_left_allow_machine">The answering machine needs them</string>
+    <!-- Two or all of those. %1$s: the next three, listed: "Whose calls to record and the answering machine". -->
+    <string name="plan_left_allow_several">%1$s need them</string>
+    <!-- The first in that list. -->
+    <string name="plan_waits_rules">Whose calls to record</string>
+    <!-- The first or the second. -->
+    <string name="plan_waits_file_names">File names</string>
+    <!-- Always the last, so in small letters. -->
+    <string name="plan_waits_machine">the answering machine</string>
+    <!-- %1$s: a folder, "Sounds/CallRecord". -->
+    <string name="plan_left_honor_folder">Choose %1$s</string>
+    <string name="plan_left_honor_folder_text">Honor\'s Phone app plays recordings from this folder only</string>
+    <string name="plan_left_folder">Choose your recordings folder</string>
+    <!-- "They": the recordings. "Recordings" is the folder's name. -->
+    <string name="plan_left_folder_text">Until then, they go to the standard Recordings folder</string>
+    <string name="plan_left_people">Choose the people in Whose calls to record</string>
+    <string name="plan_left_people_text">Until then, it stays as it was on this phone</string>
+    <!-- %1$s: how many people. -->
+    <plurals name="plan_left_missing">
+        <item quantity="one">Add %1$s person missing from your contacts</item>
+        <item quantity="other">Add %1$s people missing from your contacts</item>
+    </plurals>
+    <!-- %1$s: a phone number, or two with a comma between them. -->
+    <string name="plan_left_missing_text">%1$s. Then choose them in Whose calls to record</string>
+    <!-- The same with more numbers. %1$s: two phone numbers with a comma between them. %2$s: how many more. -->
+    <string name="plan_left_missing_text_more">%1$s and %2$s more. Then choose them in Whose calls to record</string>
+    <string name="plan_left_machine">Turn on the answering machine</string>
+    <string name="plan_left_machine_no_greeting">Record a greeting first, or use an audio file</string>
+    <string name="plan_left_machine_greeting">Your greeting is here already</string>
+    <!-- "Record button over calls" is a switch in Settings. -->
+    <string name="plan_left_record_button">Turn on Record button over calls</string>
+    <string name="plan_left_record_button_text">Android has to allow it on each phone</string>
+    <!-- "Show who called" is a switch in Settings. -->
+    <string name="plan_left_caller_names">Turn on Show who called</string>
+    <string name="plan_left_caller_names_text">For messenger calls. Android has to allow it on each phone</string>
+    <!-- "Start without Wi-Fi" is a switch in Settings. -->
+    <string name="plan_left_start_without_wifi">Turn on Start without Wi-Fi</string>
+    <string name="plan_left_start_without_wifi_text">It opens a debugging port to any network, so a file never turns it on</string>
+    <!-- "Phone calls in mono" is a switch in Settings. -->
+    <string name="plan_left_mono">Phone calls in mono, if you need it</string>
+    <string name="plan_left_mono_text">Turn it on if phone calls have only your voice here too</string>
+</resources>

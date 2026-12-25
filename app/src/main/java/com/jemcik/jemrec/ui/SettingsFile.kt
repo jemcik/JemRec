@@ -1,8 +1,10 @@
 package com.jemcik.jemrec.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallButton
@@ -26,6 +28,8 @@ import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.RecordingStore
 import com.jemcik.jemrec.recordings.Retention
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.Looks
@@ -244,7 +248,7 @@ internal object SettingsFile {
      */
     class Carried<T : Any>(
         val name: String,
-        private val title: String,
+        @param:StringRes private val title: Int,
         private val read: (Context) -> T?,
         private val parse: (Any) -> T?,
         private val json: (T) -> Any,
@@ -269,22 +273,24 @@ internal object SettingsFile {
             val from = words(context, now)
             val to = words(context, wanted)
             if (from == to) return Outcome.Same
-            return Outcome.Changes(SettingsChange(title, from, to, note(context, now, wanted))) { it.save(wanted) }
+            return Outcome.Changes(SettingsChange(com.jemcik.jemrec.text.words(title), from, to, note(context, now, wanted))) { it.save(wanted) }
         }
     }
 
+    private fun onOff(on: Boolean): String = words(if (on) R.string.file_on else R.string.file_off)
+
     private fun switch(
         name: String,
-        title: String,
+        @StringRes title: Int,
         read: (Context) -> Boolean,
-        words: (Boolean) -> String = { if (it) "On" else "Off" },
+        words: (Boolean) -> String = ::onOff,
         note: (Context, Boolean, Boolean) -> String? = { _, _, _ -> null },
         save: Switches.(Boolean) -> Unit,
     ) = Carried(name, title, read, { it as? Boolean }, { it }, { _, on -> words(on) }, save, note)
 
     private inline fun <reified E : Enum<E>> choice(
         name: String,
-        title: String,
+        @StringRes title: Int,
         noinline read: (Context) -> E?,
         noinline words: (Context, E) -> String,
         noinline notHere: (Context, E) -> String? = { _, _ -> null },
@@ -296,7 +302,7 @@ internal object SettingsFile {
 
     private fun number(
         name: String,
-        title: String,
+        @StringRes title: Int,
         choices: List<Int>,
         read: (Context) -> Int,
         words: (Int) -> String,
@@ -304,91 +310,88 @@ internal object SettingsFile {
         save: Switches.(Int) -> Unit,
     ) = Carried(name, title, read, { value -> (value as? Int)?.takeIf { it in choices } }, { it }, { _, n -> words(n) }, save, note)
 
-    /** What a rule that removes more than the one here does. */
-    private const val TO_THE_TRASH = "here go to Recently deleted for ${Trash.DAYS} days. Kept ones stay"
-
     /** In Settings' order. */
     val SETTINGS: List<Carried<*>> = listOf(
-        choice<RecordingMode>("recording_mode", "Automatic recording", RecordingMode::of, { _, mode -> if (mode == RecordingMode.AUTOMATIC) "On" else "Off" }) {
+        choice<RecordingMode>("recording_mode", R.string.file_automatic, RecordingMode::of, { _, mode -> onOff(mode == RecordingMode.AUTOMATIC) }) {
             settings.saveAutomatic(it == RecordingMode.AUTOMATIC)
         },
-        switch(PhoneCallsSetting.KEY, "Phone calls", PhoneCallsSetting::of) { settings.savePhoneCalls(it) },
-        number("answer_delay_s", "Answering machine: Answer after", AnsweringMachine.DELAYS, AnsweringMachine::delay, { "$it seconds" }) {
+        switch(PhoneCallsSetting.KEY, R.string.file_phone_calls, PhoneCallsSetting::of) { settings.savePhoneCalls(it) },
+        number("answer_delay_s", R.string.file_answer_after, AnsweringMachine.DELAYS, AnsweringMachine::delay, { counted(R.plurals.file_seconds, it) }) {
             answer.setDelay(it)
         },
-        switch("answer_dnd_short", "Answering machine: With Do Not Disturb on", AnsweringMachine::dndShort, ::afterRings) {
+        switch("answer_dnd_short", R.string.file_answer_dnd, AnsweringMachine::dndShort, ::afterRings) {
             answer.setDndShort(it)
         },
-        switch("answer_strangers_at_once", "Answering machine: Numbers not in your contacts", AnsweringMachine::strangersAtOnce, ::strangersAnswered) {
+        switch("answer_strangers_at_once", R.string.file_answer_strangers, AnsweringMachine::strangersAtOnce, ::strangersAnswered) {
             answer.setStrangersAtOnce(it)
         },
-        number("answer_longest_s", "Answering machine: Longest message", AnsweringMachine.LONGEST, AnsweringMachine::longest, ::longestMessage) {
+        number("answer_longest_s", R.string.file_answer_longest, AnsweringMachine.LONGEST, AnsweringMachine::longest, ::longestMessage) {
             // Not AnswerController's, which sends it to the recorder there and then.
             AnsweringMachine.setLongest(app, it)
         },
-        switch("answer_beep", "Answering machine: Beep after your greeting", AnsweringMachine::beep) { answer.setBeep(it) },
+        switch("answer_beep", R.string.file_answer_beep, AnsweringMachine::beep) { answer.setBeep(it) },
         Carried(
-            "voip_apps", "Messenger calls",
+            "voip_apps", R.string.file_messengers,
             read = { if (VoipApps.supported(it)) VoipApps.enabled(it) else null },
             parse = ::messengers,
             json = { JSONArray(it.sorted()) },
             words = ::messengerWords,
             save = { settings.saveVoipApps(it) },
-            notHere = { context, apps -> if (apps.isEmpty() || VoipApps.supported(context)) null else "Messenger calls: recording them needs Android 14 or later" },
+            notHere = { context, apps -> if (apps.isEmpty() || VoipApps.supported(context)) null else words(R.string.file_not_here_messengers) },
             leftOut = { value -> (value as? JSONArray)?.items()?.count { it is String && VoipApps.byPackage(it) == null } ?: 0 },
         ),
         switch(
-            "call_tracking", "Exact call tracking", CallTracking::enabled,
-            note = { context, _, on -> if (!on && AnsweringMachine.enabled(context)) "The answering machine goes off with it" else null },
+            "call_tracking", R.string.file_tracking, CallTracking::enabled,
+            note = { context, _, on -> if (!on && AnsweringMachine.enabled(context)) words(R.string.file_tracking_note) else null },
         ) { settings.saveCallTracking(it) },
-        choice<Look>("look", "Theme", { Looks.choice(it).look }, { _, look -> lookName(look) }) { settings.setLook(it) },
-        choice<LightDark>("light_dark", "Light or dark", { Looks.choice(it).lightDark }, { _, choice -> lightDarkSummary(choice).replaceFirstChar(Char::uppercase) }) {
+        choice<Look>("look", R.string.file_theme, { Looks.choice(it).look }, { _, look -> lookName(look) }) { settings.setLook(it) },
+        choice<LightDark>("light_dark", R.string.file_light_dark, { Looks.choice(it).lightDark }, { _, choice -> lightDarkSummary(choice).replaceFirstChar(Char::uppercase) }) {
             settings.setLightDark(it)
         },
         choice<PlayThrough>(
-            "play_through", "Play recordings",
+            "play_through", R.string.file_play,
             { if (EarWatch.hasEarpiece(it)) PlayThroughSetting.of(it) else null },
             { context, choice -> playThroughLabel(choice, EarWatch.canDarkenScreen(context)) },
             // Said only of a choice made on the other phone: the one JemRec
             // comes with takes nothing from this phone.
             notHere = { context, choice ->
-                if (choice == PlayThrough.LOUDSPEAKER_AND_EAR || EarWatch.hasEarpiece(context)) null else "Play recordings: this phone has no earpiece"
+                if (choice == PlayThrough.LOUDSPEAKER_AND_EAR || EarWatch.hasEarpiece(context)) null else words(R.string.file_not_here_earpiece)
             },
         ) { settings.setPlayThrough(it) },
-        switch("both_ears", "Both sides in both ears", BothEarsSetting::of) { settings.setBothEars(it) },
+        switch("both_ears", R.string.file_both_ears, BothEarsSetting::of) { settings.setBothEars(it) },
         choice<FileNames.Format>(
-            "file_names", "File names", FileNames::format, { _, format -> fileNamesLabel(format) },
+            "file_names", R.string.file_names, FileNames::format, { _, format -> fileNamesLabel(format) },
             notHere = { context, format ->
-                if (format != FileNames.Format.HONOR || FileNames.honorDialer(context)) null else "File names: this phone has no Honor Phone app"
+                if (format != FileNames.Format.HONOR || FileNames.honorDialer(context)) null else words(R.string.file_not_here_honor)
             },
         ) { settings.setFileNames(it) },
-        choice<RecordingQuality>("recording_quality", "Quality", QualitySetting::of, { _, quality -> qualityLabel(quality) }) {
+        choice<RecordingQuality>("recording_quality", R.string.file_quality, QualitySetting::of, { _, quality -> qualityLabel(quality) }) {
             settings.saveQuality(it)
         },
         number(
-            "auto_delete_after_days", "Auto-delete old recordings", Retention.AGE_CHOICES, Retention::maxAgeDays, ::oldSummary,
-            note = { _, now, wanted -> if (wanted != 0 && (now == 0 || wanted < now)) "Older ones $TO_THE_TRASH" else null },
+            "auto_delete_after_days", R.string.file_delete_old, Retention.AGE_CHOICES, Retention::maxAgeDays, ::oldSummary,
+            note = { _, now, wanted -> if (wanted != 0 && (now == 0 || wanted < now)) words(R.string.file_delete_old_note, Trash.DAYS) else null },
         ) { settings.saveAutoDelete(afterDays = it) },
         number(
-            "auto_delete_shorter_than", "Auto-delete short calls", Retention.SHORT_CHOICES, Retention::minSeconds, ::shortSummary,
-            note = { _, now, wanted -> if (wanted > now) "Shorter ones $TO_THE_TRASH" else null },
+            "auto_delete_shorter_than", R.string.file_delete_short, Retention.SHORT_CHOICES, Retention::minSeconds, ::shortSummary,
+            note = { _, now, wanted -> if (wanted > now) words(R.string.file_delete_short_note, Trash.DAYS) else null },
         ) { settings.saveAutoDelete(shorterThan = it) },
-        switch("after_call_notice", "Show each call when it ends", AfterCall::enabled) { settings.setAfterCallNotice(it) },
-        choice<OffMode>("off_mode", "When JemRec is off", DebugSwitchesOff::mode, { _, mode -> offModeTitle(mode) }) { recorder.setOffMode(it) },
-        switch("off_reminder", "Remind me when JemRec is left off", OffReminder::enabled) { recorder.setOffReminder(it) },
+        switch("after_call_notice", R.string.file_after_call, AfterCall::enabled) { settings.setAfterCallNotice(it) },
+        choice<OffMode>("off_mode", R.string.file_when_off, DebugSwitchesOff::mode, { _, mode -> offModeTitle(mode) }) { recorder.setOffMode(it) },
+        switch("off_reminder", R.string.file_off_reminder, OffReminder::enabled) { recorder.setOffReminder(it) },
     )
 
     // The answering machine's choices in its own screen's words, which are
     // private to it: SettingsFileScreenTest holds the two together.
     private fun afterRings(short: Boolean): String =
-        if (short) "After 2 rings (about ${AnsweringMachine.DND_DELAY} seconds)" else "The same delay"
+        if (short) words(R.string.file_answer_two_rings, AnsweringMachine.DND_DELAY) else words(R.string.file_answer_same_delay)
 
-    private fun strangersAnswered(atOnce: Boolean): String = if (atOnce) "At once" else "The same delay"
+    private fun strangersAnswered(atOnce: Boolean): String = words(if (atOnce) R.string.file_answer_at_once else R.string.file_answer_same_delay)
 
     private fun longestMessage(seconds: Int): String = when {
-        seconds == AnsweringMachine.NO_LIMIT -> "No limit"
-        seconds % 60 == 0 -> if (seconds == 60) "1 minute" else "${seconds / 60} minutes"
-        else -> "$seconds seconds"
+        seconds == AnsweringMachine.NO_LIMIT -> words(R.string.file_answer_no_limit)
+        seconds % 60 == 0 -> counted(R.plurals.file_minutes, seconds / 60)
+        else -> counted(R.plurals.file_seconds, seconds)
     }
 
     /** Known messengers only: one of a newer version's goes, the rest stay. */
@@ -400,7 +403,7 @@ internal object SettingsFile {
     private fun messengerWords(context: Context, apps: Set<String>): String {
         val installed = VoipApps.installed(context).map { it.pkg }
         return VoipApps.KNOWN.filter { it.pkg in apps }
-            .joinToString(", ") { if (it.pkg in installed) it.settingsName else "${it.settingsName} (not on this phone yet)" }
-            .ifEmpty { "Off" }
+            .joinToString(", ") { if (it.pkg in installed) it.settingsName else words(R.string.file_messenger_not_here, it.settingsName) }
+            .ifEmpty { words(R.string.file_off) }
     }
 }

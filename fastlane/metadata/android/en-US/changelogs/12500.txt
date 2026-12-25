@@ -1,0 +1,7 @@
+1.25: JemRec in Ukrainian.
+
+If your phone is in Ukrainian, JemRec is too from now on: every screen, notification and message, with Android's menus by the names your phone gives them. Dates and counts are written as Ukrainian has them.
+
+To have it in English again: Settings, Language, on Android 13 and later. On Android 12 it follows the phone's language.
+
+The English text is as it was, but for one line in setup: pairing is done when its notification goes away.

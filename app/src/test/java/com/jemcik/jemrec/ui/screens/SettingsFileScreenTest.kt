@@ -94,6 +94,15 @@ class SettingsFileScreenTest : ScreenTest() {
         left = LeftByHand(people = 3, missing = listOf("+380931234567")),
     )
 
+    /** The import above, as the reading of the file made it. */
+    override val given = listOf(
+        "Answering machine: Longest message|Auto-delete old recordings|Calls with these contacts are recorded|Every call|High|Messenger calls|" +
+            "Never|Off|Older than 90 days|Older ones here go to .*|Only 2 contacts|Quality|Standard|Whose calls to record|[12] minutes?|" +
+            "WhatsApp, Viber \\(not on this phone yet\\)|Not in this phone's contacts, .*|The file also has .*|1 setting in the file .*",
+        "CALLS WITH THESE CONTACTS ARE RECORDED", // Deck's and Multitrack's titles.
+        "That is not a JemRec settings file|That file could not be read\\. Copy it to the phone and try again\\.",
+    )
+
     private val imported = SettingsFileUi(
         imported = 12,
         left = LeftByHand(ByHand.entries.toSet(), nobodyChosen = false, people = 3, missing = listOf("+380931234567"), chosen = setOf("1", "2")),
@@ -110,6 +119,37 @@ class SettingsFileScreenTest : ScreenTest() {
     @Test fun asking() {
         screen(asking)
         snap("settings-file-import")
+    }
+
+    /** What a file would change is told in sentences, made as it was read:
+     *  JemRec's language changed meanwhile, on Android's page for it, the
+     *  question is let go rather than asked in the old one. Come back to in
+     *  the same language it still stands. */
+    @Test fun aQuestionInAnotherLanguageIsLetGo() {
+        val vm = viewModel(Fixtures.ready().copy(screen = Screen.SETTINGS_FILE, settingsFile = asking), AnswerUi())
+        vm.screenShown()
+        assertEquals(asking, vm.state.value.settingsFile)
+        RuntimeEnvironment.setQualifiers("+uk-rUA")
+        vm.screenShown()
+        assertFalse(vm.state.value.settingsFile.asking)
+        assertEquals(emptyList<SettingsChange>(), vm.state.value.settingsFile.changes)
+    }
+
+    /** And an import done: how much is left to do by hand stays, being no
+     *  sentence yet, and so do the lines on what was not used, as they were
+     *  said: without them the screen would say that the phone has the file's
+     *  settings already. */
+    @Test fun whatIsLeftToDoOutlastsTheLanguage() {
+        val vm = viewModel(
+            Fixtures.ready().copy(
+                screen = Screen.SETTINGS_FILE,
+                settingsFile = imported.copy(notUsed = listOf("a line"), importProblem = "a problem"),
+            ),
+            AnswerUi(),
+        )
+        RuntimeEnvironment.setQualifiers("+uk-rUA")
+        vm.screenShown()
+        assertEquals(imported.copy(notUsed = listOf("a line")), vm.state.value.settingsFile)
     }
 
     @Config(qualifiers = "+h1500dp-night")
