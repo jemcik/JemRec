@@ -65,7 +65,7 @@
     <string name="settings_group_saving">Збереження</string>
     <string name="settings_folder_title">Куди зберігати</string>
     <string name="settings_folder_default">Стандартна папка телефона для записів, Recordings. Її відкриє будь-який файловий менеджер чи музичний додаток.</string>
-    <string name="settings_folder_lost">Вибрана вами папка, але JemRec більше не має до неї доступу: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Доки ви не виберете її знову, нові записи потрапляють у стандартну папку Recordings, а записи з вибраної папки тут не показано.</string>
+    <string name="settings_folder_lost">Вибрана вами папка, але JemRec більше не має до неї доступу: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Доки ви не виберете її знову, нові записи потрапляють у стандартну папку Recordings, а записи з вибраної папки тут не показано.</string>
     <string name="settings_folder_chosen">Вибрана вами папка.</string>
     <string name="settings_folder_change">Змінити</string>
     <string name="settings_folder_use_default">Вибрати стандартну</string>
@@ -98,13 +98,13 @@
     <string name="settings_short_title">Автовидалення коротких викликів</string>
     <string name="settings_auto_delete_intro">Записи, які ви захистили від автовидалення, не видаляються. Решта після видалення ще %1$s днів зберігається в «Нещодавно видалених».</string>
     <string name="settings_old_never">Ніколи</string>
-    <string name="settings_old_6_months">Старші за 6 місяців</string>
-    <string name="settings_old_1_year">Старші за 1 рік</string>
+    <string name="settings_old_6_months">Давніші за 6 місяців</string>
+    <string name="settings_old_1_year">Давніші за 1 рік</string>
     <plurals name="settings_old_days">
-        <item quantity="one">Старші за %1$s день</item>
-        <item quantity="few">Старші за %1$s дні</item>
-        <item quantity="many">Старші за %1$s днів</item>
-        <item quantity="other">Старші за %1$s дня</item>
+        <item quantity="one">Давніші за %1$s день</item>
+        <item quantity="few">Давніші за %1$s дні</item>
+        <item quantity="many">Давніші за %1$s днів</item>
+        <item quantity="other">Давніші за %1$s дня</item>
     </plurals>
     <string name="settings_short_off">Вимкнено</string>
     <plurals name="settings_short_seconds">

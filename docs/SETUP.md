@@ -749,9 +749,11 @@ tabs at its foot - and the list beside it takes the full height.
 
 ## The language
 
-JemRec is in English and, since 1.25, in Ukrainian. It is in the first of your
-phone's languages it has, else in English. In Ukrainian it names Android's
-menus as your phone does.
+JemRec is in English, in Ukrainian since 1.25, and since 1.26 in Spanish,
+Portuguese (Brazil), Italian, Simplified Chinese and Japanese. It is in the
+first of your phone's languages it has, else in English: Spanish of any
+country, and Portugal's Portuguese, get theirs; Traditional Chinese does not.
+In every language but English it names Android's menus as your phone does.
 
 On Android 13 and later, **Settings → Language** opens Android's own page for
 it, where JemRec can have another language than the phone. On Android 12 there

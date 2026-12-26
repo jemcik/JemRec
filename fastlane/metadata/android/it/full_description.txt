@@ -1,0 +1,21 @@
+JemRec registra su Android le chiamate telefoniche e quelle delle app di messaggistica. Senza root, Shizuku o computer: si configura tutto sul telefono.
+
+<b>Come funziona.</b> Android ha una sorgente audio con le due voci della chiamata, riservata al sistema e ad ADB. JemRec ha un proprio client ADB e si accoppia con il debug wireless del telefono stesso per avviare il registratore. Nulla esce dal telefono.
+
+<b>Le registrazioni</b> sono file Ogg Opus in Recordings/JemRec, circa 12 MB all’ora. Si registra dalla risposta; le chiamate senza risposta non si conservano. Con «Registra in automatico» si registrano tutte; senza, JemRec chiede a ogni chiamata e registra solo se tocchi «Registra». Da Android 14 registra le due voci anche su WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi e Teams; ogni app si attiva a parte. Se il telefono registra già le chiamate telefoniche, puoi lasciarle a lui. JemRec ti avvisa se una chiamata non viene registrata, se la registrazione è muta o si interrompe, o se il registratore si ferma.
+
+<b>Ascoltare e ritrovare.</b> Avvicina il telefono all’orecchio e la registrazione passa all’auricolare; a schermo spento continua. La scheda «Chiamate» mostra ogni chiamata con la sua registrazione, o perché non c’è. Per 30 giorni puoi ripristinare le registrazioni eliminate. L’eliminazione automatica, se la attivi, toglie le vecchie e le brevi, mai quelle che scegli di conservare. Puoi decidere chi registrare e portare le impostazioni su un altro telefono.
+
+<b>Tre temi,</b> chiari o scuri: Memo; Deck, come un registratore tascabile; e Multitrack, come un editor audio. JemRec è in sette lingue.
+
+<b>La segreteria telefonica,</b> se la attivi, risponde alle chiamate telefoniche quando non rispondi tu: fa sentire il tuo messaggio di benvenuto o un file audio e registra il messaggio di chi chiama. Agli sconosciuti può rispondere subito. Dopo una chiamata di emergenza resta in pausa per un giorno. È sperimentale: una chiamata di prova dice se funziona sul tuo telefono.
+
+<b>Configurazione.</b> Si fa una volta sola: attiva «Opzioni sviluppatore» e, lì dentro, «Debug USB» e «Debug wireless» (su ColorOS, OxygenOS e realme UI, un interruttore in più). Poi scrivi il codice di accoppiamento nella notifica di JemRec. Dopo un riavvio il registratore riparte da solo appena c’è il Wi-Fi, se il telefono lascia funzionare JemRec in background.
+
+<b>Cosa resta attivo.</b> «Debug USB»: serve al registratore e, se viene disattivato, JemRec lo riattiva. «Debug wireless» è attivo solo mentre il registratore si avvia; intanto un computer accoppiato può collegarsi via Wi-Fi. Se l’app della banca non accetta il debug, disattiva JemRec: può nascondere «Opzioni sviluppatore» o disattivare tutto il debug. «Avvio senza Wi-Fi», se lo attivi, apre una porta di debug a qualsiasi rete fino al riavvio. Per disattivare il debug per sempre, disinstalla JemRec.
+
+<b>Requisiti.</b> Android 12 o successivo. Alcuni telefoni non lasciano registrare le chiamate. Le due voci si registrano su Honor Magic 8 Pro, Galaxy S20, S23, M34 e A17, e su OnePlus con LineageOS. Se si sente solo la tua, prova «Chiamate telefoniche in mono».
+
+<b>Registrare le chiamate è una tua responsabilità.</b> Le leggi cambiano secondo il Paese o lo Stato. JemRec non avvisa l’altra persona.
+
+<b>Autorizzazioni.</b> JemRec non chiede l’accesso al microfono. INTERNET serve per ogni connessione TCP, anche verso 127.0.0.1, l’unico indirizzo usato. READ_MEDIA_AUDIO serve a ritrovare le registrazioni se reinstalli l’app. READ_CALL_LOG e READ_CONTACTS sono facoltative: dicono con chi era ogni chiamata e se qualcuna non è stata registrata. SYSTEM_ALERT_WINDOW è solo per «Pulsante Registra durante le chiamate». L’accesso alle notifiche, anch’esso facoltativo, permette di nascondere quella di debug e di sapere chi chiama nelle app di messaggistica.

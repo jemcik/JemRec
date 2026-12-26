@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">设置</string>
+    <string name="home_record_switch">通话录音</string>
+    <string name="home_tab_recordings">录音</string>
+    <string name="home_tab_calls">通话</string>
+    <plurals name="list_recordings">
+        <item quantity="other">%1$s 条录音</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="other">%1$s 次通话</item>
+    </plurals>
+    <string name="home_delete_one_title">要删除这条录音吗？</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="other">要删除 %1$s 条录音吗？</item>
+    </plurals>
+    <string name="home_delete_one_text">录音会移到设置中的“最近删除”，%1$s 天内可以恢复。</string>
+    <string name="home_delete_many_text">这 %1$s 条录音会移到设置中的“最近删除”，%2$s 天内可以恢复。</string>
+    <string name="home_delete_yes">删除</string>
+    <string name="home_cancel">取消</string>
+    <string name="home_who_called_title">显示对方是谁</string>
+    <string name="home_who_called_text">JemRec 可以为每条录音标注联系人的姓名和头像；对方不在通讯录中时，则显示号码。这需要读取通话记录的权限（用来获取姓名）和读取通讯录的权限（用来获取头像）。如果有通话没有录音，JemRec 还能根据通话记录提醒您。\n\n其他功能不受影响，两项权限都可以拒绝。</string>
+    <string name="home_who_called_allow">允许</string>
+    <string name="home_select_cancel">取消选择</string>
+    <string name="home_select_title">选择录音</string>
+    <plurals name="home_selected">
+        <item quantity="other">已选择 %1$s 条</item>
+    </plurals>
+    <string name="home_select_all">全选</string>
+    <string name="home_keep_stop_selected">取消保留所选录音</string>
+    <string name="home_keep_selected">保留所选录音</string>
+    <string name="home_delete_selected">删除所选录音</string>
+    <string name="home_empty_title">还没有录音</string>
+    <string name="home_empty_before">如果这部手机以前安装过 JemRec，当时的通话录音还在手机里。</string>
+    <string name="home_empty_allow">允许</string>
+    <string name="home_no_match_messages">没有符合条件的留言。</string>
+    <string name="home_no_match_kept">没有符合条件的已保留录音。</string>
+    <string name="home_no_match_starred">没有符合条件的收藏联系人录音。</string>
+    <string name="home_no_match">没有符合搜索或筛选条件的录音。</string>
+    <string name="home_select_tip">点按头像或长按某条录音，即可选择录音</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">通知已关闭</string>
+    <string name="home_notify_off_nothing">JemRec 无法向您发送任何提醒，即使 JemRec 停止工作，您也不会收到通知。</string>
+    <string name="home_notify_off_ask">在“先询问”模式下，JemRec 会用通知询问每次通话是否录音。现在 JemRec 的通知已关闭，所以任何通话都不会录音；出现问题导致无法录音时，也无法提醒您。</string>
+    <string name="home_notify_off_ask_button">JemRec 仍会用通话界面上的按钮询问，但无法向您发送任何提醒：录音完成后不会通知，无法录音时也不会通知。</string>
+    <string name="home_notify_off_auto">JemRec 仍会录制通话，但无法向您发送任何提醒：录音完成后不会通知，无法录音时也不会通知。</string>
+    <string name="home_notify_ask_off_title">JemRec 无法询问是否录音</string>
+    <string name="home_notify_ask_off_text">在“先询问”模式下，JemRec 会用通知询问“要录制这次通话吗？”，但这类通知已在手机设置中关闭，所以现在任何通话都不会录音。</string>
+    <string name="home_notify_ask_quiet_title">询问是否录音的通知不会弹出</string>
+    <string name="home_notify_ask_quiet_text">“要录制这次通话吗？”通知在手机设置中被设为不弹出。通话时，这条通知只会留在通知栏里，很容易错过；如果您没有回应，通话就不会录音。</string>
+    <string name="home_notify_ask_brief_title">询问是否录音的通知只会短暂显示</string>
+    <string name="home_notify_ask_brief_text">JemRec 的全屏通知已在手机设置中关闭。通话时，“要录制这次通话吗？”只在屏幕上停留一分钟，不会一直等您选择，之后就收进通知栏，很容易错过。</string>
+    <string name="home_notify_problems_title">问题提醒已关闭</string>
+    <string name="home_notify_problems_text">有通话没有录音，或 JemRec 出现问题无法录音时，您不会收到提醒：“录音问题”通知已在手机设置中关闭。</string>
+    <string name="home_notify_turn_on">开启</string>
+    <string name="home_battery_open">打开{app_info}</string>
+    <string name="home_folder_lost_title">无法访问录音文件夹</string>
+    <string name="home_folder_lost_named">JemRec 无法再访问您选择的文件夹“%1$s”：文件夹可能已被移动或删除，所在的存储设备已取出，或访问权限已被收回。在您重新选择之前，新录音会保存到默认的 Recordings 文件夹，原文件夹里的录音不会显示在这里。</string>
+    <string name="home_folder_lost_text">JemRec 无法再访问您选择的文件夹：文件夹可能已被移动或删除，所在的存储设备已取出，或访问权限已被收回。在您重新选择之前，新录音会保存到默认的 Recordings 文件夹，原文件夹里的录音不会显示在这里。</string>
+    <string name="home_folder_lost_honor">荣耀的电话应用只能播放 Sounds/CallRecord 文件夹里的录音。</string>
+    <string name="home_folder_lost_choose">重新选择</string>
+    <string name="home_folder_lost_standard">使用默认文件夹</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">已准备好录音</string>
+    <string name="header_memo_starting">正在启动…</string>
+    <string name="header_memo_checking">正在检查…</string>
+    <string name="header_memo_off">已关闭</string>
+    <string name="header_memo_cannot">无法录音</string>
+    <string name="header_memo_switch_on">点按按钮，开启通话录音</string>
+    <string name="header_memo_needs_wifi">调试已关闭 · 连接 WLAN 后可开启</string>
+    <string name="header_memo_allow_wifi">点按以允许在此 WLAN 下调试</string>
+    <string name="header_memo_join_wifi">连接任意 WLAN 即可恢复</string>
+    <string name="header_memo_pair">点按以重新配对</string>
+    <string name="header_memo_start_again">点按以重新启动录音服务</string>
+    <string name="header_memo_notifications">点按以开启通知</string>
+    <string name="header_memo_battery">电池用量{restricted} · 点按更改</string>
+    <string name="header_memo_choose_calls">未选择要录的通话 · 点按选择</string>
+    <string name="header_memo_automatic">自动</string>
+    <string name="header_memo_asks">先询问</string>
+    <string name="header_memo_messages_only">仅接收留言</string>
+    <string name="header_memo_messengers_only">仅聊天</string>
+    <string name="header_memo_asks_messengers">先询问，仅聊天</string>
+    <string name="header_memo_answering_on">答录机已开启</string>
+    <string name="header_memo_messengers_on">聊天应用通话录音已开启</string>
+    <string name="header_memo_auto_delete">%1$s后自动删除</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">可以录音</string>
+    <string name="header_deck_starting">启动中</string>
+    <string name="header_deck_checking">检查中</string>
+    <string name="header_deck_off">已关闭</string>
+    <string name="header_deck_cannot">无法录音</string>
+    <string name="header_deck_switch_on">按 REC 键开启通话录音</string>
+    <string name="header_deck_needs_wifi">调试已关 · 录音需连接 WLAN</string>
+    <string name="header_deck_allow_wifi">点按以允许在此 WLAN 下调试</string>
+    <string name="header_deck_join_wifi">连接任意 WLAN · 自动恢复</string>
+    <string name="header_deck_pair">点按以重新配对</string>
+    <string name="header_deck_start_again">点按以重新启动录音服务</string>
+    <string name="header_deck_notifications">点按以开启通知</string>
+    <string name="header_deck_battery">点按以允许后台使用</string>
+    <string name="header_deck_choose_calls">未选通话 · 点按选择</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">点按按钮开启通话录音</string>
+    <string name="header_multi_needs_wifi">调试已关 · 录音需连接 WLAN</string>
+    <string name="header_multi_allow_wifi">点按以允许在此 WLAN 下调试</string>
+    <string name="header_multi_join_wifi">连接任意 WLAN · 自动恢复</string>
+    <string name="header_multi_pair">点按以重新配对</string>
+    <string name="header_multi_start_again">点按以重新启动录音服务</string>
+    <string name="header_multi_notifications">点按以开启通知</string>
+    <string name="header_multi_battery">点按以允许后台使用</string>
+    <string name="header_multi_choose_calls">点按选择要录的通话</string>
+    <string name="header_multi_ready">已就绪</string>
+    <string name="header_multi_starting">准备中</string>
+    <string name="header_multi_checking">检查中</string>
+    <string name="header_multi_off">已关闭</string>
+    <string name="header_multi_no_calls">未选通话</string>
+    <string name="header_multi_cannot_ask">无法询问</string>
+    <string name="header_multi_no_link">未连接</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">自动</string>
+    <string name="header_mark_ask">询问</string>
+    <string name="header_mark_answering_only">仅答录</string>
+    <string name="header_mark_answering">答录</string>
+    <string name="header_mark_messengers_only">仅聊天</string>
+    <string name="header_mark_messengers">聊天</string>
+    <string name="header_mark_delete_after">%1$s后删</string>
+    <string name="header_mark_delete">自动删</string>
+    <string name="header_mark_months">半年</string>
+    <string name="header_mark_year">1年</string>
+    <string name="header_mark_days">%1$s天</string>
+    <string name="header_short_months">半年</string>
+    <string name="header_short_year">1 年</string>
+    <string name="header_short_days">%1$s 天</string>
+    <string name="header_months">6 个月</string>
+    <string name="header_year">1 年</string>
+    <plurals name="header_days">
+        <item quantity="other">%1$s 天</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">允许在此 WLAN 下调试</string>
+    <string name="header_tap_pair">重新配对</string>
+    <string name="header_tap_start_again">重新启动录音服务</string>
+    <string name="header_tap_notifications">开启通知</string>
+    <string name="header_tap_battery">打开{app_info}</string>
+    <string name="header_tap_choose_calls">选择录制哪些通话</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec 已关闭，调试也已关闭。通话不会录音，连接 WLAN 后才能开启。</string>
+    <string name="header_say_off_debugging">JemRec 已关闭，调试也已关闭。通话不会录音。</string>
+    <string name="header_say_off">JemRec 已关闭。通话不会录音。</string>
+    <string name="header_say_starting">正在启动。</string>
+    <string name="header_say_checking">正在检查。</string>
+    <string name="header_say_auto">已准备好录音。通话会自动录音。</string>
+    <string name="header_say_asks">已准备好录音。每次通话都会先询问。</string>
+    <string name="header_say_messages">可以接收留言。通话不会录音。</string>
+    <string name="header_say_messengers_auto">已准备好录音。只录制聊天应用通话，自动录音。</string>
+    <string name="header_say_messengers_ask">已准备好录音。只录制聊天应用通话，每次先询问。</string>
+    <string name="header_say_choose_calls">无法录音。普通电话和聊天应用通话的录音都已关闭。</string>
+    <string name="header_say_allow_wifi">无法录音。Android 尚未允许在此 WLAN 下调试。</string>
+    <string name="header_say_pair">无法录音。JemRec 无法连接“{wireless_debugging}”，请重新配对。</string>
+    <string name="header_say_start_again">无法录音。录音服务未能启动，请再次启动录音服务。</string>
+    <string name="header_say_notifications">无法录音。JemRec 用通知询问是否录音，但通知已关闭。</string>
+    <string name="header_say_battery">无法录音。电池用量为“{restricted}”，JemRec 无法询问是否录音。</string>
+    <string name="header_say_join_wifi">无法录音。连接任意 WLAN 后会自动恢复。</string>
+    <string name="header_say_answering_on">答录机已开启。</string>
+    <string name="header_say_messengers_on">聊天应用通话录音已开启。</string>
+    <string name="header_say_delete_on">自动删除已开启，录音存放 %1$s。</string>
+    <string name="header_say_all_on">%1$s均已开启。</string>
+    <string name="header_say_answering">答录机</string>
+    <string name="header_say_messengers">聊天应用通话</string>
+    <string name="header_say_delete">自动删除（%1$s）</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">录制谁的通话</string>
+    <string name="title_messenger_calls">聊天应用通话</string>
+    <string name="title_diagnostics">诊断</string>
+    <string name="title_answering_machine">答录机</string>
+    <string name="title_recently_deleted">最近删除</string>
+    <string name="title_theme">主题</string>
+    <string name="title_when_off">JemRec 关闭时</string>
+    <string name="title_settings_file">导出或导入设置</string>
+    <string name="title_settings">设置</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec 无法访问该录音所在的文件夹</string>
+    <string name="list_recording_gone">该录音已不存在</string>
+    <string name="pick_no_app_folder">这部手机上没有可以选择文件夹的应用。</string>
+    <string name="pick_no_app_contact">这部手机上没有可以选择联系人的应用。</string>
+    <string name="pick_no_app_file">这部手机上没有可以选择文件的应用。</string>
+    <string name="pick_no_app_place">这部手机上没有可以选择文件保存位置的应用。</string>
+    <string name="list_cannot_play">无法播放该录音</string>
+    <string name="list_not_during_call">通话期间不能播放录音</string>
+    <string name="list_not_during_greeting">录制问候语时不能播放录音</string>
+    <string name="list_cannot_prepare_share">录音处理失败，无法分享</string>
+    <string name="list_share_title">分享录音</string>
+    <string name="list_cannot_share">无法分享该录音</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">分享格式</string>
+    <string name="share_m4a_text">需要先转换，iPhone、Mac、Windows 等设备都能播放</string>
+    <string name="share_m4a">通用格式（.m4a）</string>
+    <string name="share_ogg_text">无需转换，文件更小，适合 Android 和电脑</string>
+    <string name="share_ogg">原始格式（.ogg）</string>
+    <string name="share_cancel">取消</string>
+    <string name="share_converting">正在转换为 .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">播放</string>
+    <string name="row_selected">已选中</string>
+    <string name="row_not_selected">未选中</string>
+    <string name="row_deselect">取消选中</string>
+    <string name="row_select">选中</string>
+    <string name="row_start_selecting">开始选择</string>
+    <string name="row_favourite">收藏的联系人</string>
+    <string name="row_part">第 %1$s/%2$s 段</string>
+    <string name="row_phone_call">普通电话</string>
+    <string name="row_message">留言</string>
+    <string name="row_kept">已保留，点按可取消保留</string>
+    <string name="row_keep">保留：不会自动删除</string>
+    <string name="row_share">分享</string>
+    <string name="row_on_earpiece">正在用听筒播放，点按切换到扬声器</string>
+    <string name="row_on_speaker">正在用扬声器播放，点按切换到听筒</string>
+    <string name="row_collapse">收起播放器</string>
+    <string name="row_play">播放</string>
+    <string name="row_pause">暂停</string>
+    <string name="row_position">播放进度</string>
+    <string name="row_position_value">%1$s，共 %2$s</string>
+    <string name="row_unknown_caller">未知来电者</string>
+    <string name="list_loading">正在加载</string>
+    <string name="list_no_matches">没有匹配的结果</string>
+    <string name="row_incoming">来电</string>
+    <string name="row_outgoing">去电</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">今天</string>
+    <string name="day_yesterday">昨天</string>
+    <string name="day_earlier">更早</string>
+    <string name="day_other">其他录音</string>
+    <plurals name="list_multi_calls">
+        <item quantity="other">%1$s 次通话</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="other">%1$s 条录音</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">搜索</string>
+    <string name="filter_favourites">收藏</string>
+    <string name="filter_phone">电话</string>
+    <string name="filter_kept">已保留</string>
+    <string name="filter_messages">留言</string>
+    <string name="filter_not_recorded">未录音</string>
+    <string name="filter_quoted">“%1$s”</string>
+    <string name="filter_shown">显示 %1$s 项，共 %2$s 项</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">只看收藏联系人的通话</string>
+    <string name="filter_say_kept_calls">只看录音已保留的通话</string>
+    <string name="filter_say_kept">只看已保留的录音</string>
+    <string name="filter_say_messages">只看留言</string>
+    <string name="filter_say_not_recorded">只看未录音的通话</string>
+    <string name="filter_say_search_calls">搜索通话</string>
+    <string name="filter_say_search_recordings">搜索录音</string>
+    <string name="filter_show_all">显示全部</string>
+    <string name="filter_search_hint">搜索姓名或号码</string>
+    <string name="filter_say_phone">只看普通电话</string>
+    <string name="filter_say_app">只看 %1$s 通话</string>
+    <string name="filter_clear">清除搜索内容</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">播放问候语时对方挂断</string>
+    <string name="call_hung_up_by_you">播放问候语时您挂断了</string>
+    <string name="call_greeting_failed">问候语未能播放</string>
+    <string name="call_test">答录机测试</string>
+    <string name="call_in_trash">在“最近删除”中</string>
+    <string name="call_deleted">录音已删除</string>
+    <string name="call_out_of_reach">无法访问录音</string>
+    <string name="call_left_out">根据您的设置，未录音</string>
+    <string name="call_too_short">时间太短</string>
+    <string name="call_pending">已录音，尚未保存</string>
+    <string name="call_recording_off">当时录音已关闭</string>
+    <string name="call_phone_calls_off">当时普通电话录音已关闭</string>
+    <string name="call_ask_first">已询问，未录音</string>
+    <string name="call_not_recorded">未录音</string>
+    <string name="call_no_recording">没有录音</string>
+    <string name="call_incoming">来电</string>
+    <string name="call_no_answer">无人接听</string>
+    <string name="call_outgoing">去电</string>
+    <string name="call_missed">未接来电</string>
+    <string name="call_declined">已拒接</string>
+    <string name="call_blocked">已拦截</string>
+    <string name="call_voicemail">语音信箱</string>
+    <string name="call_elsewhere">已在其他设备上接听</string>
+    <string name="calls_tab_title">在这里查看所有通话</string>
+    <string name="calls_tab_text">这里显示手机的通话记录，每次通话旁边都有对应的录音；没有录音的，会说明原因。这需要读取通话记录的权限，以及读取通讯录的权限（用来显示姓名和头像）。所有内容都只留在手机上。</string>
+    <string name="calls_tab_allow">允许</string>
+    <string name="calls_tab_empty">通话记录里还没有通话。</string>
+    <string name="calls_no_match_unrecorded">没有符合条件的未录音通话。</string>
+    <string name="calls_no_match_messages">没有符合条件的留言。</string>
+    <string name="calls_no_match_kept">没有符合条件且录音已保留的通话。</string>
+    <string name="calls_no_match_favourites">没有符合条件的收藏联系人通话。</string>
+    <string name="calls_no_match">没有符合搜索条件的通话。</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">录制这次通话</string>
+    <string name="pill_record">录音</string>
+    <string name="pill_not_now">暂不录音</string>
+    <string name="pill_recording">正在录音</string>
+    <string name="pill_starting">正在启动</string>
+    <string name="ask_dialog_title">要录制这次通话吗？</string>
+    <string name="ask_dialog_yes">录音</string>
+    <string name="ask_dialog_no">暂不录音</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">通话录音已开启</string>
+    <string name="tile_off_debugging">已关闭，调试也已关闭</string>
+    <string name="tile_off">已关闭</string>
+    <string name="tile_say_on">JemRec，通话录音已开启</string>
+    <string name="tile_say_off_debugging">JemRec 已关闭，调试也已关闭</string>
+    <string name="tile_say_off">JemRec 已关闭</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">无法恢复 %1$s：%2$s</string>
+    <string name="trash_restored">已恢复 %1$s 条</string>
+    <string name="trash_deleted_for_good">已永久删除 %1$s 条</string>
+    <string name="trash_could_not">%1$s 条未成功</string>
+    <string name="trash_asking">%1$s 条需要您在 Android 的提示中确认</string>
+    <string name="trash_moved">已将 %1$s 条移到“最近删除”</string>
+    <string name="trash_could_not_move">%1$s 条未能移动</string>
+    <string name="trash_empty">这里没有录音。删除的录音会在这里存放 %1$s 天，在此期间可以恢复。</string>
+    <string name="trash_text">录音删除满 %1$s 天后会被永久删除。在此之前，点按“恢复”可以放回列表。</string>
+    <string name="trash_restore_all">全部恢复</string>
+    <string name="trash_delete_all">全部永久删除</string>
+    <string name="trash_restore">恢复</string>
+    <string name="trash_ask_one">要永久删除这条录音吗？</string>
+    <plurals name="trash_ask_many">
+        <item quantity="other">要永久删除 %1$s 条录音吗？</item>
+    </plurals>
+    <string name="trash_ask_one_text">“最近删除”中的这条录音会立即删除，无法恢复。</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="other">“最近删除”会清空，%1$s 条录音无法恢复。</item>
+    </plurals>
+    <string name="trash_ask_yes">永久删除</string>
+    <string name="trash_ask_cancel">取消</string>
+    <string name="trash_goes_today">今天永久删除</string>
+    <string name="trash_goes_tomorrow">明天永久删除</string>
+    <plurals name="trash_goes_in">
+        <item quantity="other">剩\u00A0%1$s\u00A0天</item>
+    </plurals>
+</resources>

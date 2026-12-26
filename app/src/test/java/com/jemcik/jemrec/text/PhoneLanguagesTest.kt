@@ -1,0 +1,98 @@
+package com.jemcik.jemrec.text
+
+import android.content.res.Configuration
+import android.os.LocaleList
+import com.jemcik.jemrec.R
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import java.util.TimeZone
+
+/** Which of JemRec's languages a phone gets, by its own language and country,
+ *  and that the counts and the dates come in that same one. Android picks it:
+ *  another country's Spanish or Portuguese is still that language, and Chinese
+ *  goes by its script, so Taiwan's is not Simplified. */
+@RunWith(RobolectricTestRunner::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@Config(sdk = [33, 36])
+class PhoneLanguagesTest {
+    private val zone = TimeZone.getDefault()
+
+    /** 23 December 2026, 16:02 UTC. */
+    private val at = 1_798_041_720_000L
+
+    @Before fun utc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+    @After fun restore() = TimeZone.setDefault(zone)
+
+    private fun check(phone: String, language: String, date: String, vararg calls: String) {
+        RuntimeEnvironment.setQualifiers(phone)
+        assertEquals(phone, language, words(R.string.language))
+        assertEquals(phone, date, Dates.dayAndTime(at))
+        assertEquals(phone, calls.toList(), listOf(0, 1, 2, 21).map { counted(R.plurals.list_calls, it) })
+    }
+
+    @Test fun spanish() {
+        for (phone in listOf("+es-rES", "+es-rMX", "+es-rUS", "+b+es+419")) {
+            check(phone, "es", "23\u00A0dic, 16:02", "0 llamadas", "1 llamada", "2 llamadas", "21 llamadas")
+        }
+    }
+
+    /** Portuguese counts nothing as one. */
+    @Test fun portuguese() {
+        for (phone in listOf("+pt-rBR", "+pt-rPT")) {
+            check(phone, "pt-BR", "23\u00A0dez., 16:02", "0 chamada", "1 chamada", "2 chamadas", "21 chamadas")
+        }
+    }
+
+    @Test fun italian() {
+        for (phone in listOf("+it-rIT", "+it-rCH")) {
+            check(phone, "it", "23\u00A0dic, 16:02", "0 chiamate", "1 chiamata", "2 chiamate", "21 chiamate")
+        }
+    }
+
+    @Test fun japanese() = check("+ja-rJP", "ja", "12月23日 16:02", "0 件の通話", "1 件の通話", "2 件の通話", "21 件の通話")
+
+    @Test fun simplifiedChinese() {
+        for (phone in listOf("+zh-rCN", "+zh-rSG", "+b+zh+Hans+CN")) {
+            check(phone, "zh-CN", "12月23日 16:02", "0 次通话", "1 次通话", "2 次通话", "21 次通话")
+        }
+    }
+
+    /** "And" with a space beside a Latin name, and none beside their own. */
+    @Test fun chineseAndJapaneseLists() {
+        for ((phone, latin, own) in listOf(
+            Triple("+zh-rCN", "imo、Zoom 和 Jitsi Meet", "“文件名”和“标记”"),
+            Triple("+ja-rJP", "imo、Zoom と Jitsi Meet", "「ファイル名」と「保護」"),
+        )) {
+            RuntimeEnvironment.setQualifiers(phone)
+            assertEquals(latin, listed(listOf("imo", "Zoom", "Jitsi Meet")))
+            assertEquals(own, listed(Regex("[“「].*?[”」]").findAll(own).map { it.value }.toList()))
+        }
+    }
+
+    /** The next of the phone's languages, where JemRec has none of the first. */
+    @Test fun theNextOfThePhonesLanguages() {
+        for ((phone, language) in listOf("zh-TW,ja-JP" to "ja", "de-DE,es-ES,en-US" to "es", "de-DE,zh-HK" to "en")) {
+            val app = RuntimeEnvironment.getApplication()
+            @Suppress("DEPRECATION") // As the phone changes them, under the app.
+            app.resources.updateConfiguration(
+                Configuration(app.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(phone)) },
+                app.resources.displayMetrics,
+            )
+            assertEquals(phone, language, words(R.string.language))
+        }
+    }
+
+    @Test fun traditionalChineseIsEnglish() {
+        for (phone in listOf("+zh-rTW", "+zh-rHK", "+b+zh+Hant+TW")) {
+            check(phone, "en", "23 Dec, 16:02", "0 calls", "1 call", "2 calls", "21 calls")
+        }
+    }
+}

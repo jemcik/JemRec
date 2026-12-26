@@ -25,7 +25,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.MultiParagraph
+import androidx.compose.ui.text.MultiParagraphIntrinsics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.resolveDefaults
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewModelScope
 import androidx.media3.session.MediaController
@@ -39,10 +42,14 @@ import com.google.common.util.concurrent.SettableFuture
 import com.jemcik.jemrec.text.SwitchedText
 import com.jemcik.jemrec.text.TextFiles
 import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.isWide
+import com.jemcik.jemrec.text.spacedAsEnglish
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.LocalNow
 import com.jemcik.jemrec.ui.MainViewModel
+import com.jemcik.jemrec.ui.STEADY_LINE
+import com.jemcik.jemrec.ui.STEADY_SHOWN
 import com.jemcik.jemrec.ui.SUMMARY_TAG
 import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.forgetAppIcons
@@ -263,6 +270,8 @@ abstract class ScreenTest {
             say(SwitchedText.Shown.Translated(language))
             if (shownFontScale == 1f) wrong += summaryLines().filter { it.second > 3 }.map { "${it.second} lines: ${it.first}" }
             wrong += cutOff().filter { it.first !in cutInEnglish }.map { "cut off: ${it.second}" }
+            // Joined in the code as English joins: a space after "。" (Words.kt).
+            if (language in setOf("ja", "zh-CN")) wrong += said().filter(::spacedAsEnglish).map { "a space at a mark: $it" }
             val pictures = File("build/screens-$language")
             if (pictures.isDirectory) capture(File(pictures, "$name.png").path, RoborazziOptions(taskType = RoborazziTaskType.Record))
         }
@@ -298,28 +307,62 @@ abstract class ScreenTest {
     /** Texts on screen now, by their place in it, that end in "..." for want of room or lose a line -
      *  or, at the normal text size, break a word in the middle: at twice it a
      *  long word alone is wider than its column, and Android breaks it. */
-    private fun cutOff(): List<Pair<Int, String>> = nodes().filter { it.layoutInfo.isPlaced }.mapNotNull { node ->
+    fun cutOff(): List<Pair<Int, String>> = nodes().filter { it.layoutInfo.isPlaced && !onlySizes(it) }.mapNotNull { node ->
         val laid = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
         // Measured line by line: hasVisualOverflow compares the box with the
         // width the text might have taken, and says yes of a line that fits.
         laid.firstOrNull()?.takeIf {
-            it.multiParagraph.didExceedMaxLines ||
-                it.lineCount > 0 && it.getLineBottom(it.lineCount - 1) >= it.size.height + 1 ||
-                (0 until it.lineCount).any { n -> it.isLineEllipsized(n) || it.getLineRight(n) - it.getLineLeft(n) >= it.size.width + 1 } ||
-                shownFontScale == 1f && (1 until it.lineCount).any { n -> brokenAt(it.layoutInput.text.text, it.getLineStart(n)) }
+            val lines = it.asDrawn()
+            lines.didExceedMaxLines ||
+                lines.lineCount > 0 && lines.getLineBottom(lines.lineCount - 1) >= it.size.height + spare(it.layoutInput.text.text, lines) ||
+                (0 until lines.lineCount).any { n -> lines.isLineEllipsized(n) || lines.getLineRight(n) - lines.getLineLeft(n) >= it.size.width + 1 } ||
+                shownFontScale == 1f && (1 until lines.lineCount).any { n -> brokenAt(it.layoutInput.text.text, lines.getLineStart(n)) }
         }?.let { node.id to it.layoutInput.text.text }
     }
 
-    /** Whether a line that starts at [at] starts inside a word. */
-    private fun brokenAt(text: String, at: Int) = at in 1 until text.length && text[at - 1].isLetter() && text[at].isLetter()
+    /** How far below its box a text's last line may end: a pixel, and in
+     *  Chinese and Japanese, whose letters a fallback font draws, four more a
+     *  line, by which one layout of a text is taller than the next: 28 where
+     *  24 were drawn, with nothing cut off (Deck's trash in Chinese). */
+    private fun spare(text: String, lines: MultiParagraph): Float =
+        if (text.any(::isWide)) 4f * lines.lineCount + 1 else 1f
+
+    /**
+     * The lines as they are on the screen. What a Text's semantics hand out is
+     * laid out a second time, without Compose's own defaults for its style
+     * (ParagraphLayoutCache.slowCreateTextLayoutResultOrNull), and Chinese and
+     * Japanese break their lines otherwise in it: three lines handed out where
+     * two were drawn (1.26). So one that comes out taller than its box is laid
+     * out here once more, with them.
+     */
+    private fun TextLayoutResult.asDrawn(): MultiParagraph = with(layoutInput) {
+        if (!text.any(::isWide) || multiParagraph.height < size.height + spare(text.text, multiParagraph)) return multiParagraph
+        MultiParagraph(
+            MultiParagraphIntrinsics(text, resolveDefaults(style, layoutDirection), placeholders, density, fontFamilyResolver),
+            constraints,
+            maxLines,
+            overflow,
+        )
+    }
+
+    /** Laid out unseen, to size a header's line (SteadyLine): its word at full
+     *  size, where the one seen shrinks to fit. */
+    private fun onlySizes(node: SemanticsNode): Boolean = generateSequence(node) { it.parent }
+        .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
+        .firstOrNull { it == STEADY_LINE || it == STEADY_SHOWN } == STEADY_LINE
+
+    /** Whether a line that starts at [at] starts inside a word: in Chinese and
+     *  Japanese, whose words have no spaces between, a line may. */
+    private fun brokenAt(text: String, at: Int) = at in 1 until text.length &&
+        text[at - 1].isLetter() && text[at].isLetter() && !(isWide(text[at - 1]) || isWide(text[at]))
 
     /** Each row's supporting text on screen now, with its line count. */
     fun summaryLines(): List<Pair<String, Int>> =
         compose.onAllNodesWithTag(SUMMARY_TAG, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { node ->
             val laid = mutableListOf<TextLayoutResult>()
             node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-            laid.firstOrNull()?.let { it.layoutInput.text.text to it.lineCount }
+            laid.firstOrNull()?.let { it.layoutInput.text.text to it.asDrawn().lineCount }
         }
 
     /** The same, for a dialog - which is a window of its own, over the screen. */

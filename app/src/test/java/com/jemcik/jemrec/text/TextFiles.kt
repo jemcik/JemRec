@@ -84,3 +84,15 @@ internal class TextFiles(private val folder: File) {
         }
     }
 }
+
+/** A character of Chinese or Japanese writing, where a line may be broken
+ *  before or after any and words have no spaces between. */
+internal fun isWide(c: Char): Boolean = when (Character.UnicodeScript.of(c.code)) {
+    Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> true
+    else -> c == 'ー'
+}
+
+/** A space beside a mark of Chinese's or Japanese's, which has its own room:
+ *  what English's way of joining two texts leaves. */
+internal fun spacedAsEnglish(text: String): Boolean =
+    Regex("""[。！？，、；：」”）] | [。！？，、；：）」”（「“]""").containsMatchIn(text)

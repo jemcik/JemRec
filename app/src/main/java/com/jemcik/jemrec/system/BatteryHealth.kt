@@ -11,6 +11,7 @@ import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -103,7 +104,7 @@ object BatteryHealth {
     fun words(askFirst: Boolean, trackingOff: Boolean, recordsCalls: Boolean = true): String =
         words(costOf(askFirst, trackingOff, recordsCalls))
 
-    private fun words(cost: Cost): String = words(cost.text) + " " + words(R.string.phone_battery_do)
+    private fun words(cost: Cost): String = sentences(words(cost.text), words(R.string.phone_battery_do))
 
     /** Android's word, a question to its activity manager. */
     fun restricted(context: Context): Boolean =

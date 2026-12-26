@@ -26,7 +26,7 @@
         <item quantity="other">Видалити %1$s запису?</item>
     </plurals>
     <string name="home_delete_one_text">Він потрапить у «Нещодавно видалені» в налаштуваннях, звідки його можна відновити протягом %1$s днів.</string>
-    <string name="home_delete_many_text">Усі вони (%1$s) потраплять у «Нещодавно видалені» в налаштуваннях, звідки їх можна відновити протягом %2$s днів.</string>
+    <string name="home_delete_many_text">Записи (%1$s) потраплять у «Нещодавно видалені» в налаштуваннях, звідки їх можна відновити протягом %2$s днів.</string>
     <string name="home_delete_yes">Видалити</string>
     <string name="home_cancel">Скасувати</string>
     <string name="home_who_called_title">Показувати, хто дзвонив</string>
@@ -45,13 +45,13 @@
     <string name="home_keep_selected">Захистити вибрані від автовидалення</string>
     <string name="home_delete_selected">Видалити вибрані</string>
     <string name="home_empty_title">Записів ще немає</string>
-    <string name="home_empty_before">Якщо JemRec уже був на цьому телефоні, записані тоді виклики досі тут.</string>
+    <string name="home_empty_before">Якщо JemRec уже був на цьому телефоні, давніші записи нікуди не зникли.</string>
     <string name="home_empty_allow">Дозволити</string>
     <string name="home_no_match_messages">Повідомлень не знайдено.</string>
     <string name="home_no_match_kept">Захищених записів не знайдено.</string>
     <string name="home_no_match_starred">Записів з улюбленими контактами не знайдено.</string>
-    <string name="home_no_match">За цим пошуком чи фільтром записів не знайдено.</string>
-    <string name="home_select_tip">Щоб вибрати записи, торкніться фото або натисніть і утримуйте виклик</string>
+    <string name="home_no_match">Записів за цим запитом чи фільтром не знайдено.</string>
+    <string name="home_select_tip">Щоб вибрати записи, торкніться фото або натисніть запис і утримуйте його</string>
 
     <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
     <string name="home_notify_off_title">Сповіщення вимкнено</string>
@@ -70,8 +70,8 @@
     <string name="home_notify_turn_on">Увімкнути</string>
     <string name="home_battery_open">Відкрити «{app_info}»</string>
     <string name="home_folder_lost_title">Папка для записів недоступна</string>
-    <string name="home_folder_lost_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
-    <string name="home_folder_lost_text">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
+    <string name="home_folder_lost_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
+    <string name="home_folder_lost_text">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Нові записи потрапляють у стандартну папку Recordings, доки ви не виберете цю папку знову, а записи з неї тут не показано.</string>
     <string name="home_folder_lost_honor">Додаток «Телефон» від Honor відтворює лише записи з папки Sounds/CallRecord.</string>
     <string name="home_folder_lost_choose">Вибрати знову</string>
     <string name="home_folder_lost_standard">Вибрати стандартну папку</string>
@@ -83,13 +83,13 @@
     <string name="header_memo_off">Вимкнено</string>
     <string name="header_memo_cannot">Не може записувати</string>
     <string name="header_memo_switch_on">Щоб записувати, торкніться кнопки</string>
-    <string name="header_memo_needs_wifi">Налагодження вимкнено · треба Wi-Fi</string>
+    <string name="header_memo_needs_wifi">Щоб увімкнути, потрібен Wi-Fi</string>
     <string name="header_memo_allow_wifi">Дозволити цей Wi-Fi</string>
     <string name="header_memo_join_wifi">Запрацює в будь-якій мережі Wi-Fi</string>
     <string name="header_memo_pair">Торкніться, щоб сполучити знову</string>
     <string name="header_memo_start_again">Торкніться, щоб запустити знову</string>
     <string name="header_memo_notifications">Увімкнути сповіщення</string>
-    <string name="header_memo_battery">Батарея: {restricted} · змінити</string>
+    <string name="header_memo_battery">Акумулятор: {restricted} · змінити</string>
     <string name="header_memo_choose_calls">Усі виклики вимкнено · вибрати</string>
     <string name="header_memo_automatic">Автоматично</string>
     <string name="header_memo_asks">Питає щоразу</string>
@@ -106,26 +106,26 @@
     <string name="header_deck_checking">ПЕРЕВІРКА</string>
     <string name="header_deck_off">ВИМКНЕНО</string>
     <string name="header_deck_cannot">НЕ ЗАПИСУЄ</string>
-    <string name="header_deck_switch_on">НАТИСНІТЬ REC, ЩОБ ЗАПИСУВАТИ</string>
-    <string name="header_deck_needs_wifi">НАЛАГОДЖЕННЯ ВИМКНЕНО · ТРЕБА WI-FI</string>
+    <string name="header_deck_switch_on">НАТИСНІТЬ REC ДЛЯ ЗАПИСУ</string>
+    <string name="header_deck_needs_wifi">ЩОБ УВІМКНУТИ, ТРЕБА WI-FI</string>
     <string name="header_deck_allow_wifi">ДОЗВОЛИТИ ЦЕЙ WI-FI</string>
-    <string name="header_deck_join_wifi">УВІМКНЕТЬСЯ САМ У МЕРЕЖІ WI-FI</string>
+    <string name="header_deck_join_wifi">ПІДКЛЮЧІТЬСЯ ДО WI-FI</string>
     <string name="header_deck_pair">СПОЛУЧИТИ ЗНОВУ</string>
     <string name="header_deck_start_again">ЗАПУСТИТИ ЗНОВУ</string>
     <string name="header_deck_notifications">УВІМКНУТИ СПОВІЩЕННЯ</string>
     <string name="header_deck_battery">ДОЗВОЛИТИ РОБОТУ У ФОНІ</string>
-    <string name="header_deck_choose_calls">УСІ ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
+    <string name="header_deck_choose_calls">ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
 
     <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
     <string name="header_multi_switch_on">ТОРКНІТЬСЯ КНОПКИ ДЛЯ ЗАПИСУ</string>
-    <string name="header_multi_needs_wifi">НАЛАГОДЖЕННЯ ВИМКНЕНО · ТРЕБА WI-FI</string>
+    <string name="header_multi_needs_wifi">ЩОБ УВІМКНУТИ, ТРЕБА WI-FI</string>
     <string name="header_multi_allow_wifi">ДОЗВОЛИТИ ЦЕЙ WI-FI</string>
-    <string name="header_multi_join_wifi">УВІМКНЕТЬСЯ САМ У МЕРЕЖІ WI-FI</string>
+    <string name="header_multi_join_wifi">ПІДКЛЮЧІТЬСЯ ДО WI-FI</string>
     <string name="header_multi_pair">СПОЛУЧИТИ ЗНОВУ</string>
     <string name="header_multi_start_again">ЗАПУСТИТИ ЗНОВУ</string>
     <string name="header_multi_notifications">УВІМКНУТИ СПОВІЩЕННЯ</string>
     <string name="header_multi_battery">ДОЗВОЛИТИ РОБОТУ У ФОНІ</string>
-    <string name="header_multi_choose_calls">УСІ ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
+    <string name="header_multi_choose_calls">ВИКЛИКИ ВИМКНЕНО · ВИБРАТИ</string>
     <string name="header_multi_ready">ГОТОВИЙ</string>
     <string name="header_multi_starting">ЗАПУСК</string>
     <string name="header_multi_checking">ПЕРЕВІРКА</string>
@@ -182,7 +182,7 @@
     <string name="header_say_pair">Не може записувати. «{wireless_debugging}» не дозволяє JemRec підключитися; сполучіть знову.</string>
     <string name="header_say_start_again">Не може записувати. Рекордер не запустився; запустіть його знову.</string>
     <string name="header_say_notifications">Не може записувати. Режим «Спершу питати» питає у сповіщенні, а сповіщення вимкнено.</string>
-    <string name="header_say_battery">Не може записувати. Для батареї вибрано «{restricted}», тому JemRec не може запитати про виклик.</string>
+    <string name="header_say_battery">Не може записувати. Для акумулятора вибрано «{restricted}», тому JemRec не може запитати про виклик.</string>
     <string name="header_say_join_wifi">Не може записувати. Підключіться до будь-якої мережі Wi-Fi; далі все відновиться саме.</string>
     <string name="header_say_answering_on">Автовідповідач увімкнено.</string>
     <string name="header_say_messengers_on">Виклики в месенджерах увімкнено.</string>
@@ -200,7 +200,7 @@
     <string name="title_recently_deleted">Нещодавно видалені</string>
     <string name="title_theme">Тема</string>
     <string name="title_when_off">Коли JemRec вимкнено</string>
-    <string name="title_settings_file">Експорт або імпорт налаштувань</string>
+    <string name="title_settings_file">Експорт або імпорт</string>
     <string name="title_settings">Налаштування</string>
 
     <!-- Snackbars on home and in the lists. -->
@@ -318,7 +318,7 @@
     <string name="call_declined">Відхилений</string>
     <string name="call_blocked">Заблокований</string>
     <string name="call_voicemail">Голосова пошта</string>
-    <string name="call_elsewhere">Відповіли деінде</string>
+    <string name="call_elsewhere">Відповіли на іншому пристрої</string>
     <string name="calls_tab_title">Усі виклики тут</string>
     <string name="calls_tab_text">На цій вкладці – журнал викликів вашого телефона: поруч із кожним викликом його запис, а якщо виклик не записано – пояснення чому. Для цього потрібен дозвіл читати журнал викликів, а для імен і фото – контакти. Усі дані лишаються на телефоні.</string>
     <string name="calls_tab_allow">Дозволити</string>
@@ -327,7 +327,7 @@
     <string name="calls_no_match_messages">Повідомлень не знайдено.</string>
     <string name="calls_no_match_kept">Викликів із захищеним записом не знайдено.</string>
     <string name="calls_no_match_favourites">Викликів з улюбленими контактами не знайдено.</string>
-    <string name="calls_no_match">За цим пошуком викликів не знайдено.</string>
+    <string name="calls_no_match">Викликів за цим запитом не знайдено.</string>
 
     <!-- The button over a call, and the question it stands in for. -->
     <string name="pill_say_record">Записати цей виклик</string>
@@ -360,7 +360,7 @@
     <string name="trash_restore_all">Відновити всі</string>
     <string name="trash_delete_all">Видалити всі назавжди</string>
     <string name="trash_restore">Відновити</string>
-    <string name="trash_ask_one">Видалити його назавжди?</string>
+    <string name="trash_ask_one">Видалити запис назавжди?</string>
     <plurals name="trash_ask_many">
         <item quantity="one">Видалити всі %1$s запис назавжди?</item>
         <item quantity="few">Видалити всі %1$s записи назавжди?</item>

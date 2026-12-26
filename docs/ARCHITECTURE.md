@@ -4349,7 +4349,10 @@ or the best on the floor's edge, and in the second call also nothing
 standing out, or standing out in a quarter of the searches or fewer, the
 echo beyond the range: taken for noise crossing the recorder's own bar now
 and then (3 of 29 searches, weak, on the Android 15 AVD, 2026-12-17), where
-an echo in reach was found in 17 of 30 or more. A second call is aimed at
+an echo in reach was found in 17 of 30 or more; or found in under half of
+them, the last within 5 ms of an end of the range, the echo just past it
+(201.6 ms before their copy, found in 8 of 29, on the Android 16 AVD,
+2026-12-25). A second call is aimed at
 the other side of their copy by the first's delay - which moved by up to 111 ms
 from one call to the next of one boot - or, where the first moved nothing, 40 ms to
 your side, in the middle of the 14 to 334 ms that delay was seen to be; and one call
@@ -6474,7 +6477,8 @@ only from medium height up in their example; the width is where the room is.
 
 ## The language
 
-JemRec is in English and, from 1.25, in Ukrainian. It is in the first of the
+JemRec is in English, from 1.25 in Ukrainian, and from 1.26 in Spanish, Portuguese
+(Brazil), Italian, Simplified Chinese and Japanese. It is in the first of the
 phone's languages it has, else in English; on Android 13 and later Settings →
 *Language* opens Android's own page for it, where JemRec can have one of its
 own ([app languages](https://developer.android.com/guide/topics/resources/app-languages)).
@@ -6482,6 +6486,15 @@ JemRec keeps no list and no choice itself. CallVault does, and its notifications
 came out in the wrong language until each was given a context of its own
 (madkongo/CallVault, read 2026-12-23). The price is that Android 12, which has no
 such page, offers no choice.
+
+A language stands for its other countries: Android takes text in the same
+language and the same letters as the phone's (`LocaleList`), so a phone in Mexico's
+Spanish has the Spanish, one in Portugal's Portuguese the Brazilian - with its
+own phone's menu names in it - and one in Singapore the Simplified Chinese. A
+phone in Taiwan's or Hong Kong's, written in other characters, gets the next of
+its languages that JemRec has. `PhoneLanguagesTest` holds it to this, with the
+counts and dates, and the emulator check `language` opens JemRec on a phone of
+each. The five are the ones users asked for (#78, #146, #175).
 
 **One function.** Every text is in `res/values/strings*.xml`, and all code -
 screens, notifications, plain functions - reads it through `words(id, ...)` and
@@ -6491,10 +6504,10 @@ with no screen, after a change of the phone's language and of the app's own:
 measured with a test app on the Android 12, 13, 16 and 17 emulators
 (2026-12-23). Counting is the exception: on a phone in a language JemRec is not
 in, the text is English, and Android picks "1 call" or "5 calls" by the phone's
-rules - "1 calls" in Japanese, "21 call" in Russian (`ResourcesImpl`, AOSP 12 to
-17). So a count is read from resources in the text's own language. A text is read as it is said and never kept: in an enum's
-constant or an object's `val` it would stay in the language of then, and a test
-looks for that.
+rules - "1 calls" in Korean, "21 call" in Russian (`ResourcesImpl`, AOSP 12 to
+17). So a count is read from resources in the text's own language. A text is read
+as it is said and never kept: in an enum's constant or an object's `val` it would
+stay in the language of then, and a test looks for that.
 
 **Only JemRec's languages are in the APK.** The libraries bring text in some
 80. Android takes the first of the phone's languages an app has *any* text in, so
@@ -6502,6 +6515,15 @@ on a phone in Polish, then Ukrainian, the test app was in English for one
 library's word in Polish (12 and 17 emulators, 2026-12-23). `localeFilters` in
 `app/build.gradle.kts` leaves them out, and the list Android's page shows is made
 from the same folders (`generateLocaleConfig`).
+
+**How texts are put together is the language's too.** Two sentences said one after
+the other have a space between in English and none in Chinese and Japanese:
+Android's own Settings has one in 0 of 339 and 0 of 386 texts there (AOSP,
+2026-12-25). So `sentences()`, `clauses()`, `listed()` and `strung()` join them
+by a text of the language's own, and no code does: `TextInCodeTest` reads the
+code for it, and the screen tests look for such a space on every screen in
+Chinese and Japanese. Until 1.26 some 30 places wrote the space or the comma
+themselves.
 
 **Android's menus by the names the phone shows.** A text that sends the user to
 one has a token, `{wireless_debugging}`, and `Menu` puts the name in: read from
@@ -6514,8 +6536,10 @@ app's there have the app's language first. Reading them takes no
 permission and no `<queries>` entry (the four emulators and the Honor,
 2026-12-23). In English the names are the ones JemRec always wrote. A maker's own
 menus - App launch, Autostart - and the buttons of Android's questions are in no
-label of the Settings app's JemRec knows, so they are in the text files, in the maker's words where a
-source for them was found. They are said in the phone's language too
+label of the Settings app's JemRec knows, so they are in the text files, in the
+maker's words where a source for them was found. Honor's are read from the phone
+itself: in Spanish, Portuguese and Italian it shows other names than the makers'
+support pages and guides do (MagicOS 11, 2026-12-26). They are said in the phone's language too
 (`phoneName`): on the Honor in English, JemRec in Ukrainian sent the user to
 «Запуск додатків», a menu that phone calls "App launch" (2026-12-25).
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   JemRec's text is in this folder, a file for each part of the app, and in
-  values-uk in Ukrainian. The code reads it through words() and counted()
+  values-uk, values-es and so on in the other languages. The code reads it through words() and counted()
   (text/Words.kt). A word in braces is one of Android's menus, named as the
   phone names it (text/Menu.kt): never write such a name out.
   How to add a language: docs/DEVELOPMENT.md.
@@ -24,4 +24,8 @@
     <string name="list_or">%1$s or %2$s</string>
     <!-- Between those before the last: "a, b". -->
     <string name="list_more">%1$s, %2$s</string>
+    <!-- One whole sentence after another. Chinese and Japanese put no space between. -->
+    <string name="text_then">%1$s %2$s</string>
+    <!-- Parts of one sentence that each say something: "restored 3, could not do 2". Chinese has another comma here than between things in a list. -->
+    <string name="clause_then">%1$s, %2$s</string>
 </resources>

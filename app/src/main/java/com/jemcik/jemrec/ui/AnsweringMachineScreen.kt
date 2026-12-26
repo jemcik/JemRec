@@ -45,6 +45,7 @@ import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.Dates
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.delay
 
@@ -114,8 +115,10 @@ fun AnsweringMachineScreen(
         )
         AnswerDialog.DND -> ChoiceDialog(
             title = words(R.string.answer_dnd_title),
-            intro = words(R.string.answer_dnd_text) +
-                if (strangersAtOnce(a, state)) " " + words(R.string.answer_dnd_text_strangers) else "",
+            intro = sentences(
+                words(R.string.answer_dnd_text),
+                if (strangersAtOnce(a, state)) words(R.string.answer_dnd_text_strangers) else null,
+            ),
             choices = listOf(true, false),
             selected = a.dndShort,
             label = {
@@ -131,8 +134,10 @@ fun AnsweringMachineScreen(
         AnswerDialog.STRANGERS -> StrangersDialog(a, state, vm, allow = askForCallLog, dismiss = { dialog = null })
         AnswerDialog.LONGEST -> ChoiceDialog(
             title = words(R.string.answer_longest_title),
-            intro = words(if (a.beep) R.string.answer_longest_text_beep else R.string.answer_longest_text_greeting) + " " +
+            intro = sentences(
+                words(if (a.beep) R.string.answer_longest_text_beep else R.string.answer_longest_text_greeting),
                 words(R.string.answer_longest_text_no_limit),
+            ),
             choices = AnsweringMachine.LONGEST,
             selected = a.longest,
             label = ::longestLabel,
@@ -178,8 +183,10 @@ fun AnsweringMachineScreen(
             title = { Text(words(R.string.answer_resume_title)) },
             text = {
                 Text(
-                    words(R.string.answer_resume_text) +
-                        (a.pausedUntil?.let { " " + words(R.string.answer_resume_ends, pauseEnd(it)) } ?: ""),
+                    sentences(
+                        words(R.string.answer_resume_text),
+                        a.pausedUntil?.let { words(R.string.answer_resume_ends, pauseEnd(it)) },
+                    ),
                 )
             },
             confirmButton = {
@@ -505,8 +512,10 @@ fun AnsweringMachineScreen(
         }
 
         SettingsFooter(
-            words(if (a.beep) R.string.answer_about_plays_beep else R.string.answer_about_plays) + " " +
+            sentences(
+                words(if (a.beep) R.string.answer_about_plays_beep else R.string.answer_about_plays),
                 words(R.string.answer_about_message),
+            ),
             words(R.string.answer_about_which_calls),
             words(R.string.answer_about_experimental),
         )
@@ -654,8 +663,10 @@ private fun CarrierDialog(a: AnswerUi, vm: MainViewModel, dismiss: () -> Unit) {
         title = { Text(words(R.string.answer_carrier_title)) },
         text = {
             Text(
-                words(R.string.answer_carrier_text) + " " +
+                sentences(
+                    words(R.string.answer_carrier_text),
                     words(if (longer) R.string.answer_carrier_text_wait else R.string.answer_carrier_text_ask),
+                ),
             )
         },
         confirmButton = {

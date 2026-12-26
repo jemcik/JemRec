@@ -1,0 +1,9 @@
+1.26: JemRec em português.
+
+Se o seu telefone está em português, agora o JemRec também: todas as telas, notificações e mensagens, com os menus do Android como aparecem no seu telefone.
+
+Na aba “Chamadas”, o status de cada chamada agora aparece inteiro.
+
+Prefere o JemRec em inglês? No app, abra “Configurações” > “Idioma” (Android 13 ou mais recente). No Android 12, o JemRec usa o idioma do telefone.
+
+Alguma palavra está errada ou soa estranha? Avise no GitHub, com uma captura de tela.

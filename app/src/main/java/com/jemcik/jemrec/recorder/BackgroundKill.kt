@@ -15,6 +15,7 @@ import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AutoStart
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -497,7 +498,7 @@ object BackgroundKill {
             DeepLink.intent(context, DeepLink.Kind.SETTINGS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = listOf(what, words(R.string.setup_tap_below, screen.label), screen.instruction).joinToString(" ")
+        val text = sentences(what, words(R.string.setup_tap_below, screen.label), screen.instruction)
         // Quiet when it only updates - the held-back warning is re-posted
         // with the whole time once the recorder is back.
         val notification = AfterCall.problem(context, title, text, open, screen.label to fix)

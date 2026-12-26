@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">ワイヤレス デバッグ</string>
+    <string name="menu_usb_debugging">USB デバッグ</string>
+    <string name="menu_developer_options">開発者向けオプション</string>
+    <string name="menu_pair_with_code">ペア設定コードによるデバイスのペア設定</string>
+    <string name="menu_default_usb">デフォルトの USB 設定</string>
+    <string name="menu_no_data_transfer">充電のみ</string>
+    <string name="menu_file_transfer">ファイル転送</string>
+    <string name="menu_usb_tethering">USB テザリング</string>
+    <string name="menu_webcam">ウェブカメラ</string>
+    <string name="menu_adb_timeout">adb 承認無効のタイムアウト</string>
+    <string name="menu_system">システム</string>
+    <string name="menu_app_info">アプリ情報</string>
+    <string name="menu_build_number">ビルド番号</string>
+    <string name="menu_about_phone">デバイス情報</string>
+    <string name="menu_permissions">権限</string>
+    <string name="menu_restricted">制限</string>
+    <string name="menu_do_not_disturb">サイレント モード</string>
+</resources>

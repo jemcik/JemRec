@@ -229,10 +229,14 @@ class AnswerDiagnosticsTest {
             AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = true),
         )
         assertEquals(
-            problem("Silent after your greeting in the Wi-Fi Calling test. Phone calls in mono is not used for these calls.", false),
+            problem("Silent after your greeting in the Wi-Fi test. Phone calls in mono is not used for these calls.", false),
             AnswerDiagnostics.messagesProblem(
                 mapOf("Wi-Fi Calling" to msgs(none, "stereo")), setOf("Wi-Fi Calling"), monoNow = false,
             ),
+        )
+        assertEquals(
+            problem("Recording stopped in the ? test. Switch on Phone calls in mono, then test again.", true),
+            AnswerDiagnostics.messagesProblem(mapOf("an unknown call type" to msgs(stopped, "stereo")), emptySet(), monoNow = false),
         )
         // Switched since: the next test tells.
         assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = true))

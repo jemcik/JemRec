@@ -34,16 +34,16 @@
 
     <!-- A recording that stopped before its call ended. -->
     <string name="calls_early_title">Запис зупинився зарано</string>
-    <string name="calls_early_text">%1$s, записано %2$s. Запис зупинився приблизно за %3$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</string>
+    <string name="calls_early_text">%1$s, записано %2$s. Запис зупинився приблизно за %3$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук розмови.</string>
     <plurals name="calls_early_text_parts">
-        <item quantity="one">%1$s, записано %2$s у %3$s частині. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
-        <item quantity="few">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
-        <item quantity="many">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
-        <item quantity="other">%1$s, записано %2$s у %3$s частини. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук виклику.</item>
+        <item quantity="one">%1$s, записано %2$s у %3$s частині. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук розмови.</item>
+        <item quantity="few">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук розмови.</item>
+        <item quantity="many">%1$s, записано %2$s у %3$s частинах. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук розмови.</item>
+        <item quantity="other">%1$s, записано %2$s у %3$s частини. Запис зупинився приблизно за %4$s с до кінця виклику: рекордер було зупинено або не вдалося отримати звук розмови.</item>
     </plurals>
-    <string name="calls_early_silent">У записаному немає звуку.</string>
-    <string name="calls_early_last_call">Запис вашого останнього виклику зупинився приблизно за %1$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук виклику.</string>
-    <string name="calls_early_call_of">Запис вашого виклику (%1$s) зупинився приблизно за %2$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук виклику.</string>
+    <string name="calls_early_silent">У записі немає звуку.</string>
+    <string name="calls_early_last_call">Запис вашого останнього виклику зупинився приблизно за %1$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук розмови.</string>
+    <string name="calls_early_call_of">Запис вашого виклику (%1$s) зупинився приблизно за %2$s с до кінця виклику, тому останню частину не записано: рекордер було зупинено або не вдалося отримати звук розмови.</string>
 
     <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
     <string name="calls_silent_title">Виклик записано, але без звуку</string>
@@ -139,10 +139,10 @@
     <string name="calls_now_in_progress">Триває виклик</string>
     <string name="calls_now_in_progress_text">JemRec обробляє цей виклик</string>
     <string name="calls_now_stopped">Запис зупинився</string>
-    <string name="calls_now_stopped_trying">Нова спроба – ця частина виклику не записується</string>
+    <string name="calls_now_stopped_trying">JemRec пробує знову. Ця частина виклику не записується</string>
     <string name="calls_now_stopped_for_good">Решта цього виклику не запишеться</string>
     <string name="calls_now_not_recording">Цей виклик не записується</string>
-    <string name="calls_now_not_recording_tap_record">Торкніться «Записати», щоб записувати його відтепер</string>
+    <string name="calls_now_not_recording_tap_record">Торкніться «Записати», щоб записати решту розмови</string>
     <string name="calls_now_not_recording_why">Торкніться, щоб дізнатися чому</string>
     <string name="calls_now_not_recording_phone_calls_off">«Телефонні виклики» вимкнено в налаштуваннях</string>
     <string name="calls_now_not_recording_app_off">Виклики цього додатка вимкнено в налаштуваннях</string>
@@ -174,10 +174,10 @@
 
     <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
     <string name="calls_elsewhere_title">Запис збережено в іншому місці</string>
-    <string name="calls_elsewhere_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено в %2$s.</string>
-    <string name="calls_elsewhere_named_own_storage">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
-    <string name="calls_elsewhere_unnamed">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено в %1$s.</string>
-    <string name="calls_elsewhere_unnamed_own_storage">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли її накопичувач або забрали доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
+    <string name="calls_elsewhere_named">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Тому цей виклик збережено в %2$s.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec більше не має доступу до вибраної вами папки «%1$s»: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
+    <string name="calls_elsewhere_unnamed">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Тому цей виклик збережено в %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec більше не має доступу до вибраної вами папки: її перемістили чи видалили, вийняли карту пам’яті або скасували доступ. Тому цей виклик збережено у власній пам’яті JemRec.</string>
     <string name="calls_elsewhere_choose">Виберіть папку знову в JemRec.</string>
     <string name="calls_action_choose_again">Вибрати знову</string>
     <string name="calls_folder_chosen">вибрана вами папка</string>

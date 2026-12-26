@@ -873,6 +873,28 @@ class RunAvds(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class RangeEdge(unittest.TestCase):
+    """ear_echo's echo just out of the recorder's range, at either end."""
+
+    def test_found_now_and_then_at_either_end(self):
+        # The Android 16 AVD, 2026-12-25: the echo 201.6 ms before their copy.
+        self.assertTrue(ec.at_range_edge(-199.4, 8, 29))
+        self.assertTrue(ec.at_range_edge(-195, 8, 29))
+        # loud_enough's calls, 2026-12-21.
+        self.assertTrue(ec.at_range_edge(247, 6, 17))
+        self.assertTrue(ec.at_range_edge(245, 8, 18))
+
+    def test_an_echo_in_reach_is_no_edge(self):
+        self.assertFalse(ec.at_range_edge(-194.9, 8, 29))
+        self.assertFalse(ec.at_range_edge(244.9, 8, 29))
+        self.assertFalse(ec.at_range_edge(59.5, 8, 29))
+
+    def test_one_found_often_and_never_lined_up_is_a_failure(self):
+        self.assertFalse(ec.at_range_edge(-199.4, 15, 29))
+        self.assertFalse(ec.at_range_edge(-199.4, 4, 8))
+        self.assertFalse(ec.at_range_edge(249, 29, 29))
+
+
 class TapUntil(unittest.TestCase):
     """tap_until on a made screen, by a clock the waits read: before the tap
     each look takes 1.2 s and sees [before], "Change" unless a test says - a dump on the 12 AVD took
@@ -3376,6 +3398,18 @@ class Versioned(unittest.TestCase):
         unread = set(ec.VERSIONED) - set(self.readers())
         self.assertEqual(sorted(unread - set(ec.VERSIONED_UNREAD)), [])
         self.assertEqual(sorted(set(ec.VERSIONED_UNREAD) - unread), [])
+
+    def test_the_language_check_opens_every_language(self):
+        """A translation added is opened too: Ukrainian by the check itself,
+        the others by each_language."""
+        res = os.path.join(ROOT, "app", "src", "main", "res")
+        translated = {folder for folder in os.listdir(res)
+                      if folder.startswith("values-") and os.path.exists(os.path.join(res, folder, "strings.xml"))}
+        folders = [folder for _, folder in ec.PHONES_IN]
+        self.assertEqual(set(folders) | {"values-uk"}, translated | {"values"})
+        # The second of two neighbours in one language would pass on the
+        # screen of the first.
+        self.assertEqual([a for a, b in zip(["values-uk"] + folders, folders + ["values-uk"]) if a == b], [])
 
     def test_levels_are_ones_we_support(self):
         for name, levels in ec.VERSIONED.items():

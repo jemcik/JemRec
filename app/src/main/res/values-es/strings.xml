@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">es</string>
+    <string name="language_name">Español</string>
+    <string name="date_day">d\u00A0MMM</string>
+    <string name="date_day_and_time">%1$s, %2$s</string>
+    <string name="playback_channel">Reproducción de grabaciones</string>
+    <string name="list_and">%1$s y %2$s</string>
+    <string name="list_or">%1$s o %2$s</string>
+    <string name="list_more">%1$s, %2$s</string>
+    <string name="text_then">%1$s %2$s</string>
+    <string name="clause_then">%1$s, %2$s</string>
+</resources>

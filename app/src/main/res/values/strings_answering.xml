@@ -9,7 +9,7 @@
 
     <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
     <plurals name="answer_seconds">
-        <item quantity="one">%1$s seconds</item>
+        <item quantity="one">%1$s second</item>
         <item quantity="other">%1$s seconds</item>
     </plurals>
     <plurals name="answer_minutes">

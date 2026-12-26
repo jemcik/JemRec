@@ -10,7 +10,7 @@ import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.text.Words
-import com.jemcik.jemrec.text.strung
+import com.jemcik.jemrec.text.clauses
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,11 +127,11 @@ internal class TrashActions(
         // (Trash.deleteForGood) was counted as asked about (1.19's lows, G4).
         val asked = result.disputed.size
         val summary = {
-            listOfNotNull(
+            clauses(
                 done(result.deleted).takeIf { result.deleted > 0 },
                 words(R.string.trash_asking, asked).takeIf { result.needsConsent != null && asked > 0 },
                 couldNot(result.failed).takeIf { result.failed > 0 },
-            ).let(::strung)
+            )
         }
         if (result.failed > 0) log.tell(summary()) else Words.inEnglish(summary).takeIf { it.isNotEmpty() }?.let(log::say)
         result.needsConsent?.let {

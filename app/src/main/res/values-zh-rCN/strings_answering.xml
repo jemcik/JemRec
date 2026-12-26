@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="other">%1$s 秒</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="other">%1$s 分钟</item>
+    </plurals>
+    <string name="answer_take_time">%1$s 秒</string>
+    <string name="answer_day_and_time">%1$s %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">答录机</string>
+    <string name="answer_off">已关闭</string>
+    <string name="answer_on_paused">拨打紧急电话后已暂停，%1$s 恢复</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="other">陌生来电立即接听，其他来电响铃 %1$s 秒后接听</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="other">无人接听时，响铃 %1$s 秒后由答录机接听</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">请先运行“兼容性检查”</string>
+    <string name="answer_blocked_checks_failed">这部手机未通过下方的“兼容性检查”</string>
+    <string name="answer_blocked_call_tracking">需要在设置中开启“精确识别通话状态”</string>
+    <string name="answer_blocked_no_greeting">请先添加问候语</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">现在恢复接听</string>
+    <string name="answer_resume_row_text">拨打紧急电话后，答录机会暂停一天</string>
+    <string name="answer_resume_title">要恢复自动接听吗？</string>
+    <string name="answer_resume_text">您拨打过紧急电话。如果对方回电时您没能及时接听，答录机会自动接听并播放您的问候语，而不会让手机一直响到您来接。</string>
+    <string name="answer_resume_ends">到 %1$s 会自动恢复接听。</string>
+    <string name="answer_resume_yes">恢复接听</string>
+    <string name="answer_resume_no">继续暂停</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">何时接听</string>
+    <string name="answer_when_note">接听哪些人的来电，由设置中的“录制谁的通话”决定。</string>
+    <string name="answer_delay_title">响铃多久后接听</string>
+    <string name="answer_delay_too_late">%1$s，但运营商的语音信箱会在 %2$s 秒时先接听</string>
+    <string name="answer_delay_text">设置手机响铃多久后由 JemRec 接听。如果您开通了运营商的语音信箱，语音信箱的等待时间必须更长。</string>
+    <string name="answer_dnd_title">开启“{do_not_disturb}”时</string>
+    <string name="answer_dnd_text">用于被“{do_not_disturb}”静音的来电。允许响铃的来电仍会照常响铃。</string>
+    <string name="answer_dnd_text_strangers">无论怎样设置，陌生来电都会立即接听。</string>
+    <string name="answer_dnd_two_rings">响铃 2 声后</string>
+    <string name="answer_dnd_two_rings_choice">响铃 2 声后（约 %1$s 秒）</string>
+    <string name="answer_same_delay">与其他来电相同</string>
+    <string name="answer_at_once">立即接听</string>
+    <string name="answer_strangers_title">通讯录以外的号码</string>
+    <string name="answer_strangers_text">也包括隐藏号码。立即接听时，手机仍可能响一下。您拨打过的号码会照常响铃。打骚扰电话的人也会听到您的问候语。</string>
+    <string name="answer_strangers_left_out">不接听：已被“录制谁的通话”排除</string>
+    <string name="answer_strangers_needs">需要通话记录和通讯录权限。授权之前，与其他来电相同。</string>
+    <string name="answer_strangers_needs_nobody">需要通话记录和通讯录权限。授权之前不接听。</string>
+    <string name="answer_strangers_left_out_text">现在不接听：这些来电已被“录制谁的通话”排除。</string>
+    <string name="answer_strangers_needs_text">需要通话记录和通讯录权限，才能知道来电者是谁。授权之前，与其他来电相同。</string>
+    <string name="answer_strangers_needs_nobody_text">需要通话记录和通讯录权限，才能知道来电者是谁。授权之前，不接听任何来电。</string>
+    <string name="answer_strangers_allow">允许</string>
+    <string name="answer_sim_title">接听哪张 SIM 卡的来电</string>
+    <string name="answer_sim_both">两张 SIM 卡</string>
+    <string name="answer_sim_unnamed">SIM 卡</string>
+    <string name="answer_longest_title">留言时长上限</string>
+    <string name="answer_longest_value">%1$s，到时挂断</string>
+    <string name="answer_longest_value_no_limit">不限时长，连续 %1$s 秒没有声音时自动挂断</string>
+    <string name="answer_longest_text_beep">设置对方在提示音后最多可以说多久。到时 JemRec 会挂断并保存留言。</string>
+    <string name="answer_longest_text_greeting">设置对方在问候语播完后最多可以说多久。到时 JemRec 会挂断并保存留言。</string>
+    <string name="answer_longest_text_no_limit">选择“不限时长”，会等到对方挂断或不再说话。</string>
+    <string name="answer_no_limit">不限时长</string>
+    <string name="answer_no_limit_title">要设为不限时长吗？</string>
+    <string name="answer_no_limit_text">留言会一直录到对方挂断，或对方连续 %1$s 秒没有声音。在此期间，您的手机一直处于通话中：要打电话必须先结束这次通话，其他来电也只能等待。如果对方周围很吵，可能一直检测不到静音，留言就会持续到对方挂断为止。</string>
+    <string name="answer_no_limit_yes">不限时长</string>
+    <string name="answer_no_limit_no">取消</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">问候语</string>
+    <string name="answer_greeting_recording">正在录制问候语</string>
+    <string name="answer_greeting_yours">您的问候语</string>
+    <string name="answer_greeting_none">还没有问候语</string>
+    <string name="answer_greeting_speak">请说话，限 %1$s 秒，说完点按“停止”</string>
+    <string name="answer_greeting_waiting">正在等待录音服务…</string>
+    <string name="answer_greeting_playing">%1$s。正在播放，点按停止</string>
+    <string name="answer_greeting_play">%1$s。点按播放</string>
+    <string name="answer_greeting_add">录一段给来电者听的话，或使用音频文件</string>
+    <string name="answer_file_title">使用音频文件</string>
+    <string name="answer_file_reading">正在读取文件…</string>
+    <string name="answer_file_kinds">MP3、WAV、OGG、M4A，限 %1$s\u00A0秒</string>
+    <string name="answer_beep_title">问候语后播放提示音</string>
+    <string name="answer_beep_on">提示对方可以开始说话</string>
+    <string name="answer_beep_off">对方只会听到您的问候语</string>
+    <string name="answer_record">录制</string>
+    <string name="answer_record_again">重新录制</string>
+    <string name="answer_record_stop">停止</string>
+    <string name="answer_greeting_delete">删除</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">录音服务未能开始录制。请检查录音服务是否正在运行。</string>
+    <string name="answer_take_in_call">通话期间不能录制：麦克风正被通话占用。请在通话结束后录制。</string>
+    <string name="answer_take_call_stuck">录音服务认为通话仍在进行，但实际上没有通话。请在“诊断”中运行“自检”。</string>
+    <string name="answer_take_cut_by_call">有通话进来，录制已中断，没有保存。请在通话结束后重新录制。</string>
+    <string name="answer_take_empty">什么都没有录到。请重试。</string>
+    <string name="answer_take_not_sent">录音服务没有传回录好的问候语。请重试。</string>
+    <string name="answer_take_silent">没有听到声音。请像打电话那样拿着手机说话。</string>
+    <string name="answer_take_too_short">太短了，不能用作问候语。请重试。</string>
+    <string name="answer_take_too_long">太长了，不能用作问候语。请重试。</string>
+    <string name="answer_file_busy">刚才正在处理另一段问候语。请重新选择文件。</string>
+    <string name="answer_file_silent">该文件里没有声音。</string>
+    <string name="answer_file_too_short">该文件太短，不能用作问候语。</string>
+    <string name="answer_file_too_long">该文件超过了 %1$s 秒。</string>
+    <string name="answer_file_not_audio">这部手机无法播放该文件。请换用 MP3 或 WAV 文件。</string>
+    <string name="answer_file_too_big">该文件太大：问候语最长 %1$s 秒。</string>
+    <string name="answer_file_unreadable">无法读取该文件。请把文件复制到手机上再试。</string>
+    <string name="answer_greeting_not_saved">未能保存问候语。请检查手机存储空间是否已满。</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">在这部手机上测试</string>
+    <string name="answer_checks_title">兼容性检查</string>
+    <string name="answer_checks_running">正在检查…</string>
+    <string name="answer_checks_not_run">尚未运行，点按运行</string>
+    <string name="answer_checks_passed">已通过：这部手机可以在通话中播放问候语。要确认真的可用，请进行测试通话。</string>
+    <string name="answer_checks_no_mute">这部手机不允许录音服务将麦克风静音，对方会听到您周围的声音。</string>
+    <string name="answer_checks_no_calls">在这部手机上，录音服务无法判断其他应用是否正在通话，所以不会接听任何来电。</string>
+    <string name="answer_checks_no_permission">录音服务在这部手机上缺少所需的权限。</string>
+    <string name="answer_checks_no_output">这部手机无法在通话中播放问候语：系统不支持向通话中播放音频。</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">测试通话</string>
+    <string name="answer_test_preparing">正在准备录音服务…</string>
+    <string name="answer_test_calling">正在拨号…</string>
+    <string name="answer_test_asking">正在从录音服务获取结果…</string>
+    <string name="answer_test_waiting">正在等待来电，%1$s 前有效</string>
+    <string name="answer_test_playing">测试中，正在向对方播放您的问候语</string>
+    <string name="answer_test_none">尚未在这部手机上测试</string>
+    <string name="answer_result_works">%1$s：可用</string>
+    <string name="answer_result_likely">%1$s：很可能可用</string>
+    <string name="answer_result_fails">%1$s：不可用</string>
+    <string name="answer_result_unfinished">%1$s：测试未完成</string>
+    <string name="answer_result_unfinished_many">%1$s：测试均未完成</string>
+    <string name="answer_result_more">%1$s；%2$s</string>
+    <string name="answer_type_wifi_calling">WLAN 通话</string>
+    <string name="answer_type_unknown">未知通话类型</string>
+    <string name="answer_cleared_volte">应用更新后，VoLTE 测试结果已清除，请重新测试</string>
+    <string name="answer_cleared_all">应用更新后，测试结果已清除，请重新测试</string>
+    <string name="answer_result_and_cleared">%1$s。%2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">最好的办法：请人给您打电话。三分钟内的下一个来电，不管是谁打来的，都会自动接听，依次播放一声短音、您的问候语和提示音；之后会问您对方是否听到了问候语。请对方等最后的提示音响过再说几句话，不要在开头的短音之后就说：这样才能确认留言录得下来。</string>
+    <string name="answer_test_text_no_beep">最好的办法：请人给您打电话。三分钟内的下一个来电，不管是谁打来的，都会自动接听，依次播放一声短音和您的问候语；之后会问您对方是否听到了问候语。请对方等问候语播完再说几句话，不要在开头的短音之后就说：这样才能确认留言录得下来。</string>
+    <string name="answer_test_text_paused">您拨打过紧急电话，满一天后（%1$s 起）才能再请人打来测试：在此之前，来电可能是紧急服务机构的回电。</string>
+    <string name="answer_test_text_number">也可以让 JemRec 拨打一个会自动接听的号码，例如运营商的客服热线，这样只能检测一部分项目。</string>
+    <string name="answer_test_number">要拨打的号码</string>
+    <string name="answer_test_number_code">以 # 结尾的代码不能用来通话</string>
+    <string name="answer_test_number_emergency">不能使用紧急号码</string>
+    <string name="answer_test_by_someone">请人打给我</string>
+    <string name="answer_test_by_number">拨打该号码</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">对方听到您的问候语了吗？</string>
+    <string name="answer_heard_text">如果对方从头到尾都听到了，而且没有听到您手机周围的声音，请选“是”。</string>
+    <string name="answer_heard_yes">是</string>
+    <string name="answer_heard_no">否</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">留言</string>
+    <string name="answer_messages_stopped">在测试通话（%1$s）中，录音中断了。</string>
+    <string name="answer_messages_silent">在测试通话（%1$s）中，问候语之后没有录到声音。</string>
+    <string name="answer_messages_stopped_no_mono">在测试通话（%1$s）中，录音中断了，而且这部手机无法改用单声道录制。</string>
+    <string name="answer_messages_silent_no_mono">在测试通话（%1$s）中，问候语之后没有录到声音，而且这部手机无法改用单声道录制。</string>
+    <string name="answer_messages_mono_not_used">“单声道录制普通电话”不适用于这类通话。</string>
+    <string name="answer_messages_mono_on">请开启“单声道录制普通电话”，然后重新测试。</string>
+    <string name="answer_messages_mono_off">请关闭“单声道录制普通电话”，然后重新测试。</string>
+    <string name="answer_messages_if_spoke_mono_on">如果对方说了话，请开启“单声道录制普通电话”。</string>
+    <string name="answer_messages_if_spoke_mono_off">如果对方说了话，请关闭“单声道录制普通电话”。</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">运营商语音信箱</string>
+    <string name="answer_carrier_asking">正在向运营商查询…需要几秒钟</string>
+    <string name="answer_carrier_not_asked">点按以向运营商查询语音信箱多久后接听</string>
+    <string name="answer_carrier_off">已关闭：不会抢在 JemRec 之前接听</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="other">无人接听时，响铃 %1$s 秒后接听</item>
+    </plurals>
+    <string name="answer_carrier_unknown">运营商没有提供信息</string>
+    <string name="answer_carrier_text">无人接听的来电，响铃一段时间后会转到运营商的语音信箱。JemRec 必须在那之前接听。</string>
+    <string name="answer_carrier_text_ask">JemRec 可以向运营商查询这段时间有多长。</string>
+    <string name="answer_carrier_text_wait">JemRec 可以向运营商查询这段时间有多长，并改为允许的最长时间，即 30 秒。这样，JemRec 没有接听的来电仍会转到运营商的语音信箱。这是运营商那边的设置，卸载 JemRec 后也不会改变。</string>
+    <string name="answer_carrier_wait">改为 30 秒</string>
+    <string name="answer_carrier_ask">向运营商查询</string>
+    <string name="answer_carrier_close">关闭</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">复制报告</string>
+    <string name="answer_report_text">手机信息和测试结果，可以粘贴到 GitHub 上的反馈中</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">接听时，JemRec 会将您的麦克风静音，向对方播放您的问候语，然后播放提示音。</string>
+    <string name="answer_about_plays">接听时，JemRec 会将您的麦克风静音，并向对方播放您的问候语。</string>
+    <string name="answer_about_message">对方的留言会像其他录音一样保存，并标记为留言，JemRec 也会发送通知告诉您。对方说话时，您仍可以自己接听：点按通知中的“亲自接听”，或在通话界面取消静音。</string>
+    <string name="answer_about_which_calls">答录机只接听普通电话，不接听 WhatsApp、Telegram、Viber 或 Google Meet 通话。您正在打电话、正在用聊天应用通话或开会、处于漫游状态，或拨打紧急电话后的一天内，答录机也不会接听。如果 JemRec 无法判断来电者是谁，就会让手机继续响铃。</string>
+    <string name="answer_about_experimental">JemRec 通过录音服务录制您的问候语，方式与录制通话相同，所以不需要麦克风权限。答录机是实验性功能，只在两部手机上测试过：一部荣耀（2G 通话）和一部 Galaxy S23（WLAN 通话）。想知道您的手机能不能用，请在这里进行测试通话。</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">拨打紧急电话后已暂停</string>
+    <string name="answer_summary_unavailable">这部手机不支持</string>
+    <string name="answer_summary_needs_tracking">已关闭，需要“精确识别通话状态”</string>
+    <plurals name="answer_summary_after">
+        <item quantity="other">响铃 %1$s 秒后接听</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="other">响铃 %1$s 秒后接听，应用已更新，请重新测试</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="other">响铃 %1$s 秒后接听，尚未在这部手机上测试</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="other">响铃 %1$s 秒后接听，陌生来电立即接听</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="other">响铃 %1$s 秒后接听，陌生来电立即接听。应用已更新，请重新测试</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="other">响铃 %1$s 秒后接听，陌生来电立即接听。尚未在这部手机上测试</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">答录机设置会在 JemRec 下次检查时生效，通常在 15 分钟内</string>
+    <string name="answer_told_greeting_later">新的问候语会在 JemRec 下次检查时生效，通常在 15 分钟内</string>
+    <string name="answer_told_greeting_once_on">新的问候语会在答录机开启后生效</string>
+    <string name="answer_told_greeting_drop_later">录音服务会在 JemRec 下次检查时删除问候语，通常在 15 分钟内</string>
+    <string name="answer_told_checks_need_recorder">录音服务运行时才能进行答录机的兼容性检查</string>
+    <string name="answer_told_no_test_paused">拨打紧急电话后的一天内不能测试，除非您现在恢复接听</string>
+    <string name="answer_told_no_test_emergency">不会拨打紧急号码进行测试</string>
+    <string name="answer_told_test_arming">测试通话已经在准备了</string>
+    <string name="answer_told_test_read_first">正在读取上次测试通话的结果，读完后才能开始下一次</string>
+    <string name="answer_told_test_bad_number">无法拨打该号码</string>
+    <string name="answer_told_test_no_greeting">录音服务还没有收到您的问候语，请稍后重试</string>
+    <string name="answer_told_test_busy">上次测试通话仍在进行</string>
+    <string name="answer_told_test_unanswered_incoming">录音服务没有响应，但测试可能已经开始：三分钟内的下一个来电可能会自动接听并播放您的问候语，但不会显示结果</string>
+    <string name="answer_told_test_unanswered_outgoing">录音服务没有响应，但可能已经在拨打电话，不会显示结果</string>
+    <string name="answer_told_test_not_armed">录音服务未能准备测试通话</string>
+    <string name="answer_told_test_restarted">录音服务重新启动过，测试通话已取消</string>
+    <string name="answer_told_test_gone">录音服务中找不到这次测试通话的记录</string>
+    <string name="answer_told_test_no_call">没有等到测试来电</string>
+    <string name="answer_told_test_recording_stopped">测试通话期间录音中断，留言可能会不完整或录不到</string>
+    <string name="answer_told_test_not_muted">麦克风没有一直保持静音，对方会听到您周围的声音</string>
+    <string name="answer_told_test_other_way">问候语没有传到通话中，下次测试会改用另一种方式</string>
+    <string name="answer_told_carrier_no_answer">录音服务没有响应，请再次向运营商查询，看看是否已更改</string>
+    <string name="answer_told_carrier_off">运营商的语音信箱已关闭，无需更改</string>
+    <string name="answer_told_carrier_unreadable">无法读取手机的呼叫转移设置，所以没有更改</string>
+    <string name="answer_told_carrier_did_not_say">运营商没有说明语音信箱何时接听，所以没有更改</string>
+    <string name="answer_told_carrier_timeout">等待响应超时</string>
+    <string name="answer_told_carrier_fixed_dialing">手机的固定拨号功能不允许此更改</string>
+    <string name="answer_told_carrier_not_taken">这部手机或运营商不支持此更改</string>
+    <string name="answer_told_carrier_no_reason">更改未成功，原因不明</string>
+    <string name="answer_told_carrier_recorder">录音服务无法在这部手机上进行此更改</string>
+</resources>

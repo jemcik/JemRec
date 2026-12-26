@@ -193,13 +193,13 @@
     <string name="phone_held_back_text">Цей телефон приблизно %1$s хв не давав JemRec перезапустити рекордер, тому якийсь виклик міг не записатися.</string>
 
     <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
-    <string name="phone_battery_title">Батарея: «{restricted}»</string>
+    <string name="phone_battery_title">Акумулятор: «{restricted}»</string>
     <string name="phone_battery_ask_first_none">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж JemRec не може запитати про жоден виклик, тому жоден не записується.</string>
     <string name="phone_battery_ask_first_some">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж виклики, про які JemRec не може запитати, не записуються.</string>
     <string name="phone_battery_every_call">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж кожен виклик зберігається лише тоді, коли ви відкриєте JemRec.</string>
     <string name="phone_battery_some_calls">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec, і виклики тим часом не будуть записані. До того ж деякі виклики зберігаються лише тоді, коли ви відкриєте JemRec.</string>
     <string name="phone_battery_no_calls">Якщо для додатка вибрано «{restricted}», Android не дає йому працювати у фоні: рекордер, що зупинився, може не запуститися, доки ви не відкриєте JemRec.</string>
-    <string name="phone_battery_do">Дозвольте йому роботу у фоні на сторінці батареї в розділі «{app_info}».</string>
+    <string name="phone_battery_do">Дозвольте йому роботу у фоні на сторінці акумулятора в розділі «{app_info}».</string>
     <string name="phone_battery_open">Відкрити «{app_info}»</string>
 
     <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->

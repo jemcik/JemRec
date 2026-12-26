@@ -2,10 +2,12 @@
 <resources>
     <string name="language">uk</string>
     <string name="language_name">Українська</string>
-    <string name="date_day">d MMM</string>
+    <string name="date_day">d\u00A0MMM</string>
     <string name="date_day_and_time">%1$s, %2$s</string>
     <string name="playback_channel">Відтворення запису</string>
     <string name="list_and">%1$s і %2$s</string>
     <string name="list_or">%1$s або %2$s</string>
     <string name="list_more">%1$s, %2$s</string>
+    <string name="text_then">%1$s %2$s</string>
+    <string name="clause_then">%1$s, %2$s</string>
 </resources>

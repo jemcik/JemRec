@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s s</string>
+    <string name="calls_who_incoming">Chamada recebida</string>
+    <string name="calls_who_outgoing">Chamada realizada</string>
+    <string name="calls_saved_text">Gravada, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">Gravada em %1$s parte, %2$s</item>
+        <item quantity="many">Gravada em %1$s de partes, %2$s</item>
+        <item quantity="other">Gravada em %1$s partes, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">Gravada em %1$s parte, %2$s; cerca de %3$s s sem gravação</item>
+        <item quantity="many">Gravada em %1$s de partes, %2$s; entre elas, cerca de %3$s s sem gravação</item>
+        <item quantity="other">Gravada em %1$s partes, %2$s; entre elas, cerca de %3$s s sem gravação</item>
+    </plurals>
+    <string name="calls_action_play">Reproduzir</string>
+    <string name="calls_action_share">Compartilhar</string>
+    <string name="calls_action_delete">Excluir</string>
+    <string name="calls_action_undo">Desfazer</string>
+    <string name="calls_action_self_test">Teste de gravação</string>
+    <string name="calls_locked_saved">Chamada gravada</string>
+    <string name="calls_locked_problem">Problema na gravação de uma chamada</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">Novo recado</string>
+    <string name="calls_message_title_from">Recado de %1$s</string>
+    <string name="calls_message_text">Duração: %1$s</string>
+    <string name="calls_message_cut_short">Duração: %1$s. Recado incompleto: a gravação parou cerca de %2$s s antes de a pessoa desligar</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">A gravação parou antes da hora</string>
+    <string name="calls_early_text">%1$s: gravação de %2$s, interrompida cerca de %3$s s antes do fim da chamada. O gravador foi encerrado ou não foi possível captar o som da chamada.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s: gravação de %2$s em %3$s parte, interrompida cerca de %4$s s antes do fim da chamada. O gravador foi encerrado ou não foi possível captar o som da chamada.</item>
+        <item quantity="many">%1$s: gravação de %2$s em %3$s de partes, interrompida cerca de %4$s s antes do fim da chamada. O gravador foi encerrado ou não foi possível captar o som da chamada.</item>
+        <item quantity="other">%1$s: gravação de %2$s em %3$s partes, interrompida cerca de %4$s s antes do fim da chamada. O gravador foi encerrado ou não foi possível captar o som da chamada.</item>
+    </plurals>
+    <string name="calls_early_silent">O que foi gravado está sem som.</string>
+    <string name="calls_early_last_call">A gravação da sua última chamada parou cerca de %1$s s antes do fim, então falta a parte final: o gravador foi encerrado ou não foi possível captar o som da chamada.</string>
+    <string name="calls_early_call_of">A gravação da sua chamada (%1$s) parou cerca de %2$s s antes do fim, então falta a parte final: o gravador foi encerrado ou não foi possível captar o som da chamada.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Chamada gravada, mas sem som</string>
+    <string name="calls_silent_text">%1$s, %2$s. A gravação está sem som.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %2$s em %3$s parte. A gravação está sem som.</item>
+        <item quantity="many">%1$s, %2$s em %3$s de partes. A gravação está sem som.</item>
+        <item quantity="other">%1$s, %2$s em %3$s partes. A gravação está sem som.</item>
+    </plurals>
+    <string name="calls_silent_why">Isso acontece em chamadas por Wi-Fi e, em alguns telefones, em todas as chamadas.</string>
+    <string name="calls_silent_why_mono">Isso acontece em chamadas por Wi-Fi e, em alguns telefones, em todas as chamadas. Nesses telefones, ativar “Chamadas telefônicas em mono” (“Configurações”, “Solução de problemas”) pode resolver.</string>
+    <string name="calls_silent_self_test">Toque em “Teste de gravação” para verificar este telefone.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">A gravação está em “Excluídas recentemente”. Você tem %1$s dias para restaurá-la.</string>
+    <string name="calls_moved_both">As duas partes estão em “Excluídas recentemente”. Você tem %1$s dias para restaurá-las.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">%1$s parte está em “Excluídas recentemente”. Você tem %2$s dias para restaurá-la.</item>
+        <item quantity="many">%1$s de partes estão em “Excluídas recentemente”. Você tem %2$s dias para restaurá-las.</item>
+        <item quantity="other">As %1$s partes estão em “Excluídas recentemente”. Você tem %2$s dias para restaurá-las.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">%1$s de %2$s partes foi para “Excluídas recentemente”. Você tem %3$s dias para restaurá-la.</item>
+        <item quantity="many">%1$s de %2$s partes foram para “Excluídas recentemente”. Você tem %3$s dias para restaurá-las.</item>
+        <item quantity="other">%1$s de %2$s partes foram para “Excluídas recentemente”. Você tem %3$s dias para restaurá-las.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">Falta excluir %1$s parte, e o Android pede a sua confirmação: exclua-a na lista do JemRec.</item>
+        <item quantity="many">Falta excluir %1$s de partes, e o Android pede a sua confirmação: exclua-as na lista do JemRec.</item>
+        <item quantity="other">Falta excluir %1$s partes, e o Android pede a sua confirmação: exclua-as na lista do JemRec.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">Não foi possível excluir %1$s parte.</item>
+        <item quantity="many">Não foi possível excluir %1$s de partes.</item>
+        <item quantity="other">Não foi possível excluir %1$s partes.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">A gravação já está em “Excluídas recentemente”.</string>
+    <string name="calls_note_not_deleted">Não foi possível excluir a gravação.</string>
+    <string name="calls_note_open_to_delete">Abra o JemRec para excluir esta gravação.</string>
+    <string name="calls_note_folder_unreachable">Não foi possível restaurar a gravação: o JemRec não consegue acessar a pasta dela.</string>
+    <string name="calls_note_gone">Não foi possível restaurar a gravação: ela já foi excluída para sempre.</string>
+    <string name="calls_note_part_gone">Não foi possível restaurar a gravação inteira: uma parte já foi excluída para sempre.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Não foi possível restaurar a gravação inteira: uma parte já foi excluída para sempre, e o resto está em “Excluídas recentemente”.</string>
+    <string name="calls_note_open_for_it">Para restaurar a gravação, abra “Excluídas recentemente” no JemRec.</string>
+    <string name="calls_note_open_for_rest">Para restaurar o resto da gravação, abra “Excluídas recentemente” no JemRec.</string>
+    <string name="calls_note_still_in_trash">Não foi possível restaurar a gravação. Ela está em “Excluídas recentemente”.</string>
+    <string name="calls_note_rest_still_in_trash">Não foi possível restaurar a gravação inteira: o resto está em “Excluídas recentemente”.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Chamada não gravada</string>
+    <string name="calls_not_recorded_part_title">Uma parte da chamada não foi salva</string>
+    <string name="calls_not_recorded_greeting_failed">A secretária eletrônica atendeu uma chamada, mas não conseguiu tocar sua saudação e desligou. Faça a “Chamada de teste” em “Configurações”, “Secretária eletrônica”.</string>
+    <string name="calls_not_recorded_no_audio">O som da chamada não chegou ao JemRec. Alguns telefones não permitem gravar chamadas.</string>
+    <string name="calls_not_saved_unreachable">Não foi possível se conectar ao gravador.</string>
+    <string name="calls_not_saved_nowhere">Não havia onde salvar a gravação.</string>
+    <string name="calls_not_saved_not_written">Não foi possível salvar a gravação. Verifique se o armazenamento está cheio.</string>
+    <string name="calls_not_saved_unpublished">Não foi possível salvar a gravação.</string>
+    <string name="calls_not_saved_broke_off">Algo deu errado ao salvar a gravação.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">%1$s chamada não foi gravada</item>
+        <item quantity="many">%1$s de chamadas não foram gravadas</item>
+        <item quantity="other">%1$s chamadas não foram gravadas</item>
+    </plurals>
+    <string name="calls_missed_more">…e mais %1$s</string>
+    <string name="calls_missed_self_test">Toque em “Teste de gravação” para ver o motivo.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Chamada perdida</string>
+    <string name="calls_hung_up_title_from">Chamada perdida de %1$s</string>
+    <string name="calls_hung_up_text">Desligou durante a saudação. Não deixou recado.</string>
+    <string name="calls_action_call_back">Ligar de volta</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Gravar esta chamada?</string>
+    <string name="calls_ask_text_incoming">Em andamento: chamada recebida.</string>
+    <string name="calls_ask_text_outgoing">Em andamento: chamada realizada.</string>
+    <string name="calls_ask_text_app">Em andamento: chamada do %1$s.</string>
+    <string name="calls_ask_text_app_other">Em andamento: chamada de outro app.</string>
+    <string name="calls_ask_record">Gravar</string>
+    <string name="calls_ask_not_now">Agora não</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Gravando a chamada</string>
+    <string name="calls_now_recording_text">Esta chamada está sendo salva</string>
+    <string name="calls_now_in_progress">Chamada em andamento</string>
+    <string name="calls_now_in_progress_text">O JemRec está acompanhando esta chamada</string>
+    <string name="calls_now_stopped">Gravação interrompida</string>
+    <string name="calls_now_stopped_trying">Tentando gravar de novo: esta parte da chamada não está sendo gravada</string>
+    <string name="calls_now_stopped_for_good">O resto desta chamada não será gravado</string>
+    <string name="calls_now_not_recording">Esta chamada não está sendo gravada</string>
+    <string name="calls_now_not_recording_tap_record">Toque em “Gravar” para gravar a partir de agora</string>
+    <string name="calls_now_not_recording_why">Toque para ver o motivo</string>
+    <string name="calls_now_not_recording_phone_calls_off">A gravação de chamadas telefônicas está desativada em “Configurações”</string>
+    <string name="calls_now_not_recording_app_off">A gravação das chamadas deste app está desativada em “Configurações”</string>
+    <string name="calls_now_message">Recebendo um recado</string>
+    <string name="calls_now_message_text">Sua saudação está tocando; seu microfone está silenciado</string>
+    <string name="calls_now_testing">Testando a secretária eletrônica</string>
+    <string name="calls_now_testing_text">Quem ligou está ouvindo sua saudação</string>
+    <string name="calls_action_talk">Falar</string>
+    <string name="calls_action_hang_up">Desligar</string>
+    <string name="calls_now_cable">Verificando o gravador</string>
+    <string name="calls_now_cable_text">Um cabo USB foi conectado ou desconectado</string>
+    <string name="calls_now_checking">Verificando o JemRec</string>
+    <string name="calls_now_checking_text">Para garantir que ele continue funcionando</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">Depois de uma chamada</string>
+    <string name="calls_channel_after_text">A gravação da chamada que acabou de terminar, com “Reproduzir”, “Compartilhar” e “Excluir”</string>
+    <string name="calls_channel_missed">Chamadas perdidas</string>
+    <string name="calls_channel_missed_text">Chamadas em que a pessoa desligou durante a saudação da secretária eletrônica</string>
+    <string name="calls_channel_problems">Problemas de gravação</string>
+    <string name="calls_channel_problems_text">Quando uma chamada não é gravada ou algo impede o JemRec de gravar</string>
+    <string name="calls_channel_messages">Recados</string>
+    <string name="calls_channel_messages_text">Os recados deixados na secretária eletrônica, com “Reproduzir”, “Compartilhar” e “Excluir”</string>
+    <string name="calls_channel_messages_old">Recados anteriores</string>
+    <string name="calls_channel_messages_old_text">Recados recebidos antes do JemRec 1.16; ficam aqui até você dispensá-los</string>
+    <string name="calls_channel_ask">Gravar esta chamada?</string>
+    <string name="calls_channel_ask_text">Com a gravação automática desativada, o JemRec pergunta no início de cada chamada</string>
+    <string name="calls_channel_now">Gravação de chamadas</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">A gravação foi salva em outra pasta</string>
+    <string name="calls_elsewhere_named">O JemRec não consegue mais acessar %1$s, a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Por isso, esta chamada foi salva em %2$s.</string>
+    <string name="calls_elsewhere_named_own_storage">O JemRec não consegue mais acessar %1$s, a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Por isso, esta chamada foi salva no armazenamento interno do próprio JemRec.</string>
+    <string name="calls_elsewhere_unnamed">O JemRec não consegue mais acessar a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Por isso, esta chamada foi salva em %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">O JemRec não consegue mais acessar a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Por isso, esta chamada foi salva no armazenamento interno do próprio JemRec.</string>
+    <string name="calls_elsewhere_choose">Escolha a pasta de novo no JemRec.</string>
+    <string name="calls_action_choose_again">Escolher de novo</string>
+    <string name="calls_folder_chosen">a pasta que você escolheu</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">Número desconhecido</string>
+    <string name="calls_unnamed_contact">Contato sem nome</string>
+    <string name="calls_app_call">Chamada do %1$s</string>
+    <string name="calls_app_call_other">Chamada de outro app</string>
+    <string name="calls_app_other">Outro app</string>
+    <string name="calls_when_today">Hoje, %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">Permita o acesso aos arquivos de áudio para ver essas gravações.</string>
+    <string name="calls_audio_access_12">Permita o acesso a fotos e mídia para ver essas gravações: o Android 12 não tem uma permissão só para áudio.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">Recado</string>
+    <string name="calls_play_phone_call">Chamada telefônica</string>
+    <string name="calls_play_locked_title">Gravação de chamada</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">Talvez não grave com fones de ouvido Bluetooth</string>
+    <string name="calls_app_note_imo_lite">Algumas chamadas do imo Lite não podem ser gravadas</string>
+    <string name="calls_app_note_zoom">Com “Som original para músicos” ativado, talvez não grave</string>
+    <string name="calls_app_note_wechat">Após live ou tela compartilhada só sua voz: reinicie o telefone</string>
+</resources>

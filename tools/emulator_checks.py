@@ -188,8 +188,9 @@ through the real app and daemon, checking what each one leaves behind:
   language    JemRec's language changed to Ukrainian in the middle of a
               recorded call, and back to English with JemRec not running:
               the call saved whole, its notifications, the channels and the
-              screens in the language of now (1.25); from 13 JemRec's own
-              language, on 12 the phone's
+              screens in the language of now (1.25); then home's header in
+              each other language, by a phone that gets it (1.26); from 13
+              JemRec's own language, on 12 the phone's
   recently-deleted  a recording deleted is brought back by Restore all in
               Recently deleted; deleted again, Delete all for good removes
               it, from Android's own trash as well, its file with it
@@ -1045,6 +1046,7 @@ def set_up(apk):
     # revive had left it as it was, the switch still on.
     if _left_open:
         close_left_open()
+    in_english()
     for permission in ("READ_CALL_LOG", "READ_CONTACTS", "POST_NOTIFICATIONS"):
         sh(f"pm grant {PKG} android.permission.{permission}")  # NOTIFICATIONS fails before 13: fine
     # Setup grants this to the app over its own ADB session, and these checks
@@ -3691,6 +3693,17 @@ EAR_ECHO_BEYOND_MS = 85
 BEYOND = ("beyond", False)
 
 
+def at_range_edge(last_ms, found, searches):
+    """An echo just out of the recorder's range (LagSearch: 250 ms after
+    their copy to 200 before), by what its searches found: under half of
+    them anything, the last within 5 ms of either end - a search in reach of
+    the peak's side but not of the peak finds it now and then. 201.6 ms
+    before their copy, measured in the saved file, it was found in 8 of 29
+    searches, the last at -199.4 ms (the Android 16 AVD, 2026-12-25; until
+    then only the 250 ms end was known here, and the check failed)."""
+    return 2 * found < searches and (last_ms >= 245 or last_ms <= -195)
+
+
 def ear_echo():
     """The other side's voice coming back into the recorder's microphone
     late, as at the Honor's earpiece, lined up with their side (EchoLineUp,
@@ -3800,8 +3813,8 @@ def ear_echo():
         report that lines one up prints no peak, but new_messengers' echoes,
         found further in 16 and 18 of 20 searches, peaked at 0.04 and 0.05
         (2026-12-21). Beyond: found in a quarter of the searches or fewer,
-        or found in under half, the last found within 5 ms of the 250 the
-        search reaches - at that edge searches come and go too, and the last
+        or found in under half, the last found within 5 ms of an end of
+        the range (at_range_edge) - there searches come and go too, and the last
         one's best may be elsewhere: loud_enough's calls at 247 to 250 ms
         were found in 6 to 8 of 17 or 18, one's last best at 36.2 ms
         (2026-12-21), where an echo in reach was found in 17 of 30 or more.
@@ -3851,8 +3864,8 @@ def ear_echo():
                                            float(seen.group(4)), float(seen.group(5)))
         searches = re.search(r"found in (\d+) of (\d+) searches(?:, the last at (-?[\d.]+) ms)?", report)
         seldom = bool(searches) and 4 * int(searches.group(1)) <= int(searches.group(2))
-        edge = bool(searches and searches.group(3) and float(searches.group(3)) >= 245
-                    and 2 * int(searches.group(1)) < int(searches.group(2)))
+        edge = bool(searches and searches.group(3)
+                    and at_range_edge(float(searches.group(3)), int(searches.group(1)), int(searches.group(2))))
         if near > peak or abs(best) < 25:
             return None
         assert seldom or edge, \
@@ -5952,9 +5965,10 @@ def search_field():
 
 
 def app_words(language, name):
-    """JemRec's text [name] in [language], from its own files: what the check
-    looks for on a screen is what the app is built with."""
-    folder = "values" if language == "en" else f"values-{language}"
+    """JemRec's text [name] in [language] - or in the folder of that name -
+    from its own files: what the check looks for on a screen is what the app
+    is built with."""
+    folder = language if language.startswith("values") else "values" if language == "en" else f"values-{language}"
     for path in sorted(glob.glob(os.path.join(ROOT, "app/src/main/res", folder, "strings*.xml"))):
         for text in ElementTree.parse(path).getroot().iter("string"):
             if text.get("name") == name:
@@ -5975,6 +5989,22 @@ def set_language(tag):
     assert "the phone's language" in said, f"the phone's language was not set: {said[-300:]}"
 
 
+def in_english():
+    """The language a run stopped inside `language` left - its `finally` never
+    ran - put back before any check reads a screen: Android keeps it across
+    cold boots, JemRec's own from 13 and the phone's on 12."""
+    if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
+        left = re.search(r"are \[([^\]]+)\]", sh(f"cmd locale get-app-locales {PKG} --user 0"))
+        if left:
+            print(f"     (JemRec was left in {left.group(1)}: the phone's language again)")
+            set_language("")
+        return
+    left = sh("getprop persist.sys.locale").strip()
+    if left not in ("", "en-US"):
+        print(f"     (the phone was left in {left}: English again)")
+        set_language("en-US")
+
+
 def channel_names():
     """JemRec's notification channels as Android's settings list them."""
     record = re.search(rf"AppSettings: {PKG} .*?(?=AppSettings: |\Z)", sh("dumpsys notification --noredact"), re.S)
@@ -5982,13 +6012,35 @@ def channel_names():
     return dict(re.findall(r"NotificationChannel\{mId='([^']+)', mName=(.*?), mDescription", record.group(0)))
 
 
+# A phone's languages, and the folder JemRec's text for them is in: the first
+# one's own, or the one Android takes for a region JemRec has no text of its
+# own for. Taiwan's Chinese is in other characters and German is none of
+# JemRec's: the phone's next language, or English. No two neighbours in the
+# same one, or the second would pass on the first's screen.
+PHONES_IN = (("es-MX", "values-es"), ("pt-PT", "values-pt-rBR"), ("it-IT", "values-it"),
+             ("ja-JP", "values-ja"), ("zh-SG", "values-zh-rCN"), ("zh-TW", "values"),
+             ("zh-TW,ja-JP", "values-ja"), ("de-DE,es-ES", "values-es"))
+
+
+def each_language():
+    """Home's header in every other language JemRec has, by the phones that get
+    it: what TalkBack reads of it, so a text left in another language fails.
+    Whether it is drawn whole is OneLineTest's to say."""
+    for tag, folder in PHONES_IN:
+        set_language(tag)
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        ready = app_words(folder, "header_say_auto")
+        wait_for(lambda: header_says(ready), 20, f"home's header for a phone in {tag}, from {folder}")
+
+
 def language():
     """The language changed under JemRec, twice: in the middle of a recorded
     call, to Ukrainian, and back to English with JemRec not running. The call
     is saved whole and named as every call is; the notification that is up
-    says the same in Ukrainian, and so do its channels, home's header and the
-    Settings screen; and with no process to hear of the change, Android's
-    broadcast starts one, which names the channels in English again. From 13
+    says the same in Ukrainian, and so do its channels, home's header - in
+    every other language JemRec has too (each_language) - and the Settings
+    screen. With no process to hear of the change, Android's broadcast starts
+    one, which names the channels in English again. From 13
     it is JemRec's own language, on 12 the phone's (set_language)."""
     names = {"jemrec.messages.v2": "calls_channel_messages", "jemrec.problem.v1": "calls_channel_problems",
              "jemrec.ask.v2": "calls_channel_ask", "jemrec.aftercall.v2": "calls_channel_after"}
@@ -6027,6 +6079,12 @@ def language():
         sh(f"am start -W -n {PKG}/.MainActivity")
         ready = app_words("uk", "header_say_auto")
         wait_for(lambda: header_says(ready), 20, "home's header in Ukrainian")
+        # From home, whose header it reads; and Ukrainian again after it, for
+        # the change back to English below to be one.
+        each_language()
+        set_language("uk-UA")
+        wait_for(lambda: header_says(ready), 20, "home's header in Ukrainian again")
+        wait_for(lambda: named("uk"), 10, "the channels in Ukrainian again")
         gear = app_words("uk", "title_settings")
         tap_until(gear, app_words("uk", "settings_back"), 30, "Settings in Ukrainian")
         if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
@@ -6051,7 +6109,7 @@ def language():
         quietly(end_any_call)
         quietly(set_language, "")
         sh(f"am force-stop {PKG}")
-    return f"{saved_as}; its notification, the channels and the screens in Ukrainian, then English again from no process"
+    return f"{saved_as}; its notification, the channels and the screens in Ukrainian, home in every other language, then English again from no process"
 
 
 def process_death():

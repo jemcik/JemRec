@@ -171,7 +171,7 @@
     <!-- The recorder is not running. -->
     <string name="header_multi_no_link">NO LINK</string>
 
-    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most five or six letters, the "only" ones ten. -->
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
     <!-- Calls are recorded without asking. -->
     <string name="header_mark_auto">AUTO</string>
     <!-- JemRec asks at each call. -->

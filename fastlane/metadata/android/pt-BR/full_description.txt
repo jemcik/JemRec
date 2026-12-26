@@ -1,0 +1,21 @@
+O JemRec grava, no Android, chamadas telefônicas e de apps de mensagens. Sem root, sem Shizuku e sem computador: tudo é configurado no próprio telefone.
+
+<b>Como funciona.</b> O Android tem uma fonte de áudio com as duas vozes da chamada, reservada ao sistema e ao ADB. O JemRec tem seu próprio cliente ADB e é pareado com a depuração por Wi-Fi do mesmo telefone para iniciar o gravador. Nada sai do telefone.
+
+<b>As gravações</b> ficam em Recordings/JemRec, em Ogg Opus, e ocupam cerca de 12 MB por hora. A gravação começa quando a chamada é atendida; chamadas não atendidas não são guardadas. Com a “Gravação automática”, todas são gravadas; sem ela, o JemRec pergunta em cada chamada e só grava se você tocar em “Gravar”. A partir do Android 14, ele também grava as duas vozes no WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi e Teams; cada app é ativado à parte. Se o telefone já grava as chamadas telefônicas, você pode deixá-las com ele. O JemRec avisa se uma chamada não for gravada, se a gravação sair sem som ou cortada, ou se o gravador parar.
+
+<b>Ouvir e encontrar.</b> A gravação toca no fone do aparelho quando você aproxima o telefone do ouvido, e continua com a tela apagada. A aba “Chamadas” mostra cada chamada com a gravação dela, ou por que não há uma. Gravações excluídas podem ser restauradas por 30 dias. A exclusão automática, se você a ativar, remove as antigas e as curtas, nunca as que você protege. Você pode escolher quem gravar e levar suas configurações para outro telefone.
+
+<b>Três temas,</b> claros ou escuros: Memo; Deck, como um gravador de bolso; e Multitrack, como um editor de som. O JemRec está em sete idiomas.
+
+<b>A secretária eletrônica,</b> se você a ativar, atende as chamadas telefônicas que você não atende: toca sua saudação ou um arquivo de áudio e grava o recado. Desconhecidos podem ser atendidos na hora. Após uma chamada de emergência, fica em pausa por um dia. É experimental: uma chamada de teste mostra se funciona no seu telefone.
+
+<b>Configuração.</b> É feita uma vez só: ative “Opções do desenvolvedor” e, nesse menu, “Depuração USB” e “Depuração por Wi-Fi” (no ColorOS, OxygenOS e realme UI, mais uma opção). Depois, digite o código de pareamento na notificação do JemRec. Quando o telefone reinicia, o gravador volta sozinho assim que há Wi-Fi, se o telefone deixar o JemRec funcionar em segundo plano.
+
+<b>O que fica ativado.</b> “Depuração USB”: o gravador precisa dela e, se ela for desativada, o JemRec a ativa de novo. “Depuração por Wi-Fi” só fica ativada enquanto o gravador inicia; nesse momento, um computador pareado pode se conectar por Wi-Fi. Se o app do seu banco não aceita a depuração, desative o JemRec: ele pode ocultar “Opções do desenvolvedor” ou desativar toda a depuração. “Iniciar sem Wi-Fi”, se você ativar, abre uma porta de depuração a qualquer rede até o telefone reiniciar. Para desativar a depuração de vez, desinstale o JemRec.
+
+<b>Requisitos.</b> Android 12 ou mais recente. Alguns telefones não permitem gravar chamadas. As duas vozes são gravadas no Honor Magic 8 Pro, no Galaxy S20, S23, M34 e A17 e em OnePlus com LineageOS. Se só se ouve a sua voz, experimente “Chamadas telefônicas em mono”.
+
+<b>Gravar chamadas é responsabilidade sua.</b> As leis mudam conforme o país ou o estado. O JemRec não avisa a outra pessoa.
+
+<b>Permissões.</b> O JemRec não pede acesso ao microfone. INTERNET é necessária para qualquer conexão TCP, mesmo com 127.0.0.1, o único endereço que ele usa. READ_MEDIA_AUDIO serve para mostrar suas gravações após reinstalar o app. READ_CALL_LOG e READ_CONTACTS são opcionais: informam com quem foi cada chamada e se alguma não foi gravada. SYSTEM_ALERT_WINDOW é só para o “Botão flutuante de gravação”. O acesso às notificações, também opcional, permite ocultar a notificação de depuração e saber quem liga nos apps de mensagens.

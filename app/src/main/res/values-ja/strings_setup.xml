@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">JemRec の初期設定</string>
+    <string name="setup_intro">スマートフォンだけで、数ステップで完了します。</string>
+    <string name="setup_title_one_question">確認したいことがあります</string>
+    <string name="setup_intro_one_question">新しく追加した質問です。すべての方に一度だけお尋ねしています。</string>
+    <string name="setup_checking">確認中…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">設定を開く</string>
+    <string name="setup_try_again">再試行</string>
+    <string name="setup_pair_again">ペア設定をやり直す</string>
+    <string name="setup_copy_report">レポートをコピー</string>
+    <string name="setup_report_copied">レポートをコピーしました</string>
+    <string name="setup_tap_below">下の「%1$s」をタップします。</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">権限の許可</string>
+    <string name="setup_permissions_text">下の「%1$s」をタップし、Android の確認が表示されるたびに「%2$s」をタップします。</string>
+    <string name="setup_permissions_why">通話を録音中であることを通知し、以前の録音を見つけるために使います。マイクは一切使いません。</string>
+    <string name="setup_permissions_allow">許可</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">「{usb_debugging}」はオンのままです</string>
+    <string name="setup_debugging_text">JemRec は Android のデバッグ機能を使って録音します。そのため、JemRec がインストールされている間は「{usb_debugging}」がオンのままになり、オフにしても JemRec がオンに戻します。「{wireless_debugging}」がオンになるのは、JemRec が録音機能を起動する数秒間だけです。自分でオンにした場合は、オンのままになります。</string>
+    <string name="setup_debugging_risk">「{usb_debugging}」がオンの間は、以前に許可したパソコンがケーブルで接続できます。「{wireless_debugging}」がオンの間は、このスマートフォンとペア設定したパソコンが、同じ Wi-Fi から接続できます。デバッグを完全にオフにするには、先に JemRec をアンインストールしてください。</string>
+    <string name="setup_debugging_question">JemRec が接続して録音機能を起動するたびに、Android のデバッグの通知が表示されます。パソコンとケーブルで接続中も表示されます。この通知を非表示にしますか？</string>
+    <string name="setup_debugging_hidden_note">非表示にすると、デバッグがオンであることは画面に表示されなくなります。この選択は、後から JemRec の「設定」で変更できます。</string>
+    <string name="setup_debugging_keep">表示する</string>
+    <string name="setup_debugging_hide">非表示にする</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">JemRec のペア設定を維持</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="other">Android では、JemRec のペア設定は %1$s 日で無効になります。無効になっても通話の録音は続きますが、スマートフォンの再起動後など、録音機能を起動し直すときに、ペア設定のやり直しが必要になります。</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec は、ペア設定が期限切れにならないように Android の設定を変更できます（機種によっては「{developer_options}」の「{adb_timeout}」で確認できます）。ほかのペア設定や、「{usb_debugging}」でパソコンに与えた許可も、期限切れにならなくなります。この選択は、後から JemRec の「設定」で変更できます。</string>
+    <string name="setup_keep_paired_no">変更しない</string>
+    <string name="setup_keep_paired_yes">維持する</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">バックグラウンドでの動作を許可</string>
+    <string name="setup_background_text">このスマートフォンは、節電のためにバックグラウンドのアプリを停止することがあります。JemRec が停止すると、次に開くまで通話が録音されないことがあります。</string>
+    <string name="setup_background_come_back">JemRec に戻ると、自動で次に進みます。</string>
+    <string name="setup_background_note">JemRec ではこの設定の状態を確認できないため、ご案内は一度だけです。後から JemRec の「設定」で変更できます。</string>
+    <string name="setup_background_not_now">後で</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">「{developer_options}」をオンにする</string>
+    <string name="setup_developer_text">難しそうに見えますが、簡単です。スマートフォンの動作は何も変わりません。</string>
+    <string name="setup_developer_step_tap">「{build_number}」を探して、7 回タップします。機種によっては「%1$s」や「%2$s」の中にあるか、項目名が「%3$s」になっています。</string>
+    <string name="setup_developer_step_pin">PIN を求められたら入力します。</string>
+    <string name="setup_developer_step_back">JemRec に戻ると、自動で次に進みます。</string>
+    <string name="setup_developer_worked">デベロッパーになったことを知らせるメッセージが表示されたら成功です。</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">機種によっては、「{developer_options}」がオンになっていることを JemRec が検出できません。すでにオンなのにこの案内が消えない場合は、「すでにオンです」をタップして進んでください。</string>
+    <string name="setup_developer_are_on">すでにオンです</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">このスマートフォンとペア設定</string>
+    <string name="setup_pairing_title_debugging">デバッグをオンにしてペア設定</string>
+    <string name="setup_pairing_lost">JemRec が「{wireless_debugging}」に接続できなくなりました。ペア設定が削除された可能性があります。</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="other">JemRec の「設定」で「%2$s」をオンにしていない場合、ペア設定は %1$s 日たつと Android によって削除されます。</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">通話を録音するには、ペア設定をやり直してください。録音と設定はそのまま残ります。</string>
+    <string name="setup_pairing_text">ペア設定用のコードは、小さなウィンドウに表示されます。スマートフォンの設定画面を離れるとこのウィンドウが閉じてしまうため、コードは JemRec の通知に入力します。</string>
+    <string name="setup_pairing_wifi_first">先に Wi-Fi に接続してください。Wi-Fi に接続していないと、「{wireless_debugging}」はオフになります。</string>
+    <string name="setup_pairing_one_more_switch">このスマートフォンで初期設定を完了するには、「{developer_options}」にあるスイッチをもう 1 つオンにする必要があります。「アプリ」セクションの最後にある「%1$s」です（古い機種では「%2$s」。「%3$s」とだけ表示されている場合は、逆にオフにします）。見つからない場合は、スマートフォンの言語を英語に変更し、このスイッチをオンにしてから、言語を元に戻してください。その後も、このスイッチはそのままにしておいてください。</string>
+    <string name="setup_pairing_notifications_off">JemRec の通知がオフになっているため、コードの入力欄を表示できません。先に通知をオンにしてください。</string>
+    <string name="setup_pairing_turn_on_notifications">通知をオンにする</string>
+    <string name="setup_pairing_step_open_all">下の「%1$s」をタップし、「{wireless_debugging}」を開いて（見つからない場合はスマートフォンの設定内を検索）、「{pair_with_code}」をタップします。コードが表示されたウィンドウは、開いたままにします。</string>
+    <string name="setup_pairing_step_open">「{wireless_debugging}」を開いて、「{pair_with_code}」をタップします。コードが表示されたウィンドウは、開いたままにします。</string>
+    <string name="setup_pairing_step_code">画面の上端から下にスワイプし、JemRec の通知の「%1$s」をタップして、6 桁のコードを入力し、送信します。</string>
+    <string name="setup_pairing_step_done">この後の手順は、通知に表示されます。デバッグのスイッチがオフになっていたら、オンに戻してください。自動で接続されるので、コードを入力し直す必要はありません。通知が消えたら準備完了です。この画面に戻ってください。</string>
+    <string name="setup_pairing_waiting">JemRec の通知はすでに表示されています。見えなくなったら、もう一度画面の上端から下にスワイプしてください。</string>
+    <string name="setup_pairing_lasts">この操作は一度だけです。スマートフォンを再起動しても、ペア設定は残ります。</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="other">スマートフォンを再起動してもペア設定は残りますが、JemRec の「設定」で「%2$s」をオンにしていない場合は、ペア設定をした日から %1$s 日で無効になります。</item>
+    </plurals>
+    <string name="setup_pairing_show_again">コードの入力欄を再表示</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">下の「%1$s」をタップし、「{developer_options}」を検索します。通常は「%2$s」の中にあります。</string>
+    <string name="setup_step_developer_top">下の「%1$s」をタップし、「{developer_options}」を検索します。通常はスマートフォンの設定の最初の画面にあります。</string>
+    <string name="setup_step_developer_missing">見つからない場合は、先に表示させる必要があります。「{about_phone}」を開き、「{build_number}」を 7 回タップしてください。</string>
+    <string name="setup_step_both_off">「{usb_debugging}」と「{wireless_debugging}」の両方をオンにします。どちらが先でもかまいません。ケーブルは不要です。</string>
+    <string name="setup_step_usb_off">「{usb_debugging}」もオンにします。「{wireless_debugging}」はすでにオンです。ケーブルは不要です。</string>
+    <string name="setup_step_wireless_off_usb_unknown">「{wireless_debugging}」をオンにします。「{usb_debugging}」もオフの場合はオンにします。どちらが先でもかまいません。ケーブルは不要です。</string>
+    <string name="setup_step_usb_unknown">「{usb_debugging}」もオンになっているか確認します。「{wireless_debugging}」はすでにオンです。ケーブルは不要です。</string>
+    <string name="setup_step_wireless_off">「{wireless_debugging}」もオンにします。「{usb_debugging}」はすでにオンです。</string>
+    <string name="setup_step_looks_on">スイッチがすでにオンになっている場合も、一度オフにしてからオンに戻してください。</string>
+    <string name="setup_step_usb_goes_off">機種によっては、「{developer_options}」を開くたびに「{usb_debugging}」がオフになります。次に開いたときにオフになっていたら、オンに戻してください。</string>
+    <string name="setup_step_allow_network">このネットワークを許可するかどうかの確認が表示されたら、「%1$s」にチェックを入れてください。</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">接続を完了する</string>
+    <string name="setup_connect_text">ペア設定は済んでいます。あとは、JemRec がこのスマートフォンに一度接続するだけです。ペア設定のやり直しは必要ありません。</string>
+    <string name="setup_connect_step_stay">その画面を開いたまま数秒待つと、JemRec が接続します。その後、JemRec に戻ってください。</string>
+    <string name="setup_connect_refused">「{wireless_debugging}」は動作していますが、JemRec が接続できません。ペア設定が削除された可能性があります。ペア設定をやり直してください。データは失われません。</string>
+    <string name="setup_connect_nothing_answers">スイッチは両方ともオンですが、このスマートフォンの「{wireless_debugging}」から応答がありません。</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">「{wireless_debugging}」はオンですが、応答がありません。</string>
+    <string name="setup_connect_unproved">スイッチは両方ともオンで、「{wireless_debugging}」からの応答もありますが、このスマートフォンのものかどうかを確認できませんでした。</string>
+    <string name="setup_connect_unproved_usb_unknown">「{wireless_debugging}」はオンで応答もありますが、このスマートフォンのものかどうかを確認できませんでした。</string>
+    <string name="setup_connect_off_and_on">スマートフォンの設定で「{wireless_debugging}」をオフにしてから、もう一度オンにしてください。その画面を開いている間に JemRec が接続します。その後、JemRec に戻ってください。</string>
+    <string name="setup_connect_off_and_on_usb_unknown">スマートフォンの設定で「{wireless_debugging}」をオフにしてから、もう一度オンにし、「{usb_debugging}」もオンになっているか確認してください。その画面を開いている間に JemRec が接続します。その後、JemRec に戻ってください。</string>
+    <string name="setup_connect_not_reached">スイッチは両方ともオンですが、JemRec がこのスマートフォンに接続できませんでした。「%1$s」をタップしてください。</string>
+    <string name="setup_connect_not_reached_usb_unknown">「{wireless_debugging}」はオンですが、JemRec がこのスマートフォンに接続できませんでした。「{usb_debugging}」もオンになっているか確認してから、「%1$s」をタップしてください。</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">もう少しで完了です</string>
+    <string name="setup_finish_text">ペア設定が完了しました。JemRec が録音機能を起動しています。数秒かかりますが、ほかに必要な操作はありません。</string>
+    <string name="setup_finish_failed">ペア設定は完了しましたが、録音機能を起動できませんでした：%1$s</string>
+    <string name="setup_finish_unknown">問題が発生しました</string>
+    <string name="setup_finish_lost_connection">JemRec とこのスマートフォンの接続が切れました（%1$s）。「{wireless_debugging}」がまだオンになっているか確認してから、「%2$s」をタップしてください。</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">ペア設定</string>
+    <string name="setup_pairing_notification_title">JemRec のペア設定</string>
+    <string name="setup_pairing_notification_short">コードを表示するウィンドウを開いてから、ここにコードを入力してください。</string>
+    <string name="setup_pairing_notification_text">スマートフォンの設定で「{wireless_debugging}」を開き、「{pair_with_code}」をタップします。コードが表示されたウィンドウを開いたまま、画面の上端から通知パネルを引き出し、ここに 6 桁のコードを入力してください。設定画面を離れる必要はありません。</string>
+    <string name="setup_pairing_code_hint">6 桁のコード</string>
+    <string name="setup_enter_code">コードを入力</string>
+    <string name="setup_pairing_under_way">ペア設定中…</string>
+    <string name="setup_pairing_not_six_digits">コードは 6 桁の数字です。もう一度お試しください。</string>
+    <string name="setup_pairing_no_dialog">コードを表示するウィンドウが見つかりません。スマートフォンの設定で開いてから、もう一度「%1$s」をタップしてください。</string>
+    <string name="setup_pairing_failed">ペア設定できませんでした。コードを表示するウィンドウを開き直し、新しいコードでもう一度お試しください。</string>
+    <string name="setup_pairing_timed_out">時間内にペア設定が終わりませんでした。コードを表示するウィンドウを開き直し、新しいコードでもう一度お試しください。</string>
+    <string name="setup_pairing_connect_timed_out">ペア設定は完了しましたが、時間内に接続できませんでした。JemRec をもう一度開いて、初期設定を完了してください。オンにするスイッチが表示されます。ペア設定のやり直しは必要ありません。</string>
+    <string name="setup_pairing_finish_timed_out">ペア設定は完了しましたが、初期設定が時間内に終わりませんでした。JemRec をもう一度開くと、自動で完了します。ペア設定のやり直しは必要ありません。</string>
+    <string name="setup_pairing_wrong">問題が発生しました：%1$s</string>
+    <string name="setup_pairing_starting_recorder">ペア設定が完了しました。録音機能を起動しています…</string>
+    <string name="setup_pairing_recorder_failed">ペア設定は完了しましたが、録音機能が起動しませんでした。JemRec をもう一度開くと、自動で完了します。</string>
+    <string name="setup_pairing_both_off">ペア設定が完了しました。「{developer_options}」で「{usb_debugging}」と「{wireless_debugging}」をオンにしてください（どちらが先でもかまいません）。両方オンになると、JemRec がすぐに接続します。</string>
+    <string name="setup_pairing_usb_off">ペア設定が完了しました。「{usb_debugging}」が自動的にオフになったため、もう一度オンにしてください（「{wireless_debugging}」の少し上にあります）。その間も、JemRec は接続を試みています…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">ペア設定が完了しました。「{wireless_debugging}」がオフになっているため、もう一度オンにしてください。「{usb_debugging}」もオフの場合はオンにしてください。「{wireless_debugging}」がオンになると、JemRec がすぐに接続します。</string>
+    <string name="setup_pairing_wireless_off">ペア設定が完了しました。「{wireless_debugging}」が自動的にオフになったため、もう一度オンにしてください。オンになると、JemRec がすぐに接続します。</string>
+    <string name="setup_pairing_connecting">ペア設定が完了しました。接続しています…</string>
+    <string name="setup_pairing_connecting_usb_unknown">ペア設定が完了しました。接続しています。時間がかかる場合は、「{usb_debugging}」もオンになっているか確認してください。</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">通知を確認してください。通知にコードを入力できます</string>
+    <string name="setup_log_recorder_started">録音機能を起動しました</string>
+    <string name="setup_log_not_finished">初期設定を完了できませんでした：%1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">録音機能を起動できませんでした。Wi-Fi に数秒間接続するか、「Wi-Fi なしで起動」のポートを開いておく必要があります</string>
+    <string name="phone_not_started_network">録音機能を起動できませんでした。この Wi-Fi では「{wireless_debugging}」が許可されていません</string>
+    <string name="phone_not_started_connect">録音機能を起動できませんでした。JemRec が「{wireless_debugging}」に接続できません。ペア設定が無効になっている可能性があります</string>
+    <string name="phone_not_started_other">このネットワークでは、録音機能を起動できませんでした</string>
+    <string name="phone_not_started_off">録音機能を起動できませんでした。JemRec がオフになっているか、初期設定が完了していません</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec が通話を録音できない状態です</string>
+    <string name="phone_down_wifi">Wi-Fi に数秒間接続するまで、通話は録音されません。どの Wi-Fi でもよく、インターネットにつながっていなくてもかまいません。接続すると、JemRec が自動で再開します。</string>
+    <string name="phone_down_network">この Wi-Fi では「{wireless_debugging}」が許可されていません。JemRec が録音機能を起動し直すために、数秒間だけ使います。「%1$s」をタップし、「%2$s」にチェックを入れて、「%3$s」をタップしてください。</string>
+    <string name="phone_down_allow_wifi">この Wi-Fi で許可</string>
+    <string name="phone_down_connect">JemRec が「{wireless_debugging}」に接続できません。ペア設定が無効になっている可能性があります。ペア設定のやり直しは 1 分ほどで終わります。</string>
+    <string name="phone_down_other">このネットワークでは、録音機能を起動し直せませんでした。JemRec を開くか、別の Wi-Fi ネットワークをお試しください。</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec がオフのままです</string>
+    <string name="phone_off_turn_on">オンにする</string>
+    <string name="phone_off_calls">通話は録音されていません。</string>
+    <string name="phone_off_answering">留守番電話もオフです。</string>
+    <string name="phone_off_needs_wifi">JemRec をオンにするには Wi-Fi が必要です。</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec がバックグラウンドで停止しました</string>
+    <string name="phone_stopped_text">スマートフォンの動作制限により JemRec がバックグラウンドで停止したため、録音されなかった通話があるかもしれません。</string>
+    <string name="phone_held_back_title">JemRec がバックグラウンドで動作できませんでした</string>
+    <string name="phone_held_back_text">バックグラウンドでの動作が制限されたため、JemRec は約 %1$s 分間、録音機能を起動し直せませんでした。録音されなかった通話があるかもしれません。</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">バッテリー使用量が「{restricted}」です</string>
+    <string name="phone_battery_ask_first_none">バッテリー使用量が「{restricted}」のアプリは、バックグラウンドで動作できません。録音機能が停止すると、JemRec を開くまで停止したままになることがあり、その間の通話は録音されません。また、録音するかどうかを確認できないため、通話は一切録音されません。</string>
+    <string name="phone_battery_ask_first_some">バッテリー使用量が「{restricted}」のアプリは、バックグラウンドで動作できません。録音機能が停止すると、JemRec を開くまで停止したままになることがあり、その間の通話は録音されません。また、録音するかどうかを確認できない通話も録音されません。</string>
+    <string name="phone_battery_every_call">バッテリー使用量が「{restricted}」のアプリは、バックグラウンドで動作できません。録音機能が停止すると、JemRec を開くまで停止したままになることがあり、その間の通話は録音されません。また、どの通話の録音も、JemRec を開くまで保存されません。</string>
+    <string name="phone_battery_some_calls">バッテリー使用量が「{restricted}」のアプリは、バックグラウンドで動作できません。録音機能が停止すると、JemRec を開くまで停止したままになることがあり、その間の通話は録音されません。また、一部の通話の録音は、JemRec を開くまで保存されません。</string>
+    <string name="phone_battery_no_calls">バッテリー使用量が「{restricted}」のアプリは、バックグラウンドで動作できません。録音機能が停止すると、JemRec を開くまで停止したままになることがあります。</string>
+    <string name="phone_battery_do">「{app_info}」のバッテリーのページで、JemRec のバックグラウンドでの使用を許可してください。</string>
+    <string name="phone_battery_open">{app_info}を開く</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">画面ロックで録音機能が停止します</string>
+    <string name="phone_usb_set">{no_data_transfer}に設定</string>
+    <string name="phone_usb_text">「{developer_options}」の「{default_usb}」が「%1$s」になっています。画面ロックを使っている場合、ロックとロック解除のたびに Android が USB の接続を切り替え、そのたびに JemRec の録音機能が停止します。停止した録音機能は、JemRec を開くまで再開しないことがあります。ロック中の通話は録音されないことがあり、通話中にロックすると録音が途中で切れます。「{no_data_transfer}」にすると、パソコンにつないでも、USB の通知で「{file_transfer}」を選ぶまでは充電だけになります。</string>
+    <string name="phone_usb_by_hand">自分で設定する場合は、「{developer_options}」、「{default_usb}」、「{no_data_transfer}」の順に選んでください。</string>
+    <string name="phone_usb_short">「{default_usb}」が「%1$s」のため、ロック中の通話が録音されないことがあります。</string>
+    <string name="phone_usb_mode_other">データを転送するモード</string>
+    <string name="phone_usb_setting">「{default_usb}」を「{no_data_transfer}」に変更しています</string>
+    <string name="phone_usb_already">「{default_usb}」はすでに「{no_data_transfer}」です</string>
+    <string name="phone_usb_busy">通話中や録音の保存中は変更できません。少し待ってから、もう一度お試しください</string>
+    <string name="phone_usb_not_changed">変更できませんでした。「{developer_options}」の「{default_usb}」で設定してください</string>
+    <string name="phone_usb_no_answer">JemRec の録音機能から応答がありませんでした。少し待ってから、もう一度お試しください</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">JemRec は、デバッグの設定を変更することを許可されませんでした。</string>
+    <string name="phone_grant_not_given">JemRec は、デバッグの設定を変更する権限を取得できませんでした。理由は不明です。</string>
+    <string name="phone_grant_one_more_switch">このスマートフォンでは、先にもう 1 つスイッチをオンにする必要があります。「{developer_options}」の「アプリ」セクションの最後にある「%1$s」をオンにしてください（古い機種では「%2$s」。「%3$s」とだけ表示されている場合は、逆にオフにします）。見つからない場合は、スマートフォンの言語を英語に変更し、このスイッチをオンにしてから、言語を元に戻してください。その後、「%4$s」をタップしてください。このスイッチは、今後もそのままにしておいてください。</string>
+    <string name="phone_grant_restart">「{developer_options}」の必要なスイッチはすでに設定されています。スマートフォンを再起動し、Wi-Fi に接続してから JemRec を開いて、「%1$s」をタップしてください。</string>
+    <string name="phone_grant_xiaomi">「{developer_options}」で「%1$s」をオンにしてから、「%2$s」をタップしてください。</string>
+    <string name="phone_grant_any_phone">機種によっては、この変更を許可するスイッチが「{developer_options}」にあります。OPPO、OnePlus、realme では「%1$s」または「%2$s」、Xiaomi では「%3$s」です。該当するスイッチをオンにしてから、「%4$s」をタップしてください。</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">JemRec を探して、保護のスイッチをオンにしてください。</string>
+    <string name="phone_startup_do_manually">JemRec を探して「%1$s」に切り替え、表示されるスイッチはオンのままにしてください。</string>
+    <string name="phone_startup_do_switch">JemRec を探して、スイッチをオンにしてください。</string>
+    <string name="phone_startup_do_never_sleeping">「%1$s」、「%2$s」の順に開いて、JemRec を追加してください。</string>
+    <string name="phone_startup_do_any">JemRec を探して、自動起動とバックグラウンドでの動作を許可してください。</string>
+    <string name="phone_startup_screen">自動起動の設定</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">アプリ起動</string>
+    <string name="phone_menu_manage_manually">手動で管理</string>
+    <string name="phone_menu_system_updates">システムと更新</string>
+    <string name="phone_menu_autostart">バックグラウンドでの自動起動</string>
+    <string name="phone_menu_additional_xiaomi">追加設定</string>
+    <string name="phone_menu_usb_debugging_security">USBデバッグ (セキュリティ設定)</string>
+    <string name="phone_menu_os_version">OS バージョン</string>
+    <string name="phone_menu_startup_manager">自動起動</string>
+    <string name="phone_menu_additional_oppo">システムおよび更新</string>
+    <string name="phone_menu_system_optimization">Disable system optimization</string>
+    <string name="phone_menu_disable_monitoring">Disable permission monitoring</string>
+    <string name="phone_menu_monitoring">Permission monitoring</string>
+    <string name="phone_menu_version">バージョン</string>
+    <string name="phone_menu_background_startup">Background start-up</string>
+    <string name="phone_menu_battery">バッテリー</string>
+    <string name="phone_menu_background_limits">バックグラウンドでの使用を制限</string>
+    <string name="phone_menu_never_sleeping">自動的にスリープ状態にしないアプリ</string>
+    <string name="phone_menu_software_information">ソフトウェア情報</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">許可</string>
+    <string name="phone_menu_always_allow">常に許可</string>
+    <string name="phone_menu_always_allow_network">このネットワークで常に許可する</string>
+    <string name="phone_menu_use_folder">このフォルダを使用</string>
+</resources>

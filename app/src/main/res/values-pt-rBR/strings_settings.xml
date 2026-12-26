@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">Cancelar</string>
+    <string name="settings_done">Concluir</string>
+    <string name="settings_allow">Permitir</string>
+    <string name="settings_back">Voltar</string>
+    <string name="settings_switch_on">SIM</string>
+    <string name="settings_switch_off">NÃO</string>
+    <string name="settings_notice_not_now">Agora não</string>
+    <string name="settings_tip_dismiss">Dispensar a dica</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Mostrar quem ligou</string>
+    <string name="settings_who_text">Cada gravação mostrará o nome e a foto do contato, ou o número, e o JemRec avisará se uma chamada não for gravada. Precisa de acesso ao registro de chamadas e aos contatos. Vale também para as gravações que você já tem.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">Gravação</string>
+    <string name="settings_automatic_title">Gravação automática</string>
+    <string name="settings_automatic_on">Sem perguntar</string>
+    <string name="settings_automatic_off">Pergunta por notificação; os primeiros segundos não são gravados</string>
+    <string name="settings_button_title">Botão flutuante de gravação</string>
+    <string name="settings_button_off">Mostra um botão na tela em vez de uma notificação</string>
+    <string name="settings_button_waits">Só com a “Gravação automática” desativada</string>
+    <string name="settings_button_refused">Sem permissão para se sobrepor a outros apps: desative e ative de novo</string>
+    <string name="settings_button_on">Fica na tela até você tocar nele ou a chamada terminar</string>
+    <string name="settings_phone_title">Chamadas telefônicas</string>
+    <string name="settings_phone_recorded">São gravadas. Desative se o telefone já grava chamadas</string>
+    <string name="settings_phone_asked">Pergunta a cada chamada. Desative se o telefone já as grava</string>
+    <string name="settings_phone_off">Não são gravadas</string>
+    <string name="settings_phone_off_messengers">Não são gravadas. As de apps de mensagens, sim</string>
+    <string name="settings_phone_off_machine">Não são gravadas. A secretária eletrônica ainda recebe recados</string>
+    <string name="settings_nothing_recorded">Nenhuma chamada será gravada</string>
+    <string name="settings_rules_title">Quem gravar</string>
+    <string name="settings_machine_title">Secretária eletrônica</string>
+    <string name="settings_messengers_title">Chamadas de apps de mensagens</string>
+    <string name="settings_tracking_title">Detecção exata de chamadas</string>
+    <string name="settings_tracking_on">Começa a gravar quando a chamada é atendida; ignora as não atendidas</string>
+    <string name="settings_tracking_off">Grava desde o início, inclusive o toque da chamada</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Desativar também a secretária eletrônica?</string>
+    <string name="settings_tracking_ask_text">A secretária eletrônica precisa da detecção exata de chamadas para atender, então é desativada junto com ela. Se você ativar a detecção outra vez, a secretária eletrônica continuará desativada: ative-a de novo em “Secretária eletrônica”.</string>
+    <string name="settings_tracking_ask_both">Desativar as duas</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">Aparência</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_language_title">Idioma</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">Reprodução</string>
+    <string name="settings_play_title">Saída de áudio</string>
+    <string name="settings_play_intro">Fones de ouvido e Bluetooth, quando conectados, sempre têm prioridade. O botão do player muda a saída só da gravação que está tocando.</string>
+    <string name="settings_play_loudspeaker">Alto-falante</string>
+    <string name="settings_play_both">Automática: alto-falante ou fone do aparelho</string>
+    <string name="settings_play_earpiece">Fone do aparelho</string>
+    <string name="settings_play_loudspeaker_detail">Aproximar o telefone do ouvido não muda nada</string>
+    <string name="settings_play_both_detail">Aproxime o telefone do ouvido para usar o fone do aparelho; afaste-o para voltar ao alto-falante</string>
+    <string name="settings_play_earpiece_detail">O som nunca passa sozinho para o alto-falante</string>
+    <string name="settings_both_ears_title">As duas vozes nos dois ouvidos</string>
+    <string name="settings_both_ears_on">A chamada inteira em cada ouvido</string>
+    <string name="settings_both_ears_off">Cada voz em um ouvido, como foi gravada</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">Armazenamento</string>
+    <string name="settings_folder_title">Salvar em</string>
+    <string name="settings_folder_default">Recordings, a pasta padrão do telefone. Qualquer gerenciador de arquivos ou app de música pode abrir as gravações.</string>
+    <string name="settings_folder_lost">Uma pasta que você escolheu, mas que o JemRec não consegue mais acessar: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Até você escolher essa pasta de novo, as novas gravações serão salvas na pasta padrão, Recordings, e as que já estão na sua pasta não aparecerão.</string>
+    <string name="settings_folder_chosen">Uma pasta que você escolheu.</string>
+    <string name="settings_folder_change">Mudar</string>
+    <string name="settings_folder_use_default">Usar a padrão</string>
+    <string name="settings_names_title">Nome dos arquivos</string>
+    <string name="settings_names_date">Data e hora</string>
+    <string name="settings_names_caller">Com o contato</string>
+    <string name="settings_names_number">Com o número de telefone</string>
+    <string name="settings_names_honor">Para o app Telefone da Honor</string>
+    <string name="settings_names_needs_call_log">Precisa do registro de chamadas. Sem ele, só data e hora.</string>
+    <string name="settings_names_needs_folder">Ainda não salva em %1$s</string>
+    <string name="settings_names_about_date">Quando a chamada começou e se foi recebida ou realizada.</string>
+    <string name="settings_names_about_caller">Data, hora e tipo da chamada (recebida ou realizada), mais o nome do contato ou o número: assim fica mais fácil encontrar a gravação em um gerenciador de arquivos ou no computador.</string>
+    <string name="settings_names_about_number">Data, hora e tipo da chamada (recebida ou realizada), mais o número com o código do país, mesmo que seja de um contato: para programas que organizam as gravações por número. Se o número for oculto, nada mais é acrescentado. Chamadas de apps de mensagens não têm número, então o nome termina com o do app.</string>
+    <string name="settings_names_about_honor">O nome que o gravador da própria Honor usa. Assim, o app Telefone da Honor mostra no histórico um botão para reproduzir a chamada, desde que as gravações estejam em %1$s.</string>
+    <string name="settings_names_about_new_only">Só para gravações novas: as que você já tem mantêm o nome.</string>
+    <string name="settings_names_ask_call_log">Precisa de acesso ao registro de chamadas para saber com quem foi cada chamada. Até você permitir, o nome das gravações é a data e a hora.</string>
+    <string name="settings_names_ask_folder">As gravações ainda não são salvas em %1$s. Escolha essa pasta, toque em “%2$s” e depois em “%3$s”.</string>
+    <string name="settings_names_choose_folder">Escolher a pasta</string>
+    <string name="settings_quality_title">Qualidade</string>
+    <string name="settings_quality_summary">%1$s, cerca de %2$s MB por hora</string>
+    <string name="settings_quality_intro">Para chamadas gravadas a partir de agora. As gravações que você já tem não mudam.</string>
+    <string name="settings_quality_smallest">Mínima</string>
+    <string name="settings_quality_standard">Padrão</string>
+    <string name="settings_quality_high">Alta</string>
+    <string name="settings_quality_highest">Máxima</string>
+    <string name="settings_quality_detail">%1$s kbps, cerca de %2$s MB por hora.</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps, cerca de %2$s MB por hora. As duas vozes podem se misturar.</string>
+    <string name="settings_quality_detail_highest">%1$s kbps, cerca de %2$s MB por hora, como todas as gravações antes do JemRec 1.2.</string>
+    <string name="settings_old_title">Exclusão automática de gravações antigas</string>
+    <string name="settings_short_title">Exclusão automática de chamadas curtas</string>
+    <string name="settings_auto_delete_intro">As gravações que você protege nunca são excluídas. As que a exclusão automática remove ainda ficam %1$s dias em “Excluídas recentemente”.</string>
+    <string name="settings_old_never">Nunca</string>
+    <string name="settings_old_6_months">Com mais de 6 meses</string>
+    <string name="settings_old_1_year">Com mais de 1 ano</string>
+    <plurals name="settings_old_days">
+        <item quantity="one">Com mais de %1$s dia</item>
+        <item quantity="many">Com mais de %1$s de dias</item>
+        <item quantity="other">Com mais de %1$s dias</item>
+    </plurals>
+    <string name="settings_short_off">Nunca</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="one">Com menos de %1$s segundo</item>
+        <item quantity="many">Com menos de %1$s de segundos</item>
+        <item quantity="other">Com menos de %1$s segundos</item>
+    </plurals>
+    <string name="settings_trash_title">Excluídas recentemente</string>
+    <string name="settings_trash_empty">Nenhuma gravação</string>
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s gravação; %2$s dias para restaurar</item>
+        <item quantity="many">%1$s de gravações; %2$s dias para restaurar</item>
+        <item quantity="other">%1$s gravações; %2$s dias para restaurar</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">Notificações e atalhos</string>
+    <string name="settings_after_call_title">Notificação após cada chamada</string>
+    <string name="settings_after_call_on">Com “Reproduzir”, “Compartilhar” e “Excluir”</string>
+    <string name="settings_after_call_off">Só se a gravação ficar sem som</string>
+    <string name="settings_tile_title">Bloco nas Configurações rápidas</string>
+    <string name="settings_tile_added">Já está no painel de Configurações rápidas</string>
+    <string name="settings_tile_add">Ative e desative a gravação pelo painel. Toque para adicionar o bloco.</string>
+    <string name="settings_tile_by_hand">Edite o painel de Configurações rápidas e arraste o JemRec para onde quiser</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">Depuração</string>
+    <string name="settings_off_title">Ao desativar o JemRec</string>
+    <string name="settings_no_wifi_title">Iniciar sem Wi-Fi</string>
+    <string name="settings_no_wifi_off">Se ativado, abre uma porta de depuração para qualquer rede</string>
+    <string name="settings_no_wifi_waits">Abrirá uma porta de depuração quando o JemRec iniciar com Wi-Fi</string>
+    <string name="settings_port_open">Porta %1$s aberta a toda rede. Reiniciou o telefone? Exige Wi-Fi</string>
+    <string name="settings_port_open_unnamed">Porta aberta a toda rede. Reiniciou o telefone? Exige Wi-Fi</string>
+    <string name="settings_port_opens_again">A porta %1$s reabre ao ativar o JemRec, com ou sem Wi-Fi</string>
+    <string name="settings_port_opens_again_unnamed">A porta reabre ao ativar o JemRec, com ou sem Wi-Fi</string>
+    <string name="settings_port_not_opened">A porta %1$s não abriu. Nova tentativa após reiniciar o telefone</string>
+    <string name="settings_port_not_opened_unnamed">A porta não abriu. Nova tentativa após reiniciar o telefone</string>
+    <string name="settings_port_closing">Porta %1$s aberta até haver Wi-Fi ou o telefone reiniciar</string>
+    <string name="settings_port_closing_unnamed">Porta aberta até haver Wi-Fi ou o telefone reiniciar</string>
+    <string name="settings_port_closing_shut">A porta %1$s abre com a depuração, até haver Wi-Fi</string>
+    <string name="settings_port_closing_shut_unnamed">A porta abre com a depuração, até haver Wi-Fi</string>
+    <string name="settings_port_not_closed">A porta %1$s não fechou. Ficará aberta até o telefone reiniciar</string>
+    <string name="settings_port_not_closed_unnamed">A porta não fechou. Ficará aberta até o telefone reiniciar</string>
+    <string name="settings_port_not_closed_shut">A porta %1$s não fechou. Abre com a depuração até o reinício</string>
+    <string name="settings_port_not_closed_shut_unnamed">A porta não fechou. Abre com a depuração até o telefone reiniciar</string>
+    <string name="settings_port_theirs">A porta %1$s não é do JemRec: aberta a todos até o telefone reiniciar</string>
+    <string name="settings_port_theirs_unnamed">A porta não é do JemRec: aberta a qualquer rede até o telefone reiniciar</string>
+    <string name="settings_port_theirs_shut">A porta %1$s não é do JemRec. Abre com a depuração até o reinício</string>
+    <string name="settings_port_theirs_shut_unnamed">A porta não é do JemRec. Abre com a depuração até o telefone reiniciar</string>
+    <string name="settings_hide_title">Ocultar a notificação de depuração</string>
+    <string name="settings_hide_summary">“{usb_debugging}” continua ativada: um computador autorizado tem acesso</string>
+    <string name="settings_grant_no_answer">Não ativado: o gravador não respondeu. Tente de novo quando ele iniciar</string>
+    <string name="settings_grant_refused">Não ativado: o Android não permitiu</string>
+    <string name="settings_paired_title">Manter o JemRec pareado</string>
+    <string name="settings_paired_refused">Não foi possível mudar: o Android não permitiu</string>
+    <string name="settings_paired_turns_on">Será ativado quando o gravador voltar a funcionar</string>
+    <string name="settings_paired_turns_off">Será desativado quando o gravador voltar a funcionar</string>
+    <string name="settings_paired_on">PCs e pareamentos não expiram. Desativar já apaga os antigos</string>
+    <plurals name="settings_paired_off">
+        <item quantity="one">O pareamento vale por %1$s dia; depois, pareie de novo</item>
+        <item quantity="many">O pareamento vale por %1$s de dias; depois, pareie de novo</item>
+        <item quantity="other">O pareamento vale por %1$s dias; depois, pareie de novo</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">Suas configurações</string>
+    <string name="settings_file_title">Backup das configurações</string>
+    <string name="settings_file_summary">Para um telefone novo ou depois de reinstalar o JemRec</string>
+    <plurals name="settings_file_left">
+        <item quantity="one">%1$s pendência aqui</item>
+        <item quantity="many">%1$s de pendências aqui</item>
+        <item quantity="other">%1$s pendências aqui</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">Solução de problemas</string>
+    <string name="settings_survive_title">Continuar ativo após reiniciar</string>
+    <string name="settings_survive_summary">Ative o JemRec em “%1$s” para que inicie com o telefone e não pare</string>
+    <string name="settings_survive_summary_any">Ative o JemRec no início automático de apps para que inicie com o telefone e não pare</string>
+    <string name="settings_mono_title">Chamadas telefônicas em mono</string>
+    <string name="settings_mono_on">As duas vozes em um canal. Desative se as gravações saírem sem som</string>
+    <string name="settings_mono_off">Ative se as gravações de chamadas telefônicas só tiverem a sua voz</string>
+    <string name="settings_diagnostics_title">Diagnóstico</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">Recomeçar do zero</string>
+    <string name="settings_fresh_summary">Configure o JemRec de novo desde o primeiro passo. Suas gravações são mantidas.</string>
+    <string name="settings_fresh_ask_title">Recomeçar do zero?</string>
+    <string name="settings_fresh_confirm">Recomeçar do zero</string>
+    <string name="settings_fresh_does">O JemRec perderá as permissões que você deu, desativará “{wireless_debugging}”, esquecerá o pareamento e encerrará o gravador.</string>
+    <string name="settings_fresh_does_12">O JemRec desativará “{wireless_debugging}”, esquecerá o pareamento e encerrará o gravador.</string>
+    <string name="settings_fresh_setup">A configuração recomeçará do primeiro passo.</string>
+    <string name="settings_fresh_permissions_12">No Android 12, um app não pode abrir mão das permissões que você deu. Se quiser retirá-las, faça isso nas configurações do Android: “{app_info}”, “{permissions}”.</string>
+    <string name="settings_fresh_stays">O que o JemRec obteve pela depuração (mudar configurações e acessar notificações) continua valendo até você desinstalar o app, mas ele não usará nada disso até você configurá-lo de novo.</string>
+    <string name="settings_fresh_closes">O app será fechado. Abra-o de novo para configurá-lo.</string>
+    <string name="settings_fresh_recordings">Suas gravações NÃO serão excluídas.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">Sobre</string>
+    <string name="settings_version_title">Versão do JemRec</string>
+    <string name="settings_newest_title">Versão mais recente</string>
+    <string name="settings_newest_summary">Abre no GitHub, no navegador</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">Sem efeito na gravação enquanto a opção “Chamadas telefônicas” estiver desativada</string>
+    <string name="settings_rules_row_asks">Sem efeito na gravação enquanto a “Gravação automática” estiver desativada</string>
+    <string name="settings_rules_row_every">Todas as chamadas</string>
+    <string name="settings_rules_row_contacts">Só seus contatos</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">Todos, menos %1$s contato</item>
+        <item quantity="many">Todos, menos %1$s de contatos</item>
+        <item quantity="other">Todos, menos %1$s contatos</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">Só seus contatos, menos %1$s</item>
+        <item quantity="many">Só seus contatos, menos %1$s</item>
+        <item quantity="other">Só seus contatos, menos %1$s</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">Só números fora dos seus contatos</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s contato e os números fora dos seus contatos</item>
+        <item quantity="many">%1$s de contatos e os números fora dos seus contatos</item>
+        <item quantity="other">%1$s contatos e os números fora dos seus contatos</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">Só %1$s contato</item>
+        <item quantity="many">Só %1$s de contatos</item>
+        <item quantity="other">Só %1$s contatos</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">As chamadas telefônicas não são gravadas, então, por enquanto, isto só define quem a secretária eletrônica atende, se ela estiver ativada.</string>
+    <string name="settings_rules_asks">O JemRec pergunta a cada chamada, então, por enquanto, isto só define quem a secretária eletrônica atende, se ela estiver ativada.</string>
+    <string name="settings_rules_every">Todas as chamadas são gravadas.</string>
+    <string name="settings_rules_contacts">As chamadas com seus contatos são gravadas. As de outros números, não.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">Todas as chamadas são gravadas, menos as de %1$s contato.</item>
+        <item quantity="many">Todas as chamadas são gravadas, menos as de %1$s de contatos.</item>
+        <item quantity="other">Todas as chamadas são gravadas, menos as de %1$s contatos.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">As chamadas com seus contatos são gravadas, menos as de %1$s contato. As de outros números, não.</item>
+        <item quantity="many">As chamadas com seus contatos são gravadas, menos as de %1$s de contatos. As de outros números, não.</item>
+        <item quantity="other">As chamadas com seus contatos são gravadas, menos as de %1$s contatos. As de outros números, não.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Só são gravadas as chamadas com números fora dos seus contatos.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">São gravadas as chamadas com %1$s contato e com números fora dos seus contatos.</item>
+        <item quantity="many">São gravadas as chamadas com %1$s de contatos e com números fora dos seus contatos.</item>
+        <item quantity="other">São gravadas as chamadas com %1$s contatos e com números fora dos seus contatos.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="one">Só são gravadas as chamadas com %1$s contato.</item>
+        <item quantity="many">Só são gravadas as chamadas com %1$s de contatos.</item>
+        <item quantity="other">Só são gravadas as chamadas com %1$s contatos.</item>
+    </plurals>
+    <string name="settings_rules_nothing">Com essas escolhas, nenhuma chamada será gravada.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">Nenhuma chamada fica de fora. Para deixar algumas de fora (por exemplo, gravar só seus contatos, ou todos menos alguns), o JemRec precisa ler o registro de chamadas e os contatos: assim ele sabe com quem é cada chamada.</string>
+    <string name="settings_rules_needs_access_machine">Para isso, o JemRec precisa ler o registro de chamadas e os contatos: assim ele sabe quem está ligando.</string>
+    <string name="settings_rules_machine_waits">Enquanto ele não puder, a secretária eletrônica não atenderá ninguém.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">Seus contatos</string>
+    <string name="settings_rules_choice_all">Todos</string>
+    <string name="settings_rules_choice_all_but">Exceto</string>
+    <string name="settings_rules_choice_only">Só</string>
+    <string name="settings_rules_choice_none">Nenhum</string>
+    <string name="settings_rules_add_left_out">Adicione os contatos cujas chamadas você não quer gravar.</string>
+    <string name="settings_rules_add_recorded">Adicione os contatos cujas chamadas você quer gravar.</string>
+    <string name="settings_rules_listed_left_out">As chamadas com estes contatos não são gravadas</string>
+    <string name="settings_rules_listed_recorded">As chamadas com estes contatos são gravadas</string>
+    <string name="settings_rules_add_not_answered">Adicione os contatos que a secretária eletrônica não deve atender.</string>
+    <string name="settings_rules_add_answered">Adicione os contatos que a secretária eletrônica deve atender.</string>
+    <string name="settings_rules_listed_not_answered">A secretária eletrônica não deve atender estes contatos</string>
+    <string name="settings_rules_listed_answered">A secretária eletrônica deve atender estes contatos</string>
+    <string name="settings_rules_remove">Remover %1$s</string>
+    <string name="settings_rules_add">Adicionar um contato</string>
+    <string name="settings_rules_others_heading">Outras pessoas</string>
+    <string name="settings_rules_others_title">Números fora dos seus contatos</string>
+    <string name="settings_rules_others_summary">E números ocultos</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">Com “Chamadas telefônicas” e “Gravação automática” ativadas, isto também define quais chamadas são gravadas.</string>
+    <string name="settings_rules_foot_phone_off">Com a opção “Chamadas telefônicas” ativada, isto também define quais chamadas são gravadas.</string>
+    <string name="settings_rules_foot_asks">Com a “Gravação automática” ativada, isto também define quais chamadas são gravadas.</string>
+    <string name="settings_rules_foot_tracked">O JemRec verifica com quem é a chamada enquanto ela toca. Se for alguém que você deixou de fora, a gravação não é salva. Se essa verificação falhar, a chamada é gravada.</string>
+    <string name="settings_rules_foot_untracked">Só dá para saber com quem foi uma chamada quando ela termina, pelo registro de chamadas. Por isso, a chamada de alguém que você deixou de fora é gravada mesmo assim e excluída ao terminar, antes de ser salva. Se ela não aparecer no registro, ou se outra chamada chegar durante ela, a gravação é mantida.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Precisa do Android 14 ou mais recente</string>
+    <string name="settings_messengers_none">Nenhum dos apps compatíveis está instalado</string>
+    <string name="settings_messengers_off">Não são gravadas</string>
+    <string name="settings_messengers_cannot">As chamadas de %1$s não podem ser gravadas neste telefone: a versão do Android dele não deixa o gravador captar o áudio das chamadas de outro app. Isso é possível a partir do Android 14.</string>
+    <string name="settings_messengers_not_here">Este telefone não tem %1$s.</string>
+    <string name="settings_messengers_apps_heading">Gravar chamadas de</string>
+    <string name="settings_messengers_names_heading">Quem ligou</string>
+    <string name="settings_messengers_names_title">Mostrar quem ligou</string>
+    <string name="settings_messengers_names_summary">Pela notificação de chamada de cada app</string>
+    <string name="settings_messengers_foot_both_sides">As duas vozes são gravadas, como nas chamadas telefônicas. No início, todos os apps estão desativados: ative os que você quer gravar. Um app pode impedir a gravação das chamadas dele, e o Android respeita isso. Essas gravações ficam em “Gravações”, com o ícone do app. “Quem gravar” não vale para elas: só conta o que você ativa aqui, app por app.</string>
+    <string name="settings_messengers_foot_names">Não são chamadas telefônicas, então o JemRec não as procura no registro de chamadas: só a notificação de chamada do próprio app diz com quem foi. Para ler essa notificação, é preciso ter acesso às notificações, que o Android dá para todas de uma vez. O JemRec guarda só o nome da pessoa, e só das notificações de chamada desses apps.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">Verificando o gravador</string>
+    <string name="settings_recorder_running">Gravador funcionando</string>
+    <string name="settings_recorder_not_running">Gravador parado</string>
+    <string name="settings_diagnostics_adb_open">Sessão ADB aberta. Só é necessária para iniciar o gravador.</string>
+    <string name="settings_diagnostics_adb_none">Nenhuma sessão ADB. É normal: ela só serve para iniciar o gravador, que depois não precisa dela.</string>
+    <string name="settings_diagnostics_self_test">Teste de gravação</string>
+    <string name="settings_diagnostics_start">Iniciar gravador</string>
+    <string name="settings_diagnostics_report_title">Copiar relatório</string>
+    <string name="settings_diagnostics_report_summary">Dados do telefone e da última gravação, para um relato no GitHub. Sem nomes nem números</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">Deixar a depuração ativada</string>
+    <string name="settings_off_hide">Ocultar {developer_options}</string>
+    <string name="settings_off_all">Desativar toda a depuração</string>
+    <string name="settings_off_label_switches">Desativa:</string>
+    <string name="settings_off_label_back">Reativar:</string>
+    <string name="settings_off_switches_nothing">nada mais</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">na hora, mesmo sem Wi-Fi</string>
+    <string name="settings_off_back_anywhere">mesmo sem Wi-Fi, uns 15 s</string>
+    <string name="settings_off_back_wifi">com Wi-Fi, uns 15 s</string>
+    <string name="settings_off_remind_title">Receber um lembrete</string>
+    <string name="settings_off_remind_summary">Uma notificação após uma hora, se o JemRec continuar desativado</string>
+    <string name="settings_off_foot_banks">Alguns apps de banco não abrem se o menu “{developer_options}” ou a depuração estiverem ativados. Tente primeiro “Ocultar {developer_options}”; se o app do seu banco ainda não abrir, escolha “Desativar toda a depuração”. Quando você ativar o JemRec de novo, ele também ativará o que desativou.</string>
+    <string name="settings_off_foot_wireless">A opção “{wireless_debugging}” fica desativada enquanto o JemRec funciona: ele a ativa só pelos poucos segundos que leva para iniciar o gravador. Se você a ativar por conta própria, as duas últimas opções também a desativam.</string>
+    <string name="settings_off_foot_port">A porta de depuração %1$s fica aberta até o telefone ser reiniciado, mesmo com o JemRec desativado, a não ser que você escolha “Desativar toda a depuração”.</string>
+    <string name="settings_off_foot_port_unnamed">A porta de depuração fica aberta até o telefone ser reiniciado, mesmo com o JemRec desativado, a não ser que você escolha “Desativar toda a depuração”.</string>
+    <string name="settings_off_foot_no_wifi">Com “Iniciar sem Wi-Fi” ativado, a porta de depuração %1$s continua aberta enquanto o JemRec está desativado, a não ser que você escolha “Desativar toda a depuração”.</string>
+    <string name="settings_off_foot_no_wifi_unnamed">Com “Iniciar sem Wi-Fi” ativado, a porta de depuração do JemRec continua aberta enquanto ele está desativado, a não ser que você escolha “Desativar toda a depuração”.</string>
+    <string name="settings_off_foot_away">Se você escolher “Desativar toda a depuração” e quiser poder ativar o JemRec onde não há Wi-Fi, ative “Iniciar sem Wi-Fi” em “Configurações”, no grupo “Depuração”.</string>
+    <string name="settings_off_foot_next_time">O JemRec está desativado agora, então o que você escolher valerá na próxima vez que o desativar.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">Os três funcionam do mesmo jeito; só muda a aparência.</string>
+    <string name="settings_theme_memo_about">Simples, com um grande botão de gravar</string>
+    <string name="settings_theme_deck_about">Gravador de bolso com LCD e tecla REC</string>
+    <string name="settings_theme_multitrack_about">Editor de som, uma cor por pessoa</string>
+    <string name="settings_theme_light_dark">Claro ou escuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light_summary">claro</string>
+    <string name="settings_theme_dark_summary">escuro</string>
+    <string name="settings_theme_system_summary">igual ao sistema</string>
+    <string name="settings_theme_follow">As notificações e o bloco das Configurações rápidas sempre seguem o tema do telefone.</string>
+</resources>

@@ -10,6 +10,7 @@ import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.text.clauses
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.Dates
 import com.jemcik.jemrec.text.words
@@ -152,7 +153,7 @@ internal object MissedCalls {
         if (listed.isEmpty()) return
 
         val title = counted(R.plurals.calls_missed_title, listed.size)
-        val lines = listed.map { "${it.label}, ${at(it.at)}, ${AfterCall.length(it.seconds.toDouble())}" }
+        val lines = listed.map { clauses(it.label, at(it.at), AfterCall.length(it.seconds.toDouble())) }
         val body = lines.take(5).joinToString("\n") +
             (if (lines.size > 5) "\n" + words(R.string.calls_missed_more, lines.size - 5) else "") +
             "\n\n" + words(R.string.calls_missed_self_test)

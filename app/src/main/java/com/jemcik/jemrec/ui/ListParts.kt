@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.minutesSeconds
+import com.jemcik.jemrec.text.clauses
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
@@ -247,7 +248,7 @@ internal fun LookHeading(
         .then(modifier)
         .semantics(mergeDescendants = true) {
             heading()
-            if (endSaid != null) contentDescription = "$title, $endSaid"
+            if (endSaid != null) contentDescription = clauses(title, endSaid)
         }
     when (LocalLook.current) {
         Look.MEMO -> Row(row, verticalAlignment = Alignment.CenterVertically) {

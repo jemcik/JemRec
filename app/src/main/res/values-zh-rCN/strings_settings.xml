@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">取消</string>
+    <string name="settings_done">完成</string>
+    <string name="settings_allow">允许</string>
+    <string name="settings_back">返回</string>
+    <string name="settings_switch_on">开</string>
+    <string name="settings_switch_off">关</string>
+    <string name="settings_notice_not_now">以后再说</string>
+    <string name="settings_tip_dismiss">关闭提示</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">显示对方是谁</string>
+    <string name="settings_who_text">为每条录音标注联系人的姓名和头像，或对方的号码；如果有通话没有录音，还会提醒您。需要通话记录和通讯录权限。已有的录音也会标注。</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">录音</string>
+    <string name="settings_automatic_title">自动录音</string>
+    <string name="settings_automatic_on">直接录音，不询问</string>
+    <string name="settings_automatic_off">通话开始时用通知询问，开头几秒录不到</string>
+    <string name="settings_button_title">通话时显示录音按钮</string>
+    <string name="settings_button_off">用通话界面上的按钮询问，代替弹出通知</string>
+    <string name="settings_button_waits">仅在“自动录音”关闭时使用</string>
+    <string name="settings_button_refused">无法显示：未允许“显示在其他应用的上层”。关闭再开启此开关即可授权</string>
+    <string name="settings_button_on">一直显示在通话界面上，直到您做出选择或通话结束</string>
+    <string name="settings_phone_title">普通电话</string>
+    <string name="settings_phone_recorded">会录音。如果手机自带的录音已开启，请关闭此项</string>
+    <string name="settings_phone_asked">会询问是否录音。如果手机自带的录音已开启，请关闭此项</string>
+    <string name="settings_phone_off">不录音</string>
+    <string name="settings_phone_off_messengers">不录音。只录聊天应用通话</string>
+    <string name="settings_phone_off_machine">不录音。答录机仍会接收留言</string>
+    <string name="settings_nothing_recorded">任何通话都不会录音</string>
+    <string name="settings_rules_title">录制谁的通话</string>
+    <string name="settings_machine_title">答录机</string>
+    <string name="settings_messengers_title">聊天应用通话</string>
+    <string name="settings_tracking_title">精确识别通话状态</string>
+    <string name="settings_tracking_on">接通后才开始录音，无人接听的通话不录</string>
+    <string name="settings_tracking_off">不等接通就开始录音，响铃的声音也会录进去</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">要同时关闭答录机吗？</string>
+    <string name="settings_tracking_ask_text">答录机需要“精确识别通话状态”才能接听来电，所以会一起关闭。以后重新开启这项设置时，答录机不会跟着开启，需要您到“答录机”中再次开启。</string>
+    <string name="settings_tracking_ask_both">两项都关闭</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">外观</string>
+    <string name="settings_theme_title">主题</string>
+    <string name="settings_language_title">语言</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">播放</string>
+    <string name="settings_play_title">录音播放方式</string>
+    <string name="settings_play_intro">连接耳机或蓝牙设备后，声音始终优先从那里播放。播放器上的按钮只切换正在播放的这条录音，下一条仍按这里的设置播放。</string>
+    <string name="settings_play_loudspeaker">扬声器</string>
+    <string name="settings_play_both">扬声器，贴近耳朵时用听筒</string>
+    <string name="settings_play_earpiece">听筒</string>
+    <string name="settings_play_loudspeaker_detail">把手机贴近耳朵也不会切换</string>
+    <string name="settings_play_both_detail">把手机贴近耳朵时用听筒，拿开后用扬声器</string>
+    <string name="settings_play_earpiece_detail">不会自动切换到扬声器</string>
+    <string name="settings_both_ears_title">双耳都能听到双方声音</string>
+    <string name="settings_both_ears_on">左右耳都能听到完整的通话</string>
+    <string name="settings_both_ears_off">双方的声音各在一只耳朵，与录制时一样</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">保存</string>
+    <string name="settings_folder_title">保存位置</string>
+    <string name="settings_folder_default">手机默认的 Recordings 文件夹。任何文件管理器或音乐应用都能打开里面的录音。</string>
+    <string name="settings_folder_lost">您选择的文件夹，但 JemRec 已无法访问：文件夹可能已被移动或删除，所在的存储设备已取出，或访问权限已被收回。在您重新选择之前，新录音会保存到默认的 Recordings 文件夹，原文件夹里的录音不会显示。</string>
+    <string name="settings_folder_chosen">您选择的文件夹。</string>
+    <string name="settings_folder_change">更改</string>
+    <string name="settings_folder_use_default">使用默认</string>
+    <string name="settings_names_title">文件名</string>
+    <string name="settings_names_date">日期和时间</string>
+    <string name="settings_names_caller">加上对方姓名</string>
+    <string name="settings_names_number">加上电话号码</string>
+    <string name="settings_names_honor">适配荣耀的电话应用</string>
+    <string name="settings_names_needs_call_log">需要通话记录权限。授权之前，按日期和时间命名。</string>
+    <string name="settings_names_needs_folder">尚未保存到 %1$s</string>
+    <string name="settings_names_about_date">通话开始的时间，以及是来电还是去电。</string>
+    <string name="settings_names_about_caller">除了日期、时间和呼叫类型（来电或去电），还会加上联系人姓名或号码，在文件管理器或电脑上更容易找到。</string>
+    <string name="settings_names_about_number">除了日期、时间和呼叫类型（来电或去电），还会加上带国家/地区代码的号码（对方是联系人时也一样），方便按号码整理录音的软件使用。对方隐藏号码时，不再加其他内容；聊天应用通话没有号码，文件名以应用名结尾。</string>
+    <string name="settings_names_about_honor">与荣耀自带录音相同的文件名。只要录音保存在 %1$s，荣耀的电话应用就会在通话记录里显示播放按钮。</string>
+    <string name="settings_names_about_new_only">只对新录音有效，已有录音的文件名不变。</string>
+    <string name="settings_names_ask_call_log">需要通话记录权限，才能知道每次通话的对方是谁。授权之前，录音按日期和时间命名。</string>
+    <string name="settings_names_ask_folder">录音尚未保存到 %1$s。请选择这个文件夹，然后点按“%2$s”和“%3$s”。</string>
+    <string name="settings_names_choose_folder">选择文件夹</string>
+    <string name="settings_quality_title">音质</string>
+    <string name="settings_quality_summary">%1$s，每小时约 %2$s MB</string>
+    <string name="settings_quality_intro">只对以后的通话有效，已有的录音音质不变。</string>
+    <string name="settings_quality_smallest">最省空间</string>
+    <string name="settings_quality_standard">标准</string>
+    <string name="settings_quality_high">高</string>
+    <string name="settings_quality_highest">最高</string>
+    <string name="settings_quality_detail">%1$s kbps，每小时约 %2$s MB。</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps，每小时约 %2$s MB。通话双方的声音可能会混在一起。</string>
+    <string name="settings_quality_detail_highest">%1$s kbps，每小时约 %2$s MB，与 JemRec 1.2 之前的录音相同。</string>
+    <string name="settings_old_title">自动删除旧录音</string>
+    <string name="settings_short_title">自动删除短录音</string>
+    <string name="settings_auto_delete_intro">您标记为保留的录音不会自动删除。其他录音删除后，会先在“最近删除”中存放 %1$s 天。</string>
+    <string name="settings_old_never">从不</string>
+    <string name="settings_old_6_months">超过 6 个月</string>
+    <string name="settings_old_1_year">超过 1 年</string>
+    <plurals name="settings_old_days">
+        <item quantity="other">超过 %1$s 天</item>
+    </plurals>
+    <string name="settings_short_off">关闭</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="other">短于 %1$s 秒</item>
+    </plurals>
+    <string name="settings_trash_title">最近删除</string>
+    <string name="settings_trash_empty">没有录音</string>
+    <plurals name="settings_trash_count">
+        <item quantity="other">%1$s 条录音，%2$s 天内可以恢复</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">通知和快捷方式</string>
+    <string name="settings_after_call_title">通话结束后显示通知</string>
+    <string name="settings_after_call_on">可以在通知中播放、分享或删除录音</string>
+    <string name="settings_after_call_off">只在录音没有声音时通知</string>
+    <string name="settings_tile_title">快捷设置开关</string>
+    <string name="settings_tile_added">已在快捷设置面板中</string>
+    <string name="settings_tile_add">在快捷设置中开启或关闭录音。点按添加。</string>
+    <string name="settings_tile_by_hand">请编辑快捷设置面板，把 JemRec 拖进去</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">调试</string>
+    <string name="settings_off_title">JemRec 关闭时</string>
+    <string name="settings_no_wifi_title">没有 WLAN 也能启动</string>
+    <string name="settings_no_wifi_off">没有 WLAN 时也能开启 JemRec，但会打开对任何网络开放的调试端口</string>
+    <string name="settings_no_wifi_waits">下次在 WLAN 下启动 JemRec 时，会打开调试端口</string>
+    <string name="settings_port_open">端口 %1$s 对任何网络开放。每次重启手机后，需要连接一次 WLAN</string>
+    <string name="settings_port_open_unnamed">调试端口对任何网络开放。每次重启手机后，需要连接一次 WLAN</string>
+    <string name="settings_port_opens_again">开启 JemRec 时，端口 %1$s 会再次打开，有没有 WLAN 都可以</string>
+    <string name="settings_port_opens_again_unnamed">开启 JemRec 时，调试端口会再次打开，有没有 WLAN 都可以</string>
+    <string name="settings_port_not_opened">端口 %1$s 未能打开。重启手机后，JemRec 会再试一次</string>
+    <string name="settings_port_not_opened_unnamed">调试端口未能打开。重启手机后，JemRec 会再试一次</string>
+    <string name="settings_port_closing">端口 %1$s 会一直打开，直到下次连接 WLAN 或手机重启</string>
+    <string name="settings_port_closing_unnamed">调试端口会一直打开，直到下次连接 WLAN 或手机重启</string>
+    <string name="settings_port_closing_shut">下次连接 WLAN 之前，只要开启调试，端口 %1$s 就会打开</string>
+    <string name="settings_port_closing_shut_unnamed">下次连接 WLAN 之前，只要开启调试，调试端口就会打开</string>
+    <string name="settings_port_not_closed">端口 %1$s 未能关闭，手机重启前会一直打开</string>
+    <string name="settings_port_not_closed_unnamed">调试端口未能关闭，手机重启前会一直打开</string>
+    <string name="settings_port_not_closed_shut">端口 %1$s 未能关闭。手机重启前，只要开启调试就会打开</string>
+    <string name="settings_port_not_closed_shut_unnamed">调试端口未能关闭。手机重启前，只要开启调试就会打开</string>
+    <string name="settings_port_theirs">端口 %1$s 不是 JemRec 打开的，手机重启前对任何网络开放</string>
+    <string name="settings_port_theirs_unnamed">调试端口不是 JemRec 打开的，手机重启前对任何网络开放</string>
+    <string name="settings_port_theirs_shut">端口 %1$s 不是 JemRec 打开的。手机重启前，只要开启调试就会打开</string>
+    <string name="settings_port_theirs_shut_unnamed">调试端口不是 JemRec 打开的。手机重启前，只要开启调试就会打开</string>
+    <string name="settings_hide_title">隐藏调试通知</string>
+    <string name="settings_hide_summary">录音需要“{usb_debugging}”开启，允许过的电脑仍可连接</string>
+    <string name="settings_grant_no_answer">未开启：录音服务没有响应。请等录音服务运行后重试</string>
+    <string name="settings_grant_refused">未开启：Android 拒绝了请求</string>
+    <string name="settings_paired_title">保持 JemRec 配对</string>
+    <string name="settings_paired_refused">无法更改：Android 拒绝了请求</string>
+    <string name="settings_paired_turns_on">录音服务恢复运行后开启</string>
+    <string name="settings_paired_turns_off">录音服务恢复运行后关闭</string>
+    <string name="settings_paired_on">所有配对和对电脑的授权都不会过期。关闭后，较早的会立即失效</string>
+    <plurals name="settings_paired_off">
+        <item quantity="other">配对 %1$s 天后，Android 会取消 JemRec 的配对，需要重新配对</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">设置备份</string>
+    <string name="settings_file_title">导出或导入设置</string>
+    <string name="settings_file_summary">换新手机或重新安装后使用</string>
+    <plurals name="settings_file_left">
+        <item quantity="other">还有 %1$s 项需要在这里完成</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">问题排查</string>
+    <string name="settings_survive_title">重启后自动运行</string>
+    <string name="settings_survive_summary">在“%1$s”中允许 JemRec，手机重启后就能自动启动并保持运行</string>
+    <string name="settings_survive_summary_any">在应用的自启动设置中允许 JemRec，手机重启后就能自动启动并保持运行</string>
+    <string name="settings_mono_title">单声道录制普通电话</string>
+    <string name="settings_mono_on">双方的声音录在同一个声道。如果录音没有声音，请关闭</string>
+    <string name="settings_mono_off">如果电话录音里只有您自己的声音，请开启</string>
+    <string name="settings_diagnostics_title">诊断</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">重新设置</string>
+    <string name="settings_fresh_summary">从第一步重新设置 JemRec，录音会保留。</string>
+    <string name="settings_fresh_ask_title">要重新设置吗？</string>
+    <string name="settings_fresh_confirm">重新设置</string>
+    <string name="settings_fresh_does">JemRec 会撤销您授予的权限，关闭“{wireless_debugging}”，清除配对，并停止录音服务。</string>
+    <string name="settings_fresh_does_12">JemRec 会关闭“{wireless_debugging}”，清除配对，并停止录音服务。</string>
+    <string name="settings_fresh_setup">然后从第一步开始重新设置。</string>
+    <string name="settings_fresh_permissions_12">在 Android 12 上，应用不能自行撤销权限。如果不想保留这些权限，请到手机设置的“{app_info}”中，在“{permissions}”里关闭。</string>
+    <string name="settings_fresh_stays">设置时通过调试授予的权限（更改系统设置、读取通知）会一直保留到您卸载 JemRec。在您重新设置之前，JemRec 不会使用这些权限。</string>
+    <string name="settings_fresh_closes">应用将会关闭。重新打开即可开始设置。</string>
+    <string name="settings_fresh_recordings">您的录音不会被删除。</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">关于</string>
+    <string name="settings_version_title">JemRec 版本</string>
+    <string name="settings_newest_title">最新版本</string>
+    <string name="settings_newest_summary">在浏览器中打开 GitHub 页面</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">“普通电话”已关闭，此项暂时不影响录音</string>
+    <string name="settings_rules_row_asks">“自动录音”已关闭，此项暂时不影响录音</string>
+    <string name="settings_rules_row_every">所有通话</string>
+    <string name="settings_rules_row_contacts">所有联系人，不含其他号码</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="other">除 %1$s 位联系人外的所有人</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="other">除 %1$s 位外的所有联系人，不含其他号码</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">仅限通讯录以外的号码</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="other">%1$s 位联系人，以及通讯录以外的号码</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="other">仅 %1$s 位联系人</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">现在不录制普通电话，所以这里的选择只决定答录机开启时接听谁的来电。</string>
+    <string name="settings_rules_asks">JemRec 每次通话都会先询问，所以这里的选择只决定答录机开启时接听谁的来电。</string>
+    <string name="settings_rules_every">录制所有通话。</string>
+    <string name="settings_rules_contacts">只录制联系人的通话，不录制其他号码。</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="other">录制所有通话，%1$s 位联系人除外。</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="other">只录制联系人的通话，其中 %1$s 位除外。不录制其他号码。</item>
+    </plurals>
+    <string name="settings_rules_strangers">只录制通讯录以外的号码的通话。</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="other">只录制通讯录以外的号码和 %1$s 位联系人的通话。</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="other">只录制 %1$s 位联系人的通话。</item>
+    </plurals>
+    <string name="settings_rules_nothing">按现在的设置，任何通话都不会录音。</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">现在没有排除任何通话。如果想排除一部分，例如只录联系人，或者不录某几个人，JemRec 需要读取通话记录和通讯录，才能知道对方是谁。</string>
+    <string name="settings_rules_needs_access_machine">为此，JemRec 需要读取通话记录和通讯录，才能知道来电者是谁。</string>
+    <string name="settings_rules_machine_waits">在您允许之前，答录机不会接听任何来电。</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">您的联系人</string>
+    <string name="settings_rules_choice_all">全部</string>
+    <string name="settings_rules_choice_all_but">排除</string>
+    <string name="settings_rules_choice_only">指定</string>
+    <string name="settings_rules_choice_none">无</string>
+    <string name="settings_rules_add_left_out">请添加不需要录音的联系人。</string>
+    <string name="settings_rules_add_recorded">请添加需要录音的联系人。</string>
+    <string name="settings_rules_listed_left_out">这些联系人的通话不录音</string>
+    <string name="settings_rules_listed_recorded">这些联系人的通话会录音</string>
+    <string name="settings_rules_add_not_answered">请添加答录机不接听的联系人。</string>
+    <string name="settings_rules_add_answered">请添加由答录机接听的联系人。</string>
+    <string name="settings_rules_listed_not_answered">答录机不接听这些联系人的来电</string>
+    <string name="settings_rules_listed_answered">答录机接听这些联系人的来电</string>
+    <string name="settings_rules_remove">移除 %1$s</string>
+    <string name="settings_rules_add">添加联系人</string>
+    <string name="settings_rules_others_heading">其他人</string>
+    <string name="settings_rules_others_title">通讯录以外的号码</string>
+    <string name="settings_rules_others_summary">也包括隐藏号码</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">开启“普通电话”和“自动录音”后，这里的选择也决定哪些通话会录音。</string>
+    <string name="settings_rules_foot_phone_off">开启“普通电话”后，这里的选择也决定哪些通话会录音。</string>
+    <string name="settings_rules_foot_asks">开启“自动录音”后，这里的选择也决定哪些通话会录音。</string>
+    <string name="settings_rules_foot_tracked">电话响铃时，JemRec 会查询对方是谁，在这里排除的通话不会留下录音。如果查询失败，通话仍会录音。</string>
+    <string name="settings_rules_foot_untracked">通话结束后，JemRec 才能从通话记录中得知对方是谁。所以在这里排除的通话仍会先录音，等通话结束时删除，不会保存。如果通话记录中没有这次通话，或者通话期间有其他来电，录音就会留下来。</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">需要 Android 14 或更高版本</string>
+    <string name="settings_messengers_none">没有安装支持的应用</string>
+    <string name="settings_messengers_off">已关闭</string>
+    <string name="settings_messengers_cannot">这部手机无法录制 %1$s 的通话：手机的 Android 版本不允许录音服务获取其他应用的通话声音。Android 14 及更高版本才允许。</string>
+    <string name="settings_messengers_not_here">这部手机上没有安装 %1$s。</string>
+    <string name="settings_messengers_apps_heading">录制以下应用的通话</string>
+    <string name="settings_messengers_names_heading">对方姓名</string>
+    <string name="settings_messengers_names_title">显示对方是谁</string>
+    <string name="settings_messengers_names_summary">从各应用的通话通知中获取</string>
+    <string name="settings_messengers_foot_both_sides">和普通电话一样，双方的声音都会录下来。每个应用默认关闭，需要您自己开启。应用可以禁止通话录音，Android 会遵守这一限制。这些录音在“录音”中，带有应用的图标。“录制谁的通话”对聊天应用无效，是否录音只看各应用的开关。</string>
+    <string name="settings_messengers_foot_names">这些不是普通电话，所以 JemRec 不会查询通话记录，只能从应用自己的通话通知得知对方是谁。读取通知需要通知使用权，Android 授权时会包括所有通知，但 JemRec 只保留这些应用的通话通知中对方的姓名。</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">正在检查录音服务</string>
+    <string name="settings_recorder_running">录音服务正在运行</string>
+    <string name="settings_recorder_not_running">录音服务未运行</string>
+    <string name="settings_diagnostics_adb_open">ADB 会话已打开。只有启动录音服务时才需要。</string>
+    <string name="settings_diagnostics_adb_none">没有 ADB 会话。这是正常的：只有启动录音服务时才需要，启动后录音服务可以独立运行。</string>
+    <string name="settings_diagnostics_self_test">自检</string>
+    <string name="settings_diagnostics_start">启动录音服务</string>
+    <string name="settings_diagnostics_report_title">复制报告</string>
+    <string name="settings_diagnostics_report_summary">手机信息和上次通话的录音情况，用于在 GitHub 上反馈问题。不含姓名和号码</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">保持调试开启</string>
+    <string name="settings_off_hide">隐藏{developer_options}</string>
+    <string name="settings_off_all">关闭所有调试</string>
+    <string name="settings_off_label_switches">同时关闭：</string>
+    <string name="settings_off_label_back">重新开启：</string>
+    <string name="settings_off_switches_nothing">无</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}、{usb_debugging}</string>
+    <string name="settings_off_back_instantly">随时随地，立即生效</string>
+    <string name="settings_off_back_anywhere">随时随地，约 15 秒</string>
+    <string name="settings_off_back_wifi">需要 WLAN，约 15 秒</string>
+    <string name="settings_off_remind_title">提醒我</string>
+    <string name="settings_off_remind_summary">关闭一小时后，如果 JemRec 仍未开启，会通知您</string>
+    <string name="settings_off_foot_banks">开启“{developer_options}”或调试时，有些银行应用无法打开。请先试试“隐藏{developer_options}”；如果银行应用仍然打不开，再选择“关闭所有调试”。重新开启 JemRec 时，之前一起关闭的项目也会重新开启。</string>
+    <string name="settings_off_foot_wireless">JemRec 运行时，“{wireless_debugging}”是关闭的：JemRec 只在启动录音服务的几秒钟内开启。如果您自己开启了“{wireless_debugging}”，上面又选了后两种方式之一，就会随 JemRec 一起关闭。</string>
+    <string name="settings_off_foot_port">手机重启之前，调试端口 %1$s 会一直打开，JemRec 关闭时也一样，除非选择“关闭所有调试”。</string>
+    <string name="settings_off_foot_port_unnamed">手机重启之前，调试端口会一直打开，JemRec 关闭时也一样，除非选择“关闭所有调试”。</string>
+    <string name="settings_off_foot_no_wifi">开启“没有 WLAN 也能启动”后，JemRec 关闭时调试端口 %1$s 仍会保持打开，除非选择“关闭所有调试”。</string>
+    <string name="settings_off_foot_no_wifi_unnamed">开启“没有 WLAN 也能启动”后，JemRec 关闭时调试端口仍会保持打开，除非选择“关闭所有调试”。</string>
+    <string name="settings_off_foot_away">选择“关闭所有调试”后，如果想在没有 WLAN 的地方重新开启 JemRec，请在设置的“调试”中开启“没有 WLAN 也能启动”。</string>
+    <string name="settings_off_foot_next_time">JemRec 现在已关闭，新的选择会在下次关闭时生效。</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">三种主题功能完全一样，只是外观不同。</string>
+    <string name="settings_theme_memo_about">简洁清爽，一个大大的录音按钮</string>
+    <string name="settings_theme_deck_about">随身录音机，带液晶屏和 REC 键</string>
+    <string name="settings_theme_multitrack_about">音频编辑器，每个人一种颜色</string>
+    <string name="settings_theme_light_dark">浅色或深色</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light_summary">浅色</string>
+    <string name="settings_theme_dark_summary">深色</string>
+    <string name="settings_theme_system_summary">跟随系统</string>
+    <string name="settings_theme_follow">通知和快捷设置开关始终跟随系统的浅色或深色。</string>
+</resources>

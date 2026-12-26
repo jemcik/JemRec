@@ -151,7 +151,7 @@ android {
     // JemRec's own language page, from those folders.
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "uk")
+        localeFilters += listOf("en", "uk", "es", "it", "ja", "pt-rBR", "zh-rCN")
     }
 
     // Lint as a gate, not noise. Until 0.21 it ran on every build with its
@@ -223,6 +223,9 @@ android {
         // composables under Robolectric, which needs the app's resources.
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
+            // Gradle's own 512 MB no longer held the screens in seven
+            // languages: 17 tests ran out of it (1.26).
+            test.maxHeapSize = "2g"
             // Screenshots are compared against the PNGs committed under
             // app/src/test/screenshots, and a difference fails the build.
             // `./gradlew testDebugUnitTest -PrecordScreens=true` writes them

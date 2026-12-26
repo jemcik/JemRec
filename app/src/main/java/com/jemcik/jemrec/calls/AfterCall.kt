@@ -36,6 +36,7 @@ import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.recordings.WaveformCache
 import com.jemcik.jemrec.recordings.Waveforms
 import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import kotlin.math.abs
 
@@ -567,7 +568,7 @@ internal object AfterCall {
                 val missed = StoppedEarly.seconds(call.missedMs!!)
                 val stopped = if (parts > 1) counted(R.plurals.calls_early_text_parts, parts, who, length, parts, missed)
                 else words(R.string.calls_early_text, who, length, missed)
-                val text = stopped + if (silent(call)) " " + words(R.string.calls_early_silent) else ""
+                val text = sentences(stopped, if (silent(call)) words(R.string.calls_early_silent) else null)
                 builder.setContentTitle(words(R.string.calls_early_title))
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
@@ -602,7 +603,7 @@ internal object AfterCall {
                     MonoCallsSetting.of(context) -> words(R.string.calls_silent_why)
                     else -> words(R.string.calls_silent_why_mono)
                 }
-                val text = listOfNotNull(what, why, words(R.string.calls_silent_self_test)).joinToString(" ")
+                val text = sentences(what, why, words(R.string.calls_silent_self_test))
                 // One title, the last call or an earlier one: who is in the
                 // text and the call's time beside it (setWhen), and a "Last
                 // call" would go stale under a newer call's notice.
@@ -849,10 +850,10 @@ internal object AfterCall {
             // asks about is said (review of the fixes).
             val asked = results.count { it is DeleteResult.NeedsConsent }
             val failed = results.count { it is DeleteResult.Failed }
-            val rest = listOfNotNull(
+            val rest = sentences(
                 if (asked > 0) counted(R.plurals.calls_delete_needs_yes, asked) else null,
                 if (failed > 0) counted(R.plurals.calls_delete_failed, failed) else null,
-            ).joinToString(" ").ifEmpty { null }
+            ).ifEmpty { null }
             when {
                 // Nothing more moved: the Undo up stays, with why.
                 went.isEmpty() && before.isNotEmpty() -> moved(context, call, before, rest = rest)
@@ -919,12 +920,13 @@ internal object AfterCall {
             // "Moved to Recently deleted" whole in the source: the emulator
             // check waits for it in the shade (ScreenWordsTest).
             val of = recordingsOf(call).size
-            val text = when {
+            val moved = when {
                 pinned.size < of -> counted(R.plurals.calls_moved_some, pinned.size, pinned.size, of, Trash.DAYS)
                 of == 1 -> words(R.string.calls_moved_one, Trash.DAYS)
                 of == 2 -> words(R.string.calls_moved_both, Trash.DAYS)
                 else -> counted(R.plurals.calls_moved_all, of, of, Trash.DAYS)
-            } + rest?.let { " $it" }.orEmpty()
+            }
+            val text = sentences(moved, rest)
             val undo = receiver(context, ACTION_UNDO, call) {
                 putStringArrayListExtra(EXTRA_MOVED_NAMES, ArrayList(pinned.map { it.name }))
                 putExtra(EXTRA_MOVED_EXPIRIES, LongArray(pinned.size) { pinned[it].expiresSeconds ?: UNKNOWN })

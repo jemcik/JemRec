@@ -203,16 +203,21 @@ internal fun RecordingsNarrowing.tapped(chip: ListChip): RecordingsNarrowing = w
  */
 internal fun filterRecordings(recordings: List<Recording>, narrowing: RecordingsNarrowing): List<Recording> {
     val asked = questions(narrowing.chipsOn())
-    val q = narrowing.query.trim()
+    val q = typed(narrowing.query)
     return recordings.filter { r ->
         r.chipFacts().answers(asked) && (
-            q.isEmpty() ||
-                r.caller?.contains(q, ignoreCase = true) == true ||
-                r.number?.contains(q) == true ||
-                r.whenLabel.contains(q, ignoreCase = true)
+            q.isEmpty() || r.caller?.says(q) == true || r.number?.contains(q) == true || r.whenLabel.says(q)
             )
     }
 }
+
+/** What was typed to search for, its spaces plain. */
+private fun typed(query: String) = query.trim().replace('\u00A0', ' ')
+
+/** Whether [typed] is in this, case aside. A keyboard types a plain space,
+ *  and a day has one no line breaks at in half of JemRec's languages
+ *  ("23\u00A0dic", date_day): "23 dic" found nothing (1.26's review). */
+private fun String.says(typed: String) = replace('\u00A0', ' ').contains(typed, ignoreCase = true)
 
 /**
  * What the Calls tab is narrowed to: its chips and its search, apart from the
@@ -251,10 +256,9 @@ internal fun CallsNarrowing.tapped(chip: ListChip): CallsNarrowing = when (chip.
  *  its chips, then its search - the name as the row shows it, or the number. */
 internal fun filterCalls(calls: List<CallHistory.Call>, narrowing: CallsNarrowing): List<CallHistory.Call> {
     val asked = questions(narrowing.chipsOn())
-    val q = narrowing.query.trim()
+    val q = typed(narrowing.query)
     return calls.filter { call ->
-        call.chipFacts().answers(asked) &&
-            (q.isEmpty() || call.label.contains(q, ignoreCase = true) || call.number?.contains(q) == true)
+        call.chipFacts().answers(asked) && (q.isEmpty() || call.label.says(q) || call.number?.contains(q) == true)
     }
 }
 

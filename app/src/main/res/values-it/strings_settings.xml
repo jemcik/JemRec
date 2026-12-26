@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">Annulla</string>
+    <string name="settings_done">Fine</string>
+    <string name="settings_allow">Consenti</string>
+    <string name="settings_back">Indietro</string>
+    <string name="settings_switch_on">SÌ</string>
+    <string name="settings_switch_off">NO</string>
+    <string name="settings_notice_not_now">Non ora</string>
+    <string name="settings_tip_dismiss">Chiudi il suggerimento</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Mostra chi ha chiamato</string>
+    <string name="settings_who_text">Ogni registrazione mostrerà il nome e la foto del contatto, o il numero, e JemRec ti avviserà se una chiamata non è stata registrata. Serve l’accesso al registro chiamate e ai contatti. Vale anche per le registrazioni che hai già.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">Registrazione</string>
+    <string name="settings_automatic_title">Registra in automatico</string>
+    <string name="settings_automatic_on">Senza chiedere</string>
+    <string name="settings_automatic_off">Ti chiede con una notifica; si perdono i primi secondi</string>
+    <string name="settings_button_title">Pulsante Registra durante le chiamate</string>
+    <string name="settings_button_off">Ti chiede con un pulsante sullo schermo, non con una notifica</string>
+    <string name="settings_button_waits">Solo con «Registra in automatico» disattivato</string>
+    <string name="settings_button_refused">Non appare: serve «Mostra sopra altre app». Disattiva e riattiva</string>
+    <string name="settings_button_on">Resta sullo schermo finché non lo tocchi o la chiamata finisce</string>
+    <string name="settings_phone_title">Chiamate telefoniche</string>
+    <string name="settings_phone_recorded">Registrate. Disattiva se il telefono le registra già</string>
+    <string name="settings_phone_asked">JemRec ti chiede ogni volta. Disattiva se il telefono le registra già</string>
+    <string name="settings_phone_off">Non registrate</string>
+    <string name="settings_phone_off_messengers">Non registrate. Quelle delle app di messaggistica, sì</string>
+    <string name="settings_phone_off_machine">Non registrate. La segreteria raccoglie ancora i messaggi</string>
+    <string name="settings_nothing_recorded">Non verrà registrata nessuna chiamata</string>
+    <string name="settings_rules_title">Chi registrare</string>
+    <string name="settings_machine_title">Segreteria telefonica</string>
+    <string name="settings_messengers_title">Chiamate delle app di messaggistica</string>
+    <string name="settings_tracking_title">Rilevamento preciso delle chiamate</string>
+    <string name="settings_tracking_on">Registra dalla risposta e ignora le chiamate senza risposta</string>
+    <string name="settings_tracking_off">Registra dall’inizio, anche mentre squilla</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Disattivare anche la segreteria?</string>
+    <string name="settings_tracking_ask_text">Per rispondere, la segreteria telefonica ha bisogno del rilevamento preciso delle chiamate: se lo disattivi, si disattiva anche la segreteria. Se poi lo riattivi, la segreteria resta disattivata: riattivala in «Segreteria telefonica».</string>
+    <string name="settings_tracking_ask_both">Disattiva entrambi</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">Aspetto</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_language_title">Lingua</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">Riproduzione</string>
+    <string name="settings_play_title">Uscita audio</string>
+    <string name="settings_play_intro">Le cuffie e il Bluetooth, se collegati, hanno sempre la precedenza. Il pulsante del lettore cambia l’uscita solo per la registrazione che stai ascoltando.</string>
+    <string name="settings_play_loudspeaker">Altoparlante</string>
+    <string name="settings_play_both">Automatica: altoparlante o auricolare del telefono</string>
+    <string name="settings_play_earpiece">Auricolare del telefono</string>
+    <string name="settings_play_loudspeaker_detail">Avvicinare il telefono all’orecchio non cambia nulla</string>
+    <string name="settings_play_both_detail">Avvicina il telefono all’orecchio per usare l’auricolare, allontanalo per tornare all’altoparlante</string>
+    <string name="settings_play_earpiece_detail">Non passa mai automaticamente all’altoparlante</string>
+    <string name="settings_both_ears_title">Le due voci in entrambe le orecchie</string>
+    <string name="settings_both_ears_on">In ogni orecchio si sente tutta la chiamata</string>
+    <string name="settings_both_ears_off">Una voce per orecchio, come è stata registrata</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">Salvataggio</string>
+    <string name="settings_folder_title">Salva in</string>
+    <string name="settings_folder_default">Recordings, la cartella predefinita del telefono. Le registrazioni si aprono con qualsiasi app di gestione file o musicale.</string>
+    <string name="settings_folder_lost">Una cartella che hai scelto, ma a cui JemRec non può più accedere: forse è stata spostata o eliminata, la memoria esterna su cui si trovava è stata rimossa o l’autorizzazione è stata revocata. Finché non la scegli di nuovo, le nuove registrazioni vengono salvate nella cartella predefinita, Recordings, e quelle che si trovano nella tua non compaiono.</string>
+    <string name="settings_folder_chosen">Una cartella che hai scelto.</string>
+    <string name="settings_folder_change">Cambia</string>
+    <string name="settings_folder_use_default">Usa la predefinita</string>
+    <string name="settings_names_title">Nomi dei file</string>
+    <string name="settings_names_date">Data e ora</string>
+    <string name="settings_names_caller">Con il contatto</string>
+    <string name="settings_names_number">Con il numero di telefono</string>
+    <string name="settings_names_honor">Per l’app Telefono di Honor</string>
+    <string name="settings_names_needs_call_log">Serve l’accesso al registro chiamate. Finché manca, solo data e ora.</string>
+    <string name="settings_names_needs_folder">La cartella non è ancora %1$s</string>
+    <string name="settings_names_about_date">Quando è iniziata la chiamata, e se era in arrivo o in uscita.</string>
+    <string name="settings_names_about_caller">Data, ora e direzione della chiamata (in arrivo o in uscita), poi il nome del contatto o il numero: così è più facile trovare la registrazione in un’app di gestione file o su un computer.</string>
+    <string name="settings_names_about_number">Data, ora e direzione della chiamata (in arrivo o in uscita), poi il numero con il prefisso internazionale, anche se è un contatto: utile per i programmi che ordinano le registrazioni per numero. Se il numero è nascosto, non viene aggiunto altro. Le chiamate delle app di messaggistica non hanno un numero, quindi il nome finisce con quello dell’app.</string>
+    <string name="settings_names_about_honor">Il nome che usa il registratore di Honor. Così l’app Telefono di Honor mostra nella sua cronologia un pulsante per ascoltare la chiamata, purché le registrazioni siano in %1$s.</string>
+    <string name="settings_names_about_new_only">Vale solo per le nuove registrazioni: quelle che hai già mantengono il loro nome.</string>
+    <string name="settings_names_ask_call_log">Serve l’accesso al registro chiamate, per sapere con chi era ogni chiamata. Finché non lo consenti, il nome delle registrazioni è fatto solo di data e ora.</string>
+    <string name="settings_names_ask_folder">Le registrazioni non vengono ancora salvate in %1$s. Scegli quella cartella, poi tocca «%2$s» e «%3$s».</string>
+    <string name="settings_names_choose_folder">Scegli la cartella</string>
+    <string name="settings_quality_title">Qualità</string>
+    <string name="settings_quality_summary">%1$s, circa %2$s MB all’ora</string>
+    <string name="settings_quality_intro">Per le chiamate registrate da ora in poi. Le registrazioni che hai già non cambiano.</string>
+    <string name="settings_quality_smallest">Minima</string>
+    <string name="settings_quality_standard">Normale</string>
+    <string name="settings_quality_high">Alta</string>
+    <string name="settings_quality_highest">Massima</string>
+    <string name="settings_quality_detail">%1$s kbps, circa %2$s MB all’ora.</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps, circa %2$s MB all’ora. Le due voci potrebbero fondersi in una.</string>
+    <string name="settings_quality_detail_highest">%1$s kbps, circa %2$s MB all’ora, come tutte le registrazioni prima di JemRec 1.2.</string>
+    <string name="settings_old_title">Elimina automaticamente le registrazioni vecchie</string>
+    <string name="settings_short_title">Elimina automaticamente le chiamate brevi</string>
+    <string name="settings_auto_delete_intro">Le registrazioni che scegli di conservare non vengono mai eliminate. Quelle eliminate restano ancora per %1$s giorni in «Eliminate di recente».</string>
+    <string name="settings_old_never">Mai</string>
+    <string name="settings_old_6_months">Più vecchie di 6 mesi</string>
+    <string name="settings_old_1_year">Più vecchie di 1 anno</string>
+    <plurals name="settings_old_days">
+        <item quantity="one">Più vecchie di %1$s giorno</item>
+        <item quantity="many">Più vecchie di %1$s di giorni</item>
+        <item quantity="other">Più vecchie di %1$s giorni</item>
+    </plurals>
+    <string name="settings_short_off">Mai</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="one">Più brevi di %1$s secondo</item>
+        <item quantity="many">Più brevi di %1$s di secondi</item>
+        <item quantity="other">Più brevi di %1$s secondi</item>
+    </plurals>
+    <string name="settings_trash_title">Eliminate di recente</string>
+    <string name="settings_trash_empty">Nessuna registrazione</string>
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s registrazione, ripristinabile per %2$s giorni</item>
+        <item quantity="many">%1$s di registrazioni, ripristinabili per %2$s giorni</item>
+        <item quantity="other">%1$s registrazioni, ripristinabili per %2$s giorni</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">Notifiche e scorciatoie</string>
+    <string name="settings_after_call_title">Notifica dopo ogni chiamata</string>
+    <string name="settings_after_call_on">Con «Riproduci», «Condividi» ed «Elimina»</string>
+    <string name="settings_after_call_off">Solo se la registrazione è senza audio</string>
+    <string name="settings_tile_title">Riquadro Impostazioni rapide</string>
+    <string name="settings_tile_added">È già nel pannello Impostazioni rapide</string>
+    <string name="settings_tile_add">Attiva e disattiva la registrazione dal pannello. Tocca per aggiungere il riquadro.</string>
+    <string name="settings_tile_by_hand">Modifica il pannello Impostazioni rapide e trascina JemRec dove preferisci</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">Debug</string>
+    <string name="settings_off_title">Quando disattivi JemRec</string>
+    <string name="settings_no_wifi_title">Avvio senza Wi-Fi</string>
+    <string name="settings_no_wifi_off">Attiva JemRec senza Wi-Fi. Apre una porta di debug a ogni rete</string>
+    <string name="settings_no_wifi_waits">Aprirà una porta di debug al prossimo avvio di JemRec con il Wi-Fi</string>
+    <string name="settings_port_open">Porta %1$s aperta a ogni rete. A ogni riavvio serve il Wi-Fi</string>
+    <string name="settings_port_open_unnamed">Porta aperta a ogni rete. A ogni riavvio serve il Wi-Fi</string>
+    <string name="settings_port_opens_again">La porta %1$s si riapre quando attivi JemRec, con o senza Wi-Fi</string>
+    <string name="settings_port_opens_again_unnamed">La porta si riapre quando attivi JemRec, con o senza Wi-Fi</string>
+    <string name="settings_port_not_opened">La porta %1$s non si è aperta. JemRec riprova dopo un riavvio</string>
+    <string name="settings_port_not_opened_unnamed">La porta non si è aperta. JemRec riprova dopo un riavvio</string>
+    <string name="settings_port_closing">La porta %1$s resta aperta fino al ritorno del Wi-Fi o al riavvio</string>
+    <string name="settings_port_closing_unnamed">La porta resta aperta fino al ritorno del Wi-Fi o al riavvio</string>
+    <string name="settings_port_closing_shut">La porta %1$s si apre con il debug finché non torna il Wi-Fi</string>
+    <string name="settings_port_closing_shut_unnamed">La porta si apre con il debug finché non torna il Wi-Fi</string>
+    <string name="settings_port_not_closed">La porta %1$s non si è chiusa. Resta aperta fino al riavvio</string>
+    <string name="settings_port_not_closed_unnamed">La porta non si è chiusa. Resta aperta fino al riavvio</string>
+    <string name="settings_port_not_closed_shut">La porta %1$s non si è chiusa. Fino al riavvio si riapre con il debug</string>
+    <string name="settings_port_not_closed_shut_unnamed">La porta non si è chiusa. Fino al riavvio si riapre con il debug</string>
+    <string name="settings_port_theirs">La porta %1$s non è di JemRec: aperta a ogni rete fino al riavvio</string>
+    <string name="settings_port_theirs_unnamed">La porta non è di JemRec: aperta a ogni rete fino al riavvio</string>
+    <string name="settings_port_theirs_shut">La porta %1$s non è di JemRec. Fino al riavvio si apre con il debug</string>
+    <string name="settings_port_theirs_shut_unnamed">La porta non è di JemRec. Fino al riavvio si apre con il debug</string>
+    <string name="settings_hide_title">Nascondi la notifica di debug</string>
+    <string name="settings_hide_summary">«{usb_debugging}» resta attivo e un computer autorizzato può usarlo</string>
+    <string name="settings_grant_no_answer">Il registratore non ha risposto. Riprova quando è in funzione</string>
+    <string name="settings_grant_refused">Non attivato: Android non lo ha consentito</string>
+    <string name="settings_paired_title">Mantieni JemRec accoppiato</string>
+    <string name="settings_paired_refused">Modifica non riuscita: Android non l’ha consentita</string>
+    <string name="settings_paired_turns_on">Si attiverà quando il registratore torna in funzione</string>
+    <string name="settings_paired_turns_off">Si disattiverà quando il registratore torna in funzione</string>
+    <string name="settings_paired_on">Accoppiamenti e PC non scadono. Se disattivi, perdi subito i vecchi</string>
+    <plurals name="settings_paired_off">
+        <item quantity="one">L’accoppiamento scade dopo %1$s giorno: poi va rifatto</item>
+        <item quantity="many">L’accoppiamento scade dopo %1$s di giorni: poi va rifatto</item>
+        <item quantity="other">L’accoppiamento scade dopo %1$s giorni: poi va rifatto</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">Le tue impostazioni</string>
+    <string name="settings_file_title">Esporta o importa impostazioni</string>
+    <string name="settings_file_summary">Per un nuovo telefono o dopo aver reinstallato JemRec</string>
+    <plurals name="settings_file_left">
+        <item quantity="one">Qui resta %1$s cosa da fare</item>
+        <item quantity="many">Qui restano %1$s di cose da fare</item>
+        <item quantity="other">Qui restano %1$s cose da fare</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">Risoluzione dei problemi</string>
+    <string name="settings_survive_title">Avvio all’accensione del telefono</string>
+    <string name="settings_survive_summary">Consenti JemRec in «%1$s»: si avvia con il telefono e resta in funzione</string>
+    <string name="settings_survive_summary_any">Consenti JemRec nelle impostazioni di avvio delle app: si avvia con il telefono e resta in funzione</string>
+    <string name="settings_mono_title">Chiamate telefoniche in mono</string>
+    <string name="settings_mono_on">Le due voci in un canale. Disattiva se non si sente nulla</string>
+    <string name="settings_mono_off">Attiva se nelle chiamate telefoniche si sente solo la tua voce</string>
+    <string name="settings_diagnostics_title">Diagnostica</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">Ricomincia da zero</string>
+    <string name="settings_fresh_summary">Configura di nuovo JemRec dal primo passaggio. Le tue registrazioni restano.</string>
+    <string name="settings_fresh_ask_title">Ricominciare da zero?</string>
+    <string name="settings_fresh_confirm">Ricomincia da zero</string>
+    <string name="settings_fresh_does">JemRec rinuncerà alle autorizzazioni che gli hai dato, disattiverà «{wireless_debugging}», dimenticherà l’accoppiamento e fermerà il registratore.</string>
+    <string name="settings_fresh_does_12">JemRec disattiverà «{wireless_debugging}», dimenticherà l’accoppiamento e fermerà il registratore.</string>
+    <string name="settings_fresh_setup">La configurazione ripartirà dal primo passaggio.</string>
+    <string name="settings_fresh_permissions_12">Su Android 12 un’app non può rinunciare da sola alle autorizzazioni che le hai dato. Se vuoi toglierle, fallo nelle impostazioni di Android: «{app_info}», «{permissions}».</string>
+    <string name="settings_fresh_stays">Quello che JemRec ha ottenuto tramite il debug (modificare le impostazioni e accedere alle notifiche) resta finché non disinstalli JemRec, ma non verrà usato finché non configuri di nuovo l’app.</string>
+    <string name="settings_fresh_closes">L’app si chiuderà. Riaprila per configurarla.</string>
+    <string name="settings_fresh_recordings">Le tue registrazioni NON vengono eliminate.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">Informazioni</string>
+    <string name="settings_version_title">Versione di JemRec</string>
+    <string name="settings_newest_title">Ultima versione</string>
+    <string name="settings_newest_summary">Si apre su GitHub, nel browser</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">Vale per le registrazioni solo se attivi «Chiamate telefoniche»</string>
+    <string name="settings_rules_row_asks">Vale per le registrazioni solo se attivi «Registra in automatico»</string>
+    <string name="settings_rules_row_every">Tutte le chiamate</string>
+    <string name="settings_rules_row_contacts">Solo i tuoi contatti</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">Tutti tranne %1$s contatto</item>
+        <item quantity="many">Tutti tranne %1$s di contatti</item>
+        <item quantity="other">Tutti tranne %1$s contatti</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">Solo i tuoi contatti, tranne %1$s</item>
+        <item quantity="many">Solo i tuoi contatti, tranne %1$s</item>
+        <item quantity="other">Solo i tuoi contatti, tranne %1$s</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">Solo i numeri che non hai nei contatti</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s contatto e i numeri che non hai nei contatti</item>
+        <item quantity="many">%1$s di contatti e i numeri che non hai nei contatti</item>
+        <item quantity="other">%1$s contatti e i numeri che non hai nei contatti</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">Solo %1$s contatto</item>
+        <item quantity="many">Solo %1$s di contatti</item>
+        <item quantity="other">Solo %1$s contatti</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">Le chiamate telefoniche non vengono registrate, quindi per ora questa scelta decide solo a chi risponde la segreteria telefonica, se è attiva.</string>
+    <string name="settings_rules_asks">JemRec ti chiede ogni volta se registrare, quindi per ora questa scelta serve solo a decidere a chi risponde la segreteria telefonica, se è attiva.</string>
+    <string name="settings_rules_every">Vengono registrate tutte le chiamate.</string>
+    <string name="settings_rules_contacts">Vengono registrate le chiamate con i tuoi contatti. Quelle con altri numeri, no.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">Vengono registrate tutte le chiamate, tranne quelle con %1$s contatto.</item>
+        <item quantity="many">Vengono registrate tutte le chiamate, tranne quelle con %1$s di contatti.</item>
+        <item quantity="other">Vengono registrate tutte le chiamate, tranne quelle con %1$s contatti.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">Vengono registrate le chiamate con i tuoi contatti, tranne %1$s contatto. Quelle con altri numeri, no.</item>
+        <item quantity="many">Vengono registrate le chiamate con i tuoi contatti, tranne %1$s di contatti. Quelle con altri numeri, no.</item>
+        <item quantity="other">Vengono registrate le chiamate con i tuoi contatti, tranne %1$s contatti. Quelle con altri numeri, no.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Vengono registrate solo le chiamate con i numeri che non hai nei contatti.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">Vengono registrate le chiamate con %1$s contatto e con i numeri che non hai nei contatti.</item>
+        <item quantity="many">Vengono registrate le chiamate con %1$s di contatti e con i numeri che non hai nei contatti.</item>
+        <item quantity="other">Vengono registrate le chiamate con %1$s contatti e con i numeri che non hai nei contatti.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="one">Vengono registrate solo le chiamate con %1$s contatto.</item>
+        <item quantity="many">Vengono registrate solo le chiamate con %1$s di contatti.</item>
+        <item quantity="other">Vengono registrate solo le chiamate con %1$s contatti.</item>
+    </plurals>
+    <string name="settings_rules_nothing">Con queste scelte non verrà registrata nessuna chiamata.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">Nessuna chiamata è esclusa. Per escluderne alcune (per esempio registrare solo i tuoi contatti, o tutti tranne qualcuno), JemRec deve poter leggere il registro chiamate e i contatti: così sa con chi è ogni chiamata.</string>
+    <string name="settings_rules_needs_access_machine">Per farlo, JemRec deve poter leggere il registro chiamate e i contatti: così sa chi sta chiamando.</string>
+    <string name="settings_rules_machine_waits">Finché non può leggerli, la segreteria non risponde a nessuno.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">I tuoi contatti</string>
+    <string name="settings_rules_choice_all">Tutti</string>
+    <string name="settings_rules_choice_all_but">Tranne</string>
+    <string name="settings_rules_choice_only">Solo</string>
+    <string name="settings_rules_choice_none">Nessuno</string>
+    <string name="settings_rules_add_left_out">Aggiungi i contatti di cui non vuoi registrare le chiamate.</string>
+    <string name="settings_rules_add_recorded">Aggiungi i contatti di cui vuoi registrare le chiamate.</string>
+    <string name="settings_rules_listed_left_out">Le chiamate con questi contatti non vengono registrate</string>
+    <string name="settings_rules_listed_recorded">Le chiamate con questi contatti vengono registrate</string>
+    <string name="settings_rules_add_not_answered">Aggiungi i contatti a cui la segreteria non deve rispondere.</string>
+    <string name="settings_rules_add_answered">Aggiungi i contatti a cui la segreteria deve rispondere.</string>
+    <string name="settings_rules_listed_not_answered">La segreteria non risponderà a questi contatti</string>
+    <string name="settings_rules_listed_answered">La segreteria risponderà a questi contatti</string>
+    <string name="settings_rules_remove">Rimuovi %1$s</string>
+    <string name="settings_rules_add">Aggiungi un contatto</string>
+    <string name="settings_rules_others_heading">Tutti gli altri</string>
+    <string name="settings_rules_others_title">Numeri che non hai nei contatti</string>
+    <string name="settings_rules_others_summary">E i numeri nascosti</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">Se attivi «Chiamate telefoniche» e «Registra in automatico», queste scelte decidono anche quali chiamate vengono registrate.</string>
+    <string name="settings_rules_foot_phone_off">Se attivi «Chiamate telefoniche», queste scelte decidono anche quali chiamate vengono registrate.</string>
+    <string name="settings_rules_foot_asks">Se attivi «Registra in automatico», queste scelte decidono anche quali chiamate vengono registrate.</string>
+    <string name="settings_rules_foot_tracked">JemRec controlla con chi è la chiamata mentre il telefono squilla. Se qui l’hai esclusa, non resta nessuna registrazione. Se non riesce a saperlo, la chiamata viene registrata.</string>
+    <string name="settings_rules_foot_untracked">Con chi era una chiamata si sa solo quando finisce, dal registro chiamate. Per questo una chiamata esclusa qui viene comunque registrata ed eliminata appena finisce, prima di essere salvata. Se non compare nel registro, o se nel frattempo è arrivata un’altra chiamata, la registrazione resta.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Serve Android 14 o successivo</string>
+    <string name="settings_messengers_none">Nessuna delle app supportate è installata</string>
+    <string name="settings_messengers_off">Non registrate</string>
+    <string name="settings_messengers_cannot">Su questo telefono non si possono registrare le chiamate di %1$s: la sua versione di Android non permette al registratore di copiare l’audio delle chiamate di un’altra app. È possibile da Android 14.</string>
+    <string name="settings_messengers_not_here">Su questo telefono non c’è %1$s.</string>
+    <string name="settings_messengers_apps_heading">Registra le chiamate di</string>
+    <string name="settings_messengers_names_heading">Chi chiama</string>
+    <string name="settings_messengers_names_title">Mostra chi ha chiamato</string>
+    <string name="settings_messengers_names_summary">Dalla notifica di chiamata di ogni app</string>
+    <string name="settings_messengers_foot_both_sides">Vengono registrate tutte e due le voci, come nelle chiamate telefoniche. All’inizio tutte le app sono disattivate: attiva quelle che vuoi registrare. Un’app può impedire la registrazione delle sue chiamate, e Android rispetta questa scelta. Trovi queste registrazioni in «Registrazioni», con l’icona dell’app. «Chi registrare» non vale per queste chiamate: conta solo l’interruttore di ogni app.</string>
+    <string name="settings_messengers_foot_names">Non sono chiamate telefoniche, quindi JemRec non le cerca nel registro chiamate: solo la notifica di chiamata dell’app dice con chi era. Per leggerla serve l’accesso alle notifiche, che Android concede solo per tutte le app insieme. JemRec conserva solo il nome di chi chiama, e solo dalle notifiche di chiamata di queste app.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">Controllo del registratore</string>
+    <string name="settings_recorder_running">Registratore in funzione</string>
+    <string name="settings_recorder_not_running">Registratore fermo</string>
+    <string name="settings_diagnostics_adb_open">Sessione ADB aperta. Serve solo per avviare il registratore.</string>
+    <string name="settings_diagnostics_adb_none">Nessuna sessione ADB. È normale: serve solo ad avviare il registratore.</string>
+    <string name="settings_diagnostics_self_test">Autotest</string>
+    <string name="settings_diagnostics_start">Avvia registratore</string>
+    <string name="settings_diagnostics_report_title">Copia il rapporto</string>
+    <string name="settings_diagnostics_report_summary">Dati sul telefono e sull’ultima registrazione, per una segnalazione su GitHub. Senza nomi né numeri</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">Lascia attivo il debug</string>
+    <string name="settings_off_hide">Nascondi {developer_options}</string>
+    <string name="settings_off_all">Disattiva tutto il debug</string>
+    <string name="settings_off_label_switches">Disattiva anche:</string>
+    <string name="settings_off_label_back">Lo riattivi:</string>
+    <string name="settings_off_switches_nothing">nulla</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">subito, ovunque</string>
+    <string name="settings_off_back_anywhere">ovunque, circa 15 s</string>
+    <string name="settings_off_back_wifi">con Wi-Fi, circa 15 s</string>
+    <string name="settings_off_remind_title">Ricordamelo</string>
+    <string name="settings_off_remind_summary">Una notifica dopo un’ora, se JemRec è ancora disattivato</string>
+    <string name="settings_off_foot_banks">Alcune app bancarie non si aprono se sul telefono è attivo il menu «{developer_options}» o il debug. Prova prima «Nascondi {developer_options}»; se l’app della tua banca continua a non aprirsi, scegli «Disattiva tutto il debug». Quando riattivi JemRec, si riattiva anche quello che aveva disattivato.</string>
+    <string name="settings_off_foot_wireless">L’interruttore «{wireless_debugging}» è disattivato mentre JemRec funziona: JemRec lo attiva solo per i pochi secondi che servono ad avviare il registratore. Se lo attivi tu, le ultime due opzioni lo disattivano.</string>
+    <string name="settings_off_foot_port">La porta di debug %1$s resta aperta fino al riavvio del telefono, anche con JemRec disattivato, a meno che tu non scelga «Disattiva tutto il debug».</string>
+    <string name="settings_off_foot_port_unnamed">La porta di debug resta aperta fino al riavvio del telefono, anche con JemRec disattivato, a meno che tu non scelga «Disattiva tutto il debug».</string>
+    <string name="settings_off_foot_no_wifi">Con «Avvio senza Wi-Fi» attivato, la porta di debug %1$s resta aperta anche quando JemRec è disattivato, a meno che tu non scelga «Disattiva tutto il debug».</string>
+    <string name="settings_off_foot_no_wifi_unnamed">Con «Avvio senza Wi-Fi» attivato, la porta di debug di JemRec resta aperta anche quando JemRec è disattivato, a meno che tu non scelga «Disattiva tutto il debug».</string>
+    <string name="settings_off_foot_away">Se scegli «Disattiva tutto il debug» e vuoi poter riattivare JemRec dove non c’è il Wi-Fi, attiva «Avvio senza Wi-Fi» in «Impostazioni», nel gruppo «Debug».</string>
+    <string name="settings_off_foot_next_time">Ora JemRec è disattivato, quindi una nuova scelta varrà dalla prossima volta che lo disattivi.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">Funzionano tutti e tre allo stesso modo: cambia solo l’aspetto.</string>
+    <string name="settings_theme_memo_about">Semplice, con un solo grande pulsante</string>
+    <string name="settings_theme_deck_about">Registratore tascabile, LCD e tasto REC</string>
+    <string name="settings_theme_multitrack_about">Editor audio, un colore per persona</string>
+    <string name="settings_theme_light_dark">Chiaro o scuro</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light_summary">chiaro</string>
+    <string name="settings_theme_dark_summary">scuro</string>
+    <string name="settings_theme_system_summary">come il sistema</string>
+    <string name="settings_theme_follow">Le notifiche e il riquadro delle Impostazioni rapide seguono sempre il tema del telefono.</string>
+</resources>

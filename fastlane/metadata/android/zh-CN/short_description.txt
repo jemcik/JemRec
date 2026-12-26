@@ -1,0 +1,1 @@
+录制普通电话以及 WhatsApp、Telegram、Viber、Meet 通话，双方声音都有，无需 root

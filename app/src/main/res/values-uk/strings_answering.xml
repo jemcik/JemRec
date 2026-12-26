@@ -72,7 +72,7 @@
     <string name="answer_sim_title">На якій SIM-карті відповідати</string>
     <string name="answer_sim_both">Обидві SIM-карти</string>
     <string name="answer_sim_unnamed">SIM</string>
-    <string name="answer_longest_title">Найдовше повідомлення</string>
+    <string name="answer_longest_title">Скільки може тривати повідомлення</string>
     <string name="answer_longest_value">%1$s, потім завершує виклик</string>
     <string name="answer_longest_value_no_limit">Без обмеження – завершує виклик після %1$s секунд тиші</string>
     <string name="answer_longest_text_beep">Скільки можна говорити після сигналу, перш ніж JemRec завершить виклик і збереже повідомлення.</string>
@@ -142,7 +142,7 @@
     <string name="answer_test_asking">Рекордер повідомляє результат…</string>
     <string name="answer_test_waiting">Чекає на виклик до %1$s</string>
     <string name="answer_test_playing">Тест – у виклику звучить ваше привітання</string>
-    <string name="answer_test_none">На цьому телефоні ще не тестовано</string>
+    <string name="answer_test_none">На цьому телефоні ще не перевірено</string>
     <string name="answer_result_works">Працює: %1$s</string>
     <string name="answer_result_likely">Майже напевно працює: %1$s</string>
     <string name="answer_result_fails">Не працює: %1$s</string>
@@ -174,10 +174,10 @@
 
     <!-- A row shown only when a test found that a caller's message would not be recorded. -->
     <string name="answer_messages_title">Повідомлення</string>
-    <string name="answer_messages_stopped">Під час тесту запис зупинився (%1$s).</string>
-    <string name="answer_messages_silent">У тесті після вашого привітання в записі тиша (%1$s).</string>
+    <string name="answer_messages_stopped">Запис у тесті зупинився (%1$s).</string>
+    <string name="answer_messages_silent">Після привітання тиша (%1$s).</string>
     <string name="answer_messages_stopped_no_mono">Під час тесту запис зупинився (%1$s), а записувати виклик у моно цей телефон відмовився.</string>
-    <string name="answer_messages_silent_no_mono">У тесті після вашого привітання в записі тиша (%1$s), а записувати виклик у моно цей телефон відмовився.</string>
+    <string name="answer_messages_silent_no_mono">Після привітання тиша (%1$s), а в моно цей телефон не записує.</string>
     <string name="answer_messages_mono_not_used">«Телефонні виклики в моно» для таких викликів не діє.</string>
     <string name="answer_messages_mono_on">Увімкніть «Телефонні виклики в моно» й повторіть тест.</string>
     <string name="answer_messages_mono_off">Вимкніть «Телефонні виклики в моно» й повторіть тест.</string>
@@ -196,7 +196,7 @@
         <item quantity="other">Відповідає на неприйняті виклики через %1$s секунди</item>
     </plurals>
     <string name="answer_carrier_unknown">Оператор не повідомив</string>
-    <string name="answer_carrier_text">Голосова пошта оператора приймає виклики, на які ніхто не відповів, через свій проміжок часу. JemRec має відповісти раніше.</string>
+    <string name="answer_carrier_text">Голосова пошта оператора приймає виклики, на які ніхто не відповів, через певний час. JemRec має відповісти раніше.</string>
     <string name="answer_carrier_text_ask">JemRec може дізнатися цей час в оператора.</string>
     <string name="answer_carrier_text_wait">JemRec може дізнатися цей час в оператора й установити найдовший, який той дозволяє, – 30 секунд. Тоді голосова пошта оператора й далі прийматиме виклики, на які JemRec не відповів. Це налаштування оператора, тому воно залишиться, навіть якщо видалити JemRec.</string>
     <string name="answer_carrier_wait">Чекати 30 секунд</string>
@@ -231,10 +231,10 @@
         <item quantity="other">Через %1$s секунди – після оновлення повторіть тест</item>
     </plurals>
     <plurals name="answer_summary_after_untested">
-        <item quantity="one">Через %1$s секунду – на цьому телефоні ще не тестовано</item>
-        <item quantity="few">Через %1$s секунди – на цьому телефоні ще не тестовано</item>
-        <item quantity="many">Через %1$s секунд – на цьому телефоні ще не тестовано</item>
-        <item quantity="other">Через %1$s секунди – на цьому телефоні ще не тестовано</item>
+        <item quantity="one">Через %1$s секунду – на цьому телефоні ще не перевірено</item>
+        <item quantity="few">Через %1$s секунди – на цьому телефоні ще не перевірено</item>
+        <item quantity="many">Через %1$s секунд – на цьому телефоні ще не перевірено</item>
+        <item quantity="other">Через %1$s секунди – на цьому телефоні ще не перевірено</item>
     </plurals>
     <plurals name="answer_summary_strangers">
         <item quantity="one">Через %1$s секунду, незнайомим – одразу</item>
@@ -249,10 +249,10 @@
         <item quantity="other">Через %1$s секунди, незнайомим – одразу. Після оновлення повторіть тест</item>
     </plurals>
     <plurals name="answer_summary_strangers_untested">
-        <item quantity="one">Через %1$s секунду, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
-        <item quantity="few">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
-        <item quantity="many">Через %1$s секунд, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
-        <item quantity="other">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не тестовано</item>
+        <item quantity="one">Через %1$s секунду, незнайомим – одразу. На цьому телефоні ще не перевірено</item>
+        <item quantity="few">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не перевірено</item>
+        <item quantity="many">Через %1$s секунд, незнайомим – одразу. На цьому телефоні ще не перевірено</item>
+        <item quantity="other">Через %1$s секунди, незнайомим – одразу. На цьому телефоні ще не перевірено</item>
     </plurals>
 
     <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->

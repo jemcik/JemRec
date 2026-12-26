@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">キャンセル</string>
+    <string name="settings_done">完了</string>
+    <string name="settings_allow">許可</string>
+    <string name="settings_back">戻る</string>
+    <string name="settings_switch_on">ON</string>
+    <string name="settings_switch_off">OFF</string>
+    <string name="settings_notice_not_now">後で</string>
+    <string name="settings_tip_dismiss">ヒントを閉じる</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">相手の名前を表示</string>
+    <string name="settings_who_text">録音に連絡先の名前と写真、または番号を表示し、録音されなかった通話があればお知らせします。通話履歴と連絡先の権限が必要です。これまでの録音にも適用されます。</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">録音</string>
+    <string name="settings_automatic_title">自動録音</string>
+    <string name="settings_automatic_on">確認せずに録音します</string>
+    <string name="settings_automatic_off">通話が始まると通知で確認します。最初の数秒は録音されません</string>
+    <string name="settings_button_title">通話画面に録音ボタンを表示</string>
+    <string name="settings_button_off">ポップアップ通知の代わりに、通話画面のボタンで確認します</string>
+    <string name="settings_button_waits">「自動録音」がオフのときだけ使います</string>
+    <string name="settings_button_refused">他のアプリの上に表示する許可が必要です。一度オフにして再度オンに</string>
+    <string name="settings_button_on">選択するか通話が終わるまで、通話画面に表示されます</string>
+    <string name="settings_phone_title">通常の電話を録音</string>
+    <string name="settings_phone_recorded">録音します。本体の機能で録音する場合はオフに</string>
+    <string name="settings_phone_asked">録音するか確認します。本体の機能で録音する場合はオフに</string>
+    <string name="settings_phone_off">録音しません</string>
+    <string name="settings_phone_off_messengers">録音しません。メッセージアプリの通話は録音します</string>
+    <string name="settings_phone_off_machine">録音しません。留守番電話の伝言は録音します</string>
+    <string name="settings_nothing_recorded">通話は一切録音されません</string>
+    <string name="settings_rules_title">録音する相手</string>
+    <string name="settings_machine_title">留守番電話</string>
+    <string name="settings_messengers_title">メッセージアプリの通話</string>
+    <string name="settings_tracking_title">通話状態を正確に検出</string>
+    <string name="settings_tracking_on">電話がつながってから録音を始めます。つながらなかった通話は録音しません</string>
+    <string name="settings_tracking_off">呼び出し中から録音を始めるため、呼び出し音も録音されます</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">留守番電話もオフにしますか？</string>
+    <string name="settings_tracking_ask_text">留守番電話の応答には「通話状態を正確に検出」が必要なため、留守番電話も一緒にオフになります。「通話状態を正確に検出」をオンに戻しても、留守番電話はオフのままです。使うときは「留守番電話」でオンにしてください。</string>
+    <string name="settings_tracking_ask_both">両方オフにする</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">表示</string>
+    <string name="settings_theme_title">テーマ</string>
+    <string name="settings_language_title">言語</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">再生</string>
+    <string name="settings_play_title">録音の再生先</string>
+    <string name="settings_play_intro">ヘッドホンや Bluetooth 機器を接続しているときは、常にそちらで再生します。プレーヤーのボタンで切り替わるのは再生中の録音だけで、次の録音からはここでの設定に戻ります。</string>
+    <string name="settings_play_loudspeaker">スピーカー</string>
+    <string name="settings_play_both">スピーカー（耳に当てると受話口）</string>
+    <string name="settings_play_earpiece">受話口</string>
+    <string name="settings_play_loudspeaker_detail">耳に当てても切り替わりません</string>
+    <string name="settings_play_both_detail">耳に当てると受話口、離すとスピーカーです</string>
+    <string name="settings_play_earpiece_detail">自動でスピーカーに切り替わることはありません</string>
+    <string name="settings_both_ears_title">自分と相手の声を両耳で再生</string>
+    <string name="settings_both_ears_on">左右どちらの耳でも両方の声が聞こえます</string>
+    <string name="settings_both_ears_off">録音されたとおり、自分の声と相手の声が左右に分かれて聞こえます</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">保存</string>
+    <string name="settings_folder_title">保存先</string>
+    <string name="settings_folder_default">標準の Recordings フォルダです。ファイル管理アプリや音楽アプリで開けます。</string>
+    <string name="settings_folder_lost">選択したフォルダですが、アクセスできなくなっています。フォルダの移動や削除、ストレージの取り外し、アクセス権の取り消しなどが考えられます。フォルダを選び直すまで、新しい録音は標準の Recordings フォルダに保存され、元のフォルダにある録音は表示されません。</string>
+    <string name="settings_folder_chosen">選択したフォルダです。</string>
+    <string name="settings_folder_change">変更</string>
+    <string name="settings_folder_use_default">標準に戻す</string>
+    <string name="settings_names_title">ファイル名</string>
+    <string name="settings_names_date">日時</string>
+    <string name="settings_names_caller">日時と相手</string>
+    <string name="settings_names_number">日時と電話番号</string>
+    <string name="settings_names_honor">Honor の電話アプリ用</string>
+    <string name="settings_names_needs_call_log">通話履歴の権限が必要です。許可するまで、ファイル名は日時だけになります。</string>
+    <string name="settings_names_needs_folder">保存先がまだ %1$s になっていません</string>
+    <string name="settings_names_about_date">通話が始まった日時と、着信か発信かが入ります。</string>
+    <string name="settings_names_about_caller">日時と着信・発信の区別に加えて、連絡先の名前か番号が入ります。ファイル管理アプリやパソコンで探しやすくなります。</string>
+    <string name="settings_names_about_number">日時と着信・発信の区別に加えて、国番号付きの電話番号が入ります（連絡先にある相手も番号になります）。録音を番号で整理するソフト向けです。非通知の場合は番号が入りません。メッセージアプリの通話には番号がないため、最後にアプリ名が入ります。</string>
+    <string name="settings_names_about_honor">Honor 純正の通話録音と同じ形式の名前になります。録音が %1$s にあれば、Honor の電話アプリの通話履歴に再生ボタンが表示されます。</string>
+    <string name="settings_names_about_new_only">新しい録音だけに適用されます。これまでの録音の名前は変わりません。</string>
+    <string name="settings_names_ask_call_log">通話の相手を調べるために、通話履歴の権限が必要です。許可するまで、録音のファイル名は日時だけになります。</string>
+    <string name="settings_names_ask_folder">保存先がまだ %1$s になっていません。このフォルダを選び、「%2$s」、「%3$s」の順にタップしてください。</string>
+    <string name="settings_names_choose_folder">フォルダを選択</string>
+    <string name="settings_quality_title">音質</string>
+    <string name="settings_quality_summary">%1$s、1 時間あたり約 %2$s MB</string>
+    <string name="settings_quality_intro">これからの録音に適用されます。これまでの録音の音質は変わりません。</string>
+    <string name="settings_quality_smallest">最小サイズ</string>
+    <string name="settings_quality_standard">標準</string>
+    <string name="settings_quality_high">高音質</string>
+    <string name="settings_quality_highest">最高音質</string>
+    <string name="settings_quality_detail">%1$s kbps、1 時間あたり約 %2$s MB。</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps、1 時間あたり約 %2$s MB。自分と相手の声が左右に分かれず、混ざることがあります。</string>
+    <string name="settings_quality_detail_highest">%1$s kbps、1 時間あたり約 %2$s MB。JemRec 1.2 より前の録音と同じ音質です。</string>
+    <string name="settings_old_title">古い録音を自動削除</string>
+    <string name="settings_short_title">短い録音を自動削除</string>
+    <string name="settings_auto_delete_intro">保護した録音は対象外です。削除された録音は「最近削除した項目」に %1$s 日間残ります。</string>
+    <string name="settings_old_never">削除しない</string>
+    <string name="settings_old_6_months">6 か月より古い録音</string>
+    <string name="settings_old_1_year">1 年より古い録音</string>
+    <plurals name="settings_old_days">
+        <item quantity="other">%1$s 日より古い録音</item>
+    </plurals>
+    <string name="settings_short_off">オフ</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="other">%1$s 秒より短い録音</item>
+    </plurals>
+    <string name="settings_trash_title">最近削除した項目</string>
+    <string name="settings_trash_empty">項目なし</string>
+    <plurals name="settings_trash_count">
+        <item quantity="other">%1$s 件の録音（%2$s 日以内なら復元可能）</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">通知とショートカット</string>
+    <string name="settings_after_call_title">通話後に通知を表示</string>
+    <string name="settings_after_call_on">通知から「再生」「共有」「削除」ができます</string>
+    <string name="settings_after_call_off">録音に音声が入っていないときだけ通知します</string>
+    <string name="settings_tile_title">クイック設定のタイル</string>
+    <string name="settings_tile_added">クイック設定パネルに追加済みです</string>
+    <string name="settings_tile_add">パネルから録音をオン・オフできます。タップして追加します。</string>
+    <string name="settings_tile_by_hand">クイック設定パネルの編集画面で、JemRec をドラッグして追加してください</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">デバッグ</string>
+    <string name="settings_off_title">JemRec がオフのとき</string>
+    <string name="settings_no_wifi_title">Wi-Fi なしで起動</string>
+    <string name="settings_no_wifi_off">デバッグ用ポートを全ネットワークに公開し、どこでも起動できます</string>
+    <string name="settings_no_wifi_waits">次に Wi-Fi 接続中に JemRec が起動すると、デバッグ用ポートが開きます</string>
+    <string name="settings_port_open">ポート %1$s は全ネットワークに公開中。再起動後は一度 Wi-Fi 接続が必要</string>
+    <string name="settings_port_open_unnamed">ポートは全ネットワークに公開中。再起動後は一度 Wi-Fi 接続が必要</string>
+    <string name="settings_port_opens_again">Wi-Fi がなくても、JemRec をオンにするとポート %1$s が再び開きます</string>
+    <string name="settings_port_opens_again_unnamed">Wi-Fi がなくても、JemRec をオンにするとポートが再び開きます</string>
+    <string name="settings_port_not_opened">ポート %1$s を開けませんでした。再起動後にもう一度試します</string>
+    <string name="settings_port_not_opened_unnamed">ポートを開けませんでした。再起動後にもう一度試します</string>
+    <string name="settings_port_closing">ポート %1$s は、再起動か、JemRec の次の Wi-Fi 接続まで開いています</string>
+    <string name="settings_port_closing_unnamed">ポートは、再起動か、JemRec の次の Wi-Fi 接続まで開いています</string>
+    <string name="settings_port_closing_shut">JemRec の次の Wi-Fi 接続まで、デバッグ中はポート %1$s も開きます</string>
+    <string name="settings_port_closing_shut_unnamed">JemRec の次の Wi-Fi 接続まで、デバッグ中はポートも開きます</string>
+    <string name="settings_port_not_closed">ポート %1$s を閉じられませんでした。再起動するまで開いたままです</string>
+    <string name="settings_port_not_closed_unnamed">ポートを閉じられませんでした。再起動するまで開いたままです</string>
+    <string name="settings_port_not_closed_shut">ポート %1$s を閉じられませんでした。再起動まで、デバッグ中は開きます</string>
+    <string name="settings_port_not_closed_shut_unnamed">ポートを閉じられませんでした。再起動まで、デバッグ中は開きます</string>
+    <string name="settings_port_theirs">JemRec 以外が開いたポート %1$s が、再起動まで全ネットワークに公開中</string>
+    <string name="settings_port_theirs_unnamed">JemRec 以外が開いたポートが、再起動まで全ネットワークに公開中</string>
+    <string name="settings_port_theirs_shut">JemRec 以外が開いたポート %1$s は、再起動まで、デバッグ中は開きます</string>
+    <string name="settings_port_theirs_shut_unnamed">JemRec 以外が開いたポートは、再起動まで、デバッグ中は開きます</string>
+    <string name="settings_hide_title">デバッグ通知を非表示</string>
+    <string name="settings_hide_summary">録音に必要な「{usb_debugging}」はオンのまま。許可済みのパソコンは接続可能</string>
+    <string name="settings_grant_no_answer">オンにできませんでした。録音機能の起動後にもう一度お試しください</string>
+    <string name="settings_grant_refused">オンにできませんでした。Android で許可されませんでした</string>
+    <string name="settings_paired_title">JemRec のペア設定を維持</string>
+    <string name="settings_paired_refused">変更できませんでした。Android で許可されませんでした</string>
+    <string name="settings_paired_turns_on">録音機能が再び起動すると、オンになります</string>
+    <string name="settings_paired_turns_off">録音機能が再び起動すると、オフになります</string>
+    <string name="settings_paired_on">ペア設定とパソコンの許可は期限なし。オフにすると期限切れの分は無効に</string>
+    <plurals name="settings_paired_off">
+        <item quantity="other">JemRec のペア設定は %1$s 日で無効になり、やり直しが必要になります</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">設定の引き継ぎ</string>
+    <string name="settings_file_title">設定の書き出しと読み込み</string>
+    <string name="settings_file_summary">機種変更や再インストール時に使用</string>
+    <plurals name="settings_file_left">
+        <item quantity="other">このスマートフォンで必要な操作が、あと %1$s 件あります</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">トラブルシューティング</string>
+    <string name="settings_survive_title">再起動後も自動で起動</string>
+    <string name="settings_survive_summary">「%1$s」で JemRec を許可すると、再起動後も自動で起動し、動作し続けます</string>
+    <string name="settings_survive_summary_any">アプリの自動起動の設定で JemRec を許可すると、再起動後も自動で起動し、動作し続けます</string>
+    <string name="settings_mono_title">通常の電話をモノラルで録音</string>
+    <string name="settings_mono_on">自分と相手の声を 1 つのチャンネルに録音します。音声が入らない場合はオフにしてください</string>
+    <string name="settings_mono_off">通常の電話の録音に自分の声しか入らない場合は、オンにしてください</string>
+    <string name="settings_diagnostics_title">診断</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">初期設定をやり直す</string>
+    <string name="settings_fresh_summary">JemRec を最初の手順から設定し直します。録音は削除されません。</string>
+    <string name="settings_fresh_ask_title">初期設定をやり直しますか？</string>
+    <string name="settings_fresh_confirm">初期設定をやり直す</string>
+    <string name="settings_fresh_does">JemRec に許可した権限を取り消し、「{wireless_debugging}」をオフにして、ペア設定を解除し、録音機能を停止します。</string>
+    <string name="settings_fresh_does_12">「{wireless_debugging}」をオフにして、JemRec のペア設定を解除し、録音機能を停止します。</string>
+    <string name="settings_fresh_setup">その後、初期設定が最初の手順から始まります。</string>
+    <string name="settings_fresh_permissions_12">Android 12 では、アプリが自分で権限を取り消すことはできません。不要な場合は、Android の設定で「{app_info}」の「{permissions}」を開き、取り消してください。</string>
+    <string name="settings_fresh_stays">初期設定のときにデバッグを通じて付与された権限（設定の変更と通知へのアクセス）は、JemRec をアンインストールするまで残ります。もう一度初期設定をするまで、JemRec がこの権限を使うことはありません。</string>
+    <string name="settings_fresh_closes">アプリは終了します。もう一度開いて初期設定をしてください。</string>
+    <string name="settings_fresh_recordings">録音は削除されません。</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">このアプリについて</string>
+    <string name="settings_version_title">JemRec のバージョン</string>
+    <string name="settings_newest_title">最新バージョン</string>
+    <string name="settings_newest_summary">ブラウザで GitHub のページを開きます</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">「通常の電話を録音」がオフの間、この設定は録音に影響しません</string>
+    <string name="settings_rules_row_asks">「自動録音」がオフの間、この設定は録音に影響しません</string>
+    <string name="settings_rules_row_every">すべての通話</string>
+    <string name="settings_rules_row_contacts">連絡先にある相手だけ</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="other">選択した %1$s 人を除くすべての相手</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="other">連絡先にある相手だけ（選択した %1$s 人を除く）</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">連絡先にない番号だけ</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="other">選択した %1$s 人と、連絡先にない番号</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="other">選択した %1$s 人だけ</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">今は通常の電話を録音しない設定です。そのため、ここで選んだ内容は、留守番電話がオンのときに、誰からの電話に応答するかを決めるためだけに使われます。</string>
+    <string name="settings_rules_asks">今は通話のたびに録音するかどうかを確認する設定です。そのため、ここで選んだ内容は、留守番電話がオンのときに、誰からの電話に応答するかを決めるためだけに使われます。</string>
+    <string name="settings_rules_every">すべての通話を録音します。</string>
+    <string name="settings_rules_contacts">連絡先にある相手との通話を録音します。それ以外の番号との通話は録音しません。</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="other">選択した %1$s 人との通話を除き、すべての通話を録音します。</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="other">選択した %1$s 人を除き、連絡先にある相手との通話を録音します。それ以外の番号との通話は録音しません。</item>
+    </plurals>
+    <string name="settings_rules_strangers">連絡先にない番号との通話だけを録音します。</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="other">選択した %1$s 人との通話と、連絡先にない番号との通話を録音します。</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="other">選択した %1$s 人との通話だけを録音します。</item>
+    </plurals>
+    <string name="settings_rules_nothing">この設定では通話は録音されません。</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">今は、すべての相手との通話が録音の対象です。連絡先にある相手だけを録音したり、特定の人だけを対象から外したりするには、通話履歴と連絡先の権限が必要です。</string>
+    <string name="settings_rules_needs_access_machine">誰からの電話かを調べるために、通話履歴と連絡先の権限が必要です。</string>
+    <string name="settings_rules_machine_waits">許可するまで、留守番電話は誰からの電話にも応答しません。</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">連絡先にある相手</string>
+    <string name="settings_rules_choice_all">すべて</string>
+    <string name="settings_rules_choice_all_but">除外</string>
+    <string name="settings_rules_choice_only">指定</string>
+    <string name="settings_rules_choice_none">なし</string>
+    <string name="settings_rules_add_left_out">録音しない連絡先を追加してください。</string>
+    <string name="settings_rules_add_recorded">録音する連絡先を追加してください。</string>
+    <string name="settings_rules_listed_left_out">次の連絡先との通話は録音しません</string>
+    <string name="settings_rules_listed_recorded">次の連絡先との通話を録音します</string>
+    <string name="settings_rules_add_not_answered">留守番電話で応答しない連絡先を追加してください。</string>
+    <string name="settings_rules_add_answered">留守番電話で応答する連絡先を追加してください。</string>
+    <string name="settings_rules_listed_not_answered">次の連絡先からの電話には、留守番電話が応答しません</string>
+    <string name="settings_rules_listed_answered">次の連絡先からの電話に、留守番電話が応答します</string>
+    <string name="settings_rules_remove">%1$s を一覧から外す</string>
+    <string name="settings_rules_add">連絡先を追加</string>
+    <string name="settings_rules_others_heading">それ以外の相手</string>
+    <string name="settings_rules_others_title">連絡先にない番号</string>
+    <string name="settings_rules_others_summary">非通知の電話も含みます</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">「通常の電話を録音」と「自動録音」をオンにすると、どの通話を録音するかもここでの選択で決まります。</string>
+    <string name="settings_rules_foot_phone_off">「通常の電話を録音」をオンにすると、どの通話を録音するかもここでの選択で決まります。</string>
+    <string name="settings_rules_foot_asks">「自動録音」をオンにすると、どの通話を録音するかもここでの選択で決まります。</string>
+    <string name="settings_rules_foot_tracked">呼び出し中に相手を調べ、ここで対象から外した相手との通話は録音しません。相手を調べられなかった通話は録音します。</string>
+    <string name="settings_rules_foot_untracked">通話の相手は、通話が終わって通話履歴に記録されるまでわかりません。そのため、ここで対象から外した相手との通話もいったん録音し、通話が終わったら、保存せずに削除します。通話履歴に記録がない場合や、通話中に別の電話がかかってきた場合は、録音が残ります。</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Android 14 以降が必要です</string>
+    <string name="settings_messengers_none">対応アプリがインストールされていません</string>
+    <string name="settings_messengers_off">録音しません</string>
+    <string name="settings_messengers_cannot">このスマートフォンでは、%1$s の通話を録音できません。Android のバージョンが古く、ほかのアプリの通話音声を取得できないためです。Android 14 以降なら録音できます。</string>
+    <string name="settings_messengers_not_here">対応アプリ（%1$s）がこのスマートフォンにインストールされていません。</string>
+    <string name="settings_messengers_apps_heading">通話を録音するアプリ</string>
+    <string name="settings_messengers_names_heading">相手の名前</string>
+    <string name="settings_messengers_names_title">相手の名前を表示</string>
+    <string name="settings_messengers_names_summary">各アプリの通話通知から取得します</string>
+    <string name="settings_messengers_foot_both_sides">通常の電話と同じように、自分と相手の両方の声を録音します。最初はどのアプリもオフなので、録音したいアプリをオンにしてください。通話の録音を禁止しているアプリでは、Android の仕組みにより録音できません。録音は「録音」の一覧に、アプリのアイコン付きで表示されます。「録音する相手」の設定はここでは使われず、録音するかどうかは各アプリのスイッチだけで決まります。</string>
+    <string name="settings_messengers_foot_names">通常の電話ではないため、通話履歴から相手を調べることはできません。相手がわかるのは、各アプリが表示する通話の通知だけです。通知を読み取るには通知へのアクセス権が必要で、Android ではすべての通知が対象になります。JemRec が保存するのは、これらのアプリの通話の通知にある相手の名前だけです。</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">録音機能を確認中</string>
+    <string name="settings_recorder_running">録音機能は動作中</string>
+    <string name="settings_recorder_not_running">録音機能は停止中</string>
+    <string name="settings_diagnostics_adb_open">ADB で接続中です。接続が必要なのは、録音機能を起動するときだけです。</string>
+    <string name="settings_diagnostics_adb_none">ADB の接続がないのは正常です。必要なのは録音機能を起動するときだけです。</string>
+    <string name="settings_diagnostics_self_test">セルフテスト</string>
+    <string name="settings_diagnostics_start">録音機能を起動</string>
+    <string name="settings_diagnostics_report_title">レポートをコピー</string>
+    <string name="settings_diagnostics_report_summary">機種と前回の通話の録音状況をまとめた、GitHub での報告用のレポートです。名前や番号は含みません</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">デバッグはオンのまま</string>
+    <string name="settings_off_hide">{developer_options}を非表示</string>
+    <string name="settings_off_all">デバッグをすべてオフ</string>
+    <string name="settings_off_label_switches">一緒にオフ：</string>
+    <string name="settings_off_label_back">オンに戻す：</string>
+    <string name="settings_off_switches_nothing">なし</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}、{usb_debugging}</string>
+    <string name="settings_off_back_instantly">どこでも、すぐに</string>
+    <string name="settings_off_back_anywhere">どこでも、約 15 秒</string>
+    <string name="settings_off_back_wifi">Wi-Fi が必要、約 15 秒</string>
+    <string name="settings_off_remind_title">オフのままなら通知</string>
+    <string name="settings_off_remind_summary">1 時間たっても JemRec がオフのときに通知します</string>
+    <string name="settings_off_foot_banks">銀行アプリの中には、「{developer_options}」やデバッグがオンだと開けないものがあります。まず「{developer_options}を非表示」を試し、それでも開けない場合は「デバッグをすべてオフ」を選んでください。JemRec をオンに戻すと、一緒にオフになったものもオンに戻ります。</string>
+    <string name="settings_off_foot_wireless">JemRec の動作中、「{wireless_debugging}」はオフになっています。JemRec がオンにするのは、録音機能を起動する数秒間だけです。自分でオンにした場合、上の 2 つ目か 3 つ目を選んでいると、JemRec をオフにしたときに一緒にオフになります。</string>
+    <string name="settings_off_foot_port">デバッグ用ポート %1$s は、スマートフォンを再起動するまで開いたままです。JemRec をオフにしても、「デバッグをすべてオフ」を選んでいなければ閉じません。</string>
+    <string name="settings_off_foot_port_unnamed">デバッグ用ポートは、スマートフォンを再起動するまで開いたままです。JemRec をオフにしても、「デバッグをすべてオフ」を選んでいなければ閉じません。</string>
+    <string name="settings_off_foot_no_wifi">「Wi-Fi なしで起動」がオンの場合、JemRec をオフにしても、「デバッグをすべてオフ」を選んでいなければデバッグ用ポート %1$s は開いたままです。</string>
+    <string name="settings_off_foot_no_wifi_unnamed">「Wi-Fi なしで起動」がオンの場合、JemRec をオフにしても、「デバッグをすべてオフ」を選んでいなければ JemRec のデバッグ用ポートは開いたままです。</string>
+    <string name="settings_off_foot_away">「デバッグをすべてオフ」を選んでいても Wi-Fi のない場所で JemRec をオンに戻せるようにするには、「設定」の「デバッグ」にある「Wi-Fi なしで起動」をオンにしてください。</string>
+    <string name="settings_off_foot_next_time">JemRec は今オフです。ここでの変更は、次に JemRec をオフにするときから適用されます。</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">どれも機能は同じで、見た目だけが変わります。</string>
+    <string name="settings_theme_memo_about">落ち着いたシンプルな画面に、大きな録音ボタン</string>
+    <string name="settings_theme_deck_about">小型テープレコーダー風、液晶と REC ボタン</string>
+    <string name="settings_theme_multitrack_about">音声編集ソフト風、相手ごとに色分け</string>
+    <string name="settings_theme_light_dark">表示モード</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light_summary">ライト</string>
+    <string name="settings_theme_dark_summary">ダーク</string>
+    <string name="settings_theme_system_summary">システムに合わせる</string>
+    <string name="settings_theme_follow">通知とタイルは、常にスマートフォンの設定に合わせて表示されます。</string>
+</resources>

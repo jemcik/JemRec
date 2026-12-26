@@ -42,6 +42,77 @@ class TextInCodeTest {
         assertEquals("Text in the code, which no translation reaches: move it to res/values", emptyList<String>(), left)
     }
 
+    /** Two texts put side by side in the code: with a space, a comma. */
+    private val glued = listOf(
+        """[\w)}]\s*\+\s*"[ ,;:.]+"\s*\+\s*\w""",
+        // Whatever stands before it: `if (more) " " + words(...)`.
+        """"[ ,;:]+"\s*\+\s*(?:words|counted|listed|strung|phoneName)\(""",
+        """append\("[ ,;:.]+"\)""",
+        """joinToString\(\s*(?:separator = )?"[,;.]? "\s*[,)]""",
+        // With no separator named it is ", ".
+        """joinToString(?:\(\s*\)|\s*\{)""",
+        // "$a $b", "${a.b(c)}, ${d}".
+        """"(?:\$\w+|\$\{(?:[^{}"]|"[^"]*"|\{[^{}]*\})*\})[ ,;.]+\$""",
+    ).map(::Regex)
+
+    /** What joins no text for the user: reports, the log, a call's wire words,
+     *  what a phone says of itself. */
+    private val noText = setOf(
+        "WirelessConnect.kt", "LastCallReport.kt", "SelfTest.kt", "DeviceSkin.kt", "AdbTransport.kt",
+    )
+
+    /**
+     * Nor are two texts joined there: how is the language's own. Chinese and
+     * Japanese put no space between sentences, and a comma of their own
+     * between things in a list. sentences(), clauses(), listed() and strung()
+     * do it.
+     */
+    @Test fun noTextsAreJoinedInTheCode() {
+        val left = Repo.appFiles().filter { (file, _) -> file !in noText }.flatMap { (file, code) ->
+            glued.flatMap { it.findAll(code) }.map { it.range.first to "$file: ${it.value.replace(Regex("\\s+"), " ")}" }.distinct().map { it.second }
+        }
+        assertEquals(
+            "Texts joined in the code, as English joins them: sentences(), clauses(), listed() or strung()",
+            joinsNoText.sorted().joinToString("\n"), left.sorted().joinToString("\n"),
+        )
+        for (code in listOf(
+            """words(R.string.a) + " " + words(R.string.b)""", """found + " " + words(R.string.b)""", """a + if (b) " " + words(R.string.b) else """"", """found + " " +
+                words(R.string.b)""", """listOfNotNull(a, b).joinToString(" ")""", """names.joinToString(", ")""", """names.joinToString { it.name }""",
+            """"${'$'}found ${'$'}remedy"""", """"${'$'}first ${'$'}{on.single().first}"""", """"${'$'}{it.label}, ${'$'}{at(it.at)}"""", """what + " " + todo""",
+            """append(" ")""",
+        )) assertTrue(code, glued.any { it.containsMatchIn(code) })
+    }
+
+    /**
+     * Those that are no text for the user, so that a new one is seen: lines
+     * of the log, the phone's name for a report, what is stored, sent to the
+     * recorder or a file's name, a list's key. And one that is: a missed
+     * call's day and time, whose comma would part them in a line of its own
+     * commas ([com.jemcik.jemrec.calls.MissedCalls.at]).
+     */
+    private val joinsNoText = """
+        AdbdFinder.kt: append("; ")
+        AdbdFinder.kt: joinToString {
+        AnswerDiagnostics.kt: "${'$'}{keep.check.name} ${'$'}
+        AnswerDiagnostics.kt: joinToString(" ")
+        AnswerDiagnostics.kt: joinToString(" ")
+        AnswerDiagnostics.kt: joinToString(" ")
+        AnsweringMachine.kt: "${'$'}{if (on) 1 else 0},${'$'}
+        AppCalls.kt: "${'$'}total, ${'$'}
+        DebugSwitchesOff.kt: joinToString {
+        FileNames.kt: "${'$'}{honorStem(party?.name, number, honorStamp().format(Date(startedAt)))}.${'$'}
+        FileNames.kt: "${'$'}{stem.removeSuffix(taken)}.${'$'}
+        MissedCalls.kt: "${'$'}{Dates.day(millis)} ${'$'}
+        MissedCalls.kt: joinToString {
+        PermissionRequest.kt: joinToString()
+        ReviveLog.kt: "${'$'}{time.format(Date())} ${'$'}
+        SettingsFileScreen.kt: "${'$'}i ${'$'}
+        SettingsSync.kt: joinToString {
+        SettingsSync.kt: joinToString {
+        SettingsSync.kt: joinToString {
+        ThisPhone.kt: "${'$'}{Build.MANUFACTURER} ${'$'}
+    """.trimIndent().lines()
+
     @Test fun itFindsTextInEachPlace() {
         for (code in listOf(
             """Text("Hello there")""", """Text(text = "Hello ${'$'}name")""", """title = "Hello"""", """.setContentTitle("Hello")""",

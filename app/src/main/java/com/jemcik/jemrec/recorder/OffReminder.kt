@@ -19,6 +19,7 @@ import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.setup.Setup
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -147,11 +148,11 @@ object OffReminder {
      *  the header to say after the tap. Asked from here it could seem lost
      *  when it is not: Android cuts a background app off from the recorder's
      *  loopback in Doze and the restricted bucket. */
-    internal fun words(answeringMachine: Boolean, needsWifi: Boolean): String = listOfNotNull(
+    internal fun words(answeringMachine: Boolean, needsWifi: Boolean): String = sentences(
         words(R.string.phone_off_calls),
         if (answeringMachine) words(R.string.phone_off_answering) else null,
         if (needsWifi) words(R.string.phone_off_needs_wifi) else null,
-    ).joinToString(" ")
+    )
 
     /**
      * The tap opens JemRec; the button opens it and turns it on there
