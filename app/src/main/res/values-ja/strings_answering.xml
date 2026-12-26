@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="other">%1$s 秒</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="other">%1$s 分</item>
+    </plurals>
+    <string name="answer_take_time">%1$s 秒</string>
+    <string name="answer_day_and_time">%1$s %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">留守番電話</string>
+    <string name="answer_off">オフ</string>
+    <string name="answer_on_paused">緊急通報のため停止中。%1$s に再開</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="other">連絡先にない番号にはすぐに、それ以外には %1$s 秒後に応答します</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="other">電話に出ないと、%1$s 秒後に応答します</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">先に下の「動作チェック」を実行してください</string>
+    <string name="answer_blocked_checks_failed">下の「動作チェック」で問題が見つかりました</string>
+    <string name="answer_blocked_call_tracking">「設定」の「通話状態を正確に検出」が必要です</string>
+    <string name="answer_blocked_no_greeting">先に応答メッセージを追加してください</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">今すぐ応答を再開</string>
+    <string name="answer_resume_row_text">緊急通報をしてから 1 日間は、留守番電話が応答しません</string>
+    <string name="answer_resume_title">応答を再開しますか？</string>
+    <string name="answer_resume_text">緊急通報をしたため、留守番電話を停止しています。再開すると、緊急通報先から折り返しの電話があったときも、すぐに出られなければ留守番電話が応答メッセージで応答します。停止したままなら、電話に出られるまで呼び出し音が鳴り続けます。</string>
+    <string name="answer_resume_ends">そのままにしておいても、%1$s に自動で再開します。</string>
+    <string name="answer_resume_yes">再開する</string>
+    <string name="answer_resume_no">再開しない</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">応答の設定</string>
+    <string name="answer_when_note">誰からの電話に応答するかは、「設定」の「録音する相手」で決まります。</string>
+    <string name="answer_delay_title">応答までの時間</string>
+    <string name="answer_delay_too_late">%1$s（携帯電話会社の留守番電話が、先に %2$s 秒で応答します）</string>
+    <string name="answer_delay_text">呼び出し音が鳴り始めてから JemRec が応答するまでの時間です。携帯電話会社の留守番電話を使っている場合は、そちらの応答がこれより後になるように設定する必要があります。</string>
+    <string name="answer_dnd_title">「{do_not_disturb}」のとき</string>
+    <string name="answer_dnd_text">「{do_not_disturb}」で呼び出し音が鳴らない電話に適用されます。呼び出し音が鳴るように設定してある相手からの電話は、いつもどおり鳴ります。</string>
+    <string name="answer_dnd_text_strangers">連絡先にない番号には、どちらを選んでもすぐに応答します。</string>
+    <string name="answer_dnd_two_rings">呼び出し音が 2 回鳴った後</string>
+    <string name="answer_dnd_two_rings_choice">呼び出し音が 2 回鳴った後（約 %1$s 秒）</string>
+    <string name="answer_same_delay">ほかの電話と同じ時間で応答</string>
+    <string name="answer_at_once">すぐに応答</string>
+    <string name="answer_strangers_title">連絡先にない番号</string>
+    <string name="answer_strangers_text">非通知の電話も含みます。すぐに応答する設定でも、呼び出し音が一瞬鳴ることがあります。こちらからかけたことのある番号からの電話は、いつもどおり鳴ります。迷惑電話の相手にも応答メッセージが流れます。</string>
+    <string name="answer_strangers_left_out">応答しません。「録音する相手」の対象外です</string>
+    <string name="answer_strangers_needs">通話履歴と連絡先の権限が必要です。許可するまで、応答までの時間はほかの電話と同じです。</string>
+    <string name="answer_strangers_needs_nobody">通話履歴と連絡先の権限が必要です。許可するまで応答しません。</string>
+    <string name="answer_strangers_left_out_text">今は応答しません。「録音する相手」で、連絡先にない番号が対象から外れています。</string>
+    <string name="answer_strangers_needs_text">誰からの電話かを調べるために、通話履歴と連絡先の権限が必要です。許可するまで、連絡先にない番号からの電話も、ほかの電話と同じ時間だけ鳴ります。</string>
+    <string name="answer_strangers_needs_nobody_text">誰からの電話かを調べるために、通話履歴と連絡先の権限が必要です。許可するまで、誰からの電話にも応答しません。</string>
+    <string name="answer_strangers_allow">許可</string>
+    <string name="answer_sim_title">応答する SIM</string>
+    <string name="answer_sim_both">両方の SIM</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">伝言の最長時間</string>
+    <string name="answer_longest_value">%1$s（過ぎると電話を切ります）</string>
+    <string name="answer_longest_value_no_limit">上限なし（無音が %1$s 秒続くと電話を切ります）</string>
+    <string name="answer_longest_text_beep">発信音の後に相手が話せる時間です。この時間を過ぎると、JemRec が電話を切って伝言を保存します。</string>
+    <string name="answer_longest_text_greeting">応答メッセージの後に相手が話せる時間です。この時間を過ぎると、JemRec が電話を切って伝言を保存します。</string>
+    <string name="answer_longest_text_no_limit">「上限なし」では、相手が電話を切るか、話さなくなるまで録音します。</string>
+    <string name="answer_no_limit">上限なし</string>
+    <string name="answer_no_limit_title">上限なしにしますか？</string>
+    <string name="answer_no_limit_text">伝言の録音は、相手が電話を切るか、無音が %1$s 秒続くまで終わりません。その間スマートフォンは通話中になるため、その通話を切らない限り電話をかけられず、ほかの人から電話がかかってきても待たせることになります。相手の周りが騒がしいと無音にならず、相手が電話を切るまで続くことがあります。</string>
+    <string name="answer_no_limit_yes">上限なし</string>
+    <string name="answer_no_limit_no">キャンセル</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">応答メッセージ</string>
+    <string name="answer_greeting_recording">応答メッセージを録音中</string>
+    <string name="answer_greeting_yours">今の応答メッセージ</string>
+    <string name="answer_greeting_none">応答メッセージは未設定です</string>
+    <string name="answer_greeting_speak">お話しください。終わったら「停止」をタップ（最長 %1$s 秒）</string>
+    <string name="answer_greeting_waiting">録音機能の準備を待っています…</string>
+    <string name="answer_greeting_playing">%1$s。再生中です。タップして停止</string>
+    <string name="answer_greeting_play">%1$s。タップして再生</string>
+    <string name="answer_greeting_add">相手に流すメッセージを録音するか、音声ファイルを使います</string>
+    <string name="answer_file_title">音声ファイルを使う</string>
+    <string name="answer_file_reading">ファイルを読み込み中…</string>
+    <string name="answer_file_kinds">MP3/WAV/OGG/M4A（最長 %1$s 秒）</string>
+    <string name="answer_beep_title">応答メッセージの後に発信音</string>
+    <string name="answer_beep_on">話し始めるタイミングを相手に知らせます</string>
+    <string name="answer_beep_off">相手に流れるのは応答メッセージだけです</string>
+    <string name="answer_record">録音</string>
+    <string name="answer_record_again">録音し直す</string>
+    <string name="answer_record_stop">停止</string>
+    <string name="answer_greeting_delete">削除</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">録音を開始できませんでした。録音機能が動作しているか確認してください。</string>
+    <string name="answer_take_in_call">通話中はマイクが使われているため、録音できません。通話が終わってから録音してください。</string>
+    <string name="answer_take_call_stuck">通話は終わっていますが、録音機能が通話中と判断しています。「診断」の「セルフテスト」を実行してください。</string>
+    <string name="answer_take_cut_by_call">電話が入ったため録音が中断され、保存されませんでした。通話が終わってから録音し直してください。</string>
+    <string name="answer_take_empty">何も録音されませんでした。もう一度お試しください。</string>
+    <string name="answer_take_not_sent">録音した内容を録音機能から受け取れませんでした。もう一度お試しください。</string>
+    <string name="answer_take_silent">声が入っていませんでした。電話をするときのようにスマートフォンを持って、話してください。</string>
+    <string name="answer_take_too_short">応答メッセージとしては短すぎます。もう一度お試しください。</string>
+    <string name="answer_take_too_long">応答メッセージとしては長すぎます。もう一度お試しください。</string>
+    <string name="answer_file_busy">別の応答メッセージを作成中でした。もう一度ファイルを選んでください。</string>
+    <string name="answer_file_silent">このファイルには音が入っていません。</string>
+    <string name="answer_file_too_short">このファイルは、応答メッセージとしては短すぎます。</string>
+    <string name="answer_file_too_long">このファイルは %1$s 秒を超えています。</string>
+    <string name="answer_file_not_audio">このスマートフォンでは再生できないファイルです。MP3 か WAV をお試しください。</string>
+    <string name="answer_file_too_big">ファイルのサイズが大きすぎます。応答メッセージは最長 %1$s 秒です。</string>
+    <string name="answer_file_unreadable">ファイルを開けませんでした。スマートフォンにコピーしてから、もう一度お試しください。</string>
+    <string name="answer_greeting_not_saved">応答メッセージを保存できませんでした。スマートフォンの空き容量を確認してください。</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">このスマートフォンでのテスト</string>
+    <string name="answer_checks_title">動作チェック</string>
+    <string name="answer_checks_running">チェック中…</string>
+    <string name="answer_checks_not_run">まだ実行していません。タップして実行</string>
+    <string name="answer_checks_passed">問題ありません。通話中に応答メッセージを流せます。動作はテスト通話で確認できます。</string>
+    <string name="answer_checks_no_mute">このスマートフォンではマイクをミュートできないため、周りの音が相手に聞こえてしまいます。</string>
+    <string name="answer_checks_no_calls">このスマートフォンではほかのアプリの通話を検出できないため、留守番電話は応答しません。</string>
+    <string name="answer_checks_no_permission">録音機能に、このスマートフォンで必要な権限が付いていません。</string>
+    <string name="answer_checks_no_output">このスマートフォンでは、通話の相手に音声を流せないため、応答メッセージを再生できません。</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">テスト通話</string>
+    <string name="answer_test_preparing">録音機能を準備中…</string>
+    <string name="answer_test_calling">電話をかけています…</string>
+    <string name="answer_test_asking">テストの結果を確認中…</string>
+    <string name="answer_test_waiting">%1$s まで、電話がかかってくるのを待っています</string>
+    <string name="answer_test_playing">テスト中です。相手に応答メッセージを流しています</string>
+    <string name="answer_test_none">このスマートフォンではまだテストしていません</string>
+    <string name="answer_result_works">動作する：%1$s</string>
+    <string name="answer_result_likely">おそらく動作する：%1$s</string>
+    <string name="answer_result_fails">動作しない：%1$s</string>
+    <string name="answer_result_unfinished">テスト未完了：%1$s</string>
+    <string name="answer_result_unfinished_many">テスト未完了：%1$s</string>
+    <string name="answer_result_more">%1$s／%2$s</string>
+    <string name="answer_type_wifi_calling">Wi-Fi 通話</string>
+    <string name="answer_type_unknown">種類不明の通話</string>
+    <string name="answer_cleared_volte">VoLTE の結果はアップデートで消去。再テストが必要</string>
+    <string name="answer_cleared_all">アップデートでテスト結果が消去されました。もう一度テストしてください</string>
+    <string name="answer_result_and_cleared">%1$s。%2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">誰かに電話をかけてもらう方法がおすすめです。これから 3 分以内にかかってくる最初の電話には、誰からの電話でも自動で応答し、短い音、応答メッセージ、発信音の順に流します。その後、応答メッセージが相手に聞こえたかどうかをお尋ねします。相手には、最初の短い音ではなく、最後の発信音を聞いてから少し話してもらってください。これで、伝言を録音できるかどうかも確認できます。</string>
+    <string name="answer_test_text_no_beep">誰かに電話をかけてもらう方法がおすすめです。これから 3 分以内にかかってくる最初の電話には、誰からの電話でも自動で応答し、短い音、応答メッセージの順に流します。その後、応答メッセージが相手に聞こえたかどうかをお尋ねします。相手には、最初の短い音の後ではなく、応答メッセージが終わってから少し話してもらってください。これで、伝言を録音できるかどうかも確認できます。</string>
+    <string name="answer_test_text_paused">電話をかけてもらうテストは、緊急通報から 1 日たった %1$s 以降にできます。それまでにかかってくる電話は、緊急通報先からの折り返しかもしれないためです。</string>
+    <string name="answer_test_text_number">または、携帯電話会社の案内ダイヤルなど、自動音声が流れる番号に JemRec が電話をかけ、調べられる範囲で確認します。</string>
+    <string name="answer_test_number">電話をかける番号</string>
+    <string name="answer_test_number_code"># で終わる番号は、テスト通話に使えません</string>
+    <string name="answer_test_number_emergency">緊急通報の番号は使えません</string>
+    <string name="answer_test_by_someone">かけてもらう</string>
+    <string name="answer_test_by_number">番号に電話をかける</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">応答メッセージは相手に聞こえましたか？</string>
+    <string name="answer_heard_text">最初から最後まで聞こえ、こちらの音は聞こえなかった場合に「はい」を選んでください。</string>
+    <string name="answer_heard_yes">はい</string>
+    <string name="answer_heard_no">いいえ</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">伝言</string>
+    <string name="answer_messages_stopped">テスト（%1$s）の録音が途中で停止。</string>
+    <string name="answer_messages_silent">テスト（%1$s）の伝言部分が無音。</string>
+    <string name="answer_messages_stopped_no_mono">テスト（%1$s）で録音が途中で停止し、モノラルでも録音できませんでした。</string>
+    <string name="answer_messages_silent_no_mono">テスト（%1$s）で応答メッセージの後が無音になり、モノラルでも録音できませんでした。</string>
+    <string name="answer_messages_mono_not_used">「通常の電話をモノラルで録音」はこの通話では無効です。</string>
+    <string name="answer_messages_mono_on">「通常の電話をモノラルで録音」をオンにして再テストを。</string>
+    <string name="answer_messages_mono_off">「通常の電話をモノラルで録音」をオフにして再テストを。</string>
+    <string name="answer_messages_if_spoke_mono_on">相手が話した場合は「通常の電話をモノラルで録音」をオンに。</string>
+    <string name="answer_messages_if_spoke_mono_off">相手が話した場合は「通常の電話をモノラルで録音」をオフに。</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">携帯電話会社の留守番電話</string>
+    <string name="answer_carrier_asking">携帯電話会社に確認中…（数秒かかります）</string>
+    <string name="answer_carrier_not_asked">タップすると、何秒で応答するかを携帯電話会社に確認します</string>
+    <string name="answer_carrier_off">オフです。JemRec より先に応答することはありません</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="other">電話に出ないと、%1$s 秒後に応答します</item>
+    </plurals>
+    <string name="answer_carrier_unknown">携帯電話会社から回答を得られませんでした</string>
+    <string name="answer_carrier_text">携帯電話会社の留守番電話は、一定の時間が過ぎても誰も出ない電話に応答します。JemRec は、それより先に応答する必要があります。</string>
+    <string name="answer_carrier_text_ask">応答までの時間は、JemRec から携帯電話会社に確認できます。</string>
+    <string name="answer_carrier_text_wait">応答までの時間は、JemRec から携帯電話会社に確認し、最長の 30 秒に変更できます。JemRec が応答しない電話には、これまでどおり携帯電話会社の留守番電話が応答します。これは携帯電話会社側の設定なので、JemRec をアンインストールしても変更後のままです。</string>
+    <string name="answer_carrier_wait">30 秒に変更</string>
+    <string name="answer_carrier_ask">携帯電話会社に確認</string>
+    <string name="answer_carrier_close">閉じる</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">レポートをコピー</string>
+    <string name="answer_report_text">機種とテストの結果をまとめた、GitHub での報告に貼り付けるためのレポートです</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">応答すると、JemRec がマイクをミュートし、相手に応答メッセージを流した後、発信音を鳴らします。</string>
+    <string name="answer_about_plays">応答すると、JemRec がマイクをミュートし、相手に応答メッセージを流します。</string>
+    <string name="answer_about_message">伝言は、ほかの録音と同じように保存して伝言の印を付け、通知でお知らせします。相手が話している間でも、通知の「電話に出る」をタップするか、通話画面でミュートを解除すれば、電話に出られます。</string>
+    <string name="answer_about_which_calls">留守番電話が応答するのは通常の電話だけです。WhatsApp、Telegram、Viber、Google Meet の通話には応答しません。別の通話中、メッセージアプリでの通話中やビデオ会議中、ローミング中、緊急通報をしてから 1 日間も応答しません。誰からの電話かわからない場合は、応答せずに呼び出し音を鳴らし続けます。</string>
+    <string name="answer_about_experimental">応答メッセージは、通話と同じように JemRec の録音機能で録音するため、マイクを使う権限は必要ありません。留守番電話は試験的な機能で、テストしたのは 2 機種です（Honor の 2G 通話と、Galaxy S23 の Wi-Fi 通話）。お使いのスマートフォンで動作するかどうかは、この画面のテスト通話で確認してください。</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">緊急通報をしたため停止中</string>
+    <string name="answer_summary_unavailable">このスマートフォンでは使えません</string>
+    <string name="answer_summary_needs_tracking">オフ。「通話状態を正確に検出」が必要です</string>
+    <plurals name="answer_summary_after">
+        <item quantity="other">%1$s 秒後に応答</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="other">%1$s 秒後に応答。アップデートでテスト結果が消去されたため、もう一度テストしてください</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="other">%1$s 秒後に応答。このスマートフォンではまだテストしていません</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="other">%1$s 秒後に応答、連絡先にない番号にはすぐに応答</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="other">%1$s 秒後に応答、連絡先にない番号にはすぐに応答。アップデートでテスト結果が消去されたため、もう一度テストしてください</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="other">%1$s 秒後に応答、連絡先にない番号にはすぐに応答。このスマートフォンではまだテストしていません</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">留守番電話の設定は、次に JemRec が録音機能を確認するとき（通常は 15 分以内）に反映されます</string>
+    <string name="answer_told_greeting_later">新しい応答メッセージは、次に JemRec が録音機能を確認するとき（通常は 15 分以内）に反映されます</string>
+    <string name="answer_told_greeting_once_on">新しい応答メッセージは、留守番電話をオンにすると反映されます</string>
+    <string name="answer_told_greeting_drop_later">応答メッセージは、次に JemRec が録音機能を確認するとき（通常は 15 分以内）に使われなくなります</string>
+    <string name="answer_told_checks_need_recorder">留守番電話の動作チェックをするには、録音機能が動作している必要があります</string>
+    <string name="answer_told_no_test_paused">緊急通報をしてから 1 日間は、応答を再開しない限りテスト通話はできません</string>
+    <string name="answer_told_no_test_emergency">緊急通報の番号には、テスト通話をかけられません</string>
+    <string name="answer_told_test_arming">テスト通話はすでに準備中です</string>
+    <string name="answer_told_test_read_first">前回のテスト通話の結果を確認中です。終わってから次のテストを始めてください</string>
+    <string name="answer_told_test_bad_number">その番号には電話をかけられません</string>
+    <string name="answer_told_test_no_greeting">応答メッセージがまだ録音機能に届いていません。少し待ってから、もう一度お試しください</string>
+    <string name="answer_told_test_busy">前回のテスト通話がまだ続いています</string>
+    <string name="answer_told_test_unanswered_incoming">録音機能から応答がありませんでした。テストが始まっている可能性があり、3 分以内にかかってきた電話に応答メッセージで応答することがあります。その場合、結果は表示されません</string>
+    <string name="answer_told_test_unanswered_outgoing">録音機能から応答がありませんでした。テスト用の電話がすでに発信されている可能性がありますが、結果は表示されません</string>
+    <string name="answer_told_test_not_armed">テスト通話を準備できませんでした</string>
+    <string name="answer_told_test_restarted">録音機能が再起動したため、テスト通話は取り消されました</string>
+    <string name="answer_told_test_gone">録音機能に、このテスト通話の記録が残っていません</string>
+    <string name="answer_told_test_no_call">テスト用の電話はかかってきませんでした</string>
+    <string name="answer_told_test_recording_stopped">テスト通話中に録音が停止しました。伝言が途中で切れたり、録音されなかったりするおそれがあります</string>
+    <string name="answer_told_test_not_muted">マイクのミュートが途中で解除されました。周りの音が相手に聞こえるおそれがあります</string>
+    <string name="answer_told_test_other_way">応答メッセージが相手に流れませんでした。次のテストでは別の方法を試します</string>
+    <string name="answer_told_carrier_no_answer">録音機能から応答がありませんでした。変更できたかどうか、もう一度携帯電話会社に確認してください</string>
+    <string name="answer_told_carrier_off">携帯電話会社の留守番電話はオフのため、変更の必要はありませんでした</string>
+    <string name="answer_told_carrier_unreadable">スマートフォンの着信転送の設定を読み取れなかったため、何も変更していません</string>
+    <string name="answer_told_carrier_did_not_say">携帯電話会社の留守番電話が何秒で応答するかわからなかったため、何も変更していません</string>
+    <string name="answer_told_carrier_timeout">時間内に回答がありませんでした</string>
+    <string name="answer_told_carrier_fixed_dialing">SIM の発信番号制限がオンになっているため、変更できませんでした</string>
+    <string name="answer_told_carrier_not_taken">この機種または携帯電話会社では、この変更はできません</string>
+    <string name="answer_told_carrier_no_reason">変更できませんでした。理由は不明です</string>
+    <string name="answer_told_carrier_recorder">このスマートフォンでは、録音機能からこの変更ができませんでした</string>
+</resources>

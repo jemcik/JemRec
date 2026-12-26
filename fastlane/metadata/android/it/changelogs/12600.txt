@@ -1,0 +1,9 @@
+1.26: JemRec in italiano.
+
+Se il tuo telefono è in italiano, ora lo è anche JemRec: tutte le schermate, le notifiche e i messaggi, con i menu di Android chiamati come sul tuo telefono.
+
+Nella scheda «Chiamate», ora lo stato di ogni chiamata si legge per intero.
+
+Lo preferisci in inglese? In JemRec apri «Impostazioni» > «Lingua» (da Android 13). Su Android 12, JemRec usa la lingua del telefono.
+
+Una parola è sbagliata o suona strana? Scrivilo su GitHub, con uno screenshot.

@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Configurações</string>
+    <string name="home_record_switch">Gravar chamadas</string>
+    <string name="home_tab_recordings">Gravações</string>
+    <string name="home_tab_calls">Chamadas</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s gravação</item>
+        <item quantity="many">%1$s de gravações</item>
+        <item quantity="other">%1$s gravações</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s chamada</item>
+        <item quantity="many">%1$s de chamadas</item>
+        <item quantity="other">%1$s chamadas</item>
+    </plurals>
+    <string name="home_delete_one_title">Excluir esta gravação?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">Excluir %1$s gravação?</item>
+        <item quantity="many">Excluir %1$s de gravações?</item>
+        <item quantity="other">Excluir %1$s gravações?</item>
+    </plurals>
+    <string name="home_delete_one_text">Ela vai para “Excluídas recentemente”, em “Configurações”, e você terá %1$s dias para restaurá-la.</string>
+    <string name="home_delete_many_text">As %1$s gravações vão para “Excluídas recentemente”, em “Configurações”, e você terá %2$s dias para restaurá-las.</string>
+    <string name="home_delete_yes">Excluir</string>
+    <string name="home_cancel">Cancelar</string>
+    <string name="home_who_called_title">Mostrar quem ligou</string>
+    <string name="home_who_called_text">O JemRec pode mostrar em cada gravação o nome e a foto do contato, ou o número, se a pessoa não estiver nos seus contatos. Para isso, ele precisa de permissão para ler o registro de chamadas, de onde vem o nome, e os contatos, de onde vem a foto. Com o registro de chamadas, ele também pode avisar se alguma chamada não for gravada.\n\nNada mais muda, e você pode recusar qualquer uma das duas permissões.</string>
+    <string name="home_who_called_allow">Permitir</string>
+    <string name="home_select_cancel">Cancelar a seleção</string>
+    <string name="home_select_title">Selecionar gravações</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$s selecionada</item>
+        <item quantity="many">%1$s selecionadas</item>
+        <item quantity="other">%1$s selecionadas</item>
+    </plurals>
+    <string name="home_select_all">Selecionar tudo</string>
+    <string name="home_keep_stop_selected">Remover a proteção das selecionadas</string>
+    <string name="home_keep_selected">Proteger as selecionadas</string>
+    <string name="home_delete_selected">Excluir as selecionadas</string>
+    <string name="home_empty_title">Nenhuma gravação ainda</string>
+    <string name="home_empty_before">Se você já usou o JemRec neste telefone, suas gravações antigas continuam salvas nele.</string>
+    <string name="home_empty_allow">Permitir</string>
+    <string name="home_no_match_messages">Nenhum recado encontrado.</string>
+    <string name="home_no_match_kept">Nenhuma gravação protegida encontrada.</string>
+    <string name="home_no_match_starred">Nenhum resultado entre as gravações com contatos favoritos.</string>
+    <string name="home_no_match">Nenhuma gravação corresponde à busca ou aos filtros.</string>
+    <string name="home_select_tip">Para selecionar gravações, toque na foto de uma delas ou mantenha uma gravação pressionada</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">As notificações estão desativadas</string>
+    <string name="home_notify_off_nothing">O JemRec não pode avisar você de nada, nem mesmo se algo o impedir de funcionar.</string>
+    <string name="home_notify_off_ask">O JemRec pergunta por notificação se você quer gravar cada chamada. Com as notificações dele desativadas, nenhuma chamada é gravada, e ele também não pode avisar se algo o impedir de gravar.</string>
+    <string name="home_notify_off_ask_button">O JemRec continua mostrando o botão flutuante durante as chamadas, mas não pode avisar você de nada: nem que gravou uma chamada, nem que algo o impede de gravar.</string>
+    <string name="home_notify_off_auto">O JemRec continua gravando suas chamadas, mas não pode avisar você de nada: nem que gravou uma chamada, nem que algo o impede de gravar.</string>
+    <string name="home_notify_ask_off_title">O JemRec não pode perguntar se você quer gravar</string>
+    <string name="home_notify_ask_off_text">A pergunta “Gravar esta chamada?” chega como notificação, e essa notificação está desativada nas configurações do Android. Por isso, nenhuma chamada está sendo gravada.</string>
+    <string name="home_notify_ask_quiet_title">“Gravar esta chamada?” não vai aparecer na tela</string>
+    <string name="home_notify_ask_quiet_text">Nas configurações do Android, a notificação “Gravar esta chamada?” está definida para não aparecer na tela. Durante uma chamada, ela fica só no painel de notificações e pode passar despercebida. Se você não responder à pergunta, a chamada não será gravada.</string>
+    <string name="home_notify_ask_brief_title">“Gravar esta chamada?” não vai ficar na tela</string>
+    <string name="home_notify_ask_brief_text">As notificações em tela cheia do JemRec estão desativadas nas configurações do Android. Por isso, durante uma chamada, “Gravar esta chamada?” fica só um minuto na tela, mesmo que você ainda não tenha respondido à pergunta. Depois, vai para o painel de notificações e pode passar despercebida.</string>
+    <string name="home_notify_problems_title">Os avisos de problemas estão desativados</string>
+    <string name="home_notify_problems_text">O JemRec não pode avisar se uma chamada não for gravada ou se algo o impedir de gravar: as notificações “Problemas de gravação” estão desativadas nas configurações do Android.</string>
+    <string name="home_notify_turn_on">Ativar</string>
+    <string name="home_battery_open">Abrir “{app_info}”</string>
+    <string name="home_folder_lost_title">Sem acesso à sua pasta de gravações</string>
+    <string name="home_folder_lost_named">O JemRec não consegue mais acessar %1$s, a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Até você escolher essa pasta de novo, as novas gravações serão salvas na pasta padrão, Recordings, e as que já estão na sua pasta não aparecerão aqui.</string>
+    <string name="home_folder_lost_text">O JemRec não consegue mais acessar a pasta que você escolheu: talvez ela tenha sido movida ou excluída, o cartão de memória ou pen drive tenha sido retirado, ou a permissão de acesso tenha sido removida. Até você escolher essa pasta de novo, as novas gravações serão salvas na pasta padrão, Recordings, e as que já estão na sua pasta não aparecerão aqui.</string>
+    <string name="home_folder_lost_honor">O app Telefone da Honor só reproduz gravações que estão em Sounds/CallRecord.</string>
+    <string name="home_folder_lost_choose">Escolher de novo</string>
+    <string name="home_folder_lost_standard">Usar a pasta padrão</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Pronto para gravar</string>
+    <string name="header_memo_starting">Iniciando…</string>
+    <string name="header_memo_checking">Verificando…</string>
+    <string name="header_memo_off">Desativado</string>
+    <string name="header_memo_cannot">Não é possível gravar</string>
+    <string name="header_memo_switch_on">Toque no botão para gravar</string>
+    <string name="header_memo_needs_wifi">Sem depuração · precisa de Wi-Fi</string>
+    <string name="header_memo_allow_wifi">Permita depuração neste Wi-Fi</string>
+    <string name="header_memo_join_wifi">Conecte-se a um Wi-Fi para retomar</string>
+    <string name="header_memo_pair">Toque para parear de novo</string>
+    <string name="header_memo_start_again">Toque para iniciar o gravador</string>
+    <string name="header_memo_notifications">Toque para ativar as notificações</string>
+    <string name="header_memo_battery">Bateria em “{restricted}” · mudar</string>
+    <string name="header_memo_choose_calls">Escolha o que gravar</string>
+    <string name="header_memo_automatic">Automático</string>
+    <string name="header_memo_asks">Pergunta antes</string>
+    <string name="header_memo_messages_only">Só recados</string>
+    <string name="header_memo_messengers_only">Só apps</string>
+    <string name="header_memo_asks_messengers">Pergunta, só apps</string>
+    <string name="header_memo_answering_on">Secretária eletrônica ativada</string>
+    <string name="header_memo_messengers_on">Grava chamadas de apps de mensagens</string>
+    <string name="header_memo_auto_delete">Exclusão automática após %1$s</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">REC PRONTO</string>
+    <string name="header_deck_starting">INICIANDO</string>
+    <string name="header_deck_checking">VERIFICANDO</string>
+    <string name="header_deck_off">DESATIVADO</string>
+    <string name="header_deck_cannot">NÃO GRAVA</string>
+    <string name="header_deck_switch_on">APERTE REC PARA GRAVAR CHAMADAS</string>
+    <string name="header_deck_needs_wifi">SEM DEPURAÇÃO · REQUER WI-FI</string>
+    <string name="header_deck_allow_wifi">PERMITA DEPURAÇÃO NESTE WI-FI</string>
+    <string name="header_deck_join_wifi">COM WI-FI, VOLTA A FUNCIONAR</string>
+    <string name="header_deck_pair">TOQUE PARA PAREAR DE NOVO</string>
+    <string name="header_deck_start_again">TOQUE PARA INICIAR O GRAVADOR</string>
+    <string name="header_deck_notifications">TOQUE PARA ATIVAR NOTIFICAÇÕES</string>
+    <string name="header_deck_battery">TOQUE PARA MUDAR USO DA BATERIA</string>
+    <string name="header_deck_choose_calls">ESCOLHA QUAIS CHAMADAS GRAVAR</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">TOQUE NO BOTÃO PARA GRAVAR</string>
+    <string name="header_multi_needs_wifi">SEM DEPURAÇÃO · REQUER WI-FI</string>
+    <string name="header_multi_allow_wifi">PERMITA A DEPURAÇÃO NESTE WI-FI</string>
+    <string name="header_multi_join_wifi">COM WI-FI, VOLTA A FUNCIONAR</string>
+    <string name="header_multi_pair">TOQUE PARA PAREAR DE NOVO</string>
+    <string name="header_multi_start_again">TOQUE PARA INICIAR O GRAVADOR</string>
+    <string name="header_multi_notifications">TOQUE PARA ATIVAR NOTIFICAÇÕES</string>
+    <string name="header_multi_battery">TOQUE PARA MUDAR USO DA BATERIA</string>
+    <string name="header_multi_choose_calls">ESCOLHA QUAIS CHAMADAS GRAVAR</string>
+    <string name="header_multi_ready">PRONTO</string>
+    <string name="header_multi_starting">INICIANDO</string>
+    <string name="header_multi_checking">VERIFICANDO</string>
+    <string name="header_multi_off">DESATIVADO</string>
+    <string name="header_multi_no_calls">NADA A GRAVAR</string>
+    <string name="header_multi_cannot_ask">NÃO PODE PERGUNTAR</string>
+    <string name="header_multi_no_link">SEM GRAVADOR</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">AUTO</string>
+    <string name="header_mark_ask">REC?</string>
+    <string name="header_mark_answering_only">SÓ SECR</string>
+    <string name="header_mark_answering">SECR</string>
+    <string name="header_mark_messengers_only">SÓ APPS</string>
+    <string name="header_mark_messengers">APPS</string>
+    <string name="header_mark_delete_after">DEL %1$s</string>
+    <string name="header_mark_delete">DEL</string>
+    <string name="header_mark_months">6M</string>
+    <string name="header_mark_year">1A</string>
+    <string name="header_mark_days">%1$sD</string>
+    <string name="header_short_months">6 m</string>
+    <string name="header_short_year">1 ano</string>
+    <string name="header_short_days">%1$s d</string>
+    <string name="header_months">6 meses</string>
+    <string name="header_year">1 ano</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s dia</item>
+        <item quantity="many">%1$s de dias</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Permitir a depuração nesta rede Wi-Fi</string>
+    <string name="header_tap_pair">Parear de novo</string>
+    <string name="header_tap_start_again">Iniciar o gravador de novo</string>
+    <string name="header_tap_notifications">Ativar as notificações</string>
+    <string name="header_tap_battery">Abrir “{app_info}”</string>
+    <string name="header_tap_choose_calls">Escolher quais chamadas gravar</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">O JemRec está desativado, e a depuração também. As chamadas não são gravadas. Para ativar o JemRec, é preciso ter Wi-Fi.</string>
+    <string name="header_say_off_debugging">O JemRec está desativado, e a depuração também. As chamadas não são gravadas.</string>
+    <string name="header_say_off">O JemRec está desativado. As chamadas não são gravadas.</string>
+    <string name="header_say_starting">O JemRec está iniciando.</string>
+    <string name="header_say_checking">Verificando o JemRec.</string>
+    <string name="header_say_auto">Pronto para gravar. Grava automaticamente.</string>
+    <string name="header_say_asks">Pronto para gravar. Pergunta a cada chamada.</string>
+    <string name="header_say_messages">Pronto para receber recados. As chamadas não são gravadas.</string>
+    <string name="header_say_messengers_auto">Pronto para gravar. Grava automaticamente, mas só as chamadas de apps de mensagens.</string>
+    <string name="header_say_messengers_ask">Pronto para gravar. Só chamadas de apps de mensagens, e pergunta se você quer gravar cada uma.</string>
+    <string name="header_say_choose_calls">Não é possível gravar. A gravação de chamadas telefônicas está desativada, e a de chamadas de apps de mensagens também.</string>
+    <string name="header_say_allow_wifi">Não é possível gravar. O Android ainda não permite a depuração nesta rede Wi-Fi.</string>
+    <string name="header_say_pair">Não é possível gravar. O JemRec não consegue se conectar usando “{wireless_debugging}”; é preciso parear de novo.</string>
+    <string name="header_say_start_again">Não é possível gravar. O gravador não iniciou; inicie-o de novo.</string>
+    <string name="header_say_notifications">Não é possível gravar. O JemRec pergunta por notificação, e essa notificação está desativada.</string>
+    <string name="header_say_battery">Não é possível gravar. Com o uso da bateria em “{restricted}”, o JemRec não pode perguntar se você quer gravar.</string>
+    <string name="header_say_join_wifi">Não é possível gravar. Conecte-se a qualquer rede Wi-Fi, e o JemRec voltará a funcionar sozinho.</string>
+    <string name="header_say_answering_on">A secretária eletrônica está ativada.</string>
+    <string name="header_say_messengers_on">A gravação de chamadas de apps de mensagens está ativada.</string>
+    <string name="header_say_delete_on">A exclusão automática após %1$s está ativada.</string>
+    <string name="header_say_all_on">Estão ativadas: %1$s.</string>
+    <string name="header_say_answering">secretária eletrônica</string>
+    <string name="header_say_messengers">gravação de chamadas de apps de mensagens</string>
+    <string name="header_say_delete">exclusão automática após %1$s</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Quem gravar</string>
+    <string name="title_messenger_calls">Apps de mensagens</string>
+    <string name="title_diagnostics">Diagnóstico</string>
+    <string name="title_answering_machine">Secretária eletrônica</string>
+    <string name="title_recently_deleted">Excluídas recentemente</string>
+    <string name="title_theme">Tema</string>
+    <string name="title_when_off">Ao desativar o JemRec</string>
+    <string name="title_settings_file">Backup das configurações</string>
+    <string name="title_settings">Configurações</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">O JemRec não conseguiu acessar a pasta dessa gravação</string>
+    <string name="list_recording_gone">essa gravação não está mais disponível</string>
+    <string name="pick_no_app_folder">Este telefone não tem nenhum app para escolher pastas.</string>
+    <string name="pick_no_app_contact">Este telefone não tem nenhum app para escolher contatos.</string>
+    <string name="pick_no_app_file">Este telefone não tem nenhum app para escolher arquivos.</string>
+    <string name="pick_no_app_place">Este telefone não tem nenhum app para escolher onde salvar o arquivo.</string>
+    <string name="list_cannot_play">não foi possível reproduzir a gravação</string>
+    <string name="list_not_during_call">não é possível reproduzir gravações durante uma chamada</string>
+    <string name="list_not_during_greeting">não é possível reproduzir gravações enquanto você grava a saudação</string>
+    <string name="list_cannot_prepare_share">não foi possível preparar a gravação para compartilhar</string>
+    <string name="list_share_title">Compartilhar gravação</string>
+    <string name="list_cannot_share">não foi possível compartilhar a gravação</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Compartilhar como</string>
+    <string name="share_m4a_text">A gravação é convertida antes. Toca em qualquer aparelho: iPhone, Mac, Windows</string>
+    <string name="share_m4a">Para qualquer dispositivo (.m4a)</string>
+    <string name="share_ogg_text">Sem conversão, arquivo menor. Ideal para Android e computador</string>
+    <string name="share_ogg">Arquivo original (.ogg)</string>
+    <string name="share_cancel">Cancelar</string>
+    <string name="share_converting">Convertendo para .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Reproduzir</string>
+    <string name="row_selected">Selecionada</string>
+    <string name="row_not_selected">Não selecionada</string>
+    <string name="row_deselect">Remover da seleção</string>
+    <string name="row_select">Selecionar</string>
+    <string name="row_start_selecting">Começar a selecionar</string>
+    <string name="row_favourite">Contato favorito</string>
+    <string name="row_part">Parte %1$s de %2$s</string>
+    <string name="row_phone_call">Chamada telefônica</string>
+    <string name="row_message">Recado</string>
+    <string name="row_kept">Protegida: toque para remover a proteção</string>
+    <string name="row_keep">Proteger da exclusão automática</string>
+    <string name="row_share">Compartilhar</string>
+    <string name="row_on_earpiece">O som sai pelo fone do aparelho: toque para usar o alto-falante</string>
+    <string name="row_on_speaker">O som sai pelo alto-falante: toque para usar o fone do aparelho</string>
+    <string name="row_collapse">Recolher o player</string>
+    <string name="row_play">Reproduzir</string>
+    <string name="row_pause">Pausar</string>
+    <string name="row_position">Posição na gravação</string>
+    <string name="row_position_value">%1$s de %2$s</string>
+    <string name="row_unknown_caller">Sem identificação</string>
+    <string name="list_loading">Carregando</string>
+    <string name="list_no_matches">Nenhum resultado</string>
+    <string name="row_incoming">Recebida</string>
+    <string name="row_outgoing">Realizada</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Hoje</string>
+    <string name="day_yesterday">Ontem</string>
+    <string name="day_earlier">Anteriores</string>
+    <string name="day_other">Outras gravações</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s CHAMADA</item>
+        <item quantity="many">%1$s DE CHAMADAS</item>
+        <item quantity="other">%1$s CHAMADAS</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s GRAVAÇÃO</item>
+        <item quantity="many">%1$s DE GRAVAÇÕES</item>
+        <item quantity="other">%1$s GRAVAÇÕES</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Buscar</string>
+    <string name="filter_favourites">Favoritos</string>
+    <string name="filter_phone">Telefone</string>
+    <string name="filter_kept">Protegidas</string>
+    <string name="filter_messages">Recados</string>
+    <string name="filter_not_recorded">Não gravadas</string>
+    <string name="filter_quoted">“%1$s”</string>
+    <string name="filter_shown">%1$s de %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Só chamadas com contatos favoritos</string>
+    <string name="filter_say_kept_calls">Só chamadas com gravação protegida</string>
+    <string name="filter_say_kept">Só gravações protegidas</string>
+    <string name="filter_say_messages">Só recados</string>
+    <string name="filter_say_not_recorded">Só chamadas não gravadas</string>
+    <string name="filter_say_search_calls">Buscar chamadas</string>
+    <string name="filter_say_search_recordings">Buscar gravações</string>
+    <string name="filter_show_all">Mostrar tudo</string>
+    <string name="filter_search_hint">Buscar por nome ou número</string>
+    <string name="filter_say_phone">Só chamadas telefônicas</string>
+    <string name="filter_say_app">Só chamadas do %1$s</string>
+    <string name="filter_clear">Limpar a busca</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Desligou durante a saudação</string>
+    <string name="call_hung_up_by_you">Você desligou durante a saudação</string>
+    <string name="call_greeting_failed">A saudação não tocou</string>
+    <string name="call_test">Teste da secretária eletrônica</string>
+    <string name="call_in_trash">Em “Excluídas recentemente”</string>
+    <string name="call_deleted">Gravação excluída</string>
+    <string name="call_out_of_reach">Gravação inacessível</string>
+    <string name="call_left_out">Deixada de fora em “Quem gravar”</string>
+    <string name="call_too_short">Curta demais</string>
+    <string name="call_pending">Gravada, ainda não salva</string>
+    <string name="call_recording_off">A gravação estava desativada</string>
+    <string name="call_phone_calls_off">Chamadas telefônicas desativadas</string>
+    <string name="call_ask_first">Você não tocou em “Gravar”</string>
+    <string name="call_not_recorded">Não gravada</string>
+    <string name="call_no_recording">Sem gravação</string>
+    <string name="call_incoming">Recebida</string>
+    <string name="call_no_answer">Sem resposta</string>
+    <string name="call_outgoing">Realizada</string>
+    <string name="call_missed">Perdida</string>
+    <string name="call_declined">Recusada</string>
+    <string name="call_blocked">Bloqueada</string>
+    <string name="call_voicemail">Caixa postal</string>
+    <string name="call_elsewhere">Atendida em outro dispositivo</string>
+    <string name="calls_tab_title">Todas as suas chamadas em um só lugar</string>
+    <string name="calls_tab_text">Esta aba mostra o registro de chamadas do telefone, com a gravação ao lado de cada chamada. Se uma chamada não foi gravada, você vê o motivo. O JemRec precisa de permissão para ler o registro de chamadas e, para mostrar nomes e fotos, os contatos. Nada sai do telefone.</string>
+    <string name="calls_tab_allow">Permitir</string>
+    <string name="calls_tab_empty">Ainda não há chamadas no registro.</string>
+    <string name="calls_no_match_unrecorded">Nenhum resultado entre as chamadas sem gravação.</string>
+    <string name="calls_no_match_messages">Nenhum recado encontrado.</string>
+    <string name="calls_no_match_kept">Nenhum resultado entre as chamadas com gravação protegida.</string>
+    <string name="calls_no_match_favourites">Nenhum resultado entre as chamadas com contatos favoritos.</string>
+    <string name="calls_no_match">Nenhuma chamada corresponde à busca.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Gravar esta chamada</string>
+    <string name="pill_record">Gravar</string>
+    <string name="pill_not_now">Agora não</string>
+    <string name="pill_recording">Gravando</string>
+    <string name="pill_starting">Iniciando</string>
+    <string name="ask_dialog_title">Gravar esta chamada?</string>
+    <string name="ask_dialog_yes">Gravar</string>
+    <string name="ask_dialog_no">Agora não</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Ativado</string>
+    <string name="tile_off_debugging">Desativado, sem depuração</string>
+    <string name="tile_off">Desativado</string>
+    <string name="tile_say_on">JemRec, ativado: grava as chamadas</string>
+    <string name="tile_say_off_debugging">JemRec, desativado, e a depuração também</string>
+    <string name="tile_say_off">JemRec, desativado</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">não foi possível restaurar %1$s: %2$s</string>
+    <string name="trash_restored">restauradas: %1$s</string>
+    <string name="trash_deleted_for_good">excluídas para sempre: %1$s</string>
+    <string name="trash_could_not">com erro: %1$s</string>
+    <string name="trash_asking">aguardando sua confirmação: %1$s</string>
+    <string name="trash_moved">movidas para “Excluídas recentemente”: %1$s</string>
+    <string name="trash_could_not_move">não movidas: %1$s</string>
+    <string name="trash_empty">Não há nada aqui. As gravações excluídas ficam aqui por %1$s dias, e nesse período você pode restaurá-las.</string>
+    <string name="trash_text">Cada gravação fica aqui por %1$s dias e depois é excluída para sempre. Até lá, “Restaurar” coloca a gravação de volta na lista.</string>
+    <string name="trash_restore_all">Restaurar tudo</string>
+    <string name="trash_delete_all">Excluir tudo</string>
+    <string name="trash_restore">Restaurar</string>
+    <string name="trash_ask_one">Excluir a gravação para sempre?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">Excluir %1$s gravação para sempre?</item>
+        <item quantity="many">Excluir %1$s de gravações para sempre?</item>
+        <item quantity="other">Excluir as %1$s gravações para sempre?</item>
+    </plurals>
+    <string name="trash_ask_one_text">A gravação que está em “Excluídas recentemente” será excluída agora mesmo, e não será possível restaurá-la.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">%1$s gravação de “Excluídas recentemente” será excluída agora mesmo, e não será possível restaurá-la.</item>
+        <item quantity="many">%1$s de gravações de “Excluídas recentemente” serão excluídas agora mesmo, e não será possível restaurá-las.</item>
+        <item quantity="other">As %1$s gravações de “Excluídas recentemente” serão excluídas agora mesmo, e não será possível restaurá-las.</item>
+    </plurals>
+    <string name="trash_ask_yes">Excluir para sempre</string>
+    <string name="trash_ask_cancel">Cancelar</string>
+    <string name="trash_goes_today">expira\u00A0hoje</string>
+    <string name="trash_goes_tomorrow">expira\u00A0amanhã</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">expira\u00A0em\u00A0%1$s\u00A0dia</item>
+        <item quantity="many">expira\u00A0em\u00A0%1$s\u00A0de\u00A0dias</item>
+        <item quantity="other">expira\u00A0em\u00A0%1$s\u00A0dias</item>
+    </plurals>
+</resources>

@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">設定</string>
+    <string name="home_record_switch">通話を録音</string>
+    <string name="home_tab_recordings">録音</string>
+    <string name="home_tab_calls">通話履歴</string>
+    <plurals name="list_recordings">
+        <item quantity="other">%1$s 件の録音</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="other">%1$s 件の通話</item>
+    </plurals>
+    <string name="home_delete_one_title">この録音を削除しますか？</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="other">%1$s 件の録音を削除しますか？</item>
+    </plurals>
+    <string name="home_delete_one_text">「設定」の「最近削除した項目」に移動します。%1$s 日以内なら復元できます。</string>
+    <string name="home_delete_many_text">%1$s 件すべてを「設定」の「最近削除した項目」に移動します。%2$s 日以内なら復元できます。</string>
+    <string name="home_delete_yes">削除</string>
+    <string name="home_cancel">キャンセル</string>
+    <string name="home_who_called_title">相手の名前を表示</string>
+    <string name="home_who_called_text">録音に連絡先の名前と写真を表示します。連絡先にない相手の場合は番号を表示します。そのために、通話履歴（名前の取得）と連絡先（写真の取得）を読み取る権限を使います。通話履歴を読み取れると、録音されなかった通話もお知らせできます。\n\nどちらの権限も拒否できます。拒否しても、ほかの機能には影響しません。</string>
+    <string name="home_who_called_allow">許可</string>
+    <string name="home_select_cancel">選択をキャンセル</string>
+    <string name="home_select_title">録音を選択</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$s 件を選択中</item>
+    </plurals>
+    <string name="home_select_all">すべて選択</string>
+    <string name="home_keep_stop_selected">選択した録音の保護を解除</string>
+    <string name="home_keep_selected">選択した録音を保護</string>
+    <string name="home_delete_selected">選択した録音を削除</string>
+    <string name="home_empty_title">録音はまだありません</string>
+    <string name="home_empty_before">以前このスマートフォンで JemRec を使っていた場合は、そのときの録音が残っている可能性があります。</string>
+    <string name="home_empty_allow">許可</string>
+    <string name="home_no_match_messages">一致する伝言はありません。</string>
+    <string name="home_no_match_kept">保護済みの録音で、一致するものはありません。</string>
+    <string name="home_no_match_starred">お気に入りの連絡先との通話の録音で、一致するものはありません。</string>
+    <string name="home_no_match">検索や絞り込みに一致する録音はありません。</string>
+    <string name="home_select_tip">写真をタップするか録音を長押しすると、録音を選択できます</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">通知がオフです</string>
+    <string name="home_notify_off_nothing">JemRec からのお知らせを表示できません。問題が起きて JemRec が停止しても、通知は届きません。</string>
+    <string name="home_notify_off_ask">JemRec は通話のたびに、録音するかどうかを通知で確認します。通知がオフの間は確認できないため、通話は録音されません。問題が起きて録音できなくなっても、通知は届きません。</string>
+    <string name="home_notify_off_ask_button">録音するかどうかは通話画面のボタンで選べますが、通知は届きません。通話を録音したときも、問題が起きて録音できなくなったときも、お知らせできません。</string>
+    <string name="home_notify_off_auto">通話の録音は続きますが、通知は届きません。通話を録音したときも、問題が起きて録音できなくなったときも、お知らせできません。</string>
+    <string name="home_notify_ask_off_title">録音の確認を表示できません</string>
+    <string name="home_notify_ask_off_text">「この通話を録音しますか？」の通知が、Android の設定でオフになっています。そのため、通話は録音されていません。</string>
+    <string name="home_notify_ask_quiet_title">録音の確認がポップアップ表示されません</string>
+    <string name="home_notify_ask_quiet_text">「この通話を録音しますか？」の通知が、Android の設定でポップアップ表示されないようになっています。通話中は通知パネルに表示されるだけなので見落としやすく、「録音」を選ばないと通話は録音されません。</string>
+    <string name="home_notify_ask_brief_title">録音の確認が画面からすぐに消えます</string>
+    <string name="home_notify_ask_brief_text">Android の設定で JemRec の全画面通知がオフになっています。そのため、通話中の「この通話を録音しますか？」は、選択しなくても 1 分で画面から消えます。その後は通知パネルに残るだけなので、見落としやすくなります。</string>
+    <string name="home_notify_problems_title">「録音のトラブル」の通知がオフです</string>
+    <string name="home_notify_problems_text">JemRec の「録音のトラブル」の通知が、Android の設定でオフになっています。録音されなかった通話があっても、問題が起きて録音できなくなっても、お知らせできません。</string>
+    <string name="home_notify_turn_on">オンにする</string>
+    <string name="home_battery_open">{app_info}を開く</string>
+    <string name="home_folder_lost_title">保存先フォルダにアクセスできません</string>
+    <string name="home_folder_lost_named">選択したフォルダ「%1$s」にアクセスできなくなりました。フォルダの移動や削除、ストレージの取り外し、アクセス権の取り消しなどが考えられます。フォルダを選び直すまで、新しい録音は標準の Recordings フォルダに保存され、元のフォルダにある録音はここに表示されません。</string>
+    <string name="home_folder_lost_text">選択したフォルダにアクセスできなくなりました。フォルダの移動や削除、ストレージの取り外し、アクセス権の取り消しなどが考えられます。フォルダを選び直すまで、新しい録音は標準の Recordings フォルダに保存され、元のフォルダにある録音はここに表示されません。</string>
+    <string name="home_folder_lost_honor">Honor の電話アプリで再生できるのは、Sounds/CallRecord にある録音だけです。</string>
+    <string name="home_folder_lost_choose">選び直す</string>
+    <string name="home_folder_lost_standard">標準のフォルダを使う</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">録音待機中</string>
+    <string name="header_memo_starting">起動中…</string>
+    <string name="header_memo_checking">確認中…</string>
+    <string name="header_memo_off">オフ</string>
+    <string name="header_memo_cannot">録音できません</string>
+    <string name="header_memo_switch_on">ボタンをタップして録音をオンに</string>
+    <string name="header_memo_needs_wifi">デバッグはオフ · 要 Wi-Fi 接続</string>
+    <string name="header_memo_allow_wifi">タップしてこの Wi-Fi を許可</string>
+    <string name="header_memo_join_wifi">Wi-Fi につながると再開します</string>
+    <string name="header_memo_pair">タップしてペア設定をやり直す</string>
+    <string name="header_memo_start_again">タップして録音機能を起動</string>
+    <string name="header_memo_notifications">タップして通知をオンに</string>
+    <string name="header_memo_battery">バッテリー{restricted} · タップして変更</string>
+    <string name="header_memo_choose_calls">録音する通話なし · タップして選択</string>
+    <string name="header_memo_automatic">自動録音</string>
+    <string name="header_memo_asks">通話ごとに確認</string>
+    <string name="header_memo_messages_only">留守番電話のみ</string>
+    <string name="header_memo_messengers_only">アプリ通話のみ</string>
+    <string name="header_memo_asks_messengers">アプリ通話のみ、毎回確認</string>
+    <string name="header_memo_answering_on">留守番電話オン</string>
+    <string name="header_memo_messengers_on">メッセージアプリも録音</string>
+    <string name="header_memo_auto_delete">%1$s後に自動削除</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">録音待機中</string>
+    <string name="header_deck_starting">起動中</string>
+    <string name="header_deck_checking">確認中</string>
+    <string name="header_deck_off">オフ</string>
+    <string name="header_deck_cannot">録音不可</string>
+    <string name="header_deck_switch_on">REC を押して録音をオンに</string>
+    <string name="header_deck_needs_wifi">デバッグオフ · 要 Wi-Fi 接続</string>
+    <string name="header_deck_allow_wifi">タップでこの Wi-Fi を許可</string>
+    <string name="header_deck_join_wifi">Wi-Fi 接続で自動再開</string>
+    <string name="header_deck_pair">タップでペア設定をやり直す</string>
+    <string name="header_deck_start_again">タップで録音機能を起動</string>
+    <string name="header_deck_notifications">タップで通知をオン</string>
+    <string name="header_deck_battery">タップでバックグラウンド許可</string>
+    <string name="header_deck_choose_calls">録音対象なし · タップで選択</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">ボタンをタップして録音をオンに</string>
+    <string name="header_multi_needs_wifi">デバッグオフ · 要 Wi-Fi 接続</string>
+    <string name="header_multi_allow_wifi">タップでこの Wi-Fi を許可</string>
+    <string name="header_multi_join_wifi">Wi-Fi 接続で自動再開</string>
+    <string name="header_multi_pair">タップでペア設定をやり直す</string>
+    <string name="header_multi_start_again">タップで録音機能を起動</string>
+    <string name="header_multi_notifications">タップで通知をオン</string>
+    <string name="header_multi_battery">タップでバックグラウンド許可</string>
+    <string name="header_multi_choose_calls">全通話オフ · タップで選択</string>
+    <string name="header_multi_ready">録音待機中</string>
+    <string name="header_multi_starting">準備中</string>
+    <string name="header_multi_checking">確認中</string>
+    <string name="header_multi_off">録音オフ</string>
+    <string name="header_multi_no_calls">対象なし</string>
+    <string name="header_multi_cannot_ask">通知できません</string>
+    <string name="header_multi_no_link">未起動</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">自動</string>
+    <string name="header_mark_ask">確認</string>
+    <string name="header_mark_answering_only">留守電のみ</string>
+    <string name="header_mark_answering">留守電</string>
+    <string name="header_mark_messengers_only">アプリのみ</string>
+    <string name="header_mark_messengers">アプリ</string>
+    <string name="header_mark_delete_after">削除%1$s</string>
+    <string name="header_mark_delete">自動削除</string>
+    <string name="header_mark_months">6か月</string>
+    <string name="header_mark_year">1年</string>
+    <string name="header_mark_days">%1$s日</string>
+    <string name="header_short_months">6 か月</string>
+    <string name="header_short_year">1 年</string>
+    <string name="header_short_days">%1$s 日</string>
+    <string name="header_months">6 か月</string>
+    <string name="header_year">1 年</string>
+    <plurals name="header_days">
+        <item quantity="other">%1$s 日</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">この Wi-Fi でのデバッグを許可</string>
+    <string name="header_tap_pair">ペア設定をやり直す</string>
+    <string name="header_tap_start_again">録音機能を起動</string>
+    <string name="header_tap_notifications">通知をオンにする</string>
+    <string name="header_tap_battery">{app_info}を開く</string>
+    <string name="header_tap_choose_calls">録音する通話を選択</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec はオフです。デバッグもオフです。通話は録音されません。オンにするには Wi-Fi 接続が必要です。</string>
+    <string name="header_say_off_debugging">JemRec はオフです。デバッグもオフです。通話は録音されません。</string>
+    <string name="header_say_off">JemRec はオフです。通話は録音されません。</string>
+    <string name="header_say_starting">起動しています。</string>
+    <string name="header_say_checking">確認しています。</string>
+    <string name="header_say_auto">録音待機中です。通話を自動で録音します。</string>
+    <string name="header_say_asks">録音待機中です。通話のたびに、録音するかどうかを確認します。</string>
+    <string name="header_say_messages">留守番電話が待機中です。通話は録音されません。</string>
+    <string name="header_say_messengers_auto">録音待機中です。メッセージアプリの通話だけを自動で録音します。</string>
+    <string name="header_say_messengers_ask">録音待機中です。メッセージアプリの通話だけを、毎回確認してから録音します。</string>
+    <string name="header_say_choose_calls">録音できません。通常の電話もメッセージアプリの通話も、録音がオフになっています。</string>
+    <string name="header_say_allow_wifi">録音できません。この Wi-Fi でのデバッグが Android で許可されていません。</string>
+    <string name="header_say_pair">録音できません。JemRec が「{wireless_debugging}」に接続できません。ペア設定をやり直してください。</string>
+    <string name="header_say_start_again">録音できません。録音機能が起動しませんでした。録音機能をもう一度起動してください。</string>
+    <string name="header_say_notifications">録音できません。録音するかどうかを確認する通知がオフになっています。</string>
+    <string name="header_say_battery">録音できません。バッテリー使用量が「{restricted}」のため、録音するかどうかの確認を表示できません。</string>
+    <string name="header_say_join_wifi">録音できません。Wi-Fi に接続すると自動で再開します。</string>
+    <string name="header_say_answering_on">留守番電話はオンです。</string>
+    <string name="header_say_messengers_on">メッセージアプリの通話の録音はオンです。</string>
+    <string name="header_say_delete_on">自動削除はオンです。録音は %1$s後に削除されます。</string>
+    <string name="header_say_all_on">%1$sがオンです。</string>
+    <string name="header_say_answering">留守番電話</string>
+    <string name="header_say_messengers">メッセージアプリの通話の録音</string>
+    <string name="header_say_delete">自動削除（%1$s後）</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">録音する相手</string>
+    <string name="title_messenger_calls">メッセージアプリの通話</string>
+    <string name="title_diagnostics">診断</string>
+    <string name="title_answering_machine">留守番電話</string>
+    <string name="title_recently_deleted">最近削除した項目</string>
+    <string name="title_theme">テーマ</string>
+    <string name="title_when_off">JemRec がオフのとき</string>
+    <string name="title_settings_file">設定の書き出しと読み込み</string>
+    <string name="title_settings">設定</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">録音が保存されているフォルダにアクセスできませんでした</string>
+    <string name="list_recording_gone">この録音はもうありません</string>
+    <string name="pick_no_app_folder">このスマートフォンには、フォルダを選択できるアプリがありません。</string>
+    <string name="pick_no_app_contact">このスマートフォンには、連絡先を選択できるアプリがありません。</string>
+    <string name="pick_no_app_file">このスマートフォンには、ファイルを選択できるアプリがありません。</string>
+    <string name="pick_no_app_place">このスマートフォンには、ファイルの保存先を選択できるアプリがありません。</string>
+    <string name="list_cannot_play">録音を再生できませんでした</string>
+    <string name="list_not_during_call">通話中は録音を再生できません</string>
+    <string name="list_not_during_greeting">応答メッセージの録音中は、ほかの録音を再生できません</string>
+    <string name="list_cannot_prepare_share">共有するファイルを作成できませんでした</string>
+    <string name="list_share_title">録音を共有</string>
+    <string name="list_cannot_share">録音を共有できませんでした</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">共有する形式</string>
+    <string name="share_m4a_text">変換してから共有します。iPhone、Mac、Windows など、どの機器でも再生できます</string>
+    <string name="share_m4a">どの機器でも再生可（.m4a）</string>
+    <string name="share_ogg_text">変換なしで、サイズも小さめです。Android やパソコンに向いています</string>
+    <string name="share_ogg">元の形式（.ogg）</string>
+    <string name="share_cancel">キャンセル</string>
+    <string name="share_converting">.m4a に変換中…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">再生</string>
+    <string name="row_selected">選択済み</string>
+    <string name="row_not_selected">未選択</string>
+    <string name="row_deselect">選択を解除</string>
+    <string name="row_select">選択</string>
+    <string name="row_start_selecting">選択を開始</string>
+    <string name="row_favourite">お気に入りの連絡先</string>
+    <string name="row_part">分割 %1$s/%2$s</string>
+    <string name="row_phone_call">電話</string>
+    <string name="row_message">伝言</string>
+    <string name="row_kept">保護済み。タップで解除</string>
+    <string name="row_keep">保護して、自動削除されないようにする</string>
+    <string name="row_share">共有</string>
+    <string name="row_on_earpiece">受話口で再生中。タップでスピーカーに切り替え</string>
+    <string name="row_on_speaker">スピーカーで再生中。タップで受話口に切り替え</string>
+    <string name="row_collapse">プレーヤーを折りたたむ</string>
+    <string name="row_play">再生</string>
+    <string name="row_pause">一時停止</string>
+    <string name="row_position">再生位置</string>
+    <string name="row_position_value">%2$s のうち %1$s</string>
+    <string name="row_unknown_caller">不明な相手</string>
+    <string name="list_loading">読み込み中</string>
+    <string name="list_no_matches">一致する項目はありません</string>
+    <string name="row_incoming">着信</string>
+    <string name="row_outgoing">発信</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">今日</string>
+    <string name="day_yesterday">昨日</string>
+    <string name="day_earlier">それ以前</string>
+    <string name="day_other">その他の録音</string>
+    <plurals name="list_multi_calls">
+        <item quantity="other">%1$s 件の通話</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="other">%1$s 件の録音</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">検索</string>
+    <string name="filter_favourites">お気に入り</string>
+    <string name="filter_phone">電話</string>
+    <string name="filter_kept">保護済み</string>
+    <string name="filter_messages">伝言</string>
+    <string name="filter_not_recorded">録音なし</string>
+    <string name="filter_quoted">「%1$s」</string>
+    <string name="filter_shown">%2$s 件中 %1$s 件</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">お気に入りの連絡先との通話のみ</string>
+    <string name="filter_say_kept_calls">録音を保護した通話のみ</string>
+    <string name="filter_say_kept">保護済みの録音のみ</string>
+    <string name="filter_say_messages">伝言のみ</string>
+    <string name="filter_say_not_recorded">録音されなかった通話のみ</string>
+    <string name="filter_say_search_calls">通話を検索</string>
+    <string name="filter_say_search_recordings">録音を検索</string>
+    <string name="filter_show_all">すべて表示</string>
+    <string name="filter_search_hint">名前または番号で検索</string>
+    <string name="filter_say_phone">通常の電話のみ</string>
+    <string name="filter_say_app">%1$s の通話のみ</string>
+    <string name="filter_clear">検索をクリア</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">応答メッセージ中に相手が切断</string>
+    <string name="call_hung_up_by_you">応答メッセージ中に自分で切断</string>
+    <string name="call_greeting_failed">応答メッセージの再生に失敗</string>
+    <string name="call_test">留守番電話のテスト</string>
+    <string name="call_in_trash">「最近削除した項目」にあります</string>
+    <string name="call_deleted">録音は削除済み</string>
+    <string name="call_out_of_reach">録音にアクセスできません</string>
+    <string name="call_left_out">設定により録音対象外</string>
+    <string name="call_too_short">通話が短いため録音なし</string>
+    <string name="call_pending">録音済み、保存待ち</string>
+    <string name="call_recording_off">録音はオフでした</string>
+    <string name="call_phone_calls_off">通常の電話は録音オフでした</string>
+    <string name="call_ask_first">「録音」が選択されませんでした</string>
+    <string name="call_not_recorded">録音されませんでした</string>
+    <string name="call_no_recording">録音なし</string>
+    <string name="call_incoming">着信</string>
+    <string name="call_no_answer">相手の応答なし</string>
+    <string name="call_outgoing">発信</string>
+    <string name="call_missed">不在着信</string>
+    <string name="call_declined">拒否した着信</string>
+    <string name="call_blocked">ブロックした着信</string>
+    <string name="call_voicemail">留守番電話サービス</string>
+    <string name="call_elsewhere">別のデバイスで応答</string>
+    <string name="calls_tab_title">すべての通話をここに表示</string>
+    <string name="calls_tab_text">このタブには、スマートフォンの通話履歴と、それぞれの通話の録音が表示されます。録音されなかった通話には、その理由が表示されます。通話履歴を読み取る権限と、名前や写真を表示するために連絡先を読み取る権限が必要です。データがスマートフォンの外に送信されることはありません。</string>
+    <string name="calls_tab_allow">許可</string>
+    <string name="calls_tab_empty">通話履歴はまだありません。</string>
+    <string name="calls_no_match_unrecorded">録音されなかった通話で、一致するものはありません。</string>
+    <string name="calls_no_match_messages">一致する伝言はありません。</string>
+    <string name="calls_no_match_kept">録音を保護した通話で、一致するものはありません。</string>
+    <string name="calls_no_match_favourites">お気に入りの連絡先との通話で、一致するものはありません。</string>
+    <string name="calls_no_match">検索に一致する通話はありません。</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">この通話を録音</string>
+    <string name="pill_record">録音</string>
+    <string name="pill_not_now">録音しない</string>
+    <string name="pill_recording">録音中</string>
+    <string name="pill_starting">開始中</string>
+    <string name="ask_dialog_title">この通話を録音しますか？</string>
+    <string name="ask_dialog_yes">録音</string>
+    <string name="ask_dialog_no">録音しない</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">通話の録音オン</string>
+    <string name="tile_off_debugging">オフ、デバッグもオフ</string>
+    <string name="tile_off">オフ</string>
+    <string name="tile_say_on">JemRec、通話の録音はオン</string>
+    <string name="tile_say_off_debugging">JemRec、オフ、デバッグもオフ</string>
+    <string name="tile_say_off">JemRec、オフ</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">「%1$s」を復元できませんでした：%2$s</string>
+    <string name="trash_restored">%1$s 件を復元</string>
+    <string name="trash_deleted_for_good">%1$s 件を完全に削除</string>
+    <string name="trash_could_not">%1$s 件は失敗しました</string>
+    <string name="trash_asking">%1$s 件は Android の確認待ち</string>
+    <string name="trash_moved">%1$s 件を「最近削除した項目」に移動</string>
+    <string name="trash_could_not_move">%1$s 件は移動できませんでした</string>
+    <string name="trash_empty">項目はありません。削除した録音は %1$s 日間ここに残り、その間は復元できます。</string>
+    <string name="trash_text">ここにある録音は、削除してから %1$s 日たつと完全に削除されます。それまでは「復元」で一覧に戻せます。</string>
+    <string name="trash_restore_all">すべて復元</string>
+    <string name="trash_delete_all">すべて完全に削除</string>
+    <string name="trash_restore">復元</string>
+    <string name="trash_ask_one">この録音を完全に削除しますか？</string>
+    <plurals name="trash_ask_many">
+        <item quantity="other">%1$s 件を完全に削除しますか？</item>
+    </plurals>
+    <string name="trash_ask_one_text">「最近削除した項目」にあるこの録音が今すぐ削除され、復元できなくなります。</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="other">「最近削除した項目」にある %1$s 件の録音がすべて今すぐ削除され、復元できなくなります。</item>
+    </plurals>
+    <string name="trash_ask_yes">完全に削除</string>
+    <string name="trash_ask_cancel">キャンセル</string>
+    <string name="trash_goes_today">今日まで</string>
+    <string name="trash_goes_tomorrow">明日まで</string>
+    <plurals name="trash_goes_in">
+        <item quantity="other">あ\u2060と\u00A0%1$s\u00A0日</item>
+    </plurals>
+</resources>

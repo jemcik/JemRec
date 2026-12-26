@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s segundo</item>
+        <item quantity="many">%1$s de segundos</item>
+        <item quantity="other">%1$s segundos</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s minuto</item>
+        <item quantity="many">%1$s de minutos</item>
+        <item quantity="other">%1$s minutos</item>
+    </plurals>
+    <string name="answer_take_time">%1$s s</string>
+    <string name="answer_day_and_time">%1$s, %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Contestador automático</string>
+    <string name="answer_off">Desactivado</string>
+    <string name="answer_on_paused">En pausa tras una llamada de emergencia, hasta el %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">Responde a desconocidos de inmediato; al resto, tras %1$s segundo</item>
+        <item quantity="many">Responde a desconocidos de inmediato; al resto, tras %1$s de segundos</item>
+        <item quantity="other">Responde a desconocidos de inmediato; al resto, tras %1$s segundos</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">Contesta las llamadas telefónicas que tú no contestes en %1$s segundo</item>
+        <item quantity="many">Contesta las llamadas telefónicas que tú no contestes en %1$s de segundos</item>
+        <item quantity="other">Contesta las llamadas telefónicas que tú no contestes en %1$s segundos</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">Primero haz las comprobaciones de abajo</string>
+    <string name="answer_blocked_checks_failed">Este teléfono no superó las comprobaciones de abajo</string>
+    <string name="answer_blocked_call_tracking">Necesita «Detección exacta de llamadas», en «Ajustes»</string>
+    <string name="answer_blocked_no_greeting">Primero añade un saludo</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Reanudar ya</string>
+    <string name="answer_resume_row_text">Si llamas a un número de emergencias, queda en pausa durante un día</string>
+    <string name="answer_resume_title">¿Reanudar el contestador?</string>
+    <string name="answer_resume_text">Llamaste a un número de emergencias. Si te devuelven la llamada y no puedes contestar, el contestador les pondría tu saludo, en vez de dejar que el teléfono suene hasta que puedas.</string>
+    <string name="answer_resume_ends">La pausa termina sola el %1$s.</string>
+    <string name="answer_resume_yes">Reanudar</string>
+    <string name="answer_resume_no">Seguir en pausa</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">Cuándo contesta</string>
+    <string name="answer_when_note">Elige a quién responde en «A quién grabar», en «Ajustes».</string>
+    <string name="answer_delay_title">Contestar después de</string>
+    <string name="answer_delay_too_late">%1$s. El buzón de voz de tu operador contesta antes, a los %2$s segundos</string>
+    <string name="answer_delay_text">Cuánto tiempo suena el teléfono antes de que JemRec conteste. El buzón de voz de tu operador, si lo tienes, debe esperar más.</string>
+    <string name="answer_dnd_title">En modo «{do_not_disturb}»</string>
+    <string name="answer_dnd_text">Para las llamadas que «{do_not_disturb}» silenciaría. Las que deja pasar suenan como siempre.</string>
+    <string name="answer_dnd_text_strangers">A los números que no están en tus contactos se les responde de inmediato en cualquier caso.</string>
+    <string name="answer_dnd_two_rings">Tras sonar 2 veces</string>
+    <string name="answer_dnd_two_rings_choice">Tras sonar 2 veces (unos %1$s segundos)</string>
+    <string name="answer_same_delay">Igual que con los demás</string>
+    <string name="answer_at_once">De inmediato</string>
+    <string name="answer_strangers_title">Números que no están en tus contactos</string>
+    <string name="answer_strangers_text">También los números ocultos. Aunque se conteste de inmediato, el teléfono puede sonar un momento. Las llamadas de números a los que ya has llamado suenan como siempre. Quien llame para hacer spam también oirá tu saludo.</string>
+    <string name="answer_strangers_left_out">No se contestan: «A quién grabar» los excluye</string>
+    <string name="answer_strangers_needs">Necesita acceso al registro de llamadas y a los contactos. Hasta entonces, igual que con los demás.</string>
+    <string name="answer_strangers_needs_nobody">Necesita acceso al registro de llamadas y a los contactos. Hasta entonces, no se contestan.</string>
+    <string name="answer_strangers_left_out_text">Ahora no se contestan: «A quién grabar» excluye estos números.</string>
+    <string name="answer_strangers_needs_text">Necesita acceso al registro de llamadas y a los contactos para saber quién llama. Hasta entonces, estas llamadas suenan tanto tiempo como las demás.</string>
+    <string name="answer_strangers_needs_nobody_text">Necesita acceso al registro de llamadas y a los contactos para saber quién llama. Hasta entonces, no se responde a nadie.</string>
+    <string name="answer_strangers_allow">Permitir</string>
+    <string name="answer_sim_title">Contestar en</string>
+    <string name="answer_sim_both">Ambas SIM</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">Duración máxima del mensaje</string>
+    <string name="answer_longest_value">%1$s; después, cuelga</string>
+    <string name="answer_longest_value_no_limit">Sin límite: cuelga tras %1$s segundos de silencio</string>
+    <string name="answer_longest_text_beep">Cuánto tiempo tiene quien llama para hablar después del tono antes de que JemRec cuelgue y guarde el mensaje.</string>
+    <string name="answer_longest_text_greeting">Cuánto tiempo tiene quien llama para hablar después de tu saludo antes de que JemRec cuelgue y guarde el mensaje.</string>
+    <string name="answer_longest_text_no_limit">Con «Sin límite», JemRec espera a que quien llama cuelgue o se quede en silencio.</string>
+    <string name="answer_no_limit">Sin límite</string>
+    <string name="answer_no_limit_title">¿Sin límite?</string>
+    <string name="answer_no_limit_text">El mensaje dura hasta que quien llama cuelga o pasa %1$s segundos en silencio. Mientras tanto, tu teléfono está en esa llamada: no puedes hacer otra sin terminarla, y las demás llamadas quedan en espera. Si llama desde un lugar con ruido, es posible que JemRec no detecte el silencio, y entonces el mensaje dura hasta que la persona cuelgue.</string>
+    <string name="answer_no_limit_yes">Sin límite</string>
+    <string name="answer_no_limit_no">Cancelar</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">Saludo</string>
+    <string name="answer_greeting_recording">Grabando tu saludo</string>
+    <string name="answer_greeting_yours">Tu saludo</string>
+    <string name="answer_greeting_none">Aún no hay saludo</string>
+    <string name="answer_greeting_speak">Habla ahora. Toca «Detener» al terminar (%1$s segundos como máximo).</string>
+    <string name="answer_greeting_waiting">Esperando a la grabadora…</string>
+    <string name="answer_greeting_playing">%1$s. Está sonando: toca para detenerlo</string>
+    <string name="answer_greeting_play">%1$s. Toca para oírlo</string>
+    <string name="answer_greeting_add">Graba lo que oirá quien llame, o usa un archivo de audio</string>
+    <string name="answer_file_title">Usar un archivo de audio</string>
+    <string name="answer_file_reading">Leyendo el archivo…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG o M4A, %1$s segundos como máximo</string>
+    <string name="answer_beep_title">Tono después del saludo</string>
+    <string name="answer_beep_on">Indica cuándo empezar a hablar</string>
+    <string name="answer_beep_off">Solo se oye tu saludo</string>
+    <string name="answer_record">Grabar</string>
+    <string name="answer_record_again">Regrabar</string>
+    <string name="answer_record_stop">Detener</string>
+    <string name="answer_greeting_delete">Eliminar</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">La grabadora no pudo empezar a grabar. ¿Está en marcha?</string>
+    <string name="answer_take_in_call">Ahora no se puede: la llamada usa el micrófono. Graba el saludo cuando termine.</string>
+    <string name="answer_take_call_stuck">La grabadora cree que hay una llamada en curso, y no la hay. Haz la «Autoprueba» en «Diagnóstico».</string>
+    <string name="answer_take_cut_by_call">Entró una llamada y el saludo no se guardó. Grábalo de nuevo cuando termine.</string>
+    <string name="answer_take_empty">No se grabó nada. Inténtalo de nuevo.</string>
+    <string name="answer_take_not_sent">La grabadora no envió el saludo. Inténtalo de nuevo.</string>
+    <string name="answer_take_silent">No se oyó nada. Sostén el teléfono como en una llamada y habla.</string>
+    <string name="answer_take_too_short">Es demasiado corto para un saludo. Inténtalo de nuevo.</string>
+    <string name="answer_take_too_long">Es demasiado largo para un saludo. Inténtalo de nuevo.</string>
+    <string name="answer_file_busy">Se estaba preparando otro saludo. Elige el archivo de nuevo.</string>
+    <string name="answer_file_silent">En ese archivo no se oye nada.</string>
+    <string name="answer_file_too_short">Ese archivo es demasiado corto para un saludo.</string>
+    <string name="answer_file_too_long">Ese archivo dura más de %1$s segundos.</string>
+    <string name="answer_file_not_audio">Este teléfono no puede reproducir ese archivo. Prueba con un MP3 o un WAV.</string>
+    <string name="answer_file_too_big">Ese archivo es demasiado grande: el saludo dura %1$s segundos como máximo.</string>
+    <string name="answer_file_unreadable">No se pudo leer el archivo. Cópialo al teléfono e inténtalo de nuevo.</string>
+    <string name="answer_greeting_not_saved">No se pudo guardar el saludo. Comprueba si el almacenamiento del teléfono está lleno.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">Prueba en este teléfono</string>
+    <string name="answer_checks_title">Comprobaciones</string>
+    <string name="answer_checks_running">Comprobando…</string>
+    <string name="answer_checks_not_run">Sin hacer todavía: toca para empezar</string>
+    <string name="answer_checks_passed">Superadas: el saludo puede sonar en una llamada. Haz una llamada de prueba para confirmarlo.</string>
+    <string name="answer_checks_no_mute">La grabadora no puede silenciar el micrófono en este teléfono: quien llame oiría lo que te rodea.</string>
+    <string name="answer_checks_no_calls">La grabadora no puede saber si hay llamadas en otra app, así que nunca contestaría.</string>
+    <string name="answer_checks_no_permission">A la grabadora le falta un permiso que necesita en este teléfono.</string>
+    <string name="answer_checks_no_output">Este teléfono no puede reproducir un saludo en una llamada: su sistema de audio no lo permite.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Llamada de prueba</string>
+    <string name="answer_test_preparing">Preparando la grabadora…</string>
+    <string name="answer_test_calling">Llamando…</string>
+    <string name="answer_test_asking">Consultando el resultado…</string>
+    <string name="answer_test_waiting">Esperando a que alguien llame (hora límite: %1$s)</string>
+    <string name="answer_test_playing">Probando: tu saludo suena en la llamada</string>
+    <string name="answer_test_none">Aún sin probar en este teléfono</string>
+    <string name="answer_result_works">Funciona con %1$s</string>
+    <string name="answer_result_likely">Es muy probable que funcione con %1$s</string>
+    <string name="answer_result_fails">No funciona con %1$s</string>
+    <string name="answer_result_unfinished">La prueba con %1$s no terminó</string>
+    <string name="answer_result_unfinished_many">Las pruebas con %1$s no terminaron</string>
+    <string name="answer_result_more">%1$s. %2$s</string>
+    <string name="answer_type_wifi_calling">llamadas por Wi-Fi</string>
+    <string name="answer_type_unknown">un tipo de llamada desconocido</string>
+    <string name="answer_cleared_volte">Prueba VoLTE borrada al actualizar: repítela</string>
+    <string name="answer_cleared_all">Los resultados se borraron al actualizar: repite las pruebas</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">Lo mejor es que alguien te llame. La próxima llamada que entre en los tres minutos siguientes, sea de quien sea, se contesta con un sonido corto, tu saludo y un tono. Después, JemRec te pregunta si la persona oyó el saludo. Pídele que diga unas palabras tras el tono del final, no tras el sonido que va antes del saludo: así se comprueba que un mensaje se grabaría.</string>
+    <string name="answer_test_text_no_beep">Lo mejor es que alguien te llame. La próxima llamada que entre en los tres minutos siguientes, sea de quien sea, se contesta con un sonido corto y tu saludo. Después, JemRec te pregunta si la persona oyó el saludo. Pídele que diga unas palabras cuando termine el saludo, no tras el sonido que va antes: así se comprueba que un mensaje se grabaría.</string>
+    <string name="answer_test_text_paused">La prueba con alguien que te llame volverá a estar disponible el %1$s, un día después de tu llamada de emergencia: hasta entonces, quien llame podría ser el servicio de emergencias.</string>
+    <string name="answer_test_text_number">La otra opción es que JemRec llame a un número con respuesta automática, como la línea de información de tu operador, y compruebe todo lo que pueda.</string>
+    <string name="answer_test_number">Número al que llamar</string>
+    <string name="answer_test_number_code">Los códigos que terminan en # no son números de teléfono</string>
+    <string name="answer_test_number_emergency">Nunca un número de emergencias</string>
+    <string name="answer_test_by_someone">Que me llame alguien</string>
+    <string name="answer_test_by_number">Llamar al número</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">¿La persona que llamó oyó tu saludo?</string>
+    <string name="answer_heard_text">Entero, desde el principio, y sin oír nada de lo que te rodea.</string>
+    <string name="answer_heard_yes">Sí</string>
+    <string name="answer_heard_no">No</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Mensajes</string>
+    <string name="answer_messages_stopped">La grabación se cortó (%1$s).</string>
+    <string name="answer_messages_silent">Silencio tras el saludo (%1$s).</string>
+    <string name="answer_messages_stopped_no_mono">La grabación se detuvo en la prueba (%1$s), y este teléfono no graba en mono.</string>
+    <string name="answer_messages_silent_no_mono">Silencio tras el saludo en la prueba (%1$s), y este teléfono no graba en mono.</string>
+    <string name="answer_messages_mono_not_used">«Llamadas telefónicas en mono» no se usa en este caso.</string>
+    <string name="answer_messages_mono_on">Activa «Llamadas telefónicas en mono» y reinténtalo.</string>
+    <string name="answer_messages_mono_off">Desactiva «Llamadas telefónicas en mono» y reinténtalo.</string>
+    <string name="answer_messages_if_spoke_mono_on">Si alguien habló, activa «Llamadas telefónicas en mono».</string>
+    <string name="answer_messages_if_spoke_mono_off">Si alguien habló, desactiva «Llamadas telefónicas en mono».</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Buzón de voz del operador</string>
+    <string name="answer_carrier_asking">Consultando a tu operador… tarda unos segundos</string>
+    <string name="answer_carrier_not_asked">Toca para preguntar a tu operador cuándo contesta su buzón de voz</string>
+    <string name="answer_carrier_off">Desactivado: no contestará antes que JemRec</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Si nadie responde, contesta tras %1$s segundo</item>
+        <item quantity="many">Si nadie responde, contesta tras %1$s de segundos</item>
+        <item quantity="other">Si nadie responde, contesta tras %1$s segundos</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Tu operador no lo indicó</string>
+    <string name="answer_carrier_text">Si nadie responde a una llamada, el buzón de voz de tu operador la contesta cuando pasa su propio tiempo de espera. JemRec tiene que contestar antes.</string>
+    <string name="answer_carrier_text_ask">JemRec puede preguntar a tu operador cuánto espera.</string>
+    <string name="answer_carrier_text_wait">JemRec puede preguntar a tu operador cuánto espera, y hacer que espere el máximo que permite, 30 segundos. Así, el buzón de voz del operador sigue contestando las llamadas que JemRec no contesta. Es un ajuste de tu operador, así que se mantiene aunque desinstales JemRec.</string>
+    <string name="answer_carrier_wait">Que espere 30 segundos</string>
+    <string name="answer_carrier_ask">Preguntar al operador</string>
+    <string name="answer_carrier_close">Cerrar</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Copiar un informe</string>
+    <string name="answer_report_text">Los datos de este teléfono y el resultado de las pruebas, para pegarlos en un informe en GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">Cuando el contestador contesta una llamada, tu micrófono se silencia y la persona que llama oye tu saludo y después un tono.</string>
+    <string name="answer_about_plays">Cuando el contestador contesta una llamada, tu micrófono se silencia y la persona que llama oye tu saludo.</string>
+    <string name="answer_about_message">Su mensaje se guarda como cualquier grabación, marcado como mensaje, y te llega una notificación. Mientras habla, aún puedes contestar tú: toca «Hablar» en la notificación o reactiva el micrófono en la pantalla de la llamada.</string>
+    <string name="answer_about_which_calls">Solo contesta llamadas telefónicas, no las de WhatsApp, Telegram, Viber o Google Meet. Nunca contesta mientras estás en otra llamada (también si es de una app de mensajería) o en una reunión, ni en itinerancia (roaming), ni durante un día después de que llames a un número de emergencias. Si JemRec no puede saber quién llama, deja que el teléfono suene.</string>
+    <string name="answer_about_experimental">JemRec graba tu saludo igual que graba las llamadas, con su grabadora, así que nunca necesita permiso para usar el micrófono. Es una función experimental: se probó en dos teléfonos, un Honor con llamadas 2G y un Galaxy S23 con llamadas por Wi-Fi. Para saber si funciona en el tuyo, haz la llamada de prueba de esta pantalla.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">En pausa tras una llamada de emergencia</string>
+    <string name="answer_summary_unavailable">No disponible en este teléfono</string>
+    <string name="answer_summary_needs_tracking">Desactivado: necesita «Detección exacta de llamadas»</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">Tras %1$s segundo</item>
+        <item quantity="many">Tras %1$s de segundos</item>
+        <item quantity="other">Tras %1$s segundos</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">Tras %1$s segundo. Haz de nuevo la prueba: JemRec se actualizó</item>
+        <item quantity="many">Tras %1$s de segundos. Haz de nuevo la prueba: JemRec se actualizó</item>
+        <item quantity="other">Tras %1$s segundos. Haz de nuevo la prueba: JemRec se actualizó</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">Tras %1$s segundo. Aún sin probar en este teléfono</item>
+        <item quantity="many">Tras %1$s de segundos. Aún sin probar en este teléfono</item>
+        <item quantity="other">Tras %1$s segundos. Aún sin probar en este teléfono</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">Tras %1$s segundo; a desconocidos, de inmediato</item>
+        <item quantity="many">Tras %1$s de segundos; a desconocidos, de inmediato</item>
+        <item quantity="other">Tras %1$s segundos; a desconocidos, de inmediato</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">Tras %1$s segundo; a desconocidos, de inmediato. Haz de nuevo la prueba: JemRec se actualizó</item>
+        <item quantity="many">Tras %1$s de segundos; a desconocidos, de inmediato. Haz de nuevo la prueba: JemRec se actualizó</item>
+        <item quantity="other">Tras %1$s segundos; a desconocidos, de inmediato. Haz de nuevo la prueba: JemRec se actualizó</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">Tras %1$s segundo; a desconocidos, de inmediato. Aún sin probar en este teléfono</item>
+        <item quantity="many">Tras %1$s de segundos; a desconocidos, de inmediato. Aún sin probar en este teléfono</item>
+        <item quantity="other">Tras %1$s segundos; a desconocidos, de inmediato. Aún sin probar en este teléfono</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">la grabadora recibirá los ajustes del contestador en la próxima comprobación de JemRec, normalmente en menos de 15 minutos</string>
+    <string name="answer_told_greeting_later">la grabadora recibirá el saludo nuevo en la próxima comprobación de JemRec, normalmente en menos de 15 minutos</string>
+    <string name="answer_told_greeting_once_on">la grabadora recibirá el saludo nuevo cuando actives el contestador</string>
+    <string name="answer_told_greeting_drop_later">la grabadora eliminará el saludo en la próxima comprobación de JemRec, normalmente en menos de 15 minutos</string>
+    <string name="answer_told_checks_need_recorder">para hacer las comprobaciones del contestador, la grabadora tiene que estar en marcha</string>
+    <string name="answer_told_no_test_paused">no se pueden hacer pruebas durante un día después de una llamada de emergencia, salvo que toques «Reanudar ya»</string>
+    <string name="answer_told_no_test_emergency">nunca se llama a un número de emergencias para hacer una prueba</string>
+    <string name="answer_told_test_arming">ya se está preparando una llamada de prueba</string>
+    <string name="answer_told_test_read_first">JemRec aún está leyendo el resultado de la última prueba; empieza otra cuando termine</string>
+    <string name="answer_told_test_bad_number">no se puede llamar a ese número</string>
+    <string name="answer_told_test_no_greeting">la grabadora aún no tiene tu saludo; inténtalo dentro de un momento</string>
+    <string name="answer_told_test_busy">la última llamada de prueba sigue en curso</string>
+    <string name="answer_told_test_unanswered_incoming">la grabadora no respondió, pero quizá preparó la prueba: si alguien llama en los próximos tres minutos, puede que oiga tu saludo, y no verás el resultado</string>
+    <string name="answer_told_test_unanswered_outgoing">la grabadora no respondió, pero quizá esté haciendo la llamada; no verás el resultado</string>
+    <string name="answer_told_test_not_armed">la grabadora no pudo preparar la llamada de prueba</string>
+    <string name="answer_told_test_restarted">la grabadora se reinició, así que ya no hay ninguna llamada de prueba preparada</string>
+    <string name="answer_told_test_gone">la grabadora ya no tiene datos de esta llamada de prueba</string>
+    <string name="answer_told_test_no_call">no llegó ninguna llamada de prueba</string>
+    <string name="answer_told_test_recording_stopped">la grabación se detuvo durante la llamada de prueba, así que un mensaje podría quedar cortado o perderse</string>
+    <string name="answer_told_test_not_muted">el micrófono no se quedó silenciado, así que quien llame oiría lo que te rodea</string>
+    <string name="answer_told_test_other_way">el saludo no se oyó en la llamada; en la próxima prueba se intentará de otra forma</string>
+    <string name="answer_told_carrier_no_answer">la grabadora no respondió; pregunta de nuevo a tu operador para ver si el cambio se hizo</string>
+    <string name="answer_told_carrier_off">el buzón de voz de tu operador está desactivado, así que no había nada que cambiar</string>
+    <string name="answer_told_carrier_unreadable">no se pudo leer el desvío de llamadas del teléfono, así que no se cambió nada</string>
+    <string name="answer_told_carrier_did_not_say">tu operador no indicó cuándo contesta su buzón de voz, así que no se cambió nada</string>
+    <string name="answer_told_carrier_timeout">la respuesta no llegó a tiempo</string>
+    <string name="answer_told_carrier_fixed_dialing">la función de números de marcación fija del teléfono impidió el cambio</string>
+    <string name="answer_told_carrier_not_taken">este teléfono o este operador no admite el cambio</string>
+    <string name="answer_told_carrier_no_reason">el cambio no se hizo, y no se indicó el motivo</string>
+    <string name="answer_told_carrier_recorder">la grabadora no pudo hacer el cambio en este teléfono</string>
+</resources>

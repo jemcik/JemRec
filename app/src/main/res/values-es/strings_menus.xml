@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">Depuración inalámbrica</string>
+    <string name="menu_usb_debugging">Depuración por USB</string>
+    <string name="menu_developer_options">Opciones para desarrolladores</string>
+    <string name="menu_pair_with_code">Vincular dispositivo con un código de vinculación</string>
+    <string name="menu_default_usb">Configuración de USB predeterminada</string>
+    <string name="menu_no_data_transfer">No transferir datos</string>
+    <string name="menu_file_transfer">Transferencia de archivos</string>
+    <string name="menu_usb_tethering">Compartir conexión por USB</string>
+    <string name="menu_webcam">Cámara web</string>
+    <string name="menu_adb_timeout">Inhabilitar tiempo de espera de autorización adb</string>
+    <string name="menu_system">Sistema</string>
+    <string name="menu_app_info">Información de aplicación</string>
+    <string name="menu_build_number">Número de compilación</string>
+    <string name="menu_about_phone">Información del teléfono</string>
+    <string name="menu_permissions">Permisos</string>
+    <string name="menu_restricted">Restringido</string>
+    <string name="menu_do_not_disturb">No molestar</string>
+</resources>

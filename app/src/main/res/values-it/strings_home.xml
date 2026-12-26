@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Impostazioni</string>
+    <string name="home_record_switch">Registrazione delle chiamate</string>
+    <string name="home_tab_recordings">Registrazioni</string>
+    <string name="home_tab_calls">Chiamate</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s registrazione</item>
+        <item quantity="many">%1$s di registrazioni</item>
+        <item quantity="other">%1$s registrazioni</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s chiamata</item>
+        <item quantity="many">%1$s di chiamate</item>
+        <item quantity="other">%1$s chiamate</item>
+    </plurals>
+    <string name="home_delete_one_title">Eliminare questa registrazione?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">Eliminare %1$s registrazione?</item>
+        <item quantity="many">Eliminare %1$s di registrazioni?</item>
+        <item quantity="other">Eliminare %1$s registrazioni?</item>
+    </plurals>
+    <string name="home_delete_one_text">La registrazione andrà in «Eliminate di recente», in «Impostazioni», e potrai ripristinarla entro %1$s giorni.</string>
+    <string name="home_delete_many_text">Le %1$s registrazioni andranno in «Eliminate di recente», in «Impostazioni», e potrai ripristinarle entro %2$s giorni.</string>
+    <string name="home_delete_yes">Elimina</string>
+    <string name="home_cancel">Annulla</string>
+    <string name="home_who_called_title">Mostra chi ha chiamato</string>
+    <string name="home_who_called_text">JemRec può mostrare per ogni registrazione il nome e la foto del contatto, o il numero se non è tra i tuoi contatti. Per farlo deve poter leggere il registro chiamate, da cui prende il nome, e i contatti, da cui prende la foto. Con il registro chiamate può anche avvisarti se una chiamata non è stata registrata.\n\nNon cambia nient’altro, e puoi rifiutare una delle due autorizzazioni, o entrambe.</string>
+    <string name="home_who_called_allow">Consenti</string>
+    <string name="home_select_cancel">Annulla la selezione</string>
+    <string name="home_select_title">Seleziona le registrazioni</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$s selezionata</item>
+        <item quantity="many">%1$s selezionate</item>
+        <item quantity="other">%1$s selezionate</item>
+    </plurals>
+    <string name="home_select_all">Seleziona tutto</string>
+    <string name="home_keep_stop_selected">Non conservare più le selezionate</string>
+    <string name="home_keep_selected">Conserva le selezionate</string>
+    <string name="home_delete_selected">Elimina le selezionate</string>
+    <string name="home_empty_title">Ancora nessuna registrazione</string>
+    <string name="home_empty_before">Se hai già usato JemRec su questo telefono, le registrazioni di allora ci sono ancora.</string>
+    <string name="home_empty_allow">Consenti</string>
+    <string name="home_no_match_messages">Nessun risultato tra i messaggi in segreteria.</string>
+    <string name="home_no_match_kept">Nessun risultato tra le registrazioni conservate.</string>
+    <string name="home_no_match_starred">Nessun risultato tra le registrazioni con i contatti preferiti.</string>
+    <string name="home_no_match">Nessuna registrazione corrisponde alla ricerca o ai filtri.</string>
+    <string name="home_select_tip">Per selezionare le registrazioni, tocca una foto o tieni premuta una registrazione</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Le notifiche sono disattivate</string>
+    <string name="home_notify_off_nothing">JemRec non può avvisarti di nulla, nemmeno se qualcosa gli impedisce di funzionare.</string>
+    <string name="home_notify_off_ask">A ogni chiamata JemRec ti chiede con una notifica se registrarla. Finché le sue notifiche sono disattivate, non viene registrata nessuna chiamata, e JemRec non può nemmeno avvisarti se qualcosa gli impedisce di registrare.</string>
+    <string name="home_notify_off_ask_button">JemRec continua a chiederti, con il pulsante sullo schermo, se registrare le chiamate, ma non può avvisarti di nulla: né quando ha registrato una chiamata, né se qualcosa gli impedisce di registrare.</string>
+    <string name="home_notify_off_auto">JemRec continua a registrare le tue chiamate, ma non può avvisarti di nulla: né quando ne ha registrata una, né se qualcosa gli impedisce di farlo.</string>
+    <string name="home_notify_ask_off_title">JemRec non può chiederti se registrare</string>
+    <string name="home_notify_ask_off_text">La domanda «Registrare questa chiamata?» arriva come notifica, ma quella notifica è disattivata nelle impostazioni di Android. Per questo non viene registrata nessuna chiamata.</string>
+    <string name="home_notify_ask_quiet_title">«Registrare questa chiamata?» non comparirà sullo schermo</string>
+    <string name="home_notify_ask_quiet_text">Nelle impostazioni di Android, la notifica «Registrare questa chiamata?» è impostata per non comparire sullo schermo. Durante una chiamata resta tra le notifiche, dove è facile non vederla. Se non rispondi alla domanda, la chiamata non viene registrata.</string>
+    <string name="home_notify_ask_brief_title">«Registrare questa chiamata?» non resterà sullo schermo</string>
+    <string name="home_notify_ask_brief_text">Le notifiche a schermo intero di JemRec sono disattivate nelle impostazioni di Android. Per questo, durante una chiamata, «Registrare questa chiamata?» resta sullo schermo solo un minuto, anche se non hai ancora risposto alla domanda. Poi la trovi solo tra le notifiche, dove è facile non vederla.</string>
+    <string name="home_notify_problems_title">Gli avvisi sui problemi sono disattivati</string>
+    <string name="home_notify_problems_text">JemRec non può avvisarti se una chiamata non è stata registrata o se qualcosa gli impedisce di registrare: le sue notifiche «Problemi di registrazione» sono disattivate nelle impostazioni di Android.</string>
+    <string name="home_notify_turn_on">Attiva</string>
+    <string name="home_battery_open">Apri «{app_info}»</string>
+    <string name="home_folder_lost_title">JemRec non può accedere alla tua cartella delle registrazioni</string>
+    <string name="home_folder_lost_named">JemRec non può più accedere a %1$s, la cartella che hai scelto: forse è stata spostata o eliminata, la memoria esterna su cui si trovava è stata rimossa o l’autorizzazione è stata revocata. Finché non la scegli di nuovo, le nuove registrazioni vengono salvate nella cartella predefinita, Recordings, e quelle che si trovano nella tua non compaiono qui.</string>
+    <string name="home_folder_lost_text">JemRec non può più accedere alla cartella che hai scelto: forse è stata spostata o eliminata, la memoria esterna su cui si trovava è stata rimossa o l’autorizzazione è stata revocata. Finché non la scegli di nuovo, le nuove registrazioni vengono salvate nella cartella predefinita, Recordings, e quelle che si trovano nella tua non compaiono qui.</string>
+    <string name="home_folder_lost_honor">L’app Telefono di Honor riproduce solo le registrazioni che si trovano in Sounds/CallRecord.</string>
+    <string name="home_folder_lost_choose">Scegli di nuovo</string>
+    <string name="home_folder_lost_standard">Usa la cartella predefinita</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Pronto a registrare</string>
+    <string name="header_memo_starting">Avvio…</string>
+    <string name="header_memo_checking">Controllo…</string>
+    <string name="header_memo_off">Disattivato</string>
+    <string name="header_memo_cannot">Non può registrare</string>
+    <string name="header_memo_switch_on">Tocca il pulsante per registrare</string>
+    <string name="header_memo_needs_wifi">Debug disattivato · serve il Wi-Fi</string>
+    <string name="header_memo_allow_wifi">Consenti il debug su questa rete</string>
+    <string name="header_memo_join_wifi">Connettiti al Wi-Fi per riprendere</string>
+    <string name="header_memo_pair">Tocca per accoppiare di nuovo</string>
+    <string name="header_memo_start_again">Tocca per avviare il registratore</string>
+    <string name="header_memo_notifications">Tocca per attivare le notifiche</string>
+    <string name="header_memo_battery">Batteria: {restricted} · cambia</string>
+    <string name="header_memo_choose_calls">Tocca e scegli cosa registrare</string>
+    <string name="header_memo_automatic">Automatico</string>
+    <string name="header_memo_asks">Chiede prima</string>
+    <string name="header_memo_messages_only">Solo segreteria</string>
+    <string name="header_memo_messengers_only">Solo app</string>
+    <string name="header_memo_asks_messengers">Chiede, solo app</string>
+    <string name="header_memo_answering_on">Segreteria attiva</string>
+    <string name="header_memo_messengers_on">Registra le chiamate delle app di messaggistica</string>
+    <string name="header_memo_auto_delete">Eliminazione automatica dopo %1$s</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">REC PRONTO</string>
+    <string name="header_deck_starting">AVVIO</string>
+    <string name="header_deck_checking">CONTROLLO</string>
+    <string name="header_deck_off">DISATTIVATO</string>
+    <string name="header_deck_cannot">NON REGISTRA</string>
+    <string name="header_deck_switch_on">TOCCA REC PER REGISTRARE</string>
+    <string name="header_deck_needs_wifi">SENZA DEBUG · SERVE IL WI-FI</string>
+    <string name="header_deck_allow_wifi">CONSENTI IL DEBUG SULLA RETE</string>
+    <string name="header_deck_join_wifi">CON IL WI-FI RIPARTE DA SOLO</string>
+    <string name="header_deck_pair">TOCCA PER ACCOPPIARE DI NUOVO</string>
+    <string name="header_deck_start_again">TOCCA E AVVIA IL REGISTRATORE</string>
+    <string name="header_deck_notifications">TOCCA E ATTIVA LE NOTIFICHE</string>
+    <string name="header_deck_battery">CONSENTI L’USO IN BACKGROUND</string>
+    <string name="header_deck_choose_calls">SCEGLI COSA REGISTRARE</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">TOCCA IL PULSANTE PER REGISTRARE</string>
+    <string name="header_multi_needs_wifi">SENZA DEBUG · SERVE IL WI-FI</string>
+    <string name="header_multi_allow_wifi">CONSENTI IL DEBUG SU QUESTA RETE</string>
+    <string name="header_multi_join_wifi">CON IL WI-FI RIPARTE DA SOLO</string>
+    <string name="header_multi_pair">TOCCA PER ACCOPPIARE DI NUOVO</string>
+    <string name="header_multi_start_again">TOCCA PER AVVIARE IL REGISTRATORE</string>
+    <string name="header_multi_notifications">TOCCA PER ATTIVARE LE NOTIFICHE</string>
+    <string name="header_multi_battery">CONSENTI L’USO IN BACKGROUND</string>
+    <string name="header_multi_choose_calls">TOCCA E SCEGLI COSA REGISTRARE</string>
+    <string name="header_multi_ready">PRONTO</string>
+    <string name="header_multi_starting">AVVIO</string>
+    <string name="header_multi_checking">CONTROLLO</string>
+    <string name="header_multi_off">DISATTIVATO</string>
+    <string name="header_multi_no_calls">NON REGISTRA</string>
+    <string name="header_multi_cannot_ask">NON PUÒ CHIEDERE</string>
+    <string name="header_multi_no_link">REGISTRATORE FERMO</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">AUTO</string>
+    <string name="header_mark_ask">CHIEDE</string>
+    <string name="header_mark_answering_only">SOLO SEGR</string>
+    <string name="header_mark_answering">SEGR</string>
+    <string name="header_mark_messengers_only">SOLO APP</string>
+    <string name="header_mark_messengers">APP</string>
+    <string name="header_mark_delete_after">ELIM %1$s</string>
+    <string name="header_mark_delete">ELIM</string>
+    <string name="header_mark_months">6M</string>
+    <string name="header_mark_year">1A</string>
+    <string name="header_mark_days">%1$sG</string>
+    <string name="header_short_months">6 mesi</string>
+    <string name="header_short_year">1 anno</string>
+    <string name="header_short_days">%1$s gg</string>
+    <string name="header_months">6 mesi</string>
+    <string name="header_year">1 anno</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s giorno</item>
+        <item quantity="many">%1$s di giorni</item>
+        <item quantity="other">%1$s giorni</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Consentire il debug su questa rete Wi-Fi</string>
+    <string name="header_tap_pair">Accoppiare di nuovo</string>
+    <string name="header_tap_start_again">Avviare di nuovo il registratore</string>
+    <string name="header_tap_notifications">Attivare le notifiche</string>
+    <string name="header_tap_battery">Aprire «{app_info}»</string>
+    <string name="header_tap_choose_calls">Scegliere quali chiamate registrare</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec e il debug sono disattivati. Le chiamate non vengono registrate; per riattivare JemRec serve il Wi-Fi.</string>
+    <string name="header_say_off_debugging">JemRec e il debug sono disattivati. Le chiamate non vengono registrate.</string>
+    <string name="header_say_off">JemRec è disattivato. Le chiamate non vengono registrate.</string>
+    <string name="header_say_starting">JemRec si sta avviando.</string>
+    <string name="header_say_checking">Controllo di JemRec in corso.</string>
+    <string name="header_say_auto">Pronto a registrare. Registra automaticamente.</string>
+    <string name="header_say_asks">Pronto a registrare. Chiede ogni volta se registrare.</string>
+    <string name="header_say_messages">Pronto a ricevere messaggi in segreteria. Le chiamate non vengono registrate.</string>
+    <string name="header_say_messengers_auto">Pronto a registrare. Registra automaticamente, ma solo le chiamate delle app di messaggistica.</string>
+    <string name="header_say_messengers_ask">Pronto a registrare. Solo le chiamate delle app di messaggistica, e chiede ogni volta se registrare.</string>
+    <string name="header_say_choose_calls">JemRec non può registrare. La registrazione è disattivata sia per le chiamate telefoniche sia per quelle delle app di messaggistica.</string>
+    <string name="header_say_allow_wifi">JemRec non può registrare. Android non ha ancora consentito il debug su questa rete Wi-Fi.</string>
+    <string name="header_say_pair">JemRec non può registrare, perché non riesce a collegarsi a «{wireless_debugging}»: va accoppiato di nuovo.</string>
+    <string name="header_say_start_again">JemRec non può registrare. Il registratore non si è avviato: avvialo di nuovo.</string>
+    <string name="header_say_notifications">JemRec non può registrare. Prima di registrare ti chiede conferma con una notifica, ma quella notifica è disattivata.</string>
+    <string name="header_say_battery">JemRec non può registrare. Con l’utilizzo della batteria impostato su «{restricted}», non può chiederti se registrare.</string>
+    <string name="header_say_join_wifi">JemRec non può registrare. Collegati a una rete Wi-Fi qualsiasi: ripartirà da solo.</string>
+    <string name="header_say_answering_on">La segreteria telefonica è attiva.</string>
+    <string name="header_say_messengers_on">La registrazione delle chiamate delle app di messaggistica è attiva.</string>
+    <string name="header_say_delete_on">L’eliminazione automatica dopo %1$s è attiva.</string>
+    <string name="header_say_all_on">Sono attive: %1$s.</string>
+    <string name="header_say_answering">la segreteria telefonica</string>
+    <string name="header_say_messengers">la registrazione delle chiamate delle app di messaggistica</string>
+    <string name="header_say_delete">l’eliminazione automatica dopo %1$s</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Chi registrare</string>
+    <string name="title_messenger_calls">App di messaggistica</string>
+    <string name="title_diagnostics">Diagnostica</string>
+    <string name="title_answering_machine">Segreteria telefonica</string>
+    <string name="title_recently_deleted">Eliminate di recente</string>
+    <string name="title_theme">Tema</string>
+    <string name="title_when_off">Quando disattivi JemRec</string>
+    <string name="title_settings_file">Esporta o importa</string>
+    <string name="title_settings">Impostazioni</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec non è riuscito ad accedere alla cartella della registrazione</string>
+    <string name="list_recording_gone">la registrazione non c’è più</string>
+    <string name="pick_no_app_folder">Su questo telefono non c’è un’app per scegliere una cartella.</string>
+    <string name="pick_no_app_contact">Su questo telefono non c’è un’app per scegliere un contatto.</string>
+    <string name="pick_no_app_file">Su questo telefono non c’è un’app per scegliere un file.</string>
+    <string name="pick_no_app_place">Su questo telefono non c’è un’app per scegliere dove salvare il file.</string>
+    <string name="list_cannot_play">impossibile riprodurre la registrazione</string>
+    <string name="list_not_during_call">durante una chiamata non si possono riprodurre registrazioni</string>
+    <string name="list_not_during_greeting">mentre registri il messaggio di benvenuto non si possono riprodurre registrazioni</string>
+    <string name="list_cannot_prepare_share">impossibile preparare la registrazione da condividere</string>
+    <string name="list_share_title">Condividi registrazione</string>
+    <string name="list_cannot_share">impossibile condividere la registrazione</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Condividi come</string>
+    <string name="share_m4a_text">Prima va convertita. Si apre ovunque: iPhone, Mac, Windows</string>
+    <string name="share_m4a">Qualsiasi dispositivo (.m4a)</string>
+    <string name="share_ogg_text">Senza conversione, più leggero. Ideale per Android e computer</string>
+    <string name="share_ogg">File originale (.ogg)</string>
+    <string name="share_cancel">Annulla</string>
+    <string name="share_converting">Conversione in .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Riprodurre</string>
+    <string name="row_selected">Selezionata</string>
+    <string name="row_not_selected">Non selezionata</string>
+    <string name="row_deselect">Deselezionare</string>
+    <string name="row_select">Selezionare</string>
+    <string name="row_start_selecting">Iniziare a selezionare</string>
+    <string name="row_favourite">Contatto preferito</string>
+    <string name="row_part">Parte %1$s di %2$s</string>
+    <string name="row_phone_call">Chiamata telefonica</string>
+    <string name="row_message">Messaggio in segreteria</string>
+    <string name="row_kept">Conservata: tocca per non conservarla più</string>
+    <string name="row_keep">Conserva: non verrà eliminata automaticamente</string>
+    <string name="row_share">Condividi</string>
+    <string name="row_on_earpiece">Si sente dall’auricolare del telefono: tocca per passare all’altoparlante</string>
+    <string name="row_on_speaker">Si sente dall’altoparlante: tocca per passare all’auricolare del telefono</string>
+    <string name="row_collapse">Riduci il lettore</string>
+    <string name="row_play">Riproduci</string>
+    <string name="row_pause">Metti in pausa</string>
+    <string name="row_position">Posizione nella registrazione</string>
+    <string name="row_position_value">%1$s di %2$s</string>
+    <string name="row_unknown_caller">Sconosciuto</string>
+    <string name="list_loading">Caricamento</string>
+    <string name="list_no_matches">Nessun risultato</string>
+    <string name="row_incoming">In arrivo</string>
+    <string name="row_outgoing">In uscita</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Oggi</string>
+    <string name="day_yesterday">Ieri</string>
+    <string name="day_earlier">Precedenti</string>
+    <string name="day_other">Altre registrazioni</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s CHIAMATA</item>
+        <item quantity="many">%1$s DI CHIAMATE</item>
+        <item quantity="other">%1$s CHIAMATE</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s AUDIO</item>
+        <item quantity="many">%1$s DI AUDIO</item>
+        <item quantity="other">%1$s AUDIO</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Cerca</string>
+    <string name="filter_favourites">Preferiti</string>
+    <string name="filter_phone">Telefono</string>
+    <string name="filter_kept">Conservate</string>
+    <string name="filter_messages">Messaggi in segreteria</string>
+    <string name="filter_not_recorded">Non registrate</string>
+    <string name="filter_quoted">«%1$s»</string>
+    <string name="filter_shown">%1$s di %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Solo chiamate con i contatti preferiti</string>
+    <string name="filter_say_kept_calls">Solo chiamate con una registrazione conservata</string>
+    <string name="filter_say_kept">Solo registrazioni conservate</string>
+    <string name="filter_say_messages">Solo messaggi in segreteria</string>
+    <string name="filter_say_not_recorded">Solo chiamate non registrate</string>
+    <string name="filter_say_search_calls">Cerca tra le chiamate</string>
+    <string name="filter_say_search_recordings">Cerca tra le registrazioni</string>
+    <string name="filter_show_all">Mostra tutto</string>
+    <string name="filter_search_hint">Cerca per nome o numero</string>
+    <string name="filter_say_phone">Solo chiamate telefoniche</string>
+    <string name="filter_say_app">Solo chiamate %1$s</string>
+    <string name="filter_clear">Cancella la ricerca</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Non ha lasciato messaggi</string>
+    <string name="call_hung_up_by_you">Hai riagganciato tu</string>
+    <string name="call_greeting_failed">Benvenuto non riprodotto</string>
+    <string name="call_test">Prova della segreteria</string>
+    <string name="call_in_trash">In «Eliminate di recente»</string>
+    <string name="call_deleted">Registrazione eliminata</string>
+    <string name="call_out_of_reach">Registrazione inaccessibile</string>
+    <string name="call_left_out">Esclusa nelle impostazioni</string>
+    <string name="call_too_short">Troppo breve</string>
+    <string name="call_pending">Registrata, non ancora salvata</string>
+    <string name="call_recording_off">Registrazione disattivata</string>
+    <string name="call_phone_calls_off">Chiamate telefoniche escluse</string>
+    <string name="call_ask_first">Non hai toccato «Registra»</string>
+    <string name="call_not_recorded">Non registrata</string>
+    <string name="call_no_recording">Nessuna registrazione</string>
+    <string name="call_incoming">In arrivo</string>
+    <string name="call_no_answer">Nessuna risposta</string>
+    <string name="call_outgoing">In uscita</string>
+    <string name="call_missed">Persa</string>
+    <string name="call_declined">Rifiutata</string>
+    <string name="call_blocked">Bloccata</string>
+    <string name="call_voicemail">Segreteria dell’operatore</string>
+    <string name="call_elsewhere">Risposta su un altro dispositivo</string>
+    <string name="calls_tab_title">Qui trovi tutte le tue chiamate</string>
+    <string name="calls_tab_text">Questa scheda mostra il registro chiamate del telefono, con accanto la registrazione di ogni chiamata. Se una chiamata non è stata registrata, dice perché. Serve l’autorizzazione a leggere il registro chiamate e, per i nomi e le foto, i contatti. Nulla esce dal telefono.</string>
+    <string name="calls_tab_allow">Consenti</string>
+    <string name="calls_tab_empty">Ancora nessuna chiamata nel registro.</string>
+    <string name="calls_no_match_unrecorded">Nessun risultato tra le chiamate non registrate.</string>
+    <string name="calls_no_match_messages">Nessun risultato tra i messaggi in segreteria.</string>
+    <string name="calls_no_match_kept">Nessun risultato tra le chiamate con una registrazione conservata.</string>
+    <string name="calls_no_match_favourites">Nessun risultato tra le chiamate con i contatti preferiti.</string>
+    <string name="calls_no_match">Nessuna chiamata corrisponde alla ricerca.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Registra questa chiamata</string>
+    <string name="pill_record">Registra</string>
+    <string name="pill_not_now">Non ora</string>
+    <string name="pill_recording">Registrazione in corso</string>
+    <string name="pill_starting">Avvio…</string>
+    <string name="ask_dialog_title">Registrare questa chiamata?</string>
+    <string name="ask_dialog_yes">Registra</string>
+    <string name="ask_dialog_no">Non ora</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Attivo</string>
+    <string name="tile_off_debugging">Disattivato, anche il debug</string>
+    <string name="tile_off">Disattivato</string>
+    <string name="tile_say_on">JemRec, attivo: registra le chiamate</string>
+    <string name="tile_say_off_debugging">JemRec e il debug, disattivati</string>
+    <string name="tile_say_off">JemRec, disattivato</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">impossibile ripristinare %1$s: %2$s</string>
+    <string name="trash_restored">ripristinate: %1$s</string>
+    <string name="trash_deleted_for_good">eliminate definitivamente: %1$s</string>
+    <string name="trash_could_not">con errore: %1$s</string>
+    <string name="trash_asking">in attesa della tua conferma: %1$s</string>
+    <string name="trash_moved">spostate in «Eliminate di recente»: %1$s</string>
+    <string name="trash_could_not_move">non spostate: %1$s</string>
+    <string name="trash_empty">Qui non c’è nulla. Le registrazioni eliminate restano qui per %1$s giorni, e nel frattempo puoi ripristinarle.</string>
+    <string name="trash_text">Le registrazioni restano qui per %1$s giorni, poi vengono eliminate definitivamente. Fino ad allora puoi rimetterle nell’elenco con «Ripristina».</string>
+    <string name="trash_restore_all">Ripristina tutto</string>
+    <string name="trash_delete_all">Elimina tutto definitivamente</string>
+    <string name="trash_restore">Ripristina</string>
+    <string name="trash_ask_one">Eliminare definitivamente la registrazione?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">Eliminare definitivamente %1$s registrazione?</item>
+        <item quantity="many">Eliminare definitivamente %1$s di registrazioni?</item>
+        <item quantity="other">Eliminare definitivamente le %1$s registrazioni?</item>
+    </plurals>
+    <string name="trash_ask_one_text">La registrazione in «Eliminate di recente» verrà eliminata subito e non potrai più ripristinarla.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">%1$s registrazione in «Eliminate di recente» verrà eliminata subito e non potrai più ripristinarla.</item>
+        <item quantity="many">%1$s di registrazioni in «Eliminate di recente» verranno eliminate subito e non potrai più ripristinarle.</item>
+        <item quantity="other">Le %1$s registrazioni in «Eliminate di recente» verranno eliminate subito e non potrai più ripristinarle.</item>
+    </plurals>
+    <string name="trash_ask_yes">Elimina definitivamente</string>
+    <string name="trash_ask_cancel">Annulla</string>
+    <string name="trash_goes_today">scade\u00A0oggi</string>
+    <string name="trash_goes_tomorrow">scade\u00A0domani</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">scade\u00A0fra\u00A0%1$s\u00A0giorno</item>
+        <item quantity="many">scade\u00A0fra\u00A0%1$s\u00A0di\u00A0giorni</item>
+        <item quantity="other">scade\u00A0fra\u00A0%1$s\u00A0giorni</item>
+    </plurals>
+</resources>

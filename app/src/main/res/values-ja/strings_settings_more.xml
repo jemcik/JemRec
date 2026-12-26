@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Wi-Fi に接続していません。JemRec をオフにしますか？</string>
+    <string name="plan_off_text">JemRec をオンに戻すには Wi-Fi が必要です。Wi-Fi に接続するまで、通話は録音されず、留守番電話もオフのままになります。</string>
+    <string name="plan_off_yes">オフにする</string>
+    <string name="plan_off_cancel">キャンセル</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">このスマートフォンには、ページを開けるブラウザがありません</string>
+    <string name="plan_tell_overlay_choose">JemRec を選んで許可してください</string>
+    <string name="plan_tell_overlay_no_page">このスマートフォンには、この許可を設定する画面がありません</string>
+    <string name="plan_tell_overlay_still_allowed">JemRec をほかのアプリの上に表示する許可は、まだ残っています。Android の設定で取り消せます。</string>
+    <string name="plan_tell_contact_not_added">その連絡先を追加できませんでした</string>
+    <string name="plan_tell_folder_not_kept">そのフォルダへのアクセスが Android で許可されませんでした。録音はこれまでと同じ場所に保存されます。</string>
+    <string name="plan_tell_tile_there">タイルはすでにクイック設定パネルにあります</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">設定を書き出す</string>
+    <string name="file_export_text_people">設定をファイルに保存します。「録音する相手」で選んだ人の電話番号も含まれます</string>
+    <string name="file_export_text_no_people">設定をファイルに保存します。「録音する相手」で人を個別に選んでいないため、電話番号は含まれません</string>
+    <string name="file_export_text_nobody">設定をファイルに保存します。「録音する相手」にまだ誰も追加していないため、電話番号は含まれません</string>
+    <string name="file_export_text_contacts_not_read">設定をファイルに保存します。連絡先を読み取れないため、選んだ人は含まれません</string>
+    <string name="file_export_not_saved">ファイルを保存できませんでした。別の場所をお試しください</string>
+    <string name="file_import">設定を読み込む</string>
+    <string name="file_import_text">変更される内容を確認してから読み込めます</string>
+    <string name="file_import_not_read">ファイルを開けませんでした。スマートフォンにコピーしてから、もう一度お試しください</string>
+    <string name="file_import_not_ours">JemRec の設定ファイルではありません</string>
+    <string name="file_import_newer">新しいバージョンの JemRec で書き出したファイルです。先にこのスマートフォンの JemRec をアップデートしてください</string>
+    <string name="file_footer">ほとんどの設定は、別のスマートフォンに引き継げます。録音、応答メッセージ、留守番電話のオン・オフ、JemRec のペア設定、スマートフォンごとに Android の許可が必要なものは引き継がれません。残りの必要な操作は、読み込み後に一覧で表示されます。</string>
+    <string name="file_tell_saved">設定を保存しました</string>
+    <string name="file_tell_saved_without_people">設定を保存しましたが、連絡先を読み取れなかったため、「録音する相手」で選んだ人は含まれていません</string>
+    <string name="file_tell_not_saved">設定ファイルを保存できませんでした</string>
+    <string name="file_tell_not_imported_yet">確認している間にこのスマートフォンの設定などが変わったため、ファイルはまだ読み込まれていません</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="other">このファイルを読み込むと、このスマートフォンの設定が %1$s 件変更されます。</item>
+    </plurals>
+    <string name="file_asking_nothing">下の設定のほかに、このファイルで変わる設定はありません。</string>
+    <string name="file_asking_again">確認している間に、このスマートフォンの設定などが変わりました。今このファイルを読み込むと、次のように変更されます。</string>
+    <string name="plan_allow_title">通話履歴と連絡先へのアクセスを許可</string>
+    <plurals name="file_allow_text">
+        <item quantity="other">「録音する相手」の %1$s 人を連絡先から探します。許可しない場合、この設定は変わりません</item>
+    </plurals>
+    <string name="file_cancel">キャンセル</string>
+    <string name="file_import_yes">読み込む</string>
+    <string name="file_done">完了</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">自動録音</string>
+    <string name="file_phone_calls">通常の電話を録音</string>
+    <string name="file_answer_after">留守番電話：応答までの時間</string>
+    <string name="file_answer_dnd">留守番電話：「{do_not_disturb}」のとき</string>
+    <string name="file_answer_strangers">留守番電話：連絡先にない番号</string>
+    <string name="file_answer_longest">留守番電話：伝言の最長時間</string>
+    <string name="file_answer_beep">留守番電話：応答メッセージの後に発信音</string>
+    <string name="file_messengers">メッセージアプリの通話</string>
+    <string name="file_tracking">通話状態を正確に検出</string>
+    <string name="file_theme">テーマ</string>
+    <string name="file_light_dark">表示モード</string>
+    <string name="file_play">録音の再生先</string>
+    <string name="file_both_ears">自分と相手の声を両耳で再生</string>
+    <string name="file_names">ファイル名</string>
+    <string name="file_quality">音質</string>
+    <string name="file_delete_old">古い録音を自動削除</string>
+    <string name="file_delete_short">短い録音を自動削除</string>
+    <string name="file_after_call">通話後に通知を表示</string>
+    <string name="file_when_off">JemRec がオフのとき</string>
+    <string name="file_off_reminder">JemRec がオフのままなら通知</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">オン</string>
+    <string name="file_off">オフ</string>
+    <plurals name="file_seconds">
+        <item quantity="other">%1$s 秒</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="other">%1$s 分</item>
+    </plurals>
+    <string name="file_answer_no_limit">上限なし</string>
+    <string name="file_answer_two_rings">呼び出し音が 2 回鳴った後（約 %1$s 秒）</string>
+    <string name="file_answer_same_delay">ほかの電話と同じ時間で応答</string>
+    <string name="file_answer_at_once">すぐに応答</string>
+    <string name="file_messenger_not_here">%1$s（このスマートフォンには未インストール）</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">留守番電話も一緒にオフになります</string>
+    <string name="file_delete_old_note">このスマートフォンにある、これより古い録音は「最近削除した項目」に移動し、%1$s 日間残ります。保護済みの録音はそのままです</string>
+    <string name="file_delete_short_note">このスマートフォンにある、これより短い録音は「最近削除した項目」に移動し、%1$s 日間残ります。保護済みの録音はそのままです</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">メッセージアプリの通話：録音には Android 14 以降が必要です</string>
+    <string name="file_not_here_earpiece">録音の再生先：このスマートフォンには受話口がありません</string>
+    <string name="file_not_here_honor">ファイル名：このスマートフォンには Honor の電話アプリがありません</string>
+    <plurals name="plan_not_used">
+        <item quantity="other">ファイルにある %1$s 件の設定は、このバージョンの JemRec では使えません</item>
+    </plurals>
+    <string name="plan_held_nobody">「録音する相手」は変わりません。連絡先から探せる人がファイルに含まれていません</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="other">「録音する相手」は変わりません。書き出したときに連絡先を読み取れなかったため、選ばれていた %1$s 人がファイルに含まれていません</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">「録音する相手」は変わりません。連絡先を読み取れませんでした。連絡先へのアクセスを許可してから、ファイルをもう一度読み込んでください</string>
+    <string name="plan_held_contacts_no_answer">「録音する相手」は変わりません。連絡先のデータを取得できませんでした。ファイルをもう一度読み込んでください</string>
+    <string name="plan_held_person_not_here">「録音する相手」は変わりません。ファイルに含まれている人が、このスマートフォンの連絡先にいません</string>
+    <string name="plan_held_people_not_here">「録音する相手」は変わりません。ファイルに含まれている人は、このスマートフォンの連絡先に 1 人もいません</string>
+    <string name="plan_held_people_not_read">「録音する相手」は変わりません。ファイルに含まれている人の一部を、連絡先から読み取れませんでした。ファイルをもう一度読み込んでください</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">録音する相手</string>
+    <string name="plan_rules_nobody">なし</string>
+    <string name="plan_rules_other_people">%1$s（今選んでいる人とは異なります）</string>
+    <string name="plan_rules_note_calls_off">通常の電話の録音がオフの間、この設定は、留守番電話が応答する相手を選ぶためだけに使われます</string>
+    <string name="plan_rules_note_asks">通話のたびに録音するか確認する設定にしている間、この設定は、留守番電話が応答する相手を選ぶためだけに使われます</string>
+    <string name="plan_person_other_number">ファイルには、この人の番号として %1$s もありますが、この連絡先には登録されていません</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="other">ファイルには、この人の番号として %1$s とほかに %2$s 件ありますが、この連絡先には登録されていません</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">このスマートフォンの連絡先にないため、この番号との通話は録音されます</string>
+    <string name="plan_person_not_here_not_recorded">このスマートフォンの連絡先にないため、この番号との通話は録音されません</string>
+    <string name="plan_person_not_here_answered">このスマートフォンの連絡先にないため、この番号からの電話には留守番電話が応答します</string>
+    <string name="plan_person_not_here_not_answered">このスマートフォンの連絡先にないため、この番号からの電話には留守番電話が応答しません</string>
+    <string name="plan_person_taken_off">このスマートフォンで選んだ人ですが、ファイルに含まれていないため一覧から外れます</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="other">%1$s 件の設定を変更しました。</item>
+    </plurals>
+    <string name="file_imported_same">変更する設定はありません。このスマートフォンの設定は、すでにファイルと同じです。</string>
+    <string name="file_imported_nothing">設定は何も変更されませんでした。</string>
+    <string name="file_left_title">このスマートフォンで必要な操作</string>
+    <string name="plan_left_allow_rules">「録音する相手」に必要です</string>
+    <string name="plan_left_allow_file_names">「ファイル名」に必要です</string>
+    <string name="plan_left_allow_machine">「留守番電話」に必要です</string>
+    <string name="plan_left_allow_several">%1$sに必要です</string>
+    <string name="plan_waits_rules">「録音する相手」</string>
+    <string name="plan_waits_file_names">「ファイル名」</string>
+    <string name="plan_waits_machine">「留守番電話」</string>
+    <string name="plan_left_honor_folder">%1$s を選択</string>
+    <string name="plan_left_honor_folder_text">Honor の電話アプリで再生できるのは、このフォルダにある録音だけです</string>
+    <string name="plan_left_folder">録音の保存先フォルダを選択</string>
+    <string name="plan_left_folder_text">選択するまで、録音は標準の Recordings フォルダに保存されます</string>
+    <string name="plan_left_people">「録音する相手」で人を選択</string>
+    <string name="plan_left_people_text">選択するまで、この設定は読み込み前のままです</string>
+    <plurals name="plan_left_missing">
+        <item quantity="other">未登録の %1$s 人を連絡先に追加</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s。追加したら、「録音する相手」で選択してください</string>
+    <string name="plan_left_missing_text_more">%1$s、ほか %2$s 件。追加したら、「録音する相手」で選択してください</string>
+    <string name="plan_left_machine">留守番電話をオンにする</string>
+    <string name="plan_left_machine_no_greeting">先に応答メッセージを録音するか、音声ファイルを選んでください</string>
+    <string name="plan_left_machine_greeting">応答メッセージは設定済みです</string>
+    <string name="plan_left_record_button">「通話画面に録音ボタンを表示」をオンにする</string>
+    <string name="plan_left_record_button_text">スマートフォンごとに Android の許可が必要</string>
+    <string name="plan_left_caller_names">「相手の名前を表示」をオンにする</string>
+    <string name="plan_left_caller_names_text">メッセージアプリの通話用です。スマートフォンごとに Android の許可が必要です</string>
+    <string name="plan_left_start_without_wifi">「Wi-Fi なしで起動」をオンにする</string>
+    <string name="plan_left_start_without_wifi_text">どのネットワークからも接続できるデバッグ用ポートを開く設定のため、ファイルを読み込んでもオンにはなりません</string>
+    <string name="plan_left_mono">必要に応じて「通常の電話をモノラルで録音」をオンにする</string>
+    <string name="plan_left_mono_text">このスマートフォンでも、通常の電話の録音に自分の声しか入らない場合に使います</string>
+</resources>

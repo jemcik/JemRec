@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.answering.AnswerDiagnostics
+import com.jemcik.jemrec.answering.AnswerDiagnostics.MessageCheck
+import com.jemcik.jemrec.answering.AnswerDiagnostics.Messages
 import com.jemcik.jemrec.answering.AnswerDiagnostics.Verdict
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recorder.OffMode
@@ -102,7 +104,20 @@ class SettingsLinesTest : ScreenTest() {
         AnswerDiagnostics.StageOne(permissions = true, inCallMusic = false, screening = false, describe = ""),
     ).map { checkNotNull(it.problem) }
 
-    private val plain get() = answering +
+    /** What a test found wrong with the messages, of each type of call, and
+     *  what to try. */
+    private val messages get() = listOf(MessageCheck.STOPPED, MessageCheck.NONE).flatMap { check ->
+        listOf("mono", "stereo", "stereo-refused").flatMap { form ->
+            listOf("2G", "VoLTE", "Wi-Fi Calling", "an unknown call type").flatMap { call ->
+                listOf(emptySet(), setOf(call)).map { mixer ->
+                    val problem = AnswerDiagnostics.messagesProblem(mapOf(call to Messages(check, form)), mixer, monoNow = form != "stereo")
+                    checkNotNull(problem).text
+                }
+            }
+        }
+    }.distinct()
+
+    private val plain get() = answering + messages +
         (listOf("com.hihonor.systemmanager", "com.miui.securitycenter", "com.coloros.safecenter", "com.vivo.permissionmanager", "com.samsung.android.lool")
             .map { checkNotNull(AutoStart.labelFor(it)) } + AutoStart.ANY_LABEL).map(::surviveSummary)
 

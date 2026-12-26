@@ -2,6 +2,7 @@ package com.jemcik.jemrec.system
 
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.text.phoneName
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -172,6 +173,6 @@ internal object ShellGrant {
                     again,
                 )
         }
-        return "$what $todo"
+        return sentences(what, todo)
     }
 }

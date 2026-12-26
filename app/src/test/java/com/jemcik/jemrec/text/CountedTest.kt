@@ -20,11 +20,11 @@ class CountedTest {
 
     /** On a phone in a language JemRec is not in the text is English, and is
      *  counted as English: Android's own way gave "1 calls" in Japanese, which
-     *  has one form for every number, "21 call" in Russian and "0 call" in
-     *  French (1.25's review). */
+     *  has one form for every number (Korean is the same), "21 call" in Russian
+     *  and "0 call" in French (1.25's review). */
     @Test fun anotherLanguagesPhoneCountsInEnglish() {
         val english = listOf("0 calls", "1 call", "2 calls", "5 calls", "21 calls")
-        for (phone in listOf("+en-rUS", "+ja-rJP", "+ru-rRU", "+fr-rFR", "+ar-rEG")) {
+        for (phone in listOf("+en-rUS", "+ko-rKR", "+ru-rRU", "+fr-rFR", "+ar-rEG")) {
             RuntimeEnvironment.setQualifiers(phone)
             assertEquals(phone, english, calls())
         }
@@ -38,7 +38,7 @@ class CountedTest {
 
     /** Ukrainian by its own rules, after English and before it. */
     @Test fun ukrainianCountsItsOwnWay() {
-        RuntimeEnvironment.setQualifiers("+ja-rJP")
+        RuntimeEnvironment.setQualifiers("+ko-rKR")
         calls()
         RuntimeEnvironment.setQualifiers("+uk-rUA")
         assertEquals(listOf("0 викликів", "1 виклик", "2 виклики", "5 викликів", "21 виклик"), calls())

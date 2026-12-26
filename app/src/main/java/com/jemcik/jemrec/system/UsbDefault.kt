@@ -7,6 +7,7 @@ import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.text.Menu
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -101,7 +102,7 @@ object UsbDefault {
      */
     fun words(functions: Long, didNotStay: Boolean): String {
         val cost = words(R.string.phone_usb_text, name(functions))
-        return if (didNotStay) cost + " " + words(R.string.phone_usb_by_hand) else cost
+        return if (didNotStay) sentences(cost, words(R.string.phone_usb_by_hand)) else cost
     }
 
     /** The notification's one line, collapsed. */

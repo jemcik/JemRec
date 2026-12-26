@@ -31,6 +31,7 @@ import com.jemcik.jemrec.system.DeviceSkin
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.phoneName
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -471,9 +472,7 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
                     state.pairingDays, words(R.string.setup_keep_paired_title),
                 )
                 Text(
-                    listOfNotNull(
-                        words(R.string.setup_pairing_lost), why, words(R.string.setup_pairing_lost_do),
-                    ).joinToString(" "),
+                    sentences(words(R.string.setup_pairing_lost), why, words(R.string.setup_pairing_lost_do)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -553,7 +552,7 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
                 )
             }
             Text(
-                listOfNotNull(words(R.string.setup_pairing_waiting), lasts).joinToString(" "),
+                sentences(words(R.string.setup_pairing_waiting), lasts),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -659,7 +658,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                         val remedy = if (usbHidden) words(R.string.setup_connect_off_and_on_usb_unknown)
                         else words(R.string.setup_connect_off_and_on)
                         Text(
-                            "$found $remedy",
+                            sentences(found, remedy),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         FlowRow(
@@ -790,7 +789,7 @@ private fun developerOptionsStep(skin: DeviceSkin, mayBeOff: Boolean = false): S
     val button = words(R.string.setup_open_settings)
     val step = skin.developerOptionsMenu?.let { words(R.string.setup_step_developer_under, button, it) }
         ?: words(R.string.setup_step_developer_top, button)
-    return if (mayBeOff) step + " " + words(R.string.setup_step_developer_missing) else step
+    return if (mayBeOff) sentences(step, words(R.string.setup_step_developer_missing)) else step
 }
 
 /**
@@ -815,7 +814,7 @@ private fun debuggingSwitchesStep(
 ): String {
     val usbOff = usb == GlobalSettings.Reading.OFF
     val usbUnknown = usb == GlobalSettings.Reading.UNKNOWN
-    return listOfNotNull(
+    return sentences(
         when {
             usbOff && !wirelessOn -> words(R.string.setup_step_both_off)
             usbOff -> words(R.string.setup_step_usb_off)
@@ -826,7 +825,7 @@ private fun debuggingSwitchesStep(
         if (mayLookOn) words(R.string.setup_step_looks_on) else null,
         words(R.string.setup_step_usb_goes_off),
         if (!wirelessOn) words(R.string.setup_step_allow_network, phoneName(R.string.phone_menu_always_allow)) else null,
-    ).joinToString(" ")
+    )
 }
 
 /**

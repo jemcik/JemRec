@@ -8,6 +8,7 @@ import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -54,12 +55,13 @@ internal object FolderAccess {
             // round 2): reached(), on the main thread, must not wait on what
             // another thread asks Android under it.
             val folder = RecordingStore.nameOf(RecordingStore.describe(context))
-            val text = when {
+            val found = when {
                 folder != null && where != null -> words(R.string.calls_elsewhere_named, folder, where)
                 folder != null -> words(R.string.calls_elsewhere_named_own_storage, folder)
                 where != null -> words(R.string.calls_elsewhere_unnamed, where)
                 else -> words(R.string.calls_elsewhere_unnamed_own_storage)
-            } + " " + words(R.string.calls_elsewhere_choose)
+            }
+            val text = sentences(found, words(R.string.calls_elsewhere_choose))
             // The tap: home, whose card says it too; the button: Android's
             // folder picker, at once. Built before the lock too: their
             // PendingIntents ask Android's activity manager (review round 3).

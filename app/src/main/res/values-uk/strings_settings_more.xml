@@ -18,16 +18,16 @@
 
     <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
     <string name="file_export">Експорт налаштувань</string>
-    <string name="file_export_text_people">Зберігає ваш вибір у файл разом із номерами телефонів людей, вибраних у «Чиї виклики записувати»</string>
-    <string name="file_export_text_no_people">Зберігає ваш вибір у файл. Без номерів телефонів: окремих людей не вибрано</string>
-    <string name="file_export_text_nobody">Зберігає ваш вибір у файл. Без номерів телефонів: у «Чиї виклики записувати» нікого не вибрано</string>
-    <string name="file_export_text_contacts_not_read">Зберігає ваш вибір у файл, але без вибраних вами людей: JemRec не може прочитати ваші контакти</string>
+    <string name="file_export_text_people">Зберігає ваші налаштування у файл разом із номерами телефонів людей, вибраних у «Чиї виклики записувати»</string>
+    <string name="file_export_text_no_people">Зберігає ваші налаштування у файл. Без номерів телефонів: окремих людей не вибрано</string>
+    <string name="file_export_text_nobody">Зберігає ваші налаштування у файл. Без номерів телефонів: у «Чиї виклики записувати» нікого не вибрано</string>
+    <string name="file_export_text_contacts_not_read">Зберігає ваші налаштування у файл, але без вибраних вами людей: JemRec не може прочитати ваші контакти</string>
     <string name="file_export_not_saved">Не вдалося зберегти файл. Спробуйте інше місце</string>
     <string name="file_import">Імпорт налаштувань</string>
     <string name="file_import_text">Спершу показує, що зміниться</string>
     <string name="file_import_not_read">Не вдалося прочитати цей файл. Скопіюйте його на телефон і спробуйте ще раз</string>
     <string name="file_import_not_ours">Це не файл налаштувань JemRec</string>
-    <string name="file_import_newer">Цей файл створив новіший JemRec. Спершу оновіть JemRec на цьому телефоні</string>
+    <string name="file_import_newer">Цей файл створено в новішій версії JemRec. Спершу оновіть JemRec на цьому телефоні</string>
     <string name="file_footer">Більшість налаштувань переноситься. Не переносяться записи, привітання, увімкнений автовідповідач і сполучення JemRec, а також те, про що Android питає вас на кожному телефоні. Після імпорту JemRec покаже, що лишилося зробити.</string>
     <string name="file_tell_saved">Налаштування збережено</string>
     <string name="file_tell_saved_without_people">Налаштування збережено, але без людей із «Чиї виклики записувати»: JemRec не зміг прочитати ваші контакти</string>
@@ -60,7 +60,7 @@
     <string name="file_answer_after">Автовідповідач: Відповідати через</string>
     <string name="file_answer_dnd">Автовідповідач: У режимі «{do_not_disturb}»</string>
     <string name="file_answer_strangers">Автовідповідач: Номери не з ваших контактів</string>
-    <string name="file_answer_longest">Автовідповідач: Найдовше повідомлення</string>
+    <string name="file_answer_longest">Автовідповідач: Скільки може тривати повідомлення</string>
     <string name="file_answer_beep">Автовідповідач: Сигнал після привітання</string>
     <string name="file_messengers">Виклики в месенджерах</string>
     <string name="file_tracking">Точне відстеження викликів</string>
@@ -99,7 +99,7 @@
 
     <!-- Under a setting's values: what else the change does. -->
     <string name="file_tracking_note">Разом із ним вимкнеться автовідповідач</string>
-    <string name="file_delete_old_note">Старші записи на цьому телефоні перейдуть у «Нещодавно видалені» на %1$s днів. Захищені не видаляються</string>
+    <string name="file_delete_old_note">Давніші записи на цьому телефоні перейдуть у «Нещодавно видалені» на %1$s днів. Захищені не видаляються</string>
     <string name="file_delete_short_note">Коротші записи на цьому телефоні перейдуть у «Нещодавно видалені» на %1$s днів. Захищені не видаляються</string>
 
     <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
@@ -153,7 +153,7 @@
     </plurals>
     <string name="file_imported_same">Нічого змінювати: на цьому телефоні вже такі самі налаштування.</string>
     <string name="file_imported_nothing">Нічого не змінено.</string>
-    <string name="file_left_title">Лишилося зробити тут</string>
+    <string name="file_left_title">Що ще зробити на цьому телефоні</string>
     <string name="plan_left_allow_rules">Потрібні для «Чиї виклики записувати»</string>
     <string name="plan_left_allow_file_names">Потрібні для назв файлів</string>
     <string name="plan_left_allow_machine">Потрібні для автовідповідача</string>
@@ -179,9 +179,9 @@
     <string name="plan_left_machine_no_greeting">Спершу запишіть привітання або виберіть аудіофайл</string>
     <string name="plan_left_machine_greeting">Ваше привітання вже тут</string>
     <string name="plan_left_record_button">Увімкніть «Кнопка запису поверх викликів»</string>
-    <string name="plan_left_record_button_text">Android має дозволити це на кожному телефоні</string>
+    <string name="plan_left_record_button_text">Цей дозвіл потрібен на кожному телефоні окремо</string>
     <string name="plan_left_caller_names">Увімкніть «Показувати, хто дзвонив»</string>
-    <string name="plan_left_caller_names_text">Для викликів у месенджерах. Android має дозволити це на кожному телефоні</string>
+    <string name="plan_left_caller_names_text">Для викликів у месенджерах. Цей дозвіл потрібен на кожному телефоні окремо</string>
     <string name="plan_left_start_without_wifi">Увімкніть «Запуск без Wi-Fi»</string>
     <string name="plan_left_start_without_wifi_text">Відкриває порт налагодження для будь-якої мережі, тому файл ніколи його не вмикає</string>
     <string name="plan_left_mono">«Телефонні виклики в моно», якщо потрібно</string>

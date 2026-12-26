@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.text.listed
+import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
 /**
@@ -181,24 +182,34 @@ object AnswerDiagnostics {
         // tests check it): the row's title says what it is about, a tap
         // goes to Settings, where the switch is.
         val stopped = m.check == MessageCheck.STOPPED
-        val found = words(if (stopped) R.string.answer_messages_stopped else R.string.answer_messages_silent, shown(type))
+        // Short here, and no words of a language's: "Wi-Fi Calling", spelled
+        // out, took a fourth line in Deck, in English too, and an unknown
+        // type read "in the an unknown call type test".
+        val call = when (type) {
+            WIFI_CALLING -> "Wi-Fi"
+            UNKNOWN_TYPE -> "?"
+            else -> type
+        }
+        val found = words(if (stopped) R.string.answer_messages_stopped else R.string.answer_messages_silent, call)
         val mono = m.form == "mono"
         return when {
-            type in mixer -> MessagesProblem(found + " " + words(R.string.answer_messages_mono_not_used), false)
+            type in mixer -> MessagesProblem(sentences(found, words(R.string.answer_messages_mono_not_used)), false)
             m.form == "stereo-refused" -> MessagesProblem(
                 words(
                     if (stopped) R.string.answer_messages_stopped_no_mono else R.string.answer_messages_silent_no_mono,
-                    shown(type),
+                    call,
                 ),
                 false,
             )
             stopped -> MessagesProblem(
-                found + " " + words(if (mono) R.string.answer_messages_mono_off else R.string.answer_messages_mono_on),
+                sentences(found, words(if (mono) R.string.answer_messages_mono_off else R.string.answer_messages_mono_on)),
                 true,
             )
             else -> MessagesProblem(
-                found + " " +
+                sentences(
+                    found,
                     words(if (mono) R.string.answer_messages_if_spoke_mono_off else R.string.answer_messages_if_spoke_mono_on),
+                ),
                 true,
             )
         }

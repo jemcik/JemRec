@@ -39,8 +39,8 @@ class DatesTest {
         // The same thread, whose formats are kept.
         RuntimeEnvironment.setQualifiers("+uk-rUA")
         assertEquals("16:02", Dates.time(at))
-        assertEquals("23 груд.", Dates.day(at))
-        assertEquals("23 груд., 16:02", Dates.dayAndTime(at))
+        assertEquals("23\u00A0груд.", Dates.day(at))
+        assertEquals("23\u00A0груд., 16:02", Dates.dayAndTime(at))
     }
 
     /** A phone in a language JemRec does not have: English, its digits too. */

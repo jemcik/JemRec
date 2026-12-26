@@ -10,6 +10,7 @@ import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.listed
+import com.jemcik.jemrec.text.strung
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.SettingsFile.Outcome
 
@@ -236,7 +237,7 @@ private fun ruleChange(now: SettingsFile.Rules, wanted: SettingsFile.Rules, here
 private const val NUMBERS_SHOWN = 2
 
 private fun missingSummary(all: List<String>): String {
-    val shown = all.take(NUMBERS_SHOWN).joinToString(", ")
+    val shown = strung(all.take(NUMBERS_SHOWN))
     return if (all.size > NUMBERS_SHOWN) words(R.string.plan_left_missing_text_more, shown, all.size - NUMBERS_SHOWN)
     else words(R.string.plan_left_missing_text, shown)
 }

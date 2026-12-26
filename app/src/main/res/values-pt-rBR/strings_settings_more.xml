@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Desativar o JemRec agora, sem Wi-Fi?</string>
+    <string name="plan_off_text">Só é possível ativar o JemRec de novo com Wi-Fi. Até você se conectar a uma rede Wi-Fi, as chamadas não serão gravadas e a secretária eletrônica ficará desativada.</string>
+    <string name="plan_off_yes">Desativar</string>
+    <string name="plan_off_cancel">Cancelar</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">Este telefone não tem nenhum navegador para abrir o link</string>
+    <string name="plan_tell_overlay_choose">Escolha o JemRec e dê a permissão</string>
+    <string name="plan_tell_overlay_no_page">Este telefone não oferece essa permissão</string>
+    <string name="plan_tell_overlay_still_allowed">O Android ainda permite que o JemRec se sobreponha a outros apps. Você pode retirar essa permissão nas configurações do Android.</string>
+    <string name="plan_tell_contact_not_added">não foi possível adicionar esse contato</string>
+    <string name="plan_tell_folder_not_kept">O Android não permitiu que o JemRec usasse essa pasta. As gravações continuam sendo salvas na pasta de antes.</string>
+    <string name="plan_tell_tile_there">o bloco já está no seu painel de Configurações rápidas</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Exportar configurações</string>
+    <string name="file_export_text_people">Salva suas configurações em um arquivo, com os números das pessoas escolhidas em “Quem gravar”</string>
+    <string name="file_export_text_no_people">Salva suas configurações em um arquivo. Sem números: “Quem gravar” não usa nenhuma lista</string>
+    <string name="file_export_text_nobody">Salva suas configurações em um arquivo. Sem números de telefone: ninguém foi escolhido em “Quem gravar”</string>
+    <string name="file_export_text_contacts_not_read">Salva suas configurações em um arquivo, sem as pessoas escolhidas: o JemRec não pode ler seus contatos</string>
+    <string name="file_export_not_saved">Não foi possível salvar o arquivo. Tente salvar em outra pasta</string>
+    <string name="file_import">Importar configurações</string>
+    <string name="file_import_text">Você vê o que vai mudar antes de confirmar</string>
+    <string name="file_import_not_read">Não foi possível ler o arquivo. Copie-o para o telefone e tente de novo</string>
+    <string name="file_import_not_ours">Esse arquivo não tem configurações do JemRec</string>
+    <string name="file_import_newer">Esse arquivo é de uma versão mais nova do JemRec. Primeiro atualize o JemRec neste telefone</string>
+    <string name="file_footer">O arquivo inclui a maioria das configurações. Não inclui suas gravações, a saudação, o pareamento do JemRec nem as permissões que o Android pede em cada telefone, e a secretária eletrônica precisa ser ativada à parte. Depois de importar, o JemRec mostra o que falta fazer.</string>
+    <string name="file_tell_saved">Configurações salvas</string>
+    <string name="file_tell_saved_without_people">Configurações salvas, mas sem as pessoas de “Quem gravar”: o JemRec não conseguiu ler seus contatos</string>
+    <string name="file_tell_not_saved">Não foi possível salvar o arquivo de configurações</string>
+    <string name="file_tell_not_imported_yet">As configurações ainda não foram importadas: algo mudou neste telefone nesse meio-tempo</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="one">Ao importar o arquivo, %1$s configuração deste telefone vai mudar.</item>
+        <item quantity="many">Ao importar o arquivo, %1$s de configurações deste telefone vão mudar.</item>
+        <item quantity="other">Ao importar o arquivo, %1$s configurações deste telefone vão mudar.</item>
+    </plurals>
+    <string name="file_asking_nothing">O arquivo não muda nenhuma outra configuração deste telefone.</string>
+    <string name="file_asking_again">Algo mudou neste telefone nesse meio-tempo. Veja o que vai mudar agora se você importar o arquivo.</string>
+    <string name="plan_allow_title">Permita o acesso ao registro de chamadas e aos contatos</string>
+    <plurals name="file_allow_text">
+        <item quantity="one">Para achar nos contatos %1$s pessoa do arquivo. Sem isso, “Quem gravar” não muda</item>
+        <item quantity="many">Para achar nos contatos %1$s de pessoas do arquivo. Sem isso, “Quem gravar” não muda</item>
+        <item quantity="other">Para achar nos contatos as %1$s pessoas do arquivo. Sem isso, “Quem gravar” não muda</item>
+    </plurals>
+    <string name="file_cancel">Cancelar</string>
+    <string name="file_import_yes">Importar</string>
+    <string name="file_done">Concluir</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Gravação automática</string>
+    <string name="file_phone_calls">Chamadas telefônicas</string>
+    <string name="file_answer_after">Secretária eletrônica: atender após</string>
+    <string name="file_answer_dnd">Secretária eletrônica: no modo “{do_not_disturb}”</string>
+    <string name="file_answer_strangers">Secretária eletrônica: números fora dos seus contatos</string>
+    <string name="file_answer_longest">Secretária eletrônica: duração máxima do recado</string>
+    <string name="file_answer_beep">Secretária eletrônica: bipe após a saudação</string>
+    <string name="file_messengers">Chamadas de apps de mensagens</string>
+    <string name="file_tracking">Detecção exata de chamadas</string>
+    <string name="file_theme">Tema</string>
+    <string name="file_light_dark">Claro ou escuro</string>
+    <string name="file_play">Saída de áudio</string>
+    <string name="file_both_ears">As duas vozes nos dois ouvidos</string>
+    <string name="file_names">Nome dos arquivos</string>
+    <string name="file_quality">Qualidade</string>
+    <string name="file_delete_old">Exclusão automática de gravações antigas</string>
+    <string name="file_delete_short">Exclusão automática de chamadas curtas</string>
+    <string name="file_after_call">Notificação após cada chamada</string>
+    <string name="file_when_off">Ao desativar o JemRec</string>
+    <string name="file_off_reminder">Receber um lembrete se o JemRec continuar desativado</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">Sim</string>
+    <string name="file_off">Não</string>
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s segundo</item>
+        <item quantity="many">%1$s de segundos</item>
+        <item quantity="other">%1$s segundos</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s minuto</item>
+        <item quantity="many">%1$s de minutos</item>
+        <item quantity="other">%1$s minutos</item>
+    </plurals>
+    <string name="file_answer_no_limit">Sem limite</string>
+    <string name="file_answer_two_rings">Após 2 toques (cerca de %1$s segundos)</string>
+    <string name="file_answer_same_delay">O mesmo tempo das outras chamadas</string>
+    <string name="file_answer_at_once">Na hora</string>
+    <string name="file_messenger_not_here">%1$s (ainda não está neste telefone)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">A secretária eletrônica também é desativada</string>
+    <string name="file_delete_old_note">Neste telefone, as mais antigas vão para “Excluídas recentemente” por %1$s dias, menos as protegidas</string>
+    <string name="file_delete_short_note">Neste telefone, as mais curtas vão para “Excluídas recentemente” por %1$s dias, menos as protegidas</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">Chamadas de apps de mensagens: para gravá-las, é preciso ter o Android 14 ou mais recente</string>
+    <string name="file_not_here_earpiece">Saída de áudio: este telefone não tem a opção “Fone do aparelho”</string>
+    <string name="file_not_here_honor">Nome dos arquivos: este telefone não tem o app Telefone da Honor</string>
+    <plurals name="plan_not_used">
+        <item quantity="one">Esta versão do JemRec não pode usar %1$s configuração do arquivo</item>
+        <item quantity="many">Esta versão do JemRec não pode usar %1$s de configurações do arquivo</item>
+        <item quantity="other">Esta versão do JemRec não pode usar %1$s configurações do arquivo</item>
+    </plurals>
+    <string name="plan_held_nobody">“Quem gravar” não muda: o JemRec não tem como procurar as pessoas do arquivo</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="one">“Quem gravar” não muda: ao criar o arquivo, o JemRec não conseguiu ler os contatos, então ficou de fora %1$s pessoa que tinha sido escolhida</item>
+        <item quantity="many">“Quem gravar” não muda: ao criar o arquivo, o JemRec não conseguiu ler os contatos, então ficaram de fora %1$s de pessoas que tinham sido escolhidas</item>
+        <item quantity="other">“Quem gravar” não muda: ao criar o arquivo, o JemRec não conseguiu ler os contatos, então ficaram de fora as %1$s pessoas que tinham sido escolhidas</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">“Quem gravar” não muda: o JemRec não conseguiu ler seus contatos. Dê a permissão e importe o arquivo de novo</string>
+    <string name="plan_held_contacts_no_answer">“Quem gravar” não muda: o app de contatos não respondeu. Importe o arquivo de novo</string>
+    <string name="plan_held_person_not_here">“Quem gravar” não muda: a pessoa do arquivo não está nos seus contatos</string>
+    <string name="plan_held_people_not_here">“Quem gravar” não muda: nenhuma das pessoas do arquivo está nos seus contatos</string>
+    <string name="plan_held_people_not_read">“Quem gravar” não muda: não foi possível procurar todas as pessoas do arquivo nos seus contatos. Importe o arquivo de novo</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Quem gravar</string>
+    <string name="plan_rules_nobody">Ninguém</string>
+    <string name="plan_rules_other_people">%1$s (outra lista)</string>
+    <string name="plan_rules_note_calls_off">Com a gravação de chamadas telefônicas desativada, esta opção só define quem a secretária eletrônica atende</string>
+    <string name="plan_rules_note_asks">Enquanto o JemRec perguntar a cada chamada se deve gravar, esta opção só define quem a secretária eletrônica atende</string>
+    <string name="plan_person_other_number">No arquivo, esta pessoa também tem o número %1$s, que não está neste contato</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">No arquivo, esta pessoa também tem o número %1$s e mais %2$s, que não estão neste contato</item>
+        <item quantity="many">No arquivo, esta pessoa também tem o número %1$s e mais %2$s, que não estão neste contato</item>
+        <item quantity="other">No arquivo, esta pessoa também tem o número %1$s e mais %2$s, que não estão neste contato</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">Não está nos contatos deste telefone: as chamadas com este número são gravadas</string>
+    <string name="plan_person_not_here_not_recorded">Não está nos contatos deste telefone: as chamadas com este número não são gravadas</string>
+    <string name="plan_person_not_here_answered">Não está nos contatos deste telefone: a secretária eletrônica atende este número</string>
+    <string name="plan_person_not_here_not_answered">Não está nos contatos deste telefone: a secretária eletrônica não atende este número</string>
+    <string name="plan_person_taken_off">Está na lista deste telefone, mas não no arquivo: sai da lista</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="one">%1$s configuração mudou.</item>
+        <item quantity="many">%1$s de configurações mudaram.</item>
+        <item quantity="other">%1$s configurações mudaram.</item>
+    </plurals>
+    <string name="file_imported_same">Nada a mudar: este telefone já tem as configurações do arquivo.</string>
+    <string name="file_imported_nothing">Nada mudou.</string>
+    <string name="file_left_title">O que falta fazer</string>
+    <string name="plan_left_allow_rules">“Quem gravar” precisa desse acesso</string>
+    <string name="plan_left_allow_file_names">“Nome dos arquivos” precisa desse acesso</string>
+    <string name="plan_left_allow_machine">A secretária eletrônica precisa desse acesso</string>
+    <string name="plan_left_allow_several">%1$s precisam desse acesso</string>
+    <string name="plan_waits_rules">“Quem gravar”</string>
+    <string name="plan_waits_file_names">“Nome dos arquivos”</string>
+    <string name="plan_waits_machine">a secretária eletrônica</string>
+    <string name="plan_left_honor_folder">Escolha %1$s</string>
+    <string name="plan_left_honor_folder_text">O app Telefone da Honor só reproduz gravações desta pasta</string>
+    <string name="plan_left_folder">Escolha sua pasta de gravações</string>
+    <string name="plan_left_folder_text">Até você escolher, as gravações são salvas na pasta padrão, Recordings</string>
+    <string name="plan_left_people">Escolha as pessoas de “Quem gravar”</string>
+    <string name="plan_left_people_text">Até você escolher, essa configuração fica como estava neste telefone</string>
+    <plurals name="plan_left_missing">
+        <item quantity="one">Adicione aos seus contatos %1$s pessoa que falta</item>
+        <item quantity="many">Adicione aos seus contatos %1$s de pessoas que faltam</item>
+        <item quantity="other">Adicione aos seus contatos as %1$s pessoas que faltam</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. Depois, adicione também em “Quem gravar”</string>
+    <string name="plan_left_missing_text_more">%1$s e mais %2$s. Depois, adicione também em “Quem gravar”</string>
+    <string name="plan_left_machine">Ative a secretária eletrônica</string>
+    <string name="plan_left_machine_no_greeting">Primeiro grave uma saudação ou use um arquivo de áudio</string>
+    <string name="plan_left_machine_greeting">Sua saudação já está neste telefone</string>
+    <string name="plan_left_record_button">Ative o “Botão flutuante de gravação”</string>
+    <string name="plan_left_record_button_text">O Android precisa permitir isso em cada telefone</string>
+    <string name="plan_left_caller_names">Ative “Mostrar quem ligou”</string>
+    <string name="plan_left_caller_names_text">Para chamadas de apps de mensagens. O Android pede essa permissão em cada telefone</string>
+    <string name="plan_left_start_without_wifi">Ative “Iniciar sem Wi-Fi”</string>
+    <string name="plan_left_start_without_wifi_text">Abre uma porta de depuração acessível de qualquer rede, por isso a importação de um arquivo nunca ativa esta opção</string>
+    <string name="plan_left_mono">“Chamadas telefônicas em mono”, se você precisar</string>
+    <string name="plan_left_mono_text">Ative se, neste telefone também, as gravações das chamadas telefônicas só tiverem a sua voz</string>
+</resources>

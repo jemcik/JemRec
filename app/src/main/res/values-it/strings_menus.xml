@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">Debug wireless</string>
+    <string name="menu_usb_debugging">Debug USB</string>
+    <string name="menu_developer_options">Opzioni sviluppatore</string>
+    <string name="menu_pair_with_code">Accoppia dispositivo con codice di accoppiamento</string>
+    <string name="menu_default_usb">Configurazione USB predefinita</string>
+    <string name="menu_no_data_transfer">Nessun trasferimento di dati</string>
+    <string name="menu_file_transfer">Trasferimento di file</string>
+    <string name="menu_usb_tethering">Tethering USB</string>
+    <string name="menu_webcam">Webcam</string>
+    <string name="menu_adb_timeout">Disattiva timeout autorizzazione ADB</string>
+    <string name="menu_system">Sistema</string>
+    <string name="menu_app_info">Informazioni app</string>
+    <string name="menu_build_number">Numero build</string>
+    <string name="menu_about_phone">Informazioni sul telefono</string>
+    <string name="menu_permissions">Autorizzazioni</string>
+    <string name="menu_restricted">Con limitazioni</string>
+    <string name="menu_do_not_disturb">Non disturbare</string>
+</resources>

@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.gap
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
@@ -326,7 +327,7 @@ internal fun ChoiceRow(
                     lines.forEachIndexed { index, (label, text) ->
                         if (index > 0) append("\n")
                         withStyle(labelStyle) { append(label) }
-                        append(" ")
+                        append(gap())
                         append(text)
                     }
                 },

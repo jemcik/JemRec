@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -85,10 +86,16 @@ internal fun SettingsBar(title: String, busy: Boolean, onBack: () -> Unit) {
     }
 }
 
-/** Heard as [title], a heading, whatever case it is drawn in. */
-private fun Modifier.barTitle(title: String) = clearAndSetSemantics {
-    heading()
-    text = AnnotatedString(title)
+/** A screen's title, [drawn] in its look's own way and heard as [title], a
+ *  heading, whatever case it is drawn in. */
+@Composable
+private fun RowScope.BarTitle(title: String, drawn: @Composable () -> Unit) {
+    Box(
+        Modifier.weight(1f).clearAndSetSemantics {
+            heading()
+            text = AnnotatedString(title)
+        },
+    ) { drawn() }
 }
 
 @Composable
@@ -117,16 +124,17 @@ private fun MemoBar(title: String, busy: Boolean, onBack: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = words(R.string.settings_back), tint = scheme.onSurface, modifier = Modifier.size(20.dp))
             }
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Medium,
-            color = scheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = oneLineAutoSize(min = 15.dp, max = 22.sp),
-            modifier = Modifier.weight(1f).barTitle(title),
-        )
+        BarTitle(title) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = oneLineAutoSize(min = 15.dp, max = 22.sp),
+            )
+        }
         Box(Modifier.size(24.dp)) {
             if (busy) CircularProgressIndicator(Modifier.fillMaxSize(), color = scheme.primary, strokeWidth = 2.5.dp)
         }
@@ -172,17 +180,18 @@ private fun DeckBar(title: String, busy: Boolean, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                title.uppercase(),
-                fontFamily = LookFonts.lcd,
-                fontWeight = FontWeight.Black,
-                color = c.ink,
-                style = TextStyle(shadow = glow),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = oneLineAutoSize(min = 12.dp, max = 21.sp),
-                modifier = Modifier.weight(1f).barTitle(title),
-            )
+            BarTitle(title) {
+                Text(
+                    title.uppercase(),
+                    fontFamily = LookFonts.lcd,
+                    fontWeight = FontWeight.Black,
+                    color = c.ink,
+                    style = TextStyle(shadow = glow),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = oneLineAutoSize(min = 12.dp, max = 21.sp),
+                )
+            }
             Box(Modifier.width(CHASE_WIDTH)) {
                 if (busy) SegmentChase(c.ink, count = 6)
             }
@@ -210,17 +219,18 @@ private fun MultitrackBar(title: String, busy: Boolean, onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = words(R.string.settings_back), tint = c.control)
         }
-        Text(
-            title.uppercase(),
-            fontFamily = LookFonts.mono,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.08.em,
-            color = c.text,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = oneLineAutoSize(min = 12.dp, max = 18.sp),
-            modifier = Modifier.weight(1f).barTitle(title),
-        )
+        BarTitle(title) {
+            Text(
+                title.uppercase(),
+                fontFamily = LookFonts.mono,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.08.em,
+                color = c.text,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = oneLineAutoSize(min = 12.dp, max = 18.sp),
+            )
+        }
         Box(Modifier.width(SCAN_WIDTH)) {
             if (busy) LedScan(c.ledOn, c.ledOff, count = 6)
         }

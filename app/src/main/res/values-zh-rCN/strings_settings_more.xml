@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">没有连接 WLAN，要关闭 JemRec 吗？</string>
+    <string name="plan_off_text">JemRec 只有连接 WLAN 后才能重新开启。在此之前，通话不会录音，答录机也不会接听。</string>
+    <string name="plan_off_yes">关闭</string>
+    <string name="plan_off_cancel">取消</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">这部手机上没有可以打开此页面的浏览器</string>
+    <string name="plan_tell_overlay_choose">请选择 JemRec 并允许</string>
+    <string name="plan_tell_overlay_no_page">在这部手机上找不到授予此权限的页面</string>
+    <string name="plan_tell_overlay_still_allowed">系统仍允许 JemRec 显示在其他应用的上层。您可以在手机设置中收回此权限。</string>
+    <string name="plan_tell_contact_not_added">无法添加该联系人</string>
+    <string name="plan_tell_folder_not_kept">Android 未允许 JemRec 使用该文件夹。录音仍保存在原来的位置。</string>
+    <string name="plan_tell_tile_there">快捷设置面板中已有 JemRec 开关</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">导出设置</string>
+    <string name="file_export_text_people">把您的设置保存到文件，包括“录制谁的通话”中所选联系人的电话号码</string>
+    <string name="file_export_text_no_people">把您的设置保存到文件。不含电话号码，因为“录制谁的通话”没有设为指定联系人</string>
+    <string name="file_export_text_nobody">把您的设置保存到文件。不含电话号码，因为“录制谁的通话”中没有选择联系人</string>
+    <string name="file_export_text_contacts_not_read">把您的设置保存到文件，但不包括您选择的联系人，因为 JemRec 无法读取通讯录</string>
+    <string name="file_export_not_saved">文件未能保存。请换个位置再试</string>
+    <string name="file_import">导入设置</string>
+    <string name="file_import_text">先显示会更改哪些设置，确认后才会更改</string>
+    <string name="file_import_not_read">无法读取该文件。请把文件复制到手机上再试</string>
+    <string name="file_import_not_ours">这不是 JemRec 的设置文件</string>
+    <string name="file_import_newer">该文件由较新版本的 JemRec 导出。请先更新这部手机上的 JemRec</string>
+    <string name="file_footer">大多数设置都能带到另一部手机。以下内容不会带过去：录音、问候语、答录机的开启状态、JemRec 的配对，以及需要在每部手机上单独授予的权限。导入后，JemRec 会列出还需要您完成的事项。</string>
+    <string name="file_tell_saved">设置已保存</string>
+    <string name="file_tell_saved_without_people">设置已保存，但不包括“录制谁的通话”中的联系人，因为 JemRec 无法读取通讯录</string>
+    <string name="file_tell_not_saved">设置文件未能保存</string>
+    <string name="file_tell_not_imported_yet">设置尚未导入：这部手机上的情况刚刚有变化</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="other">导入会更改这部手机上的 %1$s 项设置。</item>
+    </plurals>
+    <string name="file_asking_nothing">文件不会更改这部手机上的其他设置。</string>
+    <string name="file_asking_again">这部手机上的情况刚刚有变化。现在导入该文件会更改以下设置。</string>
+    <string name="plan_allow_title">允许读取通话记录和通讯录</string>
+    <plurals name="file_allow_text">
+        <item quantity="other">用来查找文件里“录制谁的通话”中的 %1$s 位联系人。如果不允许，这项设置保持不变</item>
+    </plurals>
+    <string name="file_cancel">取消</string>
+    <string name="file_import_yes">导入</string>
+    <string name="file_done">完成</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">自动录音</string>
+    <string name="file_phone_calls">普通电话</string>
+    <string name="file_answer_after">答录机：响铃多久后接听</string>
+    <string name="file_answer_dnd">答录机：开启“{do_not_disturb}”时</string>
+    <string name="file_answer_strangers">答录机：通讯录以外的号码</string>
+    <string name="file_answer_longest">答录机：留言时长上限</string>
+    <string name="file_answer_beep">答录机：问候语后播放提示音</string>
+    <string name="file_messengers">聊天应用通话</string>
+    <string name="file_tracking">精确识别通话状态</string>
+    <string name="file_theme">主题</string>
+    <string name="file_light_dark">浅色或深色</string>
+    <string name="file_play">录音播放方式</string>
+    <string name="file_both_ears">双耳都能听到双方声音</string>
+    <string name="file_names">文件名</string>
+    <string name="file_quality">音质</string>
+    <string name="file_delete_old">自动删除旧录音</string>
+    <string name="file_delete_short">自动删除短录音</string>
+    <string name="file_after_call">通话结束后显示通知</string>
+    <string name="file_when_off">JemRec 关闭时</string>
+    <string name="file_off_reminder">JemRec 一直关闭时提醒我</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">开启</string>
+    <string name="file_off">关闭</string>
+    <plurals name="file_seconds">
+        <item quantity="other">%1$s 秒</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="other">%1$s 分钟</item>
+    </plurals>
+    <string name="file_answer_no_limit">不限时长</string>
+    <string name="file_answer_two_rings">响铃 2 声后（约 %1$s 秒）</string>
+    <string name="file_answer_same_delay">与其他来电相同</string>
+    <string name="file_answer_at_once">立即接听</string>
+    <string name="file_messenger_not_here">%1$s（这部手机上尚未安装）</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">答录机也会一起关闭</string>
+    <string name="file_delete_old_note">这部手机上超过这一期限的录音会移到“最近删除”，存放 %1$s 天。已保留的录音不受影响</string>
+    <string name="file_delete_short_note">这部手机上短于这一时长的录音会移到“最近删除”，存放 %1$s 天。已保留的录音不受影响</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">聊天应用通话：需要 Android 14 或更高版本才能录音</string>
+    <string name="file_not_here_earpiece">录音播放方式：这部手机没有听筒</string>
+    <string name="file_not_here_honor">文件名：这部手机没有荣耀的电话应用</string>
+    <plurals name="plan_not_used">
+        <item quantity="other">当前版本的 JemRec 不支持文件中的 %1$s 项设置</item>
+    </plurals>
+    <string name="plan_held_nobody">“录制谁的通话”保持不变：文件中没有 JemRec 可以查找的联系人</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="other">“录制谁的通话”保持不变：导出文件时 JemRec 无法读取通讯录，所以文件中没有当时选择的 %1$s 位联系人</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">“录制谁的通话”保持不变：JemRec 无法读取通讯录。请允许读取，然后重新导入文件</string>
+    <string name="plan_held_contacts_no_answer">“录制谁的通话”保持不变：通讯录没有响应。请重新导入文件</string>
+    <string name="plan_held_person_not_here">“录制谁的通话”保持不变：文件中的联系人不在您的通讯录中</string>
+    <string name="plan_held_people_not_here">“录制谁的通话”保持不变：文件中的联系人都不在您的通讯录中</string>
+    <string name="plan_held_people_not_read">“录制谁的通话”保持不变：文件里的联系人，有些未能从通讯录中读取。请重新导入文件</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">录制谁的通话</string>
+    <string name="plan_rules_nobody">所有人都不录</string>
+    <string name="plan_rules_other_people">%1$s，但所选联系人不同</string>
+    <string name="plan_rules_note_calls_off">不录制普通电话时，此设置只决定答录机接听谁的来电</string>
+    <string name="plan_rules_note_asks">JemRec 每次通话都先询问时，此设置只决定答录机接听谁的来电</string>
+    <string name="plan_person_other_number">文件中此人还有号码 %1$s，这部手机的联系人信息里没有</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="other">文件中此人还有号码 %1$s 和另外 %2$s 个号码，这部手机的联系人信息里没有</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">不在这部手机的通讯录中，所以与此号码的通话会录音</string>
+    <string name="plan_person_not_here_not_recorded">不在这部手机的通讯录中，所以与此号码的通话不录音</string>
+    <string name="plan_person_not_here_answered">不在这部手机的通讯录中，所以答录机会接听此号码的来电</string>
+    <string name="plan_person_not_here_not_answered">不在这部手机的通讯录中，所以答录机不接听此号码的来电</string>
+    <string name="plan_person_taken_off">在这部手机上选择过，但文件中没有：会从名单中移除</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="other">已更改 %1$s 项设置。</item>
+    </plurals>
+    <string name="file_imported_same">无需更改：这部手机上的设置与文件中的相同。</string>
+    <string name="file_imported_nothing">没有更改任何设置。</string>
+    <string name="file_left_title">还需要您完成的事项</string>
+    <string name="plan_left_allow_rules">“录制谁的通话”需要这些权限</string>
+    <string name="plan_left_allow_file_names">“文件名”需要这些权限</string>
+    <string name="plan_left_allow_machine">答录机需要这些权限</string>
+    <string name="plan_left_allow_several">%1$s需要这些权限</string>
+    <string name="plan_waits_rules">“录制谁的通话”</string>
+    <string name="plan_waits_file_names">“文件名”</string>
+    <string name="plan_waits_machine">答录机</string>
+    <string name="plan_left_honor_folder">选择 %1$s</string>
+    <string name="plan_left_honor_folder_text">荣耀的电话应用只能播放这个文件夹里的录音</string>
+    <string name="plan_left_folder">选择录音文件夹</string>
+    <string name="plan_left_folder_text">在此之前，录音会保存到默认的 Recordings 文件夹</string>
+    <string name="plan_left_people">在“录制谁的通话”中选择联系人</string>
+    <string name="plan_left_people_text">在此之前，这部手机上的这项设置保持不变</string>
+    <plurals name="plan_left_missing">
+        <item quantity="other">把缺少的 %1$s 位联系人添加到通讯录</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s。添加后，请在“录制谁的通话”中选择</string>
+    <string name="plan_left_missing_text_more">%1$s，另有 %2$s 个号码。添加后，请在“录制谁的通话”中选择</string>
+    <string name="plan_left_machine">开启答录机</string>
+    <string name="plan_left_machine_no_greeting">请先录制问候语，或使用音频文件</string>
+    <string name="plan_left_machine_greeting">这部手机上已有您的问候语</string>
+    <string name="plan_left_record_button">开启“通话时显示录音按钮”</string>
+    <string name="plan_left_record_button_text">每部手机都需要在系统设置中单独允许</string>
+    <string name="plan_left_caller_names">开启“显示对方是谁”</string>
+    <string name="plan_left_caller_names_text">用于聊天应用通话。每部手机都需要在系统设置中单独允许</string>
+    <string name="plan_left_start_without_wifi">开启“没有 WLAN 也能启动”</string>
+    <string name="plan_left_start_without_wifi_text">这项设置会让调试端口对任何网络开放，所以导入文件时不会自动开启</string>
+    <string name="plan_left_mono">如有需要，开启“单声道录制普通电话”</string>
+    <string name="plan_left_mono_text">如果这部手机的电话录音里也只有您自己的声音，请开启</string>
+</resources>

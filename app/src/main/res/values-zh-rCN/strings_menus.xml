@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">无线调试</string>
+    <string name="menu_usb_debugging">USB 调试</string>
+    <string name="menu_developer_options">开发者选项</string>
+    <string name="menu_pair_with_code">使用配对码配对设备</string>
+    <string name="menu_default_usb">默认 USB 配置</string>
+    <string name="menu_no_data_transfer">不用于数据传输</string>
+    <string name="menu_file_transfer">文件传输</string>
+    <string name="menu_usb_tethering">USB 网络共享</string>
+    <string name="menu_webcam">摄像头</string>
+    <string name="menu_adb_timeout">停用 adb 授权超时功能</string>
+    <string name="menu_system">系统</string>
+    <string name="menu_app_info">应用信息</string>
+    <string name="menu_build_number">版本号</string>
+    <string name="menu_about_phone">关于手机</string>
+    <string name="menu_permissions">权限</string>
+    <string name="menu_restricted">受限</string>
+    <string name="menu_do_not_disturb">勿扰模式</string>
+</resources>

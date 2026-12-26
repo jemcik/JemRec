@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4388 JVM tests, no device needed - 3417 for the app, 959 for the daemon and
+4442 JVM tests, no device needed - 3471 for the app, 959 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -971,8 +971,9 @@ after their copy, yours where before - 20 to 250 ms (200 for your side), the
 last search within 2 ms of that and the move in the recorder's own log (or
 settled on, its move waiting for a quiet moment at the end), or nothing
 found where it can be (within 20 ms of their copy, or its best within 25
-ms), or nothing standing out, or only now and then at its 250 ms edge, beyond
-the range (the Android 14 AVD put it 300 ms after their copy once), then a
+ms), or nothing standing out, or only now and then at an edge of its range,
+beyond it (the Android 14 AVD put it 300 ms after their copy once, the
+Android 16 AVD 201.6 ms before it, 1.6 ms out of reach), then a
 second call aimed at the other side of their copy by the first's delay - or,
 where the first moved nothing, at your side, 40 ms, and where it went beyond,
 at their side, 85 ms - one call at least lined up (`ear_echo`, Android 14 and
@@ -1453,7 +1454,10 @@ what no file may touch left alone.
 And its language changed under it (`language`, 1.25): to Ukrainian in the middle
 of a recorded call, and back to English with JemRec not running. The call is
 saved whole; its notifications, the channels' names in Android's settings and
-the screens are in the language of now. From Android 13 it is JemRec's own
+the screens are in the language of now. In between, from 1.26, home's header is
+read on a phone in each other language: Mexico's Spanish, Portugal's
+Portuguese, Italian, Japanese, Singapore's Chinese - and Taiwan's, which gets
+English. From Android 13 it is JemRec's own
 language that changes, on 12 the phone's, which a small probe run as the shell
 sets (`LanguageProbe`).
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
@@ -1482,10 +1486,12 @@ much room it has. A language is one more folder:
 3. The names of Android's menus (`strings_menus.xml`) from AOSP's own translation
    ([SettingsLib](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SettingsLib/res/),
    and Settings), not one of ours: they are what the user looks for.
-4. In `TranslationsTest`: the plural forms the language counts by (`quantities`),
-   what it puts in quotes that is on no screen (`quotedOtherwise`), and the words
-   it may keep in Latin letters. The test reads « » as the marks round the name
-   of a screen or a setting: a language with others gives it its own.
+4. In `TranslationsTest` (`rules`): the plural forms the language counts by, the
+   marks it puts round the name of a screen or a setting, what it puts between
+   them that is on no screen, and whether its letters are Latin - an English word
+   left in is looked for only where they are not.
+5. In `TranslatedScreenshots`, a class for its four pictures; in the emulator
+   checks, a phone that gets it (`PHONES_IN`).
 
 Then the tests say what is wrong with it:
 
@@ -1500,18 +1506,34 @@ Then the tests say what is wrong with it:
   English. To look at them all, `mkdir app/build/screens-<language>` and run
   them: each screen is drawn into that folder in the language.
 - `SettingsLinesTest`: every line a setting can say under its name, in each look
-  and each language, in three lines.
+  and each language, in three lines. `OneLineTest`: every screen's title, and all
+  home's header can say, on one (its marks may take a second with phone calls
+  off, when each says "only"). `CallStatusLinesTest`: every way a call's status
+  can read, to its end. `OneLineTest` came with 1.26 and found a title cut off and
+  six of the header's lines too long in 1.25's Ukrainian, which was out by then.
 - `TextInCodeTest` looks for text given straight to a screen, a notification or a
-  message, and `TextCallsTest` that each call gives its text the values it has
-  places for, that none is read once and kept, and that no text is unused.
+  message, and for two texts joined in the code by a space or a comma;
+  `TextCallsTest`, that each call gives its text the values it has places for,
+  that none is read once and kept, and that no text is unused.
 - Android's lint: a text with no translation, a plural with a form missing.
 
-None of them can say whether the words are right. For that a translation is read
-twice by readers who did not write it: one compares each text with the English and
-the place it is shown; the other sees the translation alone and puts it back into
-English, and where that differs, the meaning was lost. On Ukrainian (2026-12-23)
-the two found 111 and 34 of 1,212 texts to change, by readers of half the texts
-each. A fault worth knowing before starting: a name or a word put into a sentence
+None of them can say whether the words are right. For that the words for things are
+decided first, in a list (Android's own word where it has one), and the
+translation is read three times by readers who did not write it. One compares each
+text with the English and the place it is shown. One sees the translation alone and
+puts it back into English: where that differs, the meaning was lost. One, from
+1.26, sees it alone too and says what nobody would say. On Ukrainian (2026-12-23)
+the first two found 111 and 34 of 1,212 texts to change. A Ukrainian then read the
+app and its store page and found eight phrases more, four of them in the app -
+understood, and said by nobody. The third reader, tried on the text as it was
+then, found six of the eight, and 20 phrases more, all of which the same person
+agreed to (2026-12-26). Of the 1,169 texts of 1.26's five languages that are no
+Android menu's name, the readers, the rows' width and the look at every screen
+changed 198 in Spanish, 192 in Chinese, 183 in Japanese, 194 in Italian and 208 in
+Portuguese. What is changed after the readers is read once more, by one who has
+seen neither wording, and every screen is looked at in the language: a word right
+by itself can be wrong under its title.
+A fault worth knowing before starting: a name or a word put into a sentence
 stays as it is, so the sentence must not ask for another ending («Повідомлення від
 Олена» - it became «Повідомлення: Олена»).
 

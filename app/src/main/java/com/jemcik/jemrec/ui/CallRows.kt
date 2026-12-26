@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallHistory
@@ -84,7 +83,7 @@ private fun CallMeta(call: CallHistory.Call, day: Day, style: TextStyle, tint: C
  * call left unrecorded by a setting or a rule, the message mark for the
  * answering machine's, the bin for a recording since deleted. In the error
  * colour for a call nobody answered and for what should not have happened.
- * As tall as a recording's waveform line, Keep and Share included
+ * At least as tall as a recording's waveform line, Keep and Share included
  * (ThirdLineHeight).
  */
 @Composable
@@ -98,7 +97,10 @@ private fun Outcome(call: CallHistory.Call, style: TextStyle, tint: Color) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         outcomeMark(call)?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
-        Text(outcomeWords(call), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // As many lines as it takes: held to one, Deck cut two of these in
+        // English and 19 in the translations, for a call of 12:34 at 360 dp,
+        // and nearly all at twice the text size (1.26, CallStatusLinesTest).
+        Text(outcomeWords(call), style = style, color = color)
     }
 }
 

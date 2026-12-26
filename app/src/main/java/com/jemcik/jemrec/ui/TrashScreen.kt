@@ -103,9 +103,12 @@ fun TrashScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // Two lines: on one, at 360 dp, "goes in 14 days" -
-                        // what this screen is for - was cut to "goes in 14 d...".
-                        maxLines = 2,
+                        // Three lines: on one, at 360 dp, "goes in 14 days" -
+                        // what this screen is for - was cut to "goes in 14 d...";
+                        // on two, in Multitrack and for a call of over an
+                        // hour, so were Spanish, Italian, Portuguese and
+                        // Ukrainian (OneLineTest, 2026-12-25).
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

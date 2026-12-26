@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">设置 JemRec</string>
+    <string name="setup_intro">只需几个简单的步骤，全部在这部手机上完成。</string>
+    <string name="setup_title_one_question">有件事想问您</string>
+    <string name="setup_intro_one_question">这是新版 JemRec 增加的询问，只会问您这一次。</string>
+    <string name="setup_checking">正在检查…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">打开设置</string>
+    <string name="setup_try_again">重试</string>
+    <string name="setup_pair_again">重新配对</string>
+    <string name="setup_copy_report">复制报告</string>
+    <string name="setup_report_copied">报告已复制</string>
+    <string name="setup_tap_below">点按下方的“%1$s”。</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">授予权限</string>
+    <string name="setup_permissions_text">点按下方的“%1$s”，然后在 Android 每次询问时点按“%2$s”。</string>
+    <string name="setup_permissions_why">有了这些权限，JemRec 才能在录音时通知您，并找到以前的录音。JemRec 从不使用您的麦克风。</string>
+    <string name="setup_permissions_allow">允许</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">“{usb_debugging}”会保持开启</string>
+    <string name="setup_debugging_text">JemRec 通过 Android 的调试工具录音，所以只要安装着 JemRec，“{usb_debugging}”就会保持开启；如果被关闭，JemRec 会重新开启。“{wireless_debugging}”只在 JemRec 启动录音服务的几秒钟内开启；您自己开启的，JemRec 不会关闭。</string>
+    <string name="setup_debugging_risk">“{usb_debugging}”开启时，您以前允许过的电脑可以用数据线连接这部手机；“{wireless_debugging}”开启时，与这部手机配对过的电脑可以通过同一 WLAN 连接。如果想彻底关闭调试，请先卸载 JemRec。</string>
+    <string name="setup_debugging_question">每次 JemRec 连接手机来启动录音服务时，以及用数据线连着电脑时，Android 都会显示一条通知。要让 JemRec 隐藏这条通知吗？</string>
+    <string name="setup_debugging_hidden_note">隐藏后，屏幕上不会有任何内容提醒您调试已开启。以后可以在设置中更改。</string>
+    <string name="setup_debugging_keep">保留通知</string>
+    <string name="setup_debugging_hide">隐藏通知</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">保持 JemRec 配对</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="other">配对 %1$s 天后，Android 会取消 JemRec 的配对。通话仍会录音，但下次需要重新启动录音服务时（例如手机重启后），就要重新配对。</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec 可以让 Android 不再自动取消配对（有些手机在“{developer_options}”中有这个选项：“{adb_timeout}”）。这样，所有配对和您给电脑的“{usb_debugging}”授权都不会过期。以后可以在设置中更改。</string>
+    <string name="setup_keep_paired_no">暂不更改</string>
+    <string name="setup_keep_paired_yes">保持配对</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">允许 JemRec 一直运行</string>
+    <string name="setup_background_text">这部手机可能会为了省电而停止后台应用。如果 JemRec 被停止，在您重新打开之前，通话可能不会录音。</string>
+    <string name="setup_background_come_back">返回 JemRec，会自动进入下一步。</string>
+    <string name="setup_background_note">JemRec 无法检查这项设置，所以只询问一次。以后可以在设置中更改。</string>
+    <string name="setup_background_not_now">以后再说</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">开启“{developer_options}”</string>
+    <string name="setup_developer_text">听起来很专业，其实很简单，也不会改变手机原有的功能。</string>
+    <string name="setup_developer_step_tap">找到“{build_number}”，连续点按七次。有些手机把这一项放在“%1$s”或“%2$s”里，或者这一项叫“%3$s”。</string>
+    <string name="setup_developer_step_pin">如果要求输入锁屏密码，请输入。</string>
+    <string name="setup_developer_step_back">返回 JemRec，会自动进入下一步。</string>
+    <string name="setup_developer_worked">如果看到您已处于开发者模式的提示，就成功了。</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">在有些手机上，JemRec 检测不到“{developer_options}”已经开启。如果您已经开启，但这张卡片还在，请点按“已经开启”继续。</string>
+    <string name="setup_developer_are_on">已经开启</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">与这部手机配对</string>
+    <string name="setup_pairing_title_debugging">开启调试并配对</string>
+    <string name="setup_pairing_lost">JemRec 无法再连接“{wireless_debugging}”，配对被删除后就会这样。</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="other">配对 %1$s 天后，Android 会删除配对，除非您在设置中开启“%2$s”。</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">请重新配对，才能继续录制通话。您的录音和设置都不会改变。</string>
+    <string name="setup_pairing_text">Android 会在一个小窗口中显示配对码，离开手机设置后窗口就会关闭，所以请在 JemRec 的通知中输入配对码。</string>
+    <string name="setup_pairing_wifi_first">请先连接 WLAN：没有 WLAN 时，“{wireless_debugging}”会自动关闭。</string>
+    <string name="setup_pairing_one_more_switch">这部手机还要再打开一个开关，JemRec 才能完成设置。这个开关也在“{developer_options}”中，在“应用”部分的最后：请开启“%1$s”（较旧的手机上叫“%2$s”；如果只写着“%3$s”，则要关闭）。找不到？请先把手机语言改成英语，打开开关，再把语言改回来。以后不要动这个开关。</string>
+    <string name="setup_pairing_notifications_off">JemRec 的通知已关闭，无法显示配对码输入框。请先开启通知。</string>
+    <string name="setup_pairing_turn_on_notifications">开启通知</string>
+    <string name="setup_pairing_step_open_all">点按下方的“%1$s”，打开“{wireless_debugging}”（找不到时可以在手机设置中搜索），然后点按“{pair_with_code}”。不要关闭显示配对码的窗口。</string>
+    <string name="setup_pairing_step_open">打开“{wireless_debugging}”，点按“{pair_with_code}”。不要关闭显示配对码的窗口。</string>
+    <string name="setup_pairing_step_code">从屏幕顶部向下滑动，打开通知栏，在 JemRec 的通知上点按“%1$s”，输入 6 位配对码并发送。</string>
+    <string name="setup_pairing_step_done">通知会告诉您接下来怎么做。如果有开关自己关闭了，请重新开启：JemRec 会自动连接，不需要新的配对码。通知消失后就全部完成了，请回到这里。</string>
+    <string name="setup_pairing_waiting">JemRec 的通知已经显示在通知栏中。如果通知收起来了，请再次向下滑动。</string>
+    <string name="setup_pairing_lasts">只需配对一次，手机重启后仍然有效。</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="other">手机重启后配对仍然有效，但配对满 %1$s 天后会过期，除非您在设置中开启“%2$s”。</item>
+    </plurals>
+    <string name="setup_pairing_show_again">重新显示输入框</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">点按下方的“%1$s”，搜索“{developer_options}”，通常在“%2$s”里。</string>
+    <string name="setup_step_developer_top">点按下方的“%1$s”，搜索“{developer_options}”，通常在手机设置的主列表里。</string>
+    <string name="setup_step_developer_missing">找不到？请先开启：打开“{about_phone}”，然后连续点按“{build_number}”七次。</string>
+    <string name="setup_step_both_off">开启“{usb_debugging}”和“{wireless_debugging}”，两个都要开启，先开哪个都行。不需要数据线。</string>
+    <string name="setup_step_usb_off">把“{usb_debugging}”也开启，“{wireless_debugging}”已经开启了。不需要数据线。</string>
+    <string name="setup_step_wireless_off_usb_unknown">开启“{wireless_debugging}”；如果“{usb_debugging}”还没有开启，也请开启，先开哪个都行。不需要数据线。</string>
+    <string name="setup_step_usb_unknown">请确认“{usb_debugging}”也已开启，“{wireless_debugging}”已经开启了。不需要数据线。</string>
+    <string name="setup_step_wireless_off">把“{wireless_debugging}”也开启，“{usb_debugging}”已经开启了。</string>
+    <string name="setup_step_looks_on">如果某个开关看起来已经开启，请关闭后再开启一次。</string>
+    <string name="setup_step_usb_goes_off">有些手机每次打开“{developer_options}”时，都会自动关闭“{usb_debugging}”。如果您回到该页面时发现又关闭了，请再次开启。</string>
+    <string name="setup_step_allow_network">如果询问是否允许此网络，请勾选“%1$s”。</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">完成连接</string>
+    <string name="setup_connect_text">已经配对，JemRec 只需要再连接一次这部手机，不用重新配对。</string>
+    <string name="setup_connect_step_stay">在该页面停留几秒，等 JemRec 完成连接，然后回到这里。</string>
+    <string name="setup_connect_refused">“{wireless_debugging}”有响应，但 JemRec 无法连接，配对被删除后就会这样。请重新配对，其他内容都不会丢失。</string>
+    <string name="setup_connect_nothing_answers">两个开关都已开启，但这部手机的“{wireless_debugging}”没有响应。</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">“{wireless_debugging}”已开启，但在这部手机上没有响应。</string>
+    <string name="setup_connect_unproved">两个开关都已开启，“{wireless_debugging}”也有响应，但 JemRec 无法确认响应来自这部手机。</string>
+    <string name="setup_connect_unproved_usb_unknown">“{wireless_debugging}”已开启，也有响应，但 JemRec 无法确认响应来自这部手机。</string>
+    <string name="setup_connect_off_and_on">请在手机设置中关闭“{wireless_debugging}”，再重新开启。在该页面稍等片刻，让 JemRec 完成连接，然后回到这里。</string>
+    <string name="setup_connect_off_and_on_usb_unknown">请在手机设置中关闭“{wireless_debugging}”，再重新开启，并确认“{usb_debugging}”已开启。在该页面稍等片刻，让 JemRec 完成连接，然后回到这里。</string>
+    <string name="setup_connect_not_reached">两个开关都已开启，但 JemRec 刚才无法连接这部手机。请点按“%1$s”。</string>
+    <string name="setup_connect_not_reached_usb_unknown">“{wireless_debugging}”已开启，但 JemRec 刚才无法连接这部手机。请确认“{usb_debugging}”也已开启，然后点按“%1$s”。</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">即将完成</string>
+    <string name="setup_finish_text">已配对。JemRec 正在启动录音服务，需要几秒钟，您不用再做任何操作。</string>
+    <string name="setup_finish_failed">已配对，但未能启动录音服务：%1$s</string>
+    <string name="setup_finish_unknown">出了点问题</string>
+    <string name="setup_finish_lost_connection">JemRec 与这部手机的连接断开了（%1$s）。请确认“{wireless_debugging}”仍然开启，然后点按“%2$s”。</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">配对</string>
+    <string name="setup_pairing_notification_title">JemRec 配对</string>
+    <string name="setup_pairing_notification_short">打开配对窗口，然后在这里输入配对码。</string>
+    <string name="setup_pairing_notification_text">在手机设置中打开“{wireless_debugging}”，点按“{pair_with_code}”。保持配对窗口打开，下拉通知栏，在这里输入 6 位配对码。全程不用离开配对窗口。</string>
+    <string name="setup_pairing_code_hint">6 位配对码</string>
+    <string name="setup_enter_code">输入配对码</string>
+    <string name="setup_pairing_under_way">正在配对…</string>
+    <string name="setup_pairing_not_six_digits">配对码应为 6 位数字。请重试。</string>
+    <string name="setup_pairing_no_dialog">没有找到配对窗口。请在手机设置中打开，然后再次点按“%1$s”。</string>
+    <string name="setup_pairing_failed">配对失败。请重新打开配对窗口，用新的配对码重试。</string>
+    <string name="setup_pairing_timed_out">配对超时。请重新打开配对窗口，用新的配对码重试。</string>
+    <string name="setup_pairing_connect_timed_out">已配对！但 JemRec 没能及时连接。请重新打开 JemRec 完成设置，里面会说明要开启哪个开关。不用重新配对。</string>
+    <string name="setup_pairing_finish_timed_out">已配对，但设置没有及时完成。请重新打开 JemRec，设置会自动完成。不用重新配对。</string>
+    <string name="setup_pairing_wrong">出错了：%1$s</string>
+    <string name="setup_pairing_starting_recorder">已配对。正在启动录音服务…</string>
+    <string name="setup_pairing_recorder_failed">已配对，但录音服务未能启动。请重新打开 JemRec，设置会自动完成。</string>
+    <string name="setup_pairing_both_off">已配对！请在“{developer_options}”中开启“{usb_debugging}”和“{wireless_debugging}”，先开哪个都行。两个都开启后，JemRec 会立即连接。</string>
+    <string name="setup_pairing_usb_off">已配对！“{usb_debugging}”自动关闭了，请重新开启（在“{wireless_debugging}”上面几行）。JemRec 正在连接…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">已配对！“{wireless_debugging}”已关闭，请重新开启；如果“{usb_debugging}”没有开启，也请开启。“{wireless_debugging}”一开启，JemRec 就会连接。</string>
+    <string name="setup_pairing_wireless_off">已配对！“{wireless_debugging}”自动关闭了，请重新开启。一开启，JemRec 就会连接。</string>
+    <string name="setup_pairing_connecting">已配对。正在连接…</string>
+    <string name="setup_pairing_connecting_usb_unknown">已配对。正在连接…如果时间较长，请确认“{usb_debugging}”也已开启。</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">请查看通知，可以在通知中输入配对码</string>
+    <string name="setup_log_recorder_started">录音服务已启动</string>
+    <string name="setup_log_not_finished">未能完成设置：%1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">无法启动录音服务：需要连接 WLAN 几秒钟，或使用“没有 WLAN 也能启动”的端口</string>
+    <string name="phone_not_started_network">无法启动录音服务：Android 尚未允许在此 WLAN 上使用“{wireless_debugging}”</string>
+    <string name="phone_not_started_connect">无法启动录音服务：JemRec 无法连接“{wireless_debugging}”，配对可能已失效</string>
+    <string name="phone_not_started_other">无法启动录音服务：在此网络上未能启动</string>
+    <string name="phone_not_started_off">无法启动录音服务：JemRec 已关闭，或设置尚未完成</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec 现在无法录制通话</string>
+    <string name="phone_down_wifi">手机连接 WLAN 几秒钟后，通话录音才能恢复。任何 WLAN 都可以，不能上网也没关系。JemRec 会自动重新启动。</string>
+    <string name="phone_down_network">Android 尚未允许在此 WLAN 上使用“{wireless_debugging}”，而 JemRec 重新启动录音服务时需要用到这项功能，只需几秒钟。请点按“%1$s”，勾选“%2$s”，然后点按“%3$s”。</string>
+    <string name="phone_down_allow_wifi">允许在此 WLAN 下调试</string>
+    <string name="phone_down_connect">JemRec 无法连接“{wireless_debugging}”，手机可能已取消配对。重新配对只需一分钟。</string>
+    <string name="phone_down_other">在此网络上，JemRec 未能重新启动录音服务。请打开 JemRec，或换一个 WLAN。</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec 仍处于关闭状态</string>
+    <string name="phone_off_turn_on">开启</string>
+    <string name="phone_off_calls">现在通话不会录音。</string>
+    <string name="phone_off_answering">答录机也已关闭。</string>
+    <string name="phone_off_needs_wifi">开启 JemRec 需要连接 WLAN。</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec 在后台被停止</string>
+    <string name="phone_stopped_text">这部手机停止了后台的 JemRec，通话可能不会录音。</string>
+    <string name="phone_held_back_title">JemRec 的后台运行被阻止</string>
+    <string name="phone_held_back_text">在约 %1$s 分钟内，这部手机一直阻止 JemRec 重新启动录音服务，期间的通话可能没有录音。</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">JemRec 的电池用量为“{restricted}”</string>
+    <string name="phone_battery_ask_first_none">Android 不允许电池用量为“{restricted}”的应用在后台运行：录音服务一旦停止，可能要等您打开 JemRec 才会恢复，期间的通话不会录音；而且 JemRec 无法询问是否录音，所以任何通话都不会录音。</string>
+    <string name="phone_battery_ask_first_some">Android 不允许电池用量为“{restricted}”的应用在后台运行：录音服务一旦停止，可能要等您打开 JemRec 才会恢复，期间的通话不会录音；而且 JemRec 无法询问的通话也不会录音。</string>
+    <string name="phone_battery_every_call">Android 不允许电池用量为“{restricted}”的应用在后台运行：录音服务一旦停止，可能要等您打开 JemRec 才会恢复，期间的通话不会录音；而且每次通话的录音都要等您打开 JemRec 才会保存。</string>
+    <string name="phone_battery_some_calls">Android 不允许电池用量为“{restricted}”的应用在后台运行：录音服务一旦停止，可能要等您打开 JemRec 才会恢复，期间的通话不会录音；而且有些通话的录音要等您打开 JemRec 才会保存。</string>
+    <string name="phone_battery_no_calls">Android 不允许电池用量为“{restricted}”的应用在后台运行：录音服务一旦停止，可能要等您打开 JemRec 才会恢复。</string>
+    <string name="phone_battery_do">请在“{app_info}”的电池页面中，允许 JemRec 在后台运行。</string>
+    <string name="phone_battery_open">打开{app_info}</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">锁屏会让录音服务停止</string>
+    <string name="phone_usb_set">设为“{no_data_transfer}”</string>
+    <string name="phone_usb_text">“{developer_options}”中的“{default_usb}”现在是“%1$s”。手机设有锁屏密码时，每次锁屏和解锁，Android 都会切换 USB 模式，而每次切换都会让 JemRec 的录音服务停止，可能要等您打开 JemRec 才会恢复。锁屏期间的通话可能不会录音，通话时锁屏也会让录音中断。设为“{no_data_transfer}”后，连接电脑时只会充电；需要传输文件时，请在 USB 通知中选择“{file_transfer}”。</string>
+    <string name="phone_usb_by_hand">手动设置：在“{developer_options}”中打开“{default_usb}”，选择“{no_data_transfer}”。</string>
+    <string name="phone_usb_short">“{default_usb}”现在是“%1$s”：锁屏期间的通话可能不会录音。</string>
+    <string name="phone_usb_mode_other">数据传输模式</string>
+    <string name="phone_usb_setting">正在将“{default_usb}”设为“{no_data_transfer}”</string>
+    <string name="phone_usb_already">“{default_usb}”已经是“{no_data_transfer}”</string>
+    <string name="phone_usb_busy">通话期间或正在保存录音时不能更改，请稍后重试</string>
+    <string name="phone_usb_not_changed">JemRec 未能更改：请到“{developer_options}”的“{default_usb}”中设置</string>
+    <string name="phone_usb_no_answer">JemRec 的录音服务没有响应，请稍后重试</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android 不允许 JemRec 更改调试设置。</string>
+    <string name="phone_grant_not_given">Android 没有授予 JemRec 更改调试设置的权限，也没有说明原因。</string>
+    <string name="phone_grant_one_more_switch">这部手机需要先再打开一个开关。请到“{developer_options}”里，在“应用”部分的最后开启“%1$s”（较旧的手机上叫“%2$s”；如果只写着“%3$s”，则要关闭）。找不到？请先把手机语言改成英语，打开开关，再把语言改回来。然后点按“%4$s”，以后不要动这个开关。</string>
+    <string name="phone_grant_restart">“{developer_options}”中的相应开关已经设置好了，请重启手机，然后在连接 WLAN 时打开 JemRec，点按“%1$s”。</string>
+    <string name="phone_grant_xiaomi">请在“{developer_options}”中开启“%1$s”，然后点按“%2$s”。</string>
+    <string name="phone_grant_any_phone">有些手机在“{developer_options}”中有对应的开关：OPPO、一加和 realme 手机上是“%1$s”或“%2$s”，小米手机上是“%3$s”。请开启这部手机上有的那一个，然后点按“%4$s”。</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">找到 JemRec 并打开开关，让 JemRec 受到保护。</string>
+    <string name="phone_startup_do_manually">找到 JemRec，改为“%1$s”，并让其中的开关都保持开启。</string>
+    <string name="phone_startup_do_switch">找到 JemRec，打开旁边的开关。</string>
+    <string name="phone_startup_do_never_sleeping">打开“%1$s”，找到 JemRec，选择“%2$s”。</string>
+    <string name="phone_startup_do_any">找到 JemRec，允许自启动和后台运行。</string>
+    <string name="phone_startup_screen">自启动设置</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">应用启动管理</string>
+    <string name="phone_menu_manage_manually">手动管理</string>
+    <string name="phone_menu_system_updates">系统和更新</string>
+    <string name="phone_menu_autostart">自启动</string>
+    <string name="phone_menu_additional_xiaomi">更多设置</string>
+    <string name="phone_menu_usb_debugging_security">USB调试（安全设置）</string>
+    <string name="phone_menu_os_version">OS版本</string>
+    <string name="phone_menu_startup_manager">自启动管理</string>
+    <string name="phone_menu_additional_oppo">系统与更新</string>
+    <string name="phone_menu_system_optimization">Disable system optimization</string>
+    <string name="phone_menu_disable_monitoring">禁止权限监控</string>
+    <string name="phone_menu_monitoring">权限监控</string>
+    <string name="phone_menu_version">版本信息</string>
+    <string name="phone_menu_background_startup">自启动</string>
+    <string name="phone_menu_battery">电池</string>
+    <string name="phone_menu_background_limits">后台控制</string>
+    <string name="phone_menu_never_sleeping">不受限制</string>
+    <string name="phone_menu_software_information">软件信息</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">允许</string>
+    <string name="phone_menu_always_allow">始终允许</string>
+    <string name="phone_menu_always_allow_network">始终允许通过此网络进行调试</string>
+    <string name="phone_menu_use_folder">使用此文件夹</string>
+</resources>
