@@ -9,7 +9,9 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.text.words
+import java.text.Collator
 
 /**
  * Whose calls to record: all of them unless the user narrows it down. "Whose
@@ -200,7 +202,7 @@ object CallRules {
                 )
             }
         }.getOrNull()
-    }.sortedBy { it.name.lowercase() }
+    }.sortedWith(compareBy(Collator.getInstance(Words.locale)) { it.name })
 
     /** The chosen contacts' ids as the provider numbers them now: a merge or
      *  a re-sync can change an id, and the lookup link follows it. A contact

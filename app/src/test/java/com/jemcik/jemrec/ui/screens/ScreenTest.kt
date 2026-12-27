@@ -355,7 +355,10 @@ abstract class ScreenTest {
     /** Whether a line that starts at [at] starts inside a word: in Chinese and
      *  Japanese, whose words have no spaces between, a line may. */
     private fun brokenAt(text: String, at: Int) = at in 1 until text.length &&
-        text[at - 1].isLetter() && text[at].isLetter() && !(isWide(text[at - 1]) || isWide(text[at]))
+        inWord(text[at - 1]) && inWord(text[at]) && !(isWide(text[at - 1]) || isWide(text[at]))
+
+    /** A letter, or one of Hindi's vowel signs, which are marks to Java. */
+    private fun inWord(c: Char) = c.isLetter() || c.category in setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
 
     /** Each row's supporting text on screen now, with its line count. */
     fun summaryLines(): List<Pair<String, Int>> =

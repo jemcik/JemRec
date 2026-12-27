@@ -1,0 +1,5 @@
+1.27: JemRec anche in francese, hindi, indonesiano, tedesco e turco.
+
+Android 13 e 14: se proprio in quel momento un suono iniziava o finiva, la segreteria poteva non rispondere e JemRec poteva non vedere una chiamata in corso. Ora non succede più.
+
+OPPO, OnePlus e realme: la configurazione indica i due menu in cui possono trovarsi le opzioni sviluppatore.

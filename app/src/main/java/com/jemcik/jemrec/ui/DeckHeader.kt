@@ -222,10 +222,15 @@ internal fun DeckMark(mark: HeaderMark, small: TextStyle) {
             .testTag(markFaceTag(mark))
             .border(1.dp, small.color, RoundedCornerShape(2.dp))
             // Room inside the box: with none above and below, the border
-            // sat on the letters (the user, on the Honor, 2026-10-23).
-            .padding(horizontal = 4.dp, vertical = 1.dp),
+            // sat on the letters (the user, on the Honor, 2026-10-23). Hindi
+            // has signs above its letters, and they touched the border still
+            // (the drawn screens, 2026-12-26).
+            .padding(start = 4.dp, top = if (mark.label.any { it in DEVANAGARI }) 2.dp else 1.dp, end = 4.dp, bottom = 1.dp),
     )
 }
+
+/** The letters Hindi is written in. */
+private val DEVANAGARI = '\u0900'..'\u097F'
 
 /** Recordings | Calls, as two keys on the face; the lit one has an LED, and
  *  Recordings the number of them, printed as the key's legend is. */

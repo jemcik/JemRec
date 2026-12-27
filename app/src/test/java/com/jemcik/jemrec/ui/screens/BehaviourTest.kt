@@ -483,7 +483,7 @@ class BehaviourTest : ScreenTest() {
         val vm = viewModel(Fixtures.ready().copy(recordingsNarrowing = RecordingsNarrowing(kept = true)))
         showApp(vm)
         val all = Fixtures.recordings()
-        compose.onNodeWithText("Kept · ${all.count { it.kept }} of ${all.size}").assertIsDisplayed()
+        compose.onNodeWithText("Kept\u00A0· ${all.count { it.kept }} of ${all.size}").assertIsDisplayed()
         compose.onNodeWithText("Show all").performClick()
         compose.waitForIdle()
         assertEquals(RecordingsNarrowing(), vm.state.value.recordingsNarrowing)
@@ -494,7 +494,7 @@ class BehaviourTest : ScreenTest() {
         val vm = viewModel(Fixtures.ready().copy(homeTab = HomeTab.CALLS, callsNarrowing = CallsNarrowing(favorites = true)))
         showApp(vm)
         val calls = Fixtures.calls()
-        compose.onNodeWithText("Favourites · ${calls.count { it.favorite }} of ${calls.size}").assertIsDisplayed()
+        compose.onNodeWithText("Favourites\u00A0· ${calls.count { it.favorite }} of ${calls.size}").assertIsDisplayed()
         compose.onNodeWithText("Show all").performClick()
         compose.waitForIdle()
         assertEquals(CallsNarrowing(), vm.state.value.callsNarrowing)
@@ -1764,7 +1764,7 @@ class BehaviourTest : ScreenTest() {
         compose.onNodeWithText("Deck").assertIsSelected()
         compose.onNodeWithText("Dark").performScrollTo().assertIsSelected()
         back()
-        compose.onNodeWithText("Deck · dark").assertExists()
+        compose.onNodeWithText("Deck\u00A0· dark").assertExists()
     }
 
     @Test fun memosButtonPressesRound() = pressStaysRound(Look.MEMO)
@@ -1863,7 +1863,7 @@ class BehaviourTest : ScreenTest() {
             compose.onAllNodesWithText("Calm and simple, one big record button").assertCountEquals(0)
             back()
             // Settings names it.
-            compose.onNodeWithText("Deck · dark").assertExists()
+            compose.onNodeWithText("Deck\u00A0· dark").assertExists()
         } finally {
             Looks.set(app, LookChoice())
         }
@@ -1881,7 +1881,7 @@ class BehaviourTest : ScreenTest() {
         compose.onNodeWithText("System").assertIsSelected()
         compose.onAllNodesWithText("Same as phone").assertCountEquals(0)
         back()
-        compose.onNodeWithText("Memo · system default").assertExists()
+        compose.onNodeWithText("Memo\u00A0· system default").assertExists()
     }
 
     /**

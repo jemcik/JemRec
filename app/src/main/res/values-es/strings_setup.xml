@@ -96,6 +96,7 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">Toca «%1$s» abajo y busca «{developer_options}». Suele estar en «%2$s».</string>
+    <string name="setup_step_developer_under_either">Toca «%1$s» abajo y busca «{developer_options}». Suele estar en «%2$s» o «%3$s».</string>
     <string name="setup_step_developer_top">Toca «%1$s» abajo y busca «{developer_options}». Suele estar en la lista principal de los ajustes.</string>
     <string name="setup_step_developer_missing">¿No aparece? Primero hay que activar ese menú: abre «{about_phone}» y toca «{build_number}» siete veces.</string>
     <string name="setup_step_both_off">Activa «{usb_debugging}» y «{wireless_debugging}»: los dos, en cualquier orden. No hace falta cable.</string>
@@ -241,6 +242,7 @@
     <string name="phone_menu_usb_debugging_security">Depuración USB (Ajustes de seguridad)</string>
     <string name="phone_menu_os_version">Versión del sistema operativo</string>
     <string name="phone_menu_startup_manager">Inicio automático</string>
+    <string name="phone_menu_system_updates_oppo">Sistema y actualizaciones</string>
     <string name="phone_menu_additional_oppo">Configuración adicional</string>
     <string name="phone_menu_system_optimization">Disable system optimization</string>
     <string name="phone_menu_disable_monitoring">Disable permission monitoring</string>

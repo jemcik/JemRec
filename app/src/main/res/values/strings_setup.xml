@@ -147,6 +147,8 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">Tap %1$s below and search for {developer_options} - usually under %2$s.</string>
+    <!-- The same where the maker has moved it: %2$s and %3$s are the two menus' names (phone_menu_system_updates_oppo, phone_menu_additional_oppo). -->
+    <string name="setup_step_developer_under_either">Tap %1$s below and search for {developer_options} - usually under %2$s or %3$s.</string>
     <!-- The same step, where Developer options is in no menu. "Settings": the phone's. -->
     <string name="setup_step_developer_top">Tap %1$s below and search for {developer_options} - usually in the main Settings list.</string>
     <!-- Can follow either: Developer options may not be on yet. "Them": Developer options. -->
@@ -364,7 +366,9 @@
     <string name="phone_menu_os_version">OS version</string>
     <!-- OPPO, realme and OnePlus: the screen where an app may start by itself. -->
     <string name="phone_menu_startup_manager">Startup manager</string>
-    <!-- OPPO, OnePlus and realme: the Settings menu Developer options is in. -->
+    <!-- OPPO, OnePlus and realme: the Settings menu Developer options is in on newer phones. -->
+    <string name="phone_menu_system_updates_oppo">System &amp; update</string>
+    <!-- The same on older ones. -->
     <string name="phone_menu_additional_oppo">Additional settings</string>
     <!-- OPPO, OnePlus and realme: a switch in Developer options. -->
     <string name="phone_menu_system_optimization">Disable system optimization</string>

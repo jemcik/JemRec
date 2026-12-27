@@ -20,7 +20,7 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The app in each language 1.26 brought, four screens a language: home, the
+ * The app in each language 1.26 and 1.27 brought, four screens a language: home, the
  * header's short words with the recorder down, Settings, and the setup step a
  * wrong word stops. Ukrainian has more of its own (UkrainianScreenshots), and
  * every other screen is read in every language without a picture
@@ -83,3 +83,18 @@ class PortugueseScreenshots : TranslatedScreenshots("pt")
 
 @Config(sdk = [36], qualifiers = "it-rIT-${ScreenTest.PHONE}")
 class ItalianScreenshots : TranslatedScreenshots("it")
+
+@Config(sdk = [36], qualifiers = "tr-rTR-${ScreenTest.PHONE}")
+class TurkishScreenshots : TranslatedScreenshots("tr")
+
+@Config(sdk = [36], qualifiers = "de-rDE-${ScreenTest.PHONE}")
+class GermanScreenshots : TranslatedScreenshots("de")
+
+@Config(sdk = [36], qualifiers = "fr-rFR-${ScreenTest.PHONE}")
+class FrenchScreenshots : TranslatedScreenshots("fr")
+
+@Config(sdk = [36], qualifiers = "hi-rIN-${ScreenTest.PHONE}")
+class HindiScreenshots : TranslatedScreenshots("hi")
+
+@Config(sdk = [36], qualifiers = "in-rID-${ScreenTest.PHONE}")
+class IndonesianScreenshots : TranslatedScreenshots("id")

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Kein WLAN: JemRec trotzdem ausschalten?</string>
+    <string name="plan_off_text">Wieder einschalten lässt sich JemRec nur im WLAN. Bis du mit einem WLAN verbunden bist und JemRec einschaltest, werden Anrufe weder aufgezeichnet noch vom Anrufbeantworter angenommen.</string>
+    <string name="plan_off_yes">Ausschalten</string>
+    <string name="plan_off_cancel">Abbrechen</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">Auf diesem Handy gibt es keinen Browser, um das zu öffnen</string>
+    <string name="plan_tell_overlay_choose">Wähle JemRec aus und erlaube es</string>
+    <string name="plan_tell_overlay_no_page">Auf diesem Handy gibt es in den Android-Einstellungen keine Seite, um das zu erlauben</string>
+    <string name="plan_tell_overlay_still_allowed">JemRec darf immer noch über anderen Apps eingeblendet werden. Das kannst du in den Android-Einstellungen zurücknehmen.</string>
+    <string name="plan_tell_contact_not_added">der Kontakt konnte nicht hinzugefügt werden</string>
+    <string name="plan_tell_folder_not_kept">Android hat JemRec keinen dauerhaften Zugriff auf diesen Ordner gegeben. Aufnahmen werden weiter am bisherigen Ort gespeichert.</string>
+    <string name="plan_tell_tile_there">die Kachel ist schon in deinen Schnelleinstellungen</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Einstellungen exportieren</string>
+    <string name="file_export_text_people">Speichert sie in einer Datei, mit den Nummern der Personen aus „Wer aufgezeichnet wird“</string>
+    <string name="file_export_text_no_people">Speichert sie in einer Datei. Ohne Nummern: „Wer aufgezeichnet wird“ gilt nicht für einzelne Personen</string>
+    <string name="file_export_text_nobody">Speichert sie in einer Datei. Ohne Nummern: Bei „Wer aufgezeichnet wird“ ist niemand ausgewählt</string>
+    <string name="file_export_text_contacts_not_read">Speichert sie in einer Datei, aber ohne die gewählten Personen: JemRec kann deine Kontakte nicht lesen</string>
+    <string name="file_export_not_saved">Die Datei konnte nicht gespeichert werden. Versuch es an einem anderen Speicherort</string>
+    <string name="file_import">Einstellungen importieren</string>
+    <string name="file_import_text">Zeigt vorher, was sich ändern würde</string>
+    <string name="file_import_not_read">Die Datei konnte nicht gelesen werden. Kopiere sie auf das Handy und versuch es noch einmal</string>
+    <string name="file_import_not_ours">Das ist keine Einstellungsdatei von JemRec</string>
+    <string name="file_import_newer">Die Datei stammt von einer neueren JemRec-Version. Aktualisiere zuerst JemRec auf diesem Handy</string>
+    <string name="file_footer">Die meisten Einstellungen werden übernommen. Nicht in der Datei sind deine Aufnahmen, deine Ansage, die Kopplung von JemRec und ob der Anrufbeantworter an ist, außerdem alle Berechtigungen, nach denen Android auf jedem Handy neu fragt. Nach dem Import siehst du, was noch zu tun ist.</string>
+    <string name="file_tell_saved">Einstellungen gespeichert</string>
+    <string name="file_tell_saved_without_people">Einstellungen gespeichert, aber ohne die Personen aus „Wer aufgezeichnet wird“: JemRec konnte deine Kontakte nicht lesen</string>
+    <string name="file_tell_not_saved">Die Einstellungsdatei konnte nicht gespeichert werden</string>
+    <string name="file_tell_not_imported_yet">Die Einstellungen sind noch nicht importiert: Auf diesem Handy hat sich inzwischen etwas geändert</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="one">Die Datei würde %1$s Einstellung auf diesem Handy ändern.</item>
+        <item quantity="other">Die Datei würde %1$s Einstellungen auf diesem Handy ändern.</item>
+    </plurals>
+    <string name="file_asking_nothing">Weitere Einstellungen würde die Datei auf diesem Handy nicht ändern.</string>
+    <string name="file_asking_again">Auf diesem Handy hat sich inzwischen etwas geändert. Mit der Datei würde sich jetzt Folgendes ändern.</string>
+    <string name="plan_allow_title">Zugriff auf Anrufliste und Kontakte zulassen</string>
+    <plurals name="file_allow_text">
+        <item quantity="one">Um %1$s Person aus der Datei zu finden. Ohne Zugriff bleibt „Wer aufgezeichnet wird“ unverändert</item>
+        <item quantity="other">Um %1$s Personen aus der Datei zu finden. Ohne Zugriff bleibt „Wer aufgezeichnet wird“ unverändert</item>
+    </plurals>
+    <string name="file_cancel">Abbrechen</string>
+    <string name="file_import_yes">Importieren</string>
+    <string name="file_done">Fertig</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Automatisch aufzeichnen</string>
+    <string name="file_phone_calls">Telefonanrufe</string>
+    <string name="file_answer_after">Anrufbeantworter: Annehmen nach</string>
+    <string name="file_answer_dnd">Anrufbeantworter: Wenn „{do_not_disturb}“ an ist</string>
+    <string name="file_answer_strangers">Anrufbeantworter: Nummern außerhalb deiner Kontakte</string>
+    <string name="file_answer_longest">Anrufbeantworter: Maximale Nachrichtenlänge</string>
+    <string name="file_answer_beep">Anrufbeantworter: Signalton nach der Ansage</string>
+    <string name="file_messengers">Messenger-Anrufe</string>
+    <string name="file_tracking">Genauer Anrufstatus</string>
+    <string name="file_theme">Design</string>
+    <string name="file_light_dark">Hell oder dunkel</string>
+    <string name="file_play">Aufnahmen abspielen über</string>
+    <string name="file_both_ears">Beide Stimmen auf beiden Ohren</string>
+    <string name="file_names">Dateinamen</string>
+    <string name="file_quality">Aufnahmequalität</string>
+    <string name="file_delete_old">Alte Aufnahmen automatisch löschen</string>
+    <string name="file_delete_short">Kurze Aufnahmen automatisch löschen</string>
+    <string name="file_after_call">Nach jedem Anruf benachrichtigen</string>
+    <string name="file_when_off">Wenn JemRec aus ist</string>
+    <string name="file_off_reminder">Erinnerung, wenn JemRec aus bleibt</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">Ein</string>
+    <string name="file_off">Aus</string>
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s Sekunde</item>
+        <item quantity="other">%1$s Sekunden</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s Minute</item>
+        <item quantity="other">%1$s Minuten</item>
+    </plurals>
+    <string name="file_answer_no_limit">Unbegrenzt</string>
+    <string name="file_answer_two_rings">Nach zweimal Klingeln (etwa %1$s Sekunden)</string>
+    <string name="file_answer_same_delay">Wie bei „Annehmen nach“</string>
+    <string name="file_answer_at_once">Sofort</string>
+    <string name="file_messenger_not_here">%1$s (noch nicht auf diesem Handy)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">Der Anrufbeantworter geht dann auch aus</string>
+    <string name="file_delete_old_note">Ältere Aufnahmen kommen für %1$s Tage in „Zuletzt gelöscht“, außer denen, die du behältst</string>
+    <string name="file_delete_short_note">Kürzere Aufnahmen kommen für %1$s Tage in „Zuletzt gelöscht“, außer denen, die du behältst</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">Messenger-Anrufe: Zum Aufzeichnen ist Android 14 oder neuer nötig</string>
+    <string name="file_not_here_earpiece">Aufnahmen abspielen über: Dieses Handy hat keine Hörmuschel</string>
+    <string name="file_not_here_honor">Dateinamen: Auf diesem Handy gibt es die Telefon-App von Honor nicht</string>
+    <plurals name="plan_not_used">
+        <item quantity="one">Diese Version von JemRec kennt %1$s Einstellung aus der Datei nicht</item>
+        <item quantity="other">Diese Version von JemRec kennt %1$s Einstellungen aus der Datei nicht</item>
+    </plurals>
+    <string name="plan_held_nobody">„Wer aufgezeichnet wird“ bleibt unverändert: In der Datei steht keine Person, nach der JemRec suchen kann</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="one">„Wer aufgezeichnet wird“ bleibt unverändert: Beim Erstellen der Datei konnte JemRec die Kontakte nicht lesen, deshalb fehlt darin %1$s gewählte Person</item>
+        <item quantity="other">„Wer aufgezeichnet wird“ bleibt unverändert: Beim Erstellen der Datei konnte JemRec die Kontakte nicht lesen, deshalb fehlen darin %1$s gewählte Personen</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">„Wer aufgezeichnet wird“ bleibt unverändert: JemRec konnte deine Kontakte nicht lesen. Erlaube den Zugriff und importiere die Datei noch einmal</string>
+    <string name="plan_held_contacts_no_answer">„Wer aufgezeichnet wird“ bleibt unverändert: Deine Kontakte ließen sich gerade nicht lesen. Importiere die Datei noch einmal</string>
+    <string name="plan_held_person_not_here">„Wer aufgezeichnet wird“ bleibt unverändert: Die Person aus der Datei ist nicht in deinen Kontakten</string>
+    <string name="plan_held_people_not_here">„Wer aufgezeichnet wird“ bleibt unverändert: Keine der Personen aus der Datei ist in deinen Kontakten</string>
+    <string name="plan_held_people_not_read">„Wer aufgezeichnet wird“ bleibt unverändert: Nicht alle Personen aus der Datei ließen sich in deinen Kontakten nachschlagen. Importiere die Datei noch einmal</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Wer aufgezeichnet wird</string>
+    <string name="plan_rules_nobody">Niemand</string>
+    <string name="plan_rules_other_people">%1$s, aber andere als bisher</string>
+    <string name="plan_rules_note_calls_off">Gilt nur für den Anrufbeantworter, solange Telefonanrufe nicht aufgezeichnet werden</string>
+    <string name="plan_rules_note_asks">Gilt nur für den Anrufbeantworter, solange JemRec bei jedem Anruf fragt</string>
+    <string name="plan_person_other_number">Die Datei enthält für diese Person auch %1$s, dieser Kontakt nicht</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">Die Datei enthält auch %1$s und %2$s weitere Nummer dieser Person, dieser Kontakt nicht</item>
+        <item quantity="other">Die Datei enthält auch %1$s und %2$s weitere Nummern dieser Person, dieser Kontakt nicht</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">Nicht in deinen Kontakten, deshalb werden Gespräche mit dieser Nummer aufgezeichnet</string>
+    <string name="plan_person_not_here_not_recorded">Nicht in deinen Kontakten, deshalb werden Gespräche mit dieser Nummer nicht aufgezeichnet</string>
+    <string name="plan_person_not_here_answered">Nicht in deinen Kontakten, deshalb geht der Anrufbeantworter bei dieser Nummer ran</string>
+    <string name="plan_person_not_here_not_answered">Nicht in deinen Kontakten, deshalb geht der Anrufbeantworter bei dieser Nummer nicht ran</string>
+    <string name="plan_person_taken_off">Auf diesem Handy ausgewählt, aber nicht in der Datei: wird aus der Liste entfernt</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="one">%1$s Einstellung geändert.</item>
+        <item quantity="other">%1$s Einstellungen geändert.</item>
+    </plurals>
+    <string name="file_imported_same">Nichts zu ändern: Dieses Handy hat schon die Einstellungen aus der Datei.</string>
+    <string name="file_imported_nothing">Es wurde nichts geändert.</string>
+    <string name="file_left_title">Noch zu tun</string>
+    <string name="plan_left_allow_rules">Nötig für „Wer aufgezeichnet wird“</string>
+    <string name="plan_left_allow_file_names">Nötig für „Dateinamen“</string>
+    <string name="plan_left_allow_machine">Nötig für den Anrufbeantworter</string>
+    <string name="plan_left_allow_several">Nötig für %1$s</string>
+    <string name="plan_waits_rules">„Wer aufgezeichnet wird“</string>
+    <string name="plan_waits_file_names">„Dateinamen“</string>
+    <string name="plan_waits_machine">den Anrufbeantworter</string>
+    <string name="plan_left_honor_folder">Ordner %1$s auswählen</string>
+    <string name="plan_left_honor_folder_text">Die Telefon-App von Honor spielt nur Aufnahmen aus diesem Ordner ab</string>
+    <string name="plan_left_folder">Aufnahmeordner auswählen</string>
+    <string name="plan_left_folder_text">Bis du ihn auswählst, landen neue Aufnahmen im Standardordner Recordings</string>
+    <string name="plan_left_people">Personen bei „Wer aufgezeichnet wird“ auswählen</string>
+    <string name="plan_left_people_text">Bis du sie auswählst, bleibt die Einstellung, wie sie auf diesem Handy war</string>
+    <plurals name="plan_left_missing">
+        <item quantity="one">%1$s fehlende Person zu deinen Kontakten hinzufügen</item>
+        <item quantity="other">%1$s fehlende Personen zu deinen Kontakten hinzufügen</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. Danach bei „Wer aufgezeichnet wird“ auswählen</string>
+    <string name="plan_left_missing_text_more">%1$s und %2$s weitere. Danach bei „Wer aufgezeichnet wird“ auswählen</string>
+    <string name="plan_left_machine">Anrufbeantworter einschalten</string>
+    <string name="plan_left_machine_no_greeting">Nimm zuerst eine Ansage auf oder verwende eine Audiodatei</string>
+    <string name="plan_left_machine_greeting">Deine Ansage ist schon auf diesem Handy</string>
+    <string name="plan_left_record_button">„Aufnahmetaste bei Anrufen“ einschalten</string>
+    <string name="plan_left_record_button_text">Das musst du auf jedem Handy neu erlauben</string>
+    <string name="plan_left_caller_names">„Anzeigen, wer angerufen hat“ einschalten</string>
+    <string name="plan_left_caller_names_text">Für Messenger-Anrufe. Das musst du auf jedem Handy neu erlauben</string>
+    <string name="plan_left_start_without_wifi">„Ohne WLAN starten“ einschalten</string>
+    <string name="plan_left_start_without_wifi_text">Öffnet in jedem Netz einen Debugging-Port und wird deshalb beim Import nie eingeschaltet</string>
+    <string name="plan_left_mono">„Telefonanrufe in Mono“, falls nötig</string>
+    <string name="plan_left_mono_text">Einschalten, wenn auch hier in Aufnahmen von Telefonanrufen nur deine Stimme zu hören ist</string>
+</resources>

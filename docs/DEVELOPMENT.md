@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4442 JVM tests, no device needed - 3471 for the app, 959 for the daemon and
+4497 JVM tests, no device needed - 3520 for the app, 965 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1456,7 +1456,8 @@ of a recorded call, and back to English with JemRec not running. The call is
 saved whole; its notifications, the channels' names in Android's settings and
 the screens are in the language of now. In between, from 1.26, home's header is
 read on a phone in each other language: Mexico's Spanish, Portugal's
-Portuguese, Italian, Japanese, Singapore's Chinese - and Taiwan's, which gets
+Portuguese, Italian, Japanese, Singapore's Chinese, from 1.27 Turkish, Austria's
+German, Canada's French, Hindi, Indonesian - and Taiwan's Chinese, which gets
 English. From Android 13 it is JemRec's own
 language that changes, on 12 the phone's, which a small probe run as the shell
 sets (`LanguageProbe`).
@@ -1481,6 +1482,9 @@ much room it has. A language is one more folder:
 
 1. `res/values-<language>/`, with the same files. `language` in `strings.xml` is
    the folder's own code and `language_name` the language's name for itself.
+   Three languages have a folder by the code of before 1989, the one Android looks
+   for: Indonesian `in`, Hebrew `iw`, Yiddish `ji`; `language` has today's (`id`), and
+   `TextFiles.languageOf` knows which goes with which.
 2. The code in `localeFilters` in `app/build.gradle.kts`. Android's language page
    lists it by itself.
 3. The names of Android's menus (`strings_menus.xml`) from AOSP's own translation
@@ -1498,7 +1502,8 @@ Then the tests say what is wrong with it:
 - `TranslationsTest`: a text missing or left over, a plural form the language
   needs and has not, a place (`%1$s`) or a menu's token lost or added, a text left
   in English, a screen or setting named in a sentence otherwise than on the
-  screen itself.
+  screen itself. And what is one language's own: no Turkish ending on a place,
+  French's space before : ; ? ! that no line breaks at.
 - The screen tests draw each screen a second and a third time, before they are
   done with it: with every text in marks, where one with none is text left in the
   code, and in each translation, where a row's supporting text keeps to three
@@ -1511,6 +1516,9 @@ Then the tests say what is wrong with it:
   off, when each says "only"). `CallStatusLinesTest`: every way a call's status
   can read, to its end. `OneLineTest` came with 1.26 and found a title cut off and
   six of the header's lines too long in 1.25's Ukrainian, which was out by then.
+  1.27 measures Memo in a wider font as well, as Memo draws in the phone's own:
+  on the Honor four of its lines took two (2026-12-27). It also tries every text
+  size from 100 to 220%, where a tab lost its last letter at a few of them.
 - `TextInCodeTest` looks for text given straight to a screen, a notification or a
   message, and for two texts joined in the code by a space or a comma;
   `TextCallsTest`, that each call gives its text the values it has places for,

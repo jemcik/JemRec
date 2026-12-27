@@ -82,10 +82,10 @@
     <string name="header_memo_checking">Перевірка…</string>
     <string name="header_memo_off">Вимкнено</string>
     <string name="header_memo_cannot">Не може записувати</string>
-    <string name="header_memo_switch_on">Щоб записувати, торкніться кнопки</string>
+    <string name="header_memo_switch_on">Торкніться кнопки для запису</string>
     <string name="header_memo_needs_wifi">Щоб увімкнути, потрібен Wi-Fi</string>
     <string name="header_memo_allow_wifi">Дозволити цей Wi-Fi</string>
-    <string name="header_memo_join_wifi">Запрацює в будь-якій мережі Wi-Fi</string>
+    <string name="header_memo_join_wifi">Підключіться до Wi-Fi</string>
     <string name="header_memo_pair">Торкніться, щоб сполучити знову</string>
     <string name="header_memo_start_again">Торкніться, щоб запустити знову</string>
     <string name="header_memo_notifications">Увімкнути сповіщення</string>

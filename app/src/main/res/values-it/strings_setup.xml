@@ -96,6 +96,7 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">Tocca «%1$s» qui sotto e cerca «{developer_options}». Di solito è in «%2$s».</string>
+    <string name="setup_step_developer_under_either">Tocca «%1$s» qui sotto e cerca «{developer_options}». Di solito è in «%2$s» o «%3$s».</string>
     <string name="setup_step_developer_top">Tocca «%1$s» qui sotto e cerca «{developer_options}». Di solito è nell’elenco principale delle impostazioni.</string>
     <string name="setup_step_developer_missing">Non c’è? Prima bisogna attivare quel menu: apri «{about_phone}» e tocca «{build_number}» sette volte.</string>
     <string name="setup_step_both_off">Attiva «{usb_debugging}» e «{wireless_debugging}»: tutti e due, in qualsiasi ordine. Non serve nessun cavo.</string>
@@ -240,7 +241,8 @@
     <string name="phone_menu_additional_xiaomi">Impostazioni aggiuntive</string>
     <string name="phone_menu_usb_debugging_security">Debug USB (Impostazioni di sicurezza)</string>
     <string name="phone_menu_os_version">Versione del sistema operativo</string>
-    <string name="phone_menu_startup_manager">Startup manager</string>
+    <string name="phone_menu_startup_manager">Avvio automatico</string>
+    <string name="phone_menu_system_updates_oppo">Sistema e aggiornamento</string>
     <string name="phone_menu_additional_oppo">Impostazioni aggiuntive</string>
     <string name="phone_menu_system_optimization">Disattiva ottimizzazione di sistema (Disable system optimization)</string>
     <string name="phone_menu_disable_monitoring">Disabilita monitoraggio autorizzazioni (Disable permission monitoring)</string>

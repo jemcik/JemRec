@@ -1693,8 +1693,9 @@ SETUP = [
     ("ol", [
         "In JemRec, tap **Open settings**, then search Settings for **Developer "
         "options**. The app also names the menu it usually lives in on your "
-        "phone — though on a custom ROM such as LineageOS it is under "
-        "**System**, whoever made the handset.",
+        "phone, or both on an OPPO, OnePlus or realme, which moved it — though "
+        "on a custom ROM such as LineageOS it is under **System**, whoever "
+        "made the handset.",
         "Turn on **USB debugging** and **Wireless debugging**. Either order. No "
         "cable is needed and none should be plugged in.",
         "If Android asks whether to allow wireless debugging on this network, "
@@ -2334,10 +2335,12 @@ SETUP = [
           "tabs at its foot - and the list beside it takes the full height."),
 
     ("h2", "The language"),
-    ("p", "JemRec is in English, in Ukrainian since 1.25, and since 1.26 in "
+    ("p", "JemRec is in English, in Ukrainian since 1.25, since 1.26 in "
           "Spanish, Portuguese (Brazil), Italian, Simplified Chinese and "
-          "Japanese. It is in the first of your phone's languages it has, else "
-          "in English: Spanish of any country, and Portugal's Portuguese, get "
+          "Japanese, and since 1.27 in German, French, Turkish, Hindi and "
+          "Indonesian. It is in the first of your phone's languages it has, else "
+          "in English: Spanish, French or German of any country, and Portugal's "
+          "Portuguese, get "
           "theirs; Traditional Chinese does not. In every language but English "
           "it names Android's menus as your phone does."),
     ("p", "On Android 13 and later, **Settings → Language** opens Android's own "
@@ -3854,9 +3857,10 @@ FEATURES = [
      "Multitrack, a sound editor with a colour for each caller. Each light, dark "
      "or as the phone, in Settings &rarr; Theme.",
      "three-looks"),
-    ("Seven languages",
-     "English, Spanish, Portuguese, Italian, Ukrainian, Chinese (Simplified) and "
-     "Japanese: your phone&rsquo;s, if JemRec has it, or one of its own on "
+    ("Twelve languages",
+     "English, Spanish, Portuguese, Italian, German, French, Turkish, Ukrainian, "
+     "Hindi, Indonesian, Chinese (Simplified) and Japanese: "
+     "your phone&rsquo;s, if JemRec has it, or one of its own on "
      "Android&nbsp;13 and later, in Settings &rarr; Language.",
      "the-language"),
     ("Open your banking app",
@@ -4145,8 +4149,9 @@ FAQ = [
      "carries its own marks &mdash; a message, kept, who a messenger call was "
      "with &mdash; inside the file."),
     ("Which languages is JemRec in?",
-     "English, Ukrainian since 1.25, and since 1.26 Spanish, Portuguese "
-     "(Brazil), Italian, Simplified Chinese and Japanese. It is in your "
+     "Twelve: English, Ukrainian since 1.25, since 1.26 Spanish, Portuguese "
+     "(Brazil), Italian, Simplified Chinese and Japanese, and since 1.27 "
+     "German, French, Turkish, Hindi and Indonesian. It is in your "
      "phone&rsquo;s language if it has it, else in the next one of the "
      "phone&rsquo;s that it has, else in English. On Android 13 and later you can "
      "give it a language of its own: Settings &rarr; <em>Language</em>. On "
@@ -4318,7 +4323,7 @@ FEATURE_ROWS = [
      ["Play, keep, clean up", "Name files your way"]),
     (shade, ["Hear about problems"]),
     (lambda: crop("answering", "The answering machine&rsquo;s settings"), ["Answering machine"]),
-    (trio, ["Three looks", "Seven languages"]),
+    (trio, ["Three looks", "Twelve languages"]),
     (lambda: crop("transfer", "What a settings file would change on this phone, before it does"), ["Take your settings along"]),
     (lambda: crop("whenoff", "When JemRec is off: its three choices, and Remind me"), ["Open your banking app"]),
 ]

@@ -49,7 +49,7 @@ final class AudioScene {
     static Look look(AudioManager audio) {
         int me = android.os.Process.myUid();
         List<NotTaken.Player> players = new ArrayList<>();
-        for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+        for (AudioPlaybackConfiguration p : Voip.players(audio)) {
             AudioAttributes a = p.getAudioAttributes();
             int uid = orMinusOne(Voip.uidOf(p));
             players.add(new NotTaken.Player(uid, a.getUsage(), Voip.started(p), CallReport.player(uid, who(uid, me), a.getUsage(),

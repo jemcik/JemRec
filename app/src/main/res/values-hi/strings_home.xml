@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">सेटिंग</string>
+    <string name="home_record_switch">कॉल रिकॉर्ड करें</string>
+    <string name="home_tab_recordings">रिकॉर्डिंग</string>
+    <string name="home_tab_calls">कॉल</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s रिकॉर्डिंग</item>
+        <item quantity="other">%1$s रिकॉर्डिंग</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s कॉल</item>
+        <item quantity="other">%1$s कॉल</item>
+    </plurals>
+    <string name="home_delete_one_title">यह रिकॉर्डिंग मिटाएं?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">%1$s रिकॉर्डिंग मिटाएं?</item>
+        <item quantity="other">%1$s रिकॉर्डिंग मिटाएं?</item>
+    </plurals>
+    <string name="home_delete_one_text">यह सेटिंग में मौजूद “ट्रैश” में चली जाएगी. वहां से इसे %1$s दिन तक वापस लाया जा सकता है.</string>
+    <string name="home_delete_many_text">ये %1$s रिकॉर्डिंग सेटिंग में मौजूद “ट्रैश” में चली जाएंगी. वहां से इन्हें %2$s दिन तक वापस लाया जा सकता है.</string>
+    <string name="home_delete_yes">मिटाएं</string>
+    <string name="home_cancel">रद्द करें</string>
+    <string name="home_who_called_title">कॉल करने वाले का नाम दिखाएं</string>
+    <string name="home_who_called_text">JemRec हर रिकॉर्डिंग पर संपर्क का नाम और फ़ोटो दिखा सकता है. अगर कॉल करने वाला आपके संपर्कों में न हो, तो उसका नंबर दिखेगा. इसके लिए दो अनुमतियां चाहिए: नाम के लिए कॉल लॉग पढ़ने की और फ़ोटो के लिए संपर्क पढ़ने की. कॉल लॉग से JemRec यह भी बता पाता है कि कोई कॉल रिकॉर्ड नहीं हुई.\n\nबाकी कुछ नहीं बदलता. चाहें, तो इनमें से किसी भी अनुमति के लिए मना कर दें.</string>
+    <string name="home_who_called_allow">अनुमति दें</string>
+    <string name="home_select_cancel">चुनना रद्द करें</string>
+    <string name="home_select_title">रिकॉर्डिंग चुनें</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$s चुनी गई</item>
+        <item quantity="other">%1$s चुनी गईं</item>
+    </plurals>
+    <string name="home_select_all">सभी चुनें</string>
+    <string name="home_keep_stop_selected">चुनी गई रिकॉर्डिंग से “संभालकर रखी गई” का निशान हटाएं</string>
+    <string name="home_keep_selected">चुनी गई रिकॉर्डिंग संभालकर रखें</string>
+    <string name="home_delete_selected">चुनी गई रिकॉर्डिंग मिटाएं</string>
+    <string name="home_empty_title">अभी कोई रिकॉर्डिंग नहीं है</string>
+    <string name="home_empty_before">अगर इस फ़ोन पर JemRec पहले भी इंस्टॉल था, तो उस समय की रिकॉर्डिंग अब भी फ़ोन में हैं.</string>
+    <string name="home_empty_allow">अनुमति दें</string>
+    <string name="home_no_match_messages">कोई मैसेज नहीं मिला.</string>
+    <string name="home_no_match_kept">संभालकर रखी गई कोई रिकॉर्डिंग नहीं मिली.</string>
+    <string name="home_no_match_starred">पसंदीदा संपर्कों की कोई रिकॉर्डिंग नहीं मिली.</string>
+    <string name="home_no_match">आपकी खोज या फ़िल्टर से मेल खाने वाली कोई रिकॉर्डिंग नहीं मिली.</string>
+    <string name="home_select_tip">रिकॉर्डिंग चुनने के लिए फ़ोटो पर टैप करें या रिकॉर्डिंग को दबाकर रखें</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">JemRec की सूचनाएं बंद हैं</string>
+    <string name="home_notify_off_nothing">JemRec आपको कुछ नहीं बता पाएगा. किसी वजह से वह काम करना बंद कर दे, तो भी आपको पता नहीं चलेगा.</string>
+    <string name="home_notify_off_ask">JemRec हर कॉल रिकॉर्ड करने से पहले सूचना में पूछता है. उसकी सूचनाएं बंद हैं, इसलिए कोई कॉल रिकॉर्ड नहीं हो रही. किसी वजह से कॉल रिकॉर्ड होना बंद हो जाए, तो भी JemRec आपको नहीं बता पाएगा.</string>
+    <string name="home_notify_off_ask_button">JemRec अब भी कॉल स्क्रीन पर बटन दिखाकर पूछता है, लेकिन आपको और कुछ नहीं बता सकता: न यह कि कॉल रिकॉर्ड हुई, न यह कि किसी वजह से कॉल रिकॉर्ड होना बंद हो गया.</string>
+    <string name="home_notify_off_auto">JemRec अब भी आपकी कॉल रिकॉर्ड करता है, लेकिन आपको कुछ नहीं बता सकता: न यह कि कॉल रिकॉर्ड हुई, न यह कि किसी वजह से कॉल रिकॉर्ड होना बंद हो गया.</string>
+    <string name="home_notify_ask_off_title">JemRec कॉल पर पूछ नहीं पा रहा</string>
+    <string name="home_notify_ask_off_text">“यह कॉल रिकॉर्ड करें?” वाला सवाल सूचना में आता है, और यह सूचना Android की सेटिंग में बंद है. इसलिए कोई कॉल रिकॉर्ड नहीं हो रही.</string>
+    <string name="home_notify_ask_quiet_title">“यह कॉल रिकॉर्ड करें?” वाला सवाल स्क्रीन पर नहीं दिखेगा</string>
+    <string name="home_notify_ask_quiet_text">Android की सेटिंग में “यह कॉल रिकॉर्ड करें?” सूचना का स्क्रीन पर दिखना बंद है. इसलिए कॉल के दौरान यह सिर्फ़ सूचना पैनल में रहती है और नज़र से छूट सकती है. इसका जवाब न दिया जाए, तो कॉल रिकॉर्ड नहीं होती.</string>
+    <string name="home_notify_ask_brief_title">“यह कॉल रिकॉर्ड करें?” वाला सवाल स्क्रीन पर बना नहीं रहेगा</string>
+    <string name="home_notify_ask_brief_text">Android की सेटिंग में JemRec की फ़ुल-स्क्रीन सूचनाएं बंद हैं. इसलिए कॉल के दौरान “यह कॉल रिकॉर्ड करें?” वाला सवाल आपके जवाब देने तक नहीं, सिर्फ़ एक मिनट स्क्रीन पर रहता है. फिर यह सूचना पैनल में चला जाता है और नज़र से छूट सकता है.</string>
+    <string name="home_notify_problems_title">गड़बड़ी की सूचनाएं बंद हैं</string>
+    <string name="home_notify_problems_text">कोई कॉल रिकॉर्ड न हो या किसी वजह से कॉल रिकॉर्ड होना बंद हो जाए, तो JemRec आपको नहीं बता पाएगा: उसकी “रिकॉर्डिंग में गड़बड़ी” सूचनाएं Android की सेटिंग में बंद हैं.</string>
+    <string name="home_notify_turn_on">चालू करें</string>
+    <string name="home_battery_open">{app_info} खोलें</string>
+    <string name="home_folder_lost_title">आपका रिकॉर्डिंग फ़ोल्डर नहीं खुल रहा</string>
+    <string name="home_folder_lost_named">JemRec अब आपका चुना हुआ फ़ोल्डर “%1$s” नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. जब तक उसे फिर से न चुना जाए, नई रिकॉर्डिंग फ़ोन के डिफ़ॉल्ट Recordings फ़ोल्डर में सेव होंगी और आपके चुने हुए फ़ोल्डर की रिकॉर्डिंग यहां नहीं दिखेंगी.</string>
+    <string name="home_folder_lost_text">JemRec अब आपका चुना हुआ फ़ोल्डर नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. जब तक उसे फिर से न चुना जाए, नई रिकॉर्डिंग फ़ोन के डिफ़ॉल्ट Recordings फ़ोल्डर में सेव होंगी और आपके चुने हुए फ़ोल्डर की रिकॉर्डिंग यहां नहीं दिखेंगी.</string>
+    <string name="home_folder_lost_honor">Honor के फ़ोन ऐप में सिर्फ़ Sounds/CallRecord की रिकॉर्डिंग चलती हैं.</string>
+    <string name="home_folder_lost_choose">फिर से चुनें</string>
+    <string name="home_folder_lost_standard">डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">रिकॉर्डिंग के लिए तैयार</string>
+    <string name="header_memo_starting">शुरू हो रहा है…</string>
+    <string name="header_memo_checking">जांच हो रही है…</string>
+    <string name="header_memo_off">बंद</string>
+    <string name="header_memo_cannot">रिकॉर्डिंग नहीं हो सकती</string>
+    <string name="header_memo_switch_on">कॉल रिकॉर्ड करने के लिए बटन पर टैप करें</string>
+    <string name="header_memo_needs_wifi">डीबगिंग बंद · वाई-फ़ाई पर चालू करें</string>
+    <string name="header_memo_allow_wifi">इस वाई-फ़ाई पर डीबगिंग की अनुमति दें</string>
+    <string name="header_memo_join_wifi">वाई-फ़ाई मिलते ही शुरू होगा</string>
+    <string name="header_memo_pair">फिर से जोड़ने के लिए टैप करें</string>
+    <string name="header_memo_start_again">रिकॉर्डर फिर शुरू करने के लिए टैप करें</string>
+    <string name="header_memo_notifications">सूचनाएं चालू करने के लिए टैप करें</string>
+    <string name="header_memo_battery">बैटरी: {restricted} · बदलने के लिए टैप करें</string>
+    <string name="header_memo_choose_calls">सभी कॉल की रिकॉर्डिंग बंद · टैप करके चुनें</string>
+    <string name="header_memo_automatic">ऑटो रिकॉर्डिंग</string>
+    <string name="header_memo_asks">हर कॉल पर पूछेगा</string>
+    <string name="header_memo_messages_only">सिर्फ़ मैसेज</string>
+    <string name="header_memo_messengers_only">सिर्फ़ ऐप कॉल</string>
+    <string name="header_memo_asks_messengers">पूछेगा, सिर्फ़ मैसेजिंग ऐप की कॉल पर</string>
+    <string name="header_memo_answering_on">आंसरिंग मशीन चालू</string>
+    <string name="header_memo_messengers_on">मैसेजिंग ऐप की कॉल रिकॉर्डिंग चालू</string>
+    <string name="header_memo_auto_delete">अपने-आप मिटाना: %1$s बाद</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">REC तैयार</string>
+    <string name="header_deck_starting">शुरू हो रहा है</string>
+    <string name="header_deck_checking">जांच जारी</string>
+    <string name="header_deck_off">बंद</string>
+    <string name="header_deck_cannot">REC संभव नहीं</string>
+    <string name="header_deck_switch_on">कॉल रिकॉर्ड करने के लिए REC दबाएं</string>
+    <string name="header_deck_needs_wifi">चालू करने के लिए वाई-फ़ाई चाहिए</string>
+    <string name="header_deck_allow_wifi">इस वाई-फ़ाई पर डीबगिंग की अनुमति दें</string>
+    <string name="header_deck_join_wifi">वाई-फ़ाई मिलते ही शुरू होगा</string>
+    <string name="header_deck_pair">फिर से जोड़ने के लिए टैप करें</string>
+    <string name="header_deck_start_again">रिकॉर्डर शुरू करने के लिए टैप करें</string>
+    <string name="header_deck_notifications">सूचनाएं चालू करने के लिए टैप करें</string>
+    <string name="header_deck_battery">बैकग्राउंड में चलने की अनुमति दें</string>
+    <string name="header_deck_choose_calls">रिकॉर्ड करने के लिए कॉल चुनें</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">कॉल रिकॉर्ड करने के लिए बटन पर टैप करें</string>
+    <string name="header_multi_needs_wifi">चालू करने के लिए वाई-फ़ाई चाहिए</string>
+    <string name="header_multi_allow_wifi">इस वाई-फ़ाई पर डीबगिंग की अनुमति दें</string>
+    <string name="header_multi_join_wifi">वाई-फ़ाई मिलते ही शुरू होगा</string>
+    <string name="header_multi_pair">फिर से जोड़ने के लिए टैप करें</string>
+    <string name="header_multi_start_again">रिकॉर्डर शुरू करने के लिए टैप करें</string>
+    <string name="header_multi_notifications">सूचनाएं चालू करने के लिए टैप करें</string>
+    <string name="header_multi_battery">बैकग्राउंड में चलने की अनुमति दें</string>
+    <string name="header_multi_choose_calls">रिकॉर्ड करने के लिए कॉल चुनें</string>
+    <string name="header_multi_ready">तैयार</string>
+    <string name="header_multi_starting">तैयार हो रहा है</string>
+    <string name="header_multi_checking">जांच जारी</string>
+    <string name="header_multi_off">बंद</string>
+    <string name="header_multi_no_calls">कोई कॉल नहीं चुनी</string>
+    <string name="header_multi_cannot_ask">पूछ नहीं सकता</string>
+    <string name="header_multi_no_link">रिकॉर्डर बंद</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">ऑटो</string>
+    <string name="header_mark_ask">पूछेगा</string>
+    <string name="header_mark_answering_only">सिर्फ़ मैसेज</string>
+    <string name="header_mark_answering">मैसेज</string>
+    <string name="header_mark_messengers_only">सिर्फ़ ऐप कॉल</string>
+    <string name="header_mark_messengers">ऐप कॉल</string>
+    <string name="header_mark_delete_after">%1$s</string>
+    <string name="header_mark_delete">ऑटो-डिलीट</string>
+    <string name="header_mark_months">6 माह</string>
+    <string name="header_mark_year">1 साल</string>
+    <string name="header_mark_days">%1$s दिन</string>
+    <string name="header_short_months">6 माह</string>
+    <string name="header_short_year">1 साल</string>
+    <string name="header_short_days">%1$s दिन</string>
+    <string name="header_months">6 महीने</string>
+    <string name="header_year">1 साल</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">इस वाई-फ़ाई पर डीबगिंग की अनुमति दें</string>
+    <string name="header_tap_pair">फिर से जोड़ें</string>
+    <string name="header_tap_start_again">रिकॉर्डर फिर से शुरू करें</string>
+    <string name="header_tap_notifications">सूचनाएं चालू करें</string>
+    <string name="header_tap_battery">{app_info} खोलें</string>
+    <string name="header_tap_choose_calls">चुनें कि कौन सी कॉल रिकॉर्ड करनी हैं</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec बंद है और डीबगिंग भी बंद है. कॉल रिकॉर्ड नहीं हो रहीं. चालू करने के लिए वाई-फ़ाई चाहिए.</string>
+    <string name="header_say_off_debugging">JemRec बंद है और डीबगिंग भी बंद है. कॉल रिकॉर्ड नहीं हो रहीं.</string>
+    <string name="header_say_off">JemRec बंद है. कॉल रिकॉर्ड नहीं हो रहीं.</string>
+    <string name="header_say_starting">JemRec शुरू हो रहा है.</string>
+    <string name="header_say_checking">जांच हो रही है.</string>
+    <string name="header_say_auto">रिकॉर्डिंग के लिए तैयार. कॉल अपने-आप रिकॉर्ड होंगी.</string>
+    <string name="header_say_asks">रिकॉर्डिंग के लिए तैयार. JemRec हर कॉल रिकॉर्ड करने से पहले पूछेगा.</string>
+    <string name="header_say_messages">मैसेज लेने के लिए तैयार. कॉल रिकॉर्ड नहीं हो रहीं.</string>
+    <string name="header_say_messengers_auto">रिकॉर्डिंग के लिए तैयार. सिर्फ़ मैसेजिंग ऐप की कॉल अपने-आप रिकॉर्ड होंगी.</string>
+    <string name="header_say_messengers_ask">रिकॉर्डिंग के लिए तैयार. सिर्फ़ मैसेजिंग ऐप की कॉल रिकॉर्ड होंगी, और JemRec हर बार पहले पूछेगा.</string>
+    <string name="header_say_choose_calls">रिकॉर्डिंग नहीं हो सकती. फ़ोन कॉल और मैसेजिंग ऐप की कॉल, दोनों की रिकॉर्डिंग बंद है.</string>
+    <string name="header_say_allow_wifi">रिकॉर्डिंग नहीं हो सकती. Android ने इस वाई-फ़ाई पर डीबगिंग की अनुमति नहीं दी है.</string>
+    <string name="header_say_pair">रिकॉर्डिंग नहीं हो सकती. JemRec “{wireless_debugging}” से कनेक्ट नहीं हो पा रहा. उसे फिर से जोड़ें.</string>
+    <string name="header_say_start_again">रिकॉर्डिंग नहीं हो सकती. रिकॉर्डर शुरू नहीं हुआ. उसे फिर से शुरू करें.</string>
+    <string name="header_say_notifications">रिकॉर्डिंग नहीं हो सकती. JemRec सूचना में पूछता है और वह सूचना बंद है.</string>
+    <string name="header_say_battery">रिकॉर्डिंग नहीं हो सकती. बैटरी का इस्तेमाल: {restricted}. इसलिए JemRec पूछ नहीं सकता.</string>
+    <string name="header_say_join_wifi">रिकॉर्डिंग नहीं हो सकती. किसी भी वाई-फ़ाई से कनेक्ट करें. रिकॉर्डिंग अपने-आप फिर चालू हो जाएगी.</string>
+    <string name="header_say_answering_on">आंसरिंग मशीन चालू है.</string>
+    <string name="header_say_messengers_on">मैसेजिंग ऐप की कॉल की रिकॉर्डिंग चालू है.</string>
+    <string name="header_say_delete_on">रिकॉर्डिंग %1$s बाद अपने-आप मिट जाएंगी.</string>
+    <string name="header_say_all_on">%1$s चालू हैं.</string>
+    <string name="header_say_answering">आंसरिंग मशीन</string>
+    <string name="header_say_messengers">मैसेजिंग ऐप की कॉल की रिकॉर्डिंग</string>
+    <string name="header_say_delete">%1$s बाद अपने-आप मिटाना</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">किसकी कॉल रिकॉर्ड करनी है</string>
+    <string name="title_messenger_calls">मैसेजिंग ऐप की कॉल</string>
+    <string name="title_diagnostics">गड़बड़ी की जांच</string>
+    <string name="title_answering_machine">आंसरिंग मशीन</string>
+    <string name="title_recently_deleted">ट्रैश</string>
+    <string name="title_theme">थीम</string>
+    <string name="title_when_off">JemRec बंद होने पर</string>
+    <string name="title_settings_file">सेटिंग एक्सपोर्ट या इंपोर्ट करें</string>
+    <string name="title_settings">सेटिंग</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec वह फ़ोल्डर नहीं खोल सका जिसमें यह रिकॉर्डिंग है</string>
+    <string name="list_recording_gone">यह रिकॉर्डिंग अब मौजूद नहीं है</string>
+    <string name="pick_no_app_folder">इस फ़ोन पर ऐसा कोई ऐप नहीं है जिससे फ़ोल्डर चुना जा सके.</string>
+    <string name="pick_no_app_contact">इस फ़ोन पर ऐसा कोई ऐप नहीं है जिससे संपर्क चुना जा सके.</string>
+    <string name="pick_no_app_file">इस फ़ोन पर ऐसा कोई ऐप नहीं है जिससे फ़ाइल चुनी जा सके.</string>
+    <string name="pick_no_app_place">इस फ़ोन पर ऐसा कोई ऐप नहीं है जिससे फ़ाइल सेव करने की जगह चुनी जा सके.</string>
+    <string name="list_cannot_play">यह रिकॉर्डिंग नहीं चल पाई</string>
+    <string name="list_not_during_call">कॉल के दौरान रिकॉर्डिंग नहीं सुनी जा सकती</string>
+    <string name="list_not_during_greeting">ग्रीटिंग रिकॉर्ड होते समय दूसरी रिकॉर्डिंग नहीं सुनी जा सकती</string>
+    <string name="list_cannot_prepare_share">यह रिकॉर्डिंग शेयर करने के लिए तैयार नहीं हो पाई</string>
+    <string name="list_share_title">रिकॉर्डिंग शेयर करें</string>
+    <string name="list_cannot_share">यह रिकॉर्डिंग शेयर नहीं हो पाई</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">किस फ़ॉर्मैट में शेयर करें</string>
+    <string name="share_m4a_text">पहले फ़ाइल का फ़ॉर्मैट बदला जाएगा - फिर वह iPhone, Mac, Windows, हर जगह चलेगी</string>
+    <string name="share_m4a">हर डिवाइस के लिए (.m4a)</string>
+    <string name="share_ogg_text">बिना बदले, छोटी फ़ाइल - Android और कंप्यूटर के लिए सबसे अच्छी</string>
+    <string name="share_ogg">ओरिजनल (.ogg)</string>
+    <string name="share_cancel">रद्द करें</string>
+    <string name="share_converting">.m4a में बदली जा रही है…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">चलाएं</string>
+    <string name="row_selected">चुनी गई है</string>
+    <string name="row_not_selected">नहीं चुनी गई</string>
+    <string name="row_deselect">चुनने का निशान हटाएं</string>
+    <string name="row_select">चुनें</string>
+    <string name="row_start_selecting">चुनना शुरू करें</string>
+    <string name="row_favourite">पसंदीदा संपर्क</string>
+    <string name="row_part">भाग %1$s (कुल %2$s)</string>
+    <string name="row_phone_call">फ़ोन कॉल</string>
+    <string name="row_message">मैसेज</string>
+    <string name="row_kept">संभालकर रखी गई - यह निशान हटाने के लिए टैप करें</string>
+    <string name="row_keep">संभालकर रखें: कभी अपने-आप नहीं मिटेगी</string>
+    <string name="row_share">शेयर करें</string>
+    <string name="row_on_earpiece">ईयरपीस पर चल रही है - स्पीकर के लिए टैप करें</string>
+    <string name="row_on_speaker">स्पीकर पर चल रही है - ईयरपीस के लिए टैप करें</string>
+    <string name="row_collapse">प्लेयर छोटा करें</string>
+    <string name="row_play">चलाएं</string>
+    <string name="row_pause">रोकें</string>
+    <string name="row_position">रिकॉर्डिंग कहां तक चली</string>
+    <string name="row_position_value">%2$s में से %1$s</string>
+    <string name="row_unknown_caller">अज्ञात कॉलर</string>
+    <string name="list_loading">लोड हो रहा है</string>
+    <string name="list_no_matches">कुछ नहीं मिला</string>
+    <string name="row_incoming">इनकमिंग</string>
+    <string name="row_outgoing">आउटगोइंग</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">आज</string>
+    <string name="day_yesterday">कल</string>
+    <string name="day_earlier">इससे पहले</string>
+    <string name="day_other">बाकी रिकॉर्डिंग</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s कॉल</item>
+        <item quantity="other">%1$s कॉल</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s क्लिप</item>
+        <item quantity="other">%1$s क्लिप</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">खोजें</string>
+    <string name="filter_favourites">पसंदीदा</string>
+    <string name="filter_phone">फ़ोन कॉल</string>
+    <string name="filter_kept">संभालकर रखी गई</string>
+    <string name="filter_messages">मैसेज</string>
+    <string name="filter_not_recorded">रिकॉर्ड नहीं हुईं</string>
+    <string name="filter_quoted">“%1$s”</string>
+    <string name="filter_shown">%2$s में से %1$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">सिर्फ़ पसंदीदा संपर्कों की कॉल</string>
+    <string name="filter_say_kept_calls">सिर्फ़ वे कॉल जिनकी रिकॉर्डिंग संभालकर रखी गई है</string>
+    <string name="filter_say_kept">सिर्फ़ संभालकर रखी गई रिकॉर्डिंग</string>
+    <string name="filter_say_messages">सिर्फ़ मैसेज</string>
+    <string name="filter_say_not_recorded">सिर्फ़ वे कॉल जो रिकॉर्ड नहीं हुईं</string>
+    <string name="filter_say_search_calls">कॉल खोजें</string>
+    <string name="filter_say_search_recordings">रिकॉर्डिंग खोजें</string>
+    <string name="filter_show_all">सभी दिखाएं</string>
+    <string name="filter_search_hint">नाम या नंबर से खोजें</string>
+    <string name="filter_say_phone">सिर्फ़ फ़ोन कॉल</string>
+    <string name="filter_say_app">सिर्फ़ %1$s की कॉल</string>
+    <string name="filter_clear">खोज हटाएं</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">कॉलर ने ग्रीटिंग के दौरान कॉल काटी</string>
+    <string name="call_hung_up_by_you">आपने ग्रीटिंग के दौरान कॉल काटी</string>
+    <string name="call_greeting_failed">ग्रीटिंग नहीं चल पाई</string>
+    <string name="call_test">आंसरिंग मशीन का टेस्ट</string>
+    <string name="call_in_trash">“ट्रैश” में है</string>
+    <string name="call_deleted">रिकॉर्डिंग मिटाई जा चुकी है</string>
+    <string name="call_out_of_reach">रिकॉर्डिंग का फ़ोल्डर नहीं खुल रहा</string>
+    <string name="call_left_out">आपकी सेटिंग के कारण रिकॉर्ड नहीं हुई</string>
+    <string name="call_too_short">बहुत छोटी कॉल</string>
+    <string name="call_pending">रिकॉर्ड हुई, अभी सेव नहीं हुई</string>
+    <string name="call_recording_off">रिकॉर्डिंग बंद थी</string>
+    <string name="call_phone_calls_off">फ़ोन कॉल की रिकॉर्डिंग बंद थी</string>
+    <string name="call_ask_first">पूछा गया, रिकॉर्ड नहीं हुई</string>
+    <string name="call_not_recorded">रिकॉर्ड नहीं हुई</string>
+    <string name="call_no_recording">रिकॉर्डिंग नहीं है</string>
+    <string name="call_incoming">इनकमिंग</string>
+    <string name="call_no_answer">जवाब नहीं मिला</string>
+    <string name="call_outgoing">आउटगोइंग</string>
+    <string name="call_missed">मिस्ड कॉल</string>
+    <string name="call_declined">अस्वीकार की गई</string>
+    <string name="call_blocked">ब्लॉक की गई</string>
+    <string name="call_voicemail">वॉइसमेल</string>
+    <string name="call_elsewhere">दूसरे डिवाइस पर उठाई गई</string>
+    <string name="calls_tab_title">हर कॉल यहां देखें</string>
+    <string name="calls_tab_text">यह टैब आपके फ़ोन का कॉल लॉग है. इसमें हर कॉल के साथ उसकी रिकॉर्डिंग दिखती है. कॉल रिकॉर्ड न हुई हो, तो उसकी वजह दिखती है. इसके लिए कॉल लॉग पढ़ने की अनुमति चाहिए, और नाम और फ़ोटो के लिए संपर्क पढ़ने की. कोई भी जानकारी फ़ोन से बाहर नहीं जाती.</string>
+    <string name="calls_tab_allow">अनुमति दें</string>
+    <string name="calls_tab_empty">कॉल लॉग में अभी कोई कॉल नहीं है.</string>
+    <string name="calls_no_match_unrecorded">ऐसी कोई कॉल नहीं मिली जो रिकॉर्ड न हुई हो.</string>
+    <string name="calls_no_match_messages">कोई मैसेज नहीं मिला.</string>
+    <string name="calls_no_match_kept">ऐसी कोई कॉल नहीं मिली जिसकी रिकॉर्डिंग संभालकर रखी गई हो.</string>
+    <string name="calls_no_match_favourites">पसंदीदा संपर्कों की कोई कॉल नहीं मिली.</string>
+    <string name="calls_no_match">आपकी खोज से मेल खाने वाली कोई कॉल नहीं मिली.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">यह कॉल रिकॉर्ड करें</string>
+    <string name="pill_record">रिकॉर्ड करें</string>
+    <string name="pill_not_now">अभी नहीं</string>
+    <string name="pill_recording">रिकॉर्ड हो रही है</string>
+    <string name="pill_starting">शुरू हो रही है</string>
+    <string name="ask_dialog_title">यह कॉल रिकॉर्ड करें?</string>
+    <string name="ask_dialog_yes">रिकॉर्ड करें</string>
+    <string name="ask_dialog_no">अभी नहीं</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">कॉल रिकॉर्डिंग चालू</string>
+    <string name="tile_off_debugging">बंद, डीबगिंग भी बंद</string>
+    <string name="tile_off">बंद</string>
+    <string name="tile_say_on">JemRec, कॉल रिकॉर्डिंग चालू है</string>
+    <string name="tile_say_off_debugging">JemRec बंद है, डीबगिंग भी बंद है</string>
+    <string name="tile_say_off">JemRec बंद है</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">%1$s वापस नहीं लाई जा सकी: %2$s</string>
+    <string name="trash_restored">वापस लाई गई: %1$s</string>
+    <string name="trash_deleted_for_good">हमेशा के लिए मिटाई गई: %1$s</string>
+    <string name="trash_could_not">नहीं हो सका: %1$s</string>
+    <string name="trash_asking">Android जिनके लिए पहले आपसे पूछेगा: %1$s</string>
+    <string name="trash_moved">“ट्रैश” में ले जाई गई: %1$s</string>
+    <string name="trash_could_not_move">नहीं ले जाई जा सकी: %1$s</string>
+    <string name="trash_empty">यहां कुछ नहीं है. मिटाई गई रिकॉर्डिंग यहां %1$s दिन रहती हैं और तब तक वापस लाई जा सकती हैं.</string>
+    <string name="trash_text">यहां की हर रिकॉर्डिंग मिटाए जाने के %1$s दिन बाद हमेशा के लिए हट जाती है. तब तक “वापस लाएं” से उसे वापस सूची में लाया जा सकता है.</string>
+    <string name="trash_restore_all">सभी वापस लाएं</string>
+    <string name="trash_delete_all">सभी हमेशा के लिए मिटाएं</string>
+    <string name="trash_restore">वापस लाएं</string>
+    <string name="trash_ask_one">इसे हमेशा के लिए मिटाएं?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">%1$s रिकॉर्डिंग हमेशा के लिए मिटाएं?</item>
+        <item quantity="other">सभी %1$s रिकॉर्डिंग हमेशा के लिए मिटाएं?</item>
+    </plurals>
+    <string name="trash_ask_one_text">“ट्रैश” की यह रिकॉर्डिंग अभी मिट जाएगी और वापस नहीं लाई जा सकेगी.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">“ट्रैश” की %1$s रिकॉर्डिंग अभी मिट जाएगी और वापस नहीं लाई जा सकेगी.</item>
+        <item quantity="other">“ट्रैश” की सभी %1$s रिकॉर्डिंग अभी मिट जाएंगी और वापस नहीं लाई जा सकेंगी.</item>
+    </plurals>
+    <string name="trash_ask_yes">हमेशा के लिए मिटाएं</string>
+    <string name="trash_ask_cancel">रद्द करें</string>
+    <string name="trash_goes_today">आज\u00A0हटेगी</string>
+    <string name="trash_goes_tomorrow">कल\u00A0हटेगी</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">%1$s\u00A0दिन\u00A0में\u00A0हटेगी</item>
+        <item quantity="other">%1$s\u00A0दिन\u00A0में\u00A0हटेगी</item>
+    </plurals>
+</resources>

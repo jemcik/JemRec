@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">Configurer JemRec</string>
+    <string name="setup_intro">Quelques étapes rapides, à faire sur ce téléphone.</string>
+    <string name="setup_title_one_question">Une question pour vous</string>
+    <string name="setup_intro_one_question">JemRec la pose désormais une fois à chaque utilisateur.</string>
+    <string name="setup_checking">Vérification…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">Ouvrir les paramètres</string>
+    <string name="setup_try_again">Réessayer</string>
+    <string name="setup_pair_again">Associer à nouveau</string>
+    <string name="setup_copy_report">Copier le rapport</string>
+    <string name="setup_report_copied">Rapport copié</string>
+    <string name="setup_tap_below">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">Accorder les autorisations</string>
+    <string name="setup_permissions_text">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous, puis sur «\u00A0%2$s\u00A0» chaque fois qu’Android vous le demande.</string>
+    <string name="setup_permissions_why">Grâce à ces autorisations, JemRec peut vous montrer qu’un appel est en cours d’enregistrement et retrouver les enregistrements qu’il a déjà faits. Il n’utilise jamais votre micro.</string>
+    <string name="setup_permissions_allow">Autoriser</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">L’option «\u00A0{usb_debugging}\u00A0» reste activée</string>
+    <string name="setup_debugging_text">JemRec enregistre grâce aux outils de débogage d’Android\u00A0: l’option «\u00A0{usb_debugging}\u00A0» reste donc activée tant que l’appli est installée. Si elle est désactivée, JemRec la réactive. L’option «\u00A0{wireless_debugging}\u00A0» n’est activée que quelques secondes, le temps que JemRec démarre son enregistreur\u00A0; si vous l’activez vous-même, JemRec la laisse activée.</string>
+    <string name="setup_debugging_risk">Tant que l’option «\u00A0{usb_debugging}\u00A0» est activée, un ordinateur que vous avez déjà autorisé peut se connecter par câble\u00A0; tant que l’option «\u00A0{wireless_debugging}\u00A0» l’est, un ordinateur associé à ce téléphone peut se connecter depuis le même réseau Wi-Fi. Pour désactiver le débogage définitivement, désinstallez d’abord JemRec.</string>
+    <string name="setup_debugging_question">Android affiche une notification chaque fois que JemRec se connecte pour démarrer son enregistreur, et tant qu’un ordinateur est branché par câble. JemRec doit-il masquer cette notification\u00A0?</string>
+    <string name="setup_debugging_hidden_note">Si elle est masquée, rien à l’écran ne vous rappelle que le débogage est activé. Vous pourrez changer cela plus tard dans les paramètres de JemRec.</string>
+    <string name="setup_debugging_keep">Afficher</string>
+    <string name="setup_debugging_hide">Masquer</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">Garder JemRec associé</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="one">Android oublie l’association de JemRec au bout de %1$s jour. Les appels sont toujours enregistrés, mais dès que l’enregistreur devra redémarrer (par exemple après un redémarrage du téléphone), il faudra associer JemRec à nouveau.</item>
+        <item quantity="many">Android oublie l’association de JemRec au bout de %1$s de jours. Les appels sont toujours enregistrés, mais dès que l’enregistreur devra redémarrer (par exemple après un redémarrage du téléphone), il faudra associer JemRec à nouveau.</item>
+        <item quantity="other">Android oublie l’association de JemRec au bout de %1$s jours. Les appels sont toujours enregistrés, mais dès que l’enregistreur devra redémarrer (par exemple après un redémarrage du téléphone), il faudra associer JemRec à nouveau.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec peut supprimer cette limite d’Android grâce à l’option «\u00A0{adb_timeout}\u00A0», présente dans le menu «\u00A0{developer_options}\u00A0» de certains téléphones. Android n’oublie alors plus aucune association, ni aucun ordinateur autorisé pour l’option «\u00A0{usb_debugging}\u00A0». Vous pourrez changer cela plus tard dans les paramètres de JemRec.</string>
+    <string name="setup_keep_paired_no">Ne rien changer</string>
+    <string name="setup_keep_paired_yes">Garder l’association</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">Laisser JemRec fonctionner</string>
+    <string name="setup_background_text">Ce téléphone peut arrêter des applis en arrière-plan pour économiser la batterie. S’il arrête JemRec, des appels risquent de ne pas être enregistrés tant que vous n’avez pas rouvert l’appli.</string>
+    <string name="setup_background_come_back">Revenez dans JemRec\u00A0: la configuration continue toute seule.</string>
+    <string name="setup_background_note">JemRec ne peut pas vérifier ce réglage\u00A0: il ne vous pose donc la question qu’une fois. Vous pourrez le changer plus tard depuis les paramètres de JemRec.</string>
+    <string name="setup_background_not_now">Pas maintenant</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">Activer le menu «\u00A0{developer_options}\u00A0»</string>
+    <string name="setup_developer_text">Cela a l’air technique, mais c’est simple, et rien ne change sur votre téléphone.</string>
+    <string name="setup_developer_step_tap">Cherchez la ligne «\u00A0{build_number}\u00A0» et appuyez dessus sept fois. Sur certains téléphones, elle se trouve dans «\u00A0%1$s\u00A0» ou «\u00A0%2$s\u00A0», ou s’appelle «\u00A0%3$s\u00A0».</string>
+    <string name="setup_developer_step_pin">Saisissez votre code PIN si le téléphone le demande.</string>
+    <string name="setup_developer_step_back">Revenez dans JemRec\u00A0: il détecte tout seul que le menu est activé.</string>
+    <string name="setup_developer_worked">Si un message vous parle du mode développeur, c’est que cela a marché.</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">Certains téléphones n’indiquent pas à JemRec que le menu «\u00A0{developer_options}\u00A0» est activé. Si c’est fait et que cette carte est toujours là, appuyez sur «\u00A0Il est déjà activé\u00A0».</string>
+    <string name="setup_developer_are_on">Il est déjà activé</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">Associer JemRec à ce téléphone</string>
+    <string name="setup_pairing_title_debugging">Activer le débogage et associer JemRec</string>
+    <string name="setup_pairing_lost">JemRec n’arrive plus à se connecter via l’option «\u00A0{wireless_debugging}\u00A0». Cela arrive quand son association a été supprimée.</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="one">Android la supprime au bout de %1$s jour, sauf si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec.</item>
+        <item quantity="many">Android la supprime au bout de %1$s de jours, sauf si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec.</item>
+        <item quantity="other">Android la supprime au bout de %1$s jours, sauf si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec.</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">Associez JemRec à nouveau pour enregistrer les appels\u00A0; vos enregistrements et vos réglages ne changent pas.</string>
+    <string name="setup_pairing_text">Android affiche le code d’association dans une petite fenêtre, qui se ferme si vous quittez les paramètres du téléphone. C’est pourquoi vous le saisissez dans la notification de JemRec.</string>
+    <string name="setup_pairing_wifi_first">Connectez-vous d’abord à un réseau Wi-Fi\u00A0: sans Wi-Fi, l’option «\u00A0{wireless_debugging}\u00A0» se désactive.</string>
+    <string name="setup_pairing_one_more_switch">Sur ce téléphone, JemRec ne peut pas terminer la configuration tant qu’une autre option n’est pas activée, elle aussi dans le menu «\u00A0{developer_options}\u00A0»\u00A0: «\u00A0%1$s\u00A0», à la fin de la section des applis (sur les téléphones plus anciens\u00A0: «\u00A0%2$s\u00A0»\u00A0; s’il n’y a que «\u00A0%3$s\u00A0», désactivez cette option). Vous ne la trouvez pas\u00A0? Mettez le téléphone en anglais, activez l’option, puis remettez votre langue. Ensuite, ne touchez plus à cette option.</string>
+    <string name="setup_pairing_notifications_off">Les notifications de JemRec sont désactivées\u00A0: le champ où saisir le code ne peut pas s’afficher. Activez-les d’abord.</string>
+    <string name="setup_pairing_turn_on_notifications">Activer les notifications</string>
+    <string name="setup_pairing_step_open_all">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous, ouvrez «\u00A0{wireless_debugging}\u00A0» (au besoin, cherchez ce nom dans les paramètres), puis appuyez sur «\u00A0{pair_with_code}\u00A0». Laissez ouverte la fenêtre avec le code.</string>
+    <string name="setup_pairing_step_open">Ouvrez «\u00A0{wireless_debugging}\u00A0» et appuyez sur «\u00A0{pair_with_code}\u00A0». Laissez ouverte la fenêtre avec le code.</string>
+    <string name="setup_pairing_step_code">Balayez l’écran de haut en bas, appuyez sur «\u00A0%1$s\u00A0» dans la notification de JemRec, saisissez les six chiffres et envoyez-les.</string>
+    <string name="setup_pairing_step_done">La notification vous dit ensuite quoi faire. Si une option s’est désactivée, réactivez-la\u00A0: JemRec se connecte tout seul, sans nouveau code. Quand la notification disparaît, tout est prêt\u00A0: revenez ici.</string>
+    <string name="setup_pairing_waiting">La notification de JemRec est déjà là. Si vous ne la voyez plus, balayez à nouveau l’écran de haut en bas.</string>
+    <string name="setup_pairing_lasts">Vous ne le ferez qu’une fois\u00A0: le téléphone garde l’association, même après un redémarrage.</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="one">Le téléphone garde l’association pendant %1$s jour, même après un redémarrage. Si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec, il ne l’oublie jamais.</item>
+        <item quantity="many">Le téléphone garde l’association pendant %1$s de jours, même après un redémarrage. Si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec, il ne l’oublie jamais.</item>
+        <item quantity="other">Le téléphone garde l’association pendant %1$s jours, même après un redémarrage. Si «\u00A0%2$s\u00A0» est activé dans les paramètres de JemRec, il ne l’oublie jamais.</item>
+    </plurals>
+    <string name="setup_pairing_show_again">Afficher à nouveau le champ de saisie du code</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous et cherchez «\u00A0{developer_options}\u00A0». Ce menu se trouve en général dans «\u00A0%2$s\u00A0».</string>
+    <string name="setup_step_developer_under_either">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous et cherchez «\u00A0{developer_options}\u00A0». Ce menu se trouve en général dans «\u00A0%2$s\u00A0» ou «\u00A0%3$s\u00A0».</string>
+    <string name="setup_step_developer_top">Appuyez sur «\u00A0%1$s\u00A0» ci-dessous et cherchez «\u00A0{developer_options}\u00A0». Ce menu se trouve en général dans la liste principale des paramètres.</string>
+    <string name="setup_step_developer_missing">Vous ne le trouvez pas\u00A0? Il faut d’abord l’activer\u00A0: ouvrez «\u00A0{about_phone}\u00A0», puis appuyez sept fois sur «\u00A0{build_number}\u00A0».</string>
+    <string name="setup_step_both_off">Activez les options «\u00A0{usb_debugging}\u00A0» et «\u00A0{wireless_debugging}\u00A0»\u00A0: les deux, dans l’ordre que vous voulez. Aucun câble n’est nécessaire.</string>
+    <string name="setup_step_usb_off">Activez aussi l’option «\u00A0{usb_debugging}\u00A0». L’autre, «\u00A0{wireless_debugging}\u00A0», est déjà activée. Aucun câble n’est nécessaire.</string>
+    <string name="setup_step_wireless_off_usb_unknown">Activez l’option «\u00A0{wireless_debugging}\u00A0», et aussi «\u00A0{usb_debugging}\u00A0» si ce n’est pas encore fait, dans l’ordre que vous voulez. Aucun câble n’est nécessaire.</string>
+    <string name="setup_step_usb_unknown">Vérifiez que l’option «\u00A0{usb_debugging}\u00A0» est activée elle aussi. L’autre, «\u00A0{wireless_debugging}\u00A0», l’est déjà. Aucun câble n’est nécessaire.</string>
+    <string name="setup_step_wireless_off">Activez aussi l’option «\u00A0{wireless_debugging}\u00A0». L’autre, «\u00A0{usb_debugging}\u00A0», est déjà activée.</string>
+    <string name="setup_step_looks_on">Si une option semble déjà activée, désactivez-la et réactivez-la une fois.</string>
+    <string name="setup_step_usb_goes_off">Certains téléphones désactivent l’option «\u00A0{usb_debugging}\u00A0» chaque fois que le menu «\u00A0{developer_options}\u00A0» s’ouvre. Si vous la trouvez désactivée en revenant dans ce menu, réactivez-la.</string>
+    <string name="setup_step_allow_network">Si Android vous demande d’autoriser ce réseau, cochez «\u00A0%1$s\u00A0».</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">Finir de connecter JemRec</string>
+    <string name="setup_connect_text">JemRec est déjà associé\u00A0: il lui suffit de se connecter une fois à ce téléphone. Vous n’aurez pas à l’associer à nouveau.</string>
+    <string name="setup_connect_step_stay">Restez quelques secondes dans les paramètres du téléphone, le temps que JemRec se connecte, puis revenez ici.</string>
+    <string name="setup_connect_refused">L’option «\u00A0{wireless_debugging}\u00A0» est activée, mais JemRec ne peut pas se connecter. Cela arrive quand son association a été supprimée. Associez JemRec à nouveau\u00A0; vous ne perdez rien d’autre.</string>
+    <string name="setup_connect_nothing_answers">Les deux options sont activées, mais «\u00A0{wireless_debugging}\u00A0» ne répond pas sur ce téléphone.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">L’option «\u00A0{wireless_debugging}\u00A0» est activée, mais rien ne répond sur ce téléphone.</string>
+    <string name="setup_connect_unproved">Les deux options sont activées et JemRec a reçu une réponse par «\u00A0{wireless_debugging}\u00A0», mais il n’a pas pu vérifier qu’elle vient de ce téléphone.</string>
+    <string name="setup_connect_unproved_usb_unknown">L’option «\u00A0{wireless_debugging}\u00A0» est activée et JemRec a reçu une réponse, mais il n’a pas pu vérifier qu’elle vient de ce téléphone.</string>
+    <string name="setup_connect_off_and_on">Dans les paramètres du téléphone, désactivez puis réactivez l’option «\u00A0{wireless_debugging}\u00A0». JemRec se connecte à ce moment-là. Revenez ensuite ici.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">Dans les paramètres du téléphone, désactivez puis réactivez l’option «\u00A0{wireless_debugging}\u00A0», et vérifiez que l’option «\u00A0{usb_debugging}\u00A0» est activée. JemRec se connecte à ce moment-là. Revenez ensuite ici.</string>
+    <string name="setup_connect_not_reached">Les deux options sont activées, mais JemRec n’a pas pu se connecter à ce téléphone cette fois-ci. Appuyez sur «\u00A0%1$s\u00A0».</string>
+    <string name="setup_connect_not_reached_usb_unknown">L’option «\u00A0{wireless_debugging}\u00A0» est activée, mais JemRec n’a pas pu se connecter à ce téléphone cette fois-ci. Vérifiez que l’option «\u00A0{usb_debugging}\u00A0» est activée elle aussi, puis appuyez sur «\u00A0%1$s\u00A0».</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">Presque terminé</string>
+    <string name="setup_finish_text">JemRec est associé et démarre maintenant l’enregistreur. Cela prend quelques secondes, et vous n’avez plus rien à faire.</string>
+    <string name="setup_finish_failed">JemRec est associé, mais l’enregistreur n’a pas pu démarrer\u00A0: %1$s</string>
+    <string name="setup_finish_unknown">un problème est survenu</string>
+    <string name="setup_finish_lost_connection">JemRec a perdu la connexion avec ce téléphone (%1$s). Vérifiez que l’option «\u00A0{wireless_debugging}\u00A0» est toujours activée, puis appuyez sur «\u00A0%2$s\u00A0».</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">Association</string>
+    <string name="setup_pairing_notification_title">JemRec\u00A0: association</string>
+    <string name="setup_pairing_notification_short">Ouvrez la fenêtre avec le code, puis saisissez-le ici.</string>
+    <string name="setup_pairing_notification_text">Dans les paramètres du téléphone, ouvrez «\u00A0{wireless_debugging}\u00A0» et appuyez sur «\u00A0{pair_with_code}\u00A0». Puis, sans fermer la fenêtre avec le code, rouvrez le volet des notifications et saisissez les six chiffres ici.</string>
+    <string name="setup_pairing_code_hint">Code à 6 chiffres</string>
+    <string name="setup_enter_code">Saisir le code</string>
+    <string name="setup_pairing_under_way">Association en cours…</string>
+    <string name="setup_pairing_not_six_digits">Le code doit comporter six chiffres. Saisissez-le à nouveau.</string>
+    <string name="setup_pairing_no_dialog">La fenêtre avec le code est introuvable. Ouvrez-la dans les paramètres du téléphone, puis appuyez à nouveau sur «\u00A0%1$s\u00A0».</string>
+    <string name="setup_pairing_failed">L’association a échoué. Rouvrez la fenêtre pour obtenir un nouveau code, puis saisissez-le.</string>
+    <string name="setup_pairing_timed_out">L’association a pris trop de temps. Rouvrez la fenêtre pour obtenir un nouveau code, puis saisissez-le.</string>
+    <string name="setup_pairing_connect_timed_out">JemRec est associé\u00A0! Mais il n’a pas pu se connecter à temps. Rouvrez-le pour terminer\u00A0: il vous dira quelle option activer. Inutile de l’associer à nouveau.</string>
+    <string name="setup_pairing_finish_timed_out">JemRec est associé, mais la configuration ne s’est pas terminée à temps. Rouvrez-le\u00A0: elle se terminera toute seule. Inutile de l’associer à nouveau.</string>
+    <string name="setup_pairing_wrong">Un problème est survenu\u00A0: %1$s</string>
+    <string name="setup_pairing_starting_recorder">JemRec est associé. Démarrage de l’enregistreur…</string>
+    <string name="setup_pairing_recorder_failed">JemRec est associé, mais l’enregistreur n’a pas démarré. Rouvrez JemRec\u00A0: la configuration se terminera toute seule.</string>
+    <string name="setup_pairing_both_off">JemRec est associé\u00A0! Dans le menu «\u00A0{developer_options}\u00A0», activez les options «\u00A0{usb_debugging}\u00A0» et «\u00A0{wireless_debugging}\u00A0», dans l’ordre que vous voulez. JemRec se connectera dès que les deux seront activées.</string>
+    <string name="setup_pairing_usb_off">JemRec est associé\u00A0! L’option «\u00A0{usb_debugging}\u00A0» s’est désactivée toute seule\u00A0: réactivez-la (quelques lignes au-dessus de «\u00A0{wireless_debugging}\u00A0»). En attendant, JemRec se connecte…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">JemRec est associé\u00A0! L’option «\u00A0{wireless_debugging}\u00A0» est désactivée\u00A0: réactivez-la, et aussi «\u00A0{usb_debugging}\u00A0» si nécessaire. JemRec se connectera aussitôt.</string>
+    <string name="setup_pairing_wireless_off">JemRec est associé\u00A0! L’option «\u00A0{wireless_debugging}\u00A0» s’est désactivée toute seule\u00A0: réactivez-la. JemRec se connectera aussitôt.</string>
+    <string name="setup_pairing_connecting">JemRec est associé. Connexion…</string>
+    <string name="setup_pairing_connecting_usb_unknown">JemRec est associé. Connexion… Si cela dure, vérifiez que l’option «\u00A0{usb_debugging}\u00A0» est activée elle aussi.</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">regardez vos notifications\u00A0: vous pouvez y saisir le code</string>
+    <string name="setup_log_recorder_started">enregistreur démarré</string>
+    <string name="setup_log_not_finished">la configuration n’a pas pu se terminer\u00A0: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">l’enregistreur n’a pas pu démarrer\u00A0: il lui faut du Wi-Fi pendant quelques secondes, ou l’option «\u00A0Démarrer sans Wi-Fi\u00A0»</string>
+    <string name="phone_not_started_network">l’enregistreur n’a pas pu démarrer\u00A0: Android n’a pas autorisé l’option «\u00A0{wireless_debugging}\u00A0» sur ce réseau Wi-Fi</string>
+    <string name="phone_not_started_connect">l’enregistreur n’a pas pu démarrer\u00A0: JemRec ne peut pas se connecter via l’option «\u00A0{wireless_debugging}\u00A0»\u00A0; son association a peut-être été supprimée</string>
+    <string name="phone_not_started_other">l’enregistreur n’a pas pu démarrer sur ce réseau</string>
+    <string name="phone_not_started_off">l’enregistreur n’a pas pu démarrer\u00A0: JemRec est désactivé, ou la configuration n’est pas terminée</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec n’enregistre pas les appels</string>
+    <string name="phone_down_wifi">Les appels ne sont pas enregistrés. Connectez le téléphone au Wi-Fi pendant quelques secondes\u00A0: n’importe quel réseau convient, même sans accès à Internet. JemRec redémarre tout seul.</string>
+    <string name="phone_down_network">Android n’a pas autorisé l’option «\u00A0{wireless_debugging}\u00A0» sur ce réseau Wi-Fi, et JemRec en a besoin quelques secondes pour redémarrer l’enregistreur. Appuyez sur «\u00A0%1$s\u00A0», cochez «\u00A0%2$s\u00A0», puis appuyez sur «\u00A0%3$s\u00A0».</string>
+    <string name="phone_down_allow_wifi">Autoriser ce réseau</string>
+    <string name="phone_down_connect">JemRec ne peut pas se connecter via l’option «\u00A0{wireless_debugging}\u00A0». Le téléphone a peut-être oublié l’association de JemRec. L’associer à nouveau prend une minute.</string>
+    <string name="phone_down_other">JemRec n’a pas pu redémarrer l’enregistreur sur ce réseau. Ouvrez JemRec, ou essayez un autre réseau Wi-Fi.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec est toujours désactivé</string>
+    <string name="phone_off_turn_on">Activer</string>
+    <string name="phone_off_calls">Les appels ne sont pas enregistrés.</string>
+    <string name="phone_off_answering">Le répondeur est désactivé lui aussi.</string>
+    <string name="phone_off_needs_wifi">Pour activer JemRec, il faut du Wi-Fi.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec a été arrêté en arrière-plan</string>
+    <string name="phone_stopped_text">Ce téléphone a arrêté JemRec en arrière-plan\u00A0: des appels risquent de ne pas être enregistrés.</string>
+    <string name="phone_held_back_title">JemRec a été bloqué en arrière-plan</string>
+    <string name="phone_held_back_text">Ce téléphone a empêché JemRec de redémarrer l’enregistreur pendant environ %1$s\u00A0min\u00A0: il se peut qu’un appel n’ait pas été enregistré.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">Utilisation de la batterie\u00A0: «\u00A0{restricted}\u00A0»</string>
+    <string name="phone_battery_ask_first_none">Avec le réglage de batterie «\u00A0{restricted}\u00A0», Android n’autorise pas JemRec à fonctionner en arrière-plan. Si l’enregistreur s’arrête, il risque de rester arrêté tant que vous n’ouvrez pas JemRec, et les appels ne sont alors pas enregistrés. De plus, JemRec ne peut jamais vous demander s’il faut enregistrer un appel\u00A0: aucun n’est donc enregistré.</string>
+    <string name="phone_battery_ask_first_some">Avec le réglage de batterie «\u00A0{restricted}\u00A0», Android n’autorise pas JemRec à fonctionner en arrière-plan. Si l’enregistreur s’arrête, il risque de rester arrêté tant que vous n’ouvrez pas JemRec, et les appels ne sont alors pas enregistrés. De plus, si JemRec ne peut pas vous demander s’il faut enregistrer un appel, cet appel n’est pas enregistré.</string>
+    <string name="phone_battery_every_call">Avec le réglage de batterie «\u00A0{restricted}\u00A0», Android n’autorise pas JemRec à fonctionner en arrière-plan. Si l’enregistreur s’arrête, il risque de rester arrêté tant que vous n’ouvrez pas JemRec, et les appels ne sont alors pas enregistrés. De plus, les appels ne sont sauvegardés que lorsque vous ouvrez JemRec.</string>
+    <string name="phone_battery_some_calls">Avec le réglage de batterie «\u00A0{restricted}\u00A0», Android n’autorise pas JemRec à fonctionner en arrière-plan. Si l’enregistreur s’arrête, il risque de rester arrêté tant que vous n’ouvrez pas JemRec, et les appels ne sont alors pas enregistrés. De plus, certains appels ne sont sauvegardés que lorsque vous ouvrez JemRec.</string>
+    <string name="phone_battery_no_calls">Avec le réglage de batterie «\u00A0{restricted}\u00A0», Android n’autorise pas JemRec à fonctionner en arrière-plan. Si l’enregistreur s’arrête, il risque de rester arrêté tant que vous n’ouvrez pas JemRec.</string>
+    <string name="phone_battery_do">Autorisez JemRec à fonctionner en arrière-plan\u00A0: ouvrez «\u00A0{app_info}\u00A0», puis la page de la batterie.</string>
+    <string name="phone_battery_open">Ouvrir «\u00A0{app_info}\u00A0»</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">Verrouiller le téléphone arrête l’enregistreur</string>
+    <string name="phone_usb_set">Choisir «\u00A0{no_data_transfer}\u00A0»</string>
+    <string name="phone_usb_text">Dans le menu «\u00A0{developer_options}\u00A0», le réglage «\u00A0{default_usb}\u00A0» est sur «\u00A0%1$s\u00A0». Comme le téléphone a un verrouillage de l’écran, Android change alors de mode USB chaque fois que vous le verrouillez ou le déverrouillez. Cela arrête à chaque fois l’enregistreur de JemRec, qui risque de rester arrêté tant que vous n’ouvrez pas JemRec. Quand le téléphone est verrouillé, des appels peuvent ne pas être enregistrés, et le verrouiller pendant un appel coupe l’enregistrement. Avec «\u00A0{no_data_transfer}\u00A0», un ordinateur ne fait que charger le téléphone, tant que vous ne choisissez pas «\u00A0{file_transfer}\u00A0» dans la notification USB.</string>
+    <string name="phone_usb_by_hand">Pour le régler vous-même\u00A0: «\u00A0{developer_options}\u00A0», «\u00A0{default_usb}\u00A0», «\u00A0{no_data_transfer}\u00A0».</string>
+    <string name="phone_usb_short">Le réglage «\u00A0{default_usb}\u00A0» est sur «\u00A0%1$s\u00A0»\u00A0: des appels peuvent ne pas être enregistrés quand le téléphone est verrouillé.</string>
+    <string name="phone_usb_mode_other">transfert de données</string>
+    <string name="phone_usb_setting">Le réglage «\u00A0{default_usb}\u00A0» passe à «\u00A0{no_data_transfer}\u00A0»</string>
+    <string name="phone_usb_already">Le réglage «\u00A0{default_usb}\u00A0» est déjà sur «\u00A0{no_data_transfer}\u00A0»</string>
+    <string name="phone_usb_busy">Impossible pendant un appel ou la sauvegarde d’un enregistrement\u00A0: réessayez dans un instant</string>
+    <string name="phone_usb_not_changed">JemRec n’a pas pu changer ce réglage\u00A0: ouvrez «\u00A0{developer_options}\u00A0», puis «\u00A0{default_usb}\u00A0»</string>
+    <string name="phone_usb_no_answer">L’enregistreur de JemRec n’a pas répondu\u00A0: réessayez dans un instant</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android n’a pas permis à JemRec de modifier les paramètres de débogage.</string>
+    <string name="phone_grant_not_given">Android a refusé à JemRec l’autorisation de modifier les paramètres de débogage, sans dire pourquoi.</string>
+    <string name="phone_grant_one_more_switch">Sur ce téléphone, il faut d’abord activer une autre option. Dans le menu «\u00A0{developer_options}\u00A0», activez «\u00A0%1$s\u00A0», à la fin de la section des applis (sur les téléphones plus anciens\u00A0: «\u00A0%2$s\u00A0»\u00A0; s’il n’y a que «\u00A0%3$s\u00A0», désactivez cette option). Vous ne la trouvez pas\u00A0? Mettez le téléphone en anglais, activez l’option, puis remettez votre langue. Appuyez ensuite sur «\u00A0%4$s\u00A0», et ne touchez plus à cette option.</string>
+    <string name="phone_grant_restart">L’option nécessaire du menu «\u00A0{developer_options}\u00A0» est déjà bien réglée\u00A0: redémarrez le téléphone, connectez-vous au Wi-Fi, ouvrez JemRec, puis appuyez sur «\u00A0%1$s\u00A0».</string>
+    <string name="phone_grant_xiaomi">Activez «\u00A0%1$s\u00A0» dans le menu «\u00A0{developer_options}\u00A0», puis appuyez sur «\u00A0%2$s\u00A0».</string>
+    <string name="phone_grant_any_phone">Certains téléphones ont une option pour cela dans le menu «\u00A0{developer_options}\u00A0»\u00A0: «\u00A0%1$s\u00A0» ou «\u00A0%2$s\u00A0» chez OPPO, OnePlus et realme, «\u00A0%3$s\u00A0» chez Xiaomi. Activez celle de ce téléphone, puis appuyez sur «\u00A0%4$s\u00A0».</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">Cherchez JemRec et activez-le\u00A0: l’appli est alors protégée.</string>
+    <string name="phone_startup_do_manually">Cherchez JemRec, choisissez «\u00A0%1$s\u00A0» et laissez activées toutes les options affichées.</string>
+    <string name="phone_startup_do_switch">Cherchez JemRec et activez l’interrupteur à côté de son nom.</string>
+    <string name="phone_startup_do_never_sleeping">Ouvrez «\u00A0%1$s\u00A0», puis «\u00A0%2$s\u00A0», et ajoutez JemRec.</string>
+    <string name="phone_startup_do_any">Cherchez JemRec et autorisez-le à démarrer et à fonctionner en arrière-plan.</string>
+    <string name="phone_startup_screen">Paramètres de démarrage</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">Lancement de l’application</string>
+    <string name="phone_menu_manage_manually">Gérer manuellement</string>
+    <string name="phone_menu_system_updates">Système et mises à jour</string>
+    <string name="phone_menu_autostart">Démarrage automatique en arrière-plan</string>
+    <string name="phone_menu_additional_xiaomi">Paramètres supplémentaires</string>
+    <string name="phone_menu_usb_debugging_security">Débogage USB (Paramètres de sécurité)</string>
+    <string name="phone_menu_os_version">Version de l’OS</string>
+    <string name="phone_menu_startup_manager">Gestionnaire de démarrage (Startup manager)</string>
+    <string name="phone_menu_system_updates_oppo">Système et mise à jour (System &amp; update)</string>
+    <string name="phone_menu_additional_oppo">Paramètres supplémentaires</string>
+    <string name="phone_menu_system_optimization">Désactiver l’optimisation du système (Disable system optimization)</string>
+    <string name="phone_menu_disable_monitoring">Désactiver la surveillance des autorisations (Disable permission monitoring)</string>
+    <string name="phone_menu_monitoring">Surveillance des autorisations (Permission monitoring)</string>
+    <string name="phone_menu_version">Version</string>
+    <string name="phone_menu_background_startup">Démarrage en arrière-plan (Background start-up)</string>
+    <string name="phone_menu_battery">Batterie</string>
+    <string name="phone_menu_background_limits">Limites d’utilisation en arrière-plan</string>
+    <string name="phone_menu_never_sleeping">Apps jamais mises en veille auto</string>
+    <string name="phone_menu_software_information">Informations logicielles</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">Autoriser</string>
+    <string name="phone_menu_always_allow">Toujours autoriser</string>
+    <string name="phone_menu_always_allow_network">Toujours autoriser sur ce réseau</string>
+    <string name="phone_menu_use_folder">Utiliser ce dossier</string>
+</resources>

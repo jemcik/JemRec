@@ -1,0 +1,11 @@
+1.27: JemRec auf Deutsch.
+
+Ist dein Handy auf Deutsch, dann auch JemRec: alle Bildschirme, Benachrichtigungen und Meldungen, mit den Menünamen deines Handys.
+
+Android 13, 14: Ein Ton im falschen Moment hält den Anrufbeantworter nicht mehr ab und verdeckt keinen laufenden Anruf.
+
+OPPO, OnePlus, realme: Die Einrichtung nennt beide möglichen Menüs für Entwickleroptionen.
+
+Englisch? JemRec: Einstellungen, Sprache (ab Android 13). Android 12 folgt dem Handy.
+
+Klingt etwas falsch? Sag es auf GitHub.

@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Setelan</string>
+    <string name="home_record_switch">Rekam panggilan</string>
+    <string name="home_tab_recordings">Rekaman</string>
+    <string name="home_tab_calls">Panggilan</string>
+    <plurals name="list_recordings">
+        <item quantity="other">%1$s rekaman</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="other">%1$s panggilan</item>
+    </plurals>
+    <string name="home_delete_one_title">Hapus rekaman ini?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="other">Hapus %1$s rekaman?</item>
+    </plurals>
+    <string name="home_delete_one_text">Rekaman akan dipindahkan ke “Baru dihapus” di Setelan dan dapat dipulihkan selama %1$s hari.</string>
+    <string name="home_delete_many_text">%1$s rekaman ini akan dipindahkan ke “Baru dihapus” di Setelan dan dapat dipulihkan selama %2$s hari.</string>
+    <string name="home_delete_yes">Hapus</string>
+    <string name="home_cancel">Batal</string>
+    <string name="home_who_called_title">Tampilkan nama penelepon</string>
+    <string name="home_who_called_text">JemRec dapat menampilkan nama dan foto kontak di setiap rekaman, atau nomornya jika tidak ada di kontak Anda. Untuk itu, JemRec perlu izin membaca log panggilan (untuk nama) dan kontak (untuk foto). Dari log panggilan, JemRec juga bisa memberi tahu Anda jika ada panggilan yang tidak direkam.\n\nTidak ada hal lain yang berubah, dan Anda boleh menolak salah satu atau keduanya.</string>
+    <string name="home_who_called_allow">Izinkan</string>
+    <string name="home_select_cancel">Batalkan pilihan</string>
+    <string name="home_select_title">Pilih rekaman</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$s dipilih</item>
+    </plurals>
+    <string name="home_select_all">Pilih semua</string>
+    <string name="home_keep_stop_selected">Batalkan simpan permanen</string>
+    <string name="home_keep_selected">Simpan permanen yang dipilih</string>
+    <string name="home_delete_selected">Hapus yang dipilih</string>
+    <string name="home_empty_title">Belum ada rekaman</string>
+    <string name="home_empty_before">Jika sebelumnya JemRec pernah diinstal, rekaman lamanya masih tersimpan di ponsel ini.</string>
+    <string name="home_empty_allow">Izinkan</string>
+    <string name="home_no_match_messages">Tidak ada pesan yang cocok.</string>
+    <string name="home_no_match_kept">Tidak ada yang cocok di antara rekaman yang disimpan permanen.</string>
+    <string name="home_no_match_starred">Tidak ada rekaman kontak favorit yang cocok.</string>
+    <string name="home_no_match">Tidak ada rekaman yang cocok dengan pencarian atau filter Anda.</string>
+    <string name="home_select_tip">Untuk memilih rekaman, ketuk foto kontaknya atau tekan lama rekamannya</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Notifikasi nonaktif</string>
+    <string name="home_notify_off_nothing">JemRec tidak dapat memberi tahu Anda apa pun, bahkan saat JemRec terhenti.</string>
+    <string name="home_notify_off_ask">Dalam mode “Tanya dulu”, JemRec bertanya lewat notifikasi apakah sebuah panggilan perlu direkam. Selama notifikasi JemRec nonaktif, tidak ada panggilan yang direkam, dan JemRec tidak dapat memberi tahu Anda jika perekaman terhenti.</string>
+    <string name="home_notify_off_ask_button">JemRec tetap bertanya lewat tombol di layar panggilan, tetapi tidak dapat memberi tahu Anda apa pun, baik saat panggilan selesai direkam maupun saat perekaman terhenti.</string>
+    <string name="home_notify_off_auto">JemRec tetap merekam panggilan, tetapi tidak dapat memberi tahu Anda apa pun, baik saat panggilan selesai direkam maupun saat perekaman terhenti.</string>
+    <string name="home_notify_ask_off_title">“Tanya dulu” tidak berfungsi</string>
+    <string name="home_notify_ask_off_text">Pertanyaan “Rekam panggilan ini?” muncul sebagai notifikasi, dan notifikasi itu nonaktif di setelan Android. Karena itu, tidak ada panggilan yang direkam.</string>
+    <string name="home_notify_ask_quiet_title">Pertanyaan “Tanya dulu” tidak muncul di layar</string>
+    <string name="home_notify_ask_quiet_text">Di setelan Android, “Rekam panggilan ini?” diatur agar tidak muncul sebagai pop-up. Saat ada panggilan, pertanyaan ini hanya ada di panel notifikasi dan mudah terlewat. Panggilan tidak direkam jika Anda tidak menjawab pertanyaan ini.</string>
+    <string name="home_notify_ask_brief_title">Pertanyaan “Tanya dulu” cepat hilang</string>
+    <string name="home_notify_ask_brief_text">Notifikasi layar penuh JemRec nonaktif di setelan Android. Saat ada panggilan, “Rekam panggilan ini?” hanya tampil selama satu menit, bukan sampai Anda menjawabnya. Setelah itu, pertanyaan ini hanya ada di panel notifikasi dan mudah terlewat.</string>
+    <string name="home_notify_problems_title">Notifikasi “Masalah perekaman” nonaktif</string>
+    <string name="home_notify_problems_text">Jika ada panggilan yang tidak direkam atau perekaman terhenti, JemRec tidak dapat memberi tahu Anda: notifikasi “Masalah perekaman” nonaktif di setelan Android.</string>
+    <string name="home_notify_turn_on">Aktifkan</string>
+    <string name="home_battery_open">Buka {app_info}</string>
+    <string name="home_folder_lost_title">Folder rekaman Anda tidak dapat diakses</string>
+    <string name="home_folder_lost_named">JemRec tidak dapat lagi mengakses %1$s, folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Sampai Anda memilihnya lagi, rekaman baru disimpan ke folder default (Recordings), dan rekaman di folder pilihan Anda tidak tampil di sini.</string>
+    <string name="home_folder_lost_text">JemRec tidak dapat lagi mengakses folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Sampai Anda memilihnya lagi, rekaman baru disimpan ke folder default (Recordings), dan rekaman di folder pilihan Anda tidak tampil di sini.</string>
+    <string name="home_folder_lost_honor">Aplikasi Telepon Honor hanya memutar rekaman yang ada di folder Sounds/CallRecord.</string>
+    <string name="home_folder_lost_choose">Pilih lagi</string>
+    <string name="home_folder_lost_standard">Gunakan folder default</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Siap merekam</string>
+    <string name="header_memo_starting">Memulai…</string>
+    <string name="header_memo_checking">Memeriksa…</string>
+    <string name="header_memo_off">Nonaktif</string>
+    <string name="header_memo_cannot">Tidak bisa merekam</string>
+    <string name="header_memo_switch_on">Ketuk tombol untuk merekam</string>
+    <string name="header_memo_needs_wifi">Debug nonaktif · perlu Wi-Fi</string>
+    <string name="header_memo_allow_wifi">Izinkan debug di Wi-Fi ini</string>
+    <string name="header_memo_join_wifi">Hubungkan ke Wi-Fi agar aktif lagi</string>
+    <string name="header_memo_pair">Ketuk: sambungkan ulang</string>
+    <string name="header_memo_start_again">Ketuk: jalankan lagi perekam</string>
+    <string name="header_memo_notifications">Ketuk: aktifkan notifikasi</string>
+    <string name="header_memo_battery">Baterai {restricted} · ketuk: ubah</string>
+    <string name="header_memo_choose_calls">Tak ada yang direkam · ketuk: pilih</string>
+    <string name="header_memo_automatic">Otomatis</string>
+    <string name="header_memo_asks">Tanya dulu</string>
+    <string name="header_memo_messages_only">Hanya pesan</string>
+    <string name="header_memo_messengers_only">Hanya chat</string>
+    <string name="header_memo_asks_messengers">Hanya chat, tanya dulu</string>
+    <string name="header_memo_answering_on">Mesin penjawab aktif</string>
+    <string name="header_memo_messengers_on">Panggilan aplikasi chat direkam</string>
+    <string name="header_memo_auto_delete">Hapus otomatis setelah %1$s</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">SIAP REKAM</string>
+    <string name="header_deck_starting">MEMULAI</string>
+    <string name="header_deck_checking">MEMERIKSA</string>
+    <string name="header_deck_off">NONAKTIF</string>
+    <string name="header_deck_cannot">TAK BISA REKAM</string>
+    <string name="header_deck_switch_on">TEKAN REC UNTUK MEREKAM</string>
+    <string name="header_deck_needs_wifi">DEBUG NONAKTIF · PERLU WI-FI</string>
+    <string name="header_deck_allow_wifi">KETUK: IZINKAN WI-FI INI</string>
+    <string name="header_deck_join_wifi">HUBUNGKAN WI-FI AGAR AKTIF</string>
+    <string name="header_deck_pair">KETUK: SAMBUNGKAN ULANG</string>
+    <string name="header_deck_start_again">KETUK: JALANKAN LAGI PEREKAM</string>
+    <string name="header_deck_notifications">KETUK: AKTIFKAN NOTIFIKASI</string>
+    <string name="header_deck_battery">KETUK: UBAH SETELAN BATERAI</string>
+    <string name="header_deck_choose_calls">PANGGILAN NONAKTIF · PILIH</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">KETUK TOMBOL UNTUK MEREKAM</string>
+    <string name="header_multi_needs_wifi">DEBUG NONAKTIF · PERLU WI-FI</string>
+    <string name="header_multi_allow_wifi">KETUK: IZINKAN WI-FI INI</string>
+    <string name="header_multi_join_wifi">HUBUNGKAN WI-FI AGAR AKTIF</string>
+    <string name="header_multi_pair">KETUK: SAMBUNGKAN ULANG</string>
+    <string name="header_multi_start_again">KETUK: JALANKAN LAGI PEREKAM</string>
+    <string name="header_multi_notifications">KETUK: AKTIFKAN NOTIFIKASI</string>
+    <string name="header_multi_battery">KETUK: UBAH SETELAN BATERAI</string>
+    <string name="header_multi_choose_calls">PANGGILAN NONAKTIF · PILIH</string>
+    <string name="header_multi_ready">SIAP</string>
+    <string name="header_multi_starting">MEMULAI</string>
+    <string name="header_multi_checking">MEMERIKSA</string>
+    <string name="header_multi_off">NONAKTIF</string>
+    <string name="header_multi_no_calls">BELUM DIPILIH</string>
+    <string name="header_multi_cannot_ask">TAK BISA BERTANYA</string>
+    <string name="header_multi_no_link">PEREKAM TERHENTI</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">AUTO</string>
+    <string name="header_mark_ask">TANYA</string>
+    <string name="header_mark_answering_only">PESAN SAJA</string>
+    <string name="header_mark_answering">PESAN</string>
+    <string name="header_mark_messengers_only">CHAT SAJA</string>
+    <string name="header_mark_messengers">CHAT</string>
+    <string name="header_mark_delete_after">%1$s</string>
+    <string name="header_mark_delete">HAPUS</string>
+    <string name="header_mark_months">6 BLN</string>
+    <string name="header_mark_year">1 THN</string>
+    <string name="header_mark_days">%1$s HR</string>
+    <string name="header_short_months">6 bln</string>
+    <string name="header_short_year">1 thn</string>
+    <string name="header_short_days">%1$s hr</string>
+    <string name="header_months">6 bulan</string>
+    <string name="header_year">1 tahun</string>
+    <plurals name="header_days">
+        <item quantity="other">%1$s hari</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Izinkan proses debug di Wi-Fi ini</string>
+    <string name="header_tap_pair">Sambungkan ulang</string>
+    <string name="header_tap_start_again">Jalankan lagi perekam</string>
+    <string name="header_tap_notifications">Aktifkan notifikasi</string>
+    <string name="header_tap_battery">Buka “{app_info}”</string>
+    <string name="header_tap_choose_calls">Pilih panggilan yang direkam</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">Nonaktif, dan proses debug juga nonaktif. Panggilan tidak direkam; JemRec perlu Wi-Fi untuk diaktifkan.</string>
+    <string name="header_say_off_debugging">Nonaktif, dan proses debug juga nonaktif. Panggilan tidak direkam.</string>
+    <string name="header_say_off">Nonaktif. Panggilan tidak direkam.</string>
+    <string name="header_say_starting">Memulai.</string>
+    <string name="header_say_checking">Memeriksa.</string>
+    <string name="header_say_auto">Siap merekam. Panggilan direkam otomatis.</string>
+    <string name="header_say_asks">Siap merekam. JemRec bertanya dulu pada setiap panggilan.</string>
+    <string name="header_say_messages">Siap menerima pesan. Panggilan tidak direkam.</string>
+    <string name="header_say_messengers_auto">Siap merekam. Hanya panggilan aplikasi chat, secara otomatis.</string>
+    <string name="header_say_messengers_ask">Siap merekam. Hanya panggilan aplikasi chat, dan JemRec bertanya dulu pada setiap panggilan.</string>
+    <string name="header_say_choose_calls">Tidak bisa merekam. Perekaman panggilan telepon dan panggilan aplikasi chat nonaktif.</string>
+    <string name="header_say_allow_wifi">Tidak bisa merekam. Android belum mengizinkan proses debug di Wi-Fi ini.</string>
+    <string name="header_say_pair">Tidak bisa merekam. JemRec tidak dapat terhubung ke “{wireless_debugging}”; sambungkan ulang.</string>
+    <string name="header_say_start_again">Tidak bisa merekam. Perekam tidak berjalan; jalankan lagi.</string>
+    <string name="header_say_notifications">Tidak bisa merekam. Dalam mode “Tanya dulu”, JemRec bertanya lewat notifikasi, tetapi notifikasi itu nonaktif.</string>
+    <string name="header_say_battery">Tidak bisa merekam. Penggunaan baterai “{restricted}”, jadi “Tanya dulu” tidak berfungsi.</string>
+    <string name="header_say_join_wifi">Tidak bisa merekam. Hubungkan ponsel ke Wi-Fi mana pun; JemRec akan otomatis aktif lagi.</string>
+    <string name="header_say_answering_on">Mesin penjawab aktif.</string>
+    <string name="header_say_messengers_on">Panggilan aplikasi chat direkam.</string>
+    <string name="header_say_delete_on">Hapus otomatis aktif: setelah %1$s.</string>
+    <string name="header_say_all_on">Yang aktif: %1$s.</string>
+    <string name="header_say_answering">mesin penjawab</string>
+    <string name="header_say_messengers">perekaman panggilan aplikasi chat</string>
+    <string name="header_say_delete">hapus otomatis setelah %1$s</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Siapa yang direkam</string>
+    <string name="title_messenger_calls">Panggilan aplikasi chat</string>
+    <string name="title_diagnostics">Diagnostik</string>
+    <string name="title_answering_machine">Mesin penjawab</string>
+    <string name="title_recently_deleted">Baru dihapus</string>
+    <string name="title_theme">Tema</string>
+    <string name="title_when_off">Saat JemRec nonaktif</string>
+    <string name="title_settings_file">Ekspor &amp; impor setelan</string>
+    <string name="title_settings">Setelan</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec tidak dapat mengakses folder tempat rekaman ini disimpan</string>
+    <string name="list_recording_gone">rekaman ini sudah tidak ada</string>
+    <string name="pick_no_app_folder">Tidak ada aplikasi untuk memilih folder di ponsel ini.</string>
+    <string name="pick_no_app_contact">Tidak ada aplikasi untuk memilih kontak di ponsel ini.</string>
+    <string name="pick_no_app_file">Tidak ada aplikasi untuk memilih file di ponsel ini.</string>
+    <string name="pick_no_app_place">Tidak ada aplikasi untuk memilih tempat menyimpan file di ponsel ini.</string>
+    <string name="list_cannot_play">rekaman ini tidak dapat diputar</string>
+    <string name="list_not_during_call">rekaman tidak dapat diputar saat ada panggilan</string>
+    <string name="list_not_during_greeting">rekaman tidak dapat diputar saat salam Anda sedang direkam</string>
+    <string name="list_cannot_prepare_share">rekaman ini tidak dapat disiapkan untuk dibagikan</string>
+    <string name="list_share_title">Bagikan rekaman</string>
+    <string name="list_cannot_share">rekaman ini tidak dapat dibagikan</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Bagikan sebagai</string>
+    <string name="share_m4a_text">Dikonversi dulu - bisa diputar di iPhone, Mac, Windows, dan perangkat lain</string>
+    <string name="share_m4a">Semua perangkat (.m4a)</string>
+    <string name="share_ogg_text">Tanpa konversi, lebih kecil - paling cocok untuk Android dan komputer</string>
+    <string name="share_ogg">Asli (.ogg)</string>
+    <string name="share_cancel">Batal</string>
+    <string name="share_converting">Mengonversi ke .m4a…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Putar</string>
+    <string name="row_selected">Dipilih</string>
+    <string name="row_not_selected">Tidak dipilih</string>
+    <string name="row_deselect">Batal pilih</string>
+    <string name="row_select">Pilih</string>
+    <string name="row_start_selecting">Mulai memilih</string>
+    <string name="row_favourite">Kontak favorit</string>
+    <string name="row_part">Bagian %1$s/%2$s</string>
+    <string name="row_phone_call">Panggilan telepon</string>
+    <string name="row_message">Pesan</string>
+    <string name="row_kept">Disimpan permanen - ketuk untuk membatalkan</string>
+    <string name="row_keep">Simpan permanen: tidak dihapus otomatis</string>
+    <string name="row_share">Bagikan</string>
+    <string name="row_on_earpiece">Diputar lewat earpiece - ketuk untuk pindah ke speaker</string>
+    <string name="row_on_speaker">Diputar lewat speaker - ketuk untuk pindah ke earpiece</string>
+    <string name="row_collapse">Ciutkan pemutar</string>
+    <string name="row_play">Putar</string>
+    <string name="row_pause">Jeda</string>
+    <string name="row_position">Posisi dalam rekaman</string>
+    <string name="row_position_value">%1$s dari %2$s</string>
+    <string name="row_unknown_caller">Penelepon tidak diketahui</string>
+    <string name="list_loading">Memuat</string>
+    <string name="list_no_matches">Tidak ada yang cocok</string>
+    <string name="row_incoming">Panggilan masuk</string>
+    <string name="row_outgoing">Panggilan keluar</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Hari ini</string>
+    <string name="day_yesterday">Kemarin</string>
+    <string name="day_earlier">Sebelumnya</string>
+    <string name="day_other">Rekaman lain</string>
+    <plurals name="list_multi_calls">
+        <item quantity="other">%1$s PANGGILAN</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="other">%1$s KLIP</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Cari</string>
+    <string name="filter_favourites">Favorit</string>
+    <string name="filter_phone">Telepon</string>
+    <string name="filter_kept">Disimpan permanen</string>
+    <string name="filter_messages">Pesan</string>
+    <string name="filter_not_recorded">Tidak direkam</string>
+    <string name="filter_quoted">“%1$s”</string>
+    <string name="filter_shown">%1$s dari %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Hanya panggilan dengan kontak favorit</string>
+    <string name="filter_say_kept_calls">Hanya panggilan yang rekamannya disimpan permanen</string>
+    <string name="filter_say_kept">Hanya rekaman yang disimpan permanen</string>
+    <string name="filter_say_messages">Hanya pesan</string>
+    <string name="filter_say_not_recorded">Hanya panggilan yang tidak direkam</string>
+    <string name="filter_say_search_calls">Cari panggilan</string>
+    <string name="filter_say_search_recordings">Cari rekaman</string>
+    <string name="filter_show_all">Tampilkan semua</string>
+    <string name="filter_search_hint">Cari nama atau nomor</string>
+    <string name="filter_say_phone">Hanya panggilan telepon</string>
+    <string name="filter_say_app">Hanya panggilan %1$s</string>
+    <string name="filter_clear">Kosongkan pencarian</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Ditutup penelepon saat salam diputar</string>
+    <string name="call_hung_up_by_you">Ditutup oleh Anda saat salam diputar</string>
+    <string name="call_greeting_failed">Salam gagal diputar</string>
+    <string name="call_test">Tes mesin penjawab</string>
+    <string name="call_in_trash">Ada di “Baru dihapus”</string>
+    <string name="call_deleted">Rekaman dihapus</string>
+    <string name="call_out_of_reach">Rekaman tidak dapat diakses</string>
+    <string name="call_left_out">Dikecualikan di Setelan</string>
+    <string name="call_too_short">Terlalu singkat</string>
+    <string name="call_pending">Direkam, belum disimpan</string>
+    <string name="call_recording_off">Perekaman nonaktif</string>
+    <string name="call_phone_calls_off">Perekaman telepon nonaktif</string>
+    <string name="call_ask_first">Mode “Tanya dulu”, tidak direkam</string>
+    <string name="call_not_recorded">Tidak direkam</string>
+    <string name="call_no_recording">Tidak ada rekaman</string>
+    <string name="call_incoming">Panggilan masuk</string>
+    <string name="call_no_answer">Tidak diangkat</string>
+    <string name="call_outgoing">Panggilan keluar</string>
+    <string name="call_missed">Tak terjawab</string>
+    <string name="call_declined">Ditolak</string>
+    <string name="call_blocked">Diblokir</string>
+    <string name="call_voicemail">Pesan suara operator</string>
+    <string name="call_elsewhere">Dijawab di perangkat lain</string>
+    <string name="calls_tab_title">Lihat semua panggilan di sini</string>
+    <string name="calls_tab_text">Tab ini menampilkan log panggilan ponsel Anda beserta rekamannya, atau alasannya jika sebuah panggilan tidak direkam. JemRec perlu izin membaca log panggilan, serta kontak untuk nama dan foto. Tidak ada data yang keluar dari ponsel.</string>
+    <string name="calls_tab_allow">Izinkan</string>
+    <string name="calls_tab_empty">Belum ada panggilan di log panggilan.</string>
+    <string name="calls_no_match_unrecorded">Tidak ada yang cocok di antara panggilan yang tidak direkam.</string>
+    <string name="calls_no_match_messages">Tidak ada pesan yang cocok.</string>
+    <string name="calls_no_match_kept">Tidak ada yang cocok di antara panggilan yang rekamannya disimpan permanen.</string>
+    <string name="calls_no_match_favourites">Tidak ada panggilan dengan kontak favorit yang cocok.</string>
+    <string name="calls_no_match">Tidak ada panggilan yang cocok dengan pencarian Anda.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Rekam panggilan ini</string>
+    <string name="pill_record">Rekam</string>
+    <string name="pill_not_now">Jangan sekarang</string>
+    <string name="pill_recording">Merekam</string>
+    <string name="pill_starting">Memulai</string>
+    <string name="ask_dialog_title">Rekam panggilan ini?</string>
+    <string name="ask_dialog_yes">Rekam</string>
+    <string name="ask_dialog_no">Jangan sekarang</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Perekaman aktif</string>
+    <string name="tile_off_debugging">Nonaktif, debug juga</string>
+    <string name="tile_off">Nonaktif</string>
+    <string name="tile_say_on">JemRec, perekaman aktif</string>
+    <string name="tile_say_off_debugging">JemRec, nonaktif, proses debug juga nonaktif</string>
+    <string name="tile_say_off">JemRec, nonaktif</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">gagal memulihkan %1$s: %2$s</string>
+    <string name="trash_restored">%1$s dipulihkan</string>
+    <string name="trash_deleted_for_good">%1$s dihapus permanen</string>
+    <string name="trash_could_not">%1$s gagal</string>
+    <string name="trash_asking">Android akan meminta konfirmasi untuk %1$s</string>
+    <string name="trash_moved">%1$s dipindahkan ke “Baru dihapus”</string>
+    <string name="trash_could_not_move">%1$s gagal dipindahkan</string>
+    <string name="trash_empty">Tidak ada apa-apa di sini. Rekaman yang dihapus tetap ada di sini selama %1$s hari, dan selama itu dapat dipulihkan.</string>
+    <string name="trash_text">Setiap rekaman di sini dihapus permanen setelah %1$s hari. Sebelum itu, “Pulihkan” mengembalikannya ke daftar.</string>
+    <string name="trash_restore_all">Pulihkan semua</string>
+    <string name="trash_delete_all">Hapus semua</string>
+    <string name="trash_restore">Pulihkan</string>
+    <string name="trash_ask_one">Hapus permanen rekaman ini?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="other">Hapus permanen %1$s rekaman?</item>
+    </plurals>
+    <string name="trash_ask_one_text">Rekaman ini akan langsung dihapus dari “Baru dihapus” dan tidak dapat dipulihkan.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="other">Semua rekaman di “Baru dihapus” (%1$s) akan langsung dihapus dan tidak dapat dipulihkan.</item>
+    </plurals>
+    <string name="trash_ask_yes">Hapus permanen</string>
+    <string name="trash_ask_cancel">Batal</string>
+    <string name="trash_goes_today">hari\u00A0terakhir</string>
+    <string name="trash_goes_tomorrow">sisa\u00A01\u00A0hari</string>
+    <plurals name="trash_goes_in">
+        <item quantity="other">sisa\u00A0%1$s\u00A0hari</item>
+    </plurals>
+</resources>

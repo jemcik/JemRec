@@ -1,0 +1,11 @@
+1.27: JemRec kini berbahasa Indonesia.
+
+Semua layar, notifikasi, dan pesan ikut bahasa ponsel, dengan nama menu Android seperti di ponsel.
+
+Android 13 dan 14: suara yang mulai atau berhenti di saat yang salah tidak lagi menghalangi mesin penjawab atau menyembunyikan panggilan aktif.
+
+OPPO, OnePlus, realme: penyiapan menyebut dua kemungkinan letak Opsi developer.
+
+Ingin bahasa Inggris? Setelan JemRec, “Bahasa” (Android 13+); Android 12 ikut ponsel.
+
+Ada kata salah atau janggal? Tulis di GitHub.

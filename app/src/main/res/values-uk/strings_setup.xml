@@ -99,6 +99,7 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">Торкніться «%1$s» нижче й знайдіть «{developer_options}» – зазвичай у розділі «%2$s».</string>
+    <string name="setup_step_developer_under_either">Торкніться «%1$s» нижче й знайдіть «{developer_options}» – зазвичай у розділі «%2$s» або «%3$s».</string>
     <string name="setup_step_developer_top">Торкніться «%1$s» нижче й знайдіть «{developer_options}» – зазвичай в основному списку налаштувань.</string>
     <string name="setup_step_developer_missing">Немає? Спершу ввімкніть: відкрийте «{about_phone}» і торкніться «{build_number}» сім разів.</string>
     <string name="setup_step_both_off">Увімкніть «{usb_debugging}» і «{wireless_debugging}» – обидва, у будь-якому порядку. Кабель не потрібен.</string>
@@ -244,6 +245,7 @@
     <string name="phone_menu_usb_debugging_security">Налагодження USB (Налаштування безпеки)</string>
     <string name="phone_menu_os_version">Версія ОС</string>
     <string name="phone_menu_startup_manager">Менеджер запуску</string>
+    <string name="phone_menu_system_updates_oppo">Система й оновлення (System &amp; update)</string>
     <string name="phone_menu_additional_oppo">Додаткові налаштування</string>
     <string name="phone_menu_system_optimization">Вимкнути оптимізацію системи (Disable system optimization)</string>
     <string name="phone_menu_disable_monitoring">Вимкнути моніторинг дозволів (Disable permission monitoring)</string>

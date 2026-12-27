@@ -81,7 +81,7 @@
     <string name="header_memo_switch_on">Toque no botão para gravar</string>
     <string name="header_memo_needs_wifi">Sem depuração · precisa de Wi-Fi</string>
     <string name="header_memo_allow_wifi">Permita depuração neste Wi-Fi</string>
-    <string name="header_memo_join_wifi">Conecte-se a um Wi-Fi para retomar</string>
+    <string name="header_memo_join_wifi">Com Wi-Fi, volta a funcionar</string>
     <string name="header_memo_pair">Toque para parear de novo</string>
     <string name="header_memo_start_again">Toque para iniciar o gravador</string>
     <string name="header_memo_notifications">Toque para ativar as notificações</string>

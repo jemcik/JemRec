@@ -114,9 +114,9 @@ first, and paste it into an issue.
 the phone has a Wi-Fi connection.
 
 1. In JemRec, tap **Open settings**, then search Settings for **Developer
-   options**. The app also names the menu it usually lives in on your phone —
-   though on a custom ROM such as LineageOS it is under **System**, whoever
-   made the handset.
+   options**. The app also names the menu it usually lives in on your phone, or
+   both on an OPPO, OnePlus or realme, which moved it — though on a custom ROM
+   such as LineageOS it is under **System**, whoever made the handset.
 2. Turn on **USB debugging** and **Wireless debugging**. Either order. No cable
    is needed and none should be plugged in.
 3. If Android asks whether to allow wireless debugging on this network, tick
@@ -749,9 +749,10 @@ tabs at its foot - and the list beside it takes the full height.
 
 ## The language
 
-JemRec is in English, in Ukrainian since 1.25, and since 1.26 in Spanish,
-Portuguese (Brazil), Italian, Simplified Chinese and Japanese. It is in the
-first of your phone's languages it has, else in English: Spanish of any
+JemRec is in English, in Ukrainian since 1.25, since 1.26 in Spanish,
+Portuguese (Brazil), Italian, Simplified Chinese and Japanese, and since 1.27
+in German, French, Turkish, Hindi and Indonesian. It is in the first of your
+phone's languages it has, else in English: Spanish, French or German of any
 country, and Portugal's Portuguese, get theirs; Traditional Chinese does not.
 In every language but English it names Android's menus as your phone does.
 

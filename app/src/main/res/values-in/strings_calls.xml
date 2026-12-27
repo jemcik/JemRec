@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s dtk</string>
+    <string name="calls_who_incoming">Panggilan masuk</string>
+    <string name="calls_who_outgoing">Panggilan keluar</string>
+    <string name="calls_saved_text">Direkam, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="other">Direkam dalam %1$s bagian, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="other">Direkam dalam %1$s bagian, %2$s; ada jeda sekitar %3$s dtk yang tidak direkam</item>
+    </plurals>
+    <string name="calls_action_play">Putar</string>
+    <string name="calls_action_share">Bagikan</string>
+    <string name="calls_action_delete">Hapus</string>
+    <string name="calls_action_undo">Urungkan</string>
+    <string name="calls_action_self_test">Tes perekaman</string>
+    <string name="calls_locked_saved">Panggilan direkam</string>
+    <string name="calls_locked_problem">Ada rekaman panggilan yang perlu diperiksa</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">Pesan baru</string>
+    <string name="calls_message_title_from">Pesan dari %1$s</string>
+    <string name="calls_message_text">Pesan berdurasi %1$s</string>
+    <string name="calls_message_cut_short">Pesan berdurasi %1$s, terpotong: perekaman berhenti sekitar %2$s detik sebelum penelepon menutup telepon</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">Perekaman berhenti lebih awal</string>
+    <string name="calls_early_text">%1$s, %2$s direkam. Perekaman berhenti sekitar %3$s detik sebelum panggilan berakhir: perekam terhenti, atau suara panggilan tidak tertangkap.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="other">%1$s, %2$s direkam dalam %3$s bagian. Perekaman berhenti sekitar %4$s detik sebelum panggilan berakhir: perekam terhenti, atau suara panggilan tidak tertangkap.</item>
+    </plurals>
+    <string name="calls_early_silent">Tidak ada suara di bagian yang direkam.</string>
+    <string name="calls_early_last_call">Rekaman panggilan terakhir Anda berhenti sekitar %1$s detik sebelum panggilan berakhir, jadi bagian akhirnya tidak direkam: perekam terhenti, atau suara panggilan tidak tertangkap.</string>
+    <string name="calls_early_call_of">Rekaman panggilan Anda pada %1$s berhenti sekitar %2$s detik sebelum panggilan berakhir, jadi bagian akhirnya tidak direkam: perekam terhenti, atau suara panggilan tidak tertangkap.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Panggilan direkam, tetapi tanpa suara</string>
+    <string name="calls_silent_text">%1$s, %2$s. Tidak ada suara yang terekam.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="other">%1$s, %2$s dalam %3$s bagian. Tidak ada suara yang terekam.</item>
+    </plurals>
+    <string name="calls_silent_why">Ini bisa terjadi pada Panggilan Wi-Fi, dan di beberapa ponsel terjadi pada semua panggilan.</string>
+    <string name="calls_silent_why_mono">Ini bisa terjadi pada Panggilan Wi-Fi, dan di beberapa ponsel terjadi pada semua panggilan. Di ponsel seperti itu, “Rekaman telepon mono” (Setelan, “Pemecahan masalah”) mungkin membuat suaranya terekam lagi.</string>
+    <string name="calls_silent_self_test">Jalankan “Tes perekaman” untuk memeriksa ponsel ini.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">Dipindahkan ke “Baru dihapus” dan dapat dipulihkan selama %1$s hari.</string>
+    <string name="calls_moved_both">Kedua bagian dipindahkan ke “Baru dihapus” dan dapat dipulihkan selama %1$s hari.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="other">Semua bagian (%1$s) dipindahkan ke “Baru dihapus” dan dapat dipulihkan selama %2$s hari.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="other">%1$s dari %2$s bagian dipindahkan ke “Baru dihapus” dan dapat dipulihkan selama %3$s hari.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="other">%1$s bagian lagi perlu persetujuan Anda: hapus dari daftar rekaman di JemRec, lalu setujui saat Android bertanya.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="other">%1$s bagian tidak dapat dihapus.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">Sudah ada di “Baru dihapus”.</string>
+    <string name="calls_note_not_deleted">Rekaman tidak dapat dihapus.</string>
+    <string name="calls_note_open_to_delete">Buka JemRec untuk menghapus rekaman ini.</string>
+    <string name="calls_note_folder_unreachable">Rekaman tidak dapat dipulihkan: foldernya tidak dapat diakses.</string>
+    <string name="calls_note_gone">Rekaman tidak dapat dipulihkan: sudah dihapus permanen.</string>
+    <string name="calls_note_part_gone">Rekaman tidak dapat dipulihkan seluruhnya: ada bagian yang sudah dihapus permanen.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Rekaman tidak dapat dipulihkan seluruhnya: ada bagian yang sudah dihapus permanen, sisanya ada di “Baru dihapus”.</string>
+    <string name="calls_note_open_for_it">Buka JemRec untuk memulihkan rekaman ini dari “Baru dihapus”.</string>
+    <string name="calls_note_open_for_rest">Buka JemRec untuk memulihkan bagian lainnya dari “Baru dihapus”.</string>
+    <string name="calls_note_still_in_trash">Rekaman tidak dapat dipulihkan dan masih ada di “Baru dihapus”.</string>
+    <string name="calls_note_rest_still_in_trash">Rekaman tidak dapat dipulihkan seluruhnya: bagian lainnya masih ada di “Baru dihapus”.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Panggilan tidak direkam</string>
+    <string name="calls_not_recorded_part_title">Ada bagian panggilan yang tidak tersimpan</string>
+    <string name="calls_not_recorded_greeting_failed">Mesin penjawab menjawab panggilan, tetapi tidak dapat memutar salam Anda, jadi telepon ditutup. Lakukan “Panggilan tes” di Setelan, “Mesin penjawab”.</string>
+    <string name="calls_not_recorded_no_audio">JemRec tidak menerima suara panggilan sama sekali. Beberapa ponsel tidak mengizinkan panggilan direkam.</string>
+    <string name="calls_not_saved_unreachable">Perekam tidak merespons.</string>
+    <string name="calls_not_saved_nowhere">Tidak ada tempat untuk menyimpan rekaman.</string>
+    <string name="calls_not_saved_not_written">Rekaman tidak dapat disimpan. Periksa apakah penyimpanan penuh.</string>
+    <string name="calls_not_saved_unpublished">Rekaman tidak dapat disimpan.</string>
+    <string name="calls_not_saved_broke_off">Terjadi masalah saat menyimpan rekaman.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="other">%1$s panggilan tidak direkam</item>
+    </plurals>
+    <string name="calls_missed_more">…dan %1$s lainnya</string>
+    <string name="calls_missed_self_test">Jalankan “Tes perekaman” untuk mengetahui penyebabnya.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Panggilan tak terjawab</string>
+    <string name="calls_hung_up_title_from">Panggilan tak terjawab dari %1$s</string>
+    <string name="calls_hung_up_text">Telepon ditutup saat salam diputar. Tidak ada pesan.</string>
+    <string name="calls_action_call_back">Telepon balik</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Rekam panggilan ini?</string>
+    <string name="calls_ask_text_incoming">Panggilan masuk sedang berlangsung.</string>
+    <string name="calls_ask_text_outgoing">Panggilan keluar sedang berlangsung.</string>
+    <string name="calls_ask_text_app">Panggilan %1$s sedang berlangsung.</string>
+    <string name="calls_ask_text_app_other">Panggilan di aplikasi lain sedang berlangsung.</string>
+    <string name="calls_ask_record">Rekam</string>
+    <string name="calls_ask_not_now">Jangan sekarang</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Merekam panggilan</string>
+    <string name="calls_now_recording_text">Rekaman panggilan ini sedang disimpan</string>
+    <string name="calls_now_in_progress">Panggilan berlangsung</string>
+    <string name="calls_now_in_progress_text">JemRec sedang menangani panggilan ini</string>
+    <string name="calls_now_stopped">Perekaman terhenti</string>
+    <string name="calls_now_stopped_trying">Mencoba lagi - bagian ini tidak terekam</string>
+    <string name="calls_now_stopped_for_good">Sisa panggilan ini tidak direkam</string>
+    <string name="calls_now_not_recording">Panggilan ini tidak direkam</string>
+    <string name="calls_now_not_recording_tap_record">Ketuk “Rekam” untuk merekam mulai sekarang</string>
+    <string name="calls_now_not_recording_why">Ketuk untuk melihat penyebabnya</string>
+    <string name="calls_now_not_recording_phone_calls_off">Perekaman panggilan telepon nonaktif di Setelan</string>
+    <string name="calls_now_not_recording_app_off">Perekaman panggilan aplikasi ini nonaktif di Setelan</string>
+    <string name="calls_now_message">Menerima pesan</string>
+    <string name="calls_now_message_text">Salam Anda sedang diputar; mikrofon Anda dibisukan</string>
+    <string name="calls_now_testing">Mengetes mesin penjawab</string>
+    <string name="calls_now_testing_text">Salam Anda sedang diputar untuk penelepon</string>
+    <string name="calls_action_talk">Jawab sendiri</string>
+    <string name="calls_action_hang_up">Tutup telepon</string>
+    <string name="calls_now_cable">Memeriksa perekam</string>
+    <string name="calls_now_cable_text">Kabel USB dicolokkan atau dicabut</string>
+    <string name="calls_now_checking">Memeriksa JemRec</string>
+    <string name="calls_now_checking_text">Memastikan JemRec tetap berjalan</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">Setelah panggilan</string>
+    <string name="calls_channel_after_text">Rekaman panggilan yang baru selesai, dengan tombol “Putar”, “Bagikan”, dan “Hapus”</string>
+    <string name="calls_channel_missed">Panggilan tak terjawab</string>
+    <string name="calls_channel_missed_text">Panggilan yang dijawab mesin penjawab, tetapi ditutup penelepon saat salam diputar</string>
+    <string name="calls_channel_problems">Masalah perekaman</string>
+    <string name="calls_channel_problems_text">Saat ada panggilan yang tidak direkam, atau perekaman JemRec terhenti</string>
+    <string name="calls_channel_messages">Pesan</string>
+    <string name="calls_channel_messages_text">Pesan yang diterima mesin penjawab, dengan tombol “Putar”, “Bagikan”, dan “Hapus”</string>
+    <string name="calls_channel_messages_old">Pesan lama</string>
+    <string name="calls_channel_messages_old_text">Pesan yang diterima sebelum JemRec 1.16, sampai notifikasinya ditutup</string>
+    <string name="calls_channel_ask">Rekam panggilan ini?</string>
+    <string name="calls_channel_ask_text">Ditanyakan di awal panggilan jika “Rekam otomatis” nonaktif</string>
+    <string name="calls_channel_now">Perekaman panggilan</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">Rekaman disimpan di tempat lain</string>
+    <string name="calls_elsewhere_named">JemRec tidak dapat lagi mengakses %1$s, folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Karena itu, rekaman panggilan ini disimpan di %2$s.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec tidak dapat lagi mengakses %1$s, folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Karena itu, rekaman panggilan ini disimpan di penyimpanan JemRec sendiri.</string>
+    <string name="calls_elsewhere_unnamed">JemRec tidak dapat lagi mengakses folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Karena itu, rekaman panggilan ini disimpan di %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec tidak dapat lagi mengakses folder yang Anda pilih. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Karena itu, rekaman panggilan ini disimpan di penyimpanan JemRec sendiri.</string>
+    <string name="calls_elsewhere_choose">Pilih lagi folder itu di JemRec.</string>
+    <string name="calls_action_choose_again">Pilih lagi</string>
+    <string name="calls_folder_chosen">folder pilihan Anda</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">Nomor tidak diketahui</string>
+    <string name="calls_unnamed_contact">Kontak tanpa nama</string>
+    <string name="calls_app_call">Panggilan %1$s</string>
+    <string name="calls_app_call_other">Panggilan aplikasi lain</string>
+    <string name="calls_app_other">Aplikasi lain</string>
+    <string name="calls_when_today">Hari ini %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">Izinkan akses ke file audio untuk menampilkannya.</string>
+    <string name="calls_audio_access_12">Izinkan akses ke foto dan media untuk menampilkannya: di Android 12 tidak ada pilihan khusus untuk audio.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">Pesan</string>
+    <string name="calls_play_phone_call">Panggilan telepon</string>
+    <string name="calls_play_locked_title">Rekaman panggilan</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">Mungkin tidak direkam jika memakai headphone Bluetooth</string>
+    <string name="calls_app_note_imo_lite">Mungkin tidak direkam: imo Lite bisa memutar panggilan sebagai media</string>
+    <string name="calls_app_note_zoom">Mungkin tidak direkam jika “Original sound for musicians” aktif</string>
+    <string name="calls_app_note_wechat">Usai live/berbagi layar, lawan bicara tak direkam sampai ponsel di-restart</string>
+</resources>

@@ -78,7 +78,7 @@
     <string name="header_memo_checking">Comprobando…</string>
     <string name="header_memo_off">Desactivado</string>
     <string name="header_memo_cannot">No se puede grabar</string>
-    <string name="header_memo_switch_on">Toca el botón para grabar llamadas</string>
+    <string name="header_memo_switch_on">Toca el botón para grabar</string>
     <string name="header_memo_needs_wifi">Sin depuración · necesita Wi-Fi</string>
     <string name="header_memo_allow_wifi">Toca para permitir esta red Wi-Fi</string>
     <string name="header_memo_join_wifi">Conéctate a una red Wi-Fi</string>

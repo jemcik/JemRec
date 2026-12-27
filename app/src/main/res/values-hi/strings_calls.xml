@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s सेकंड</string>
+    <string name="calls_who_incoming">इनकमिंग कॉल</string>
+    <string name="calls_who_outgoing">आउटगोइंग कॉल</string>
+    <string name="calls_saved_text">रिकॉर्ड हुई, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">%1$s भाग में रिकॉर्ड हुई, %2$s</item>
+        <item quantity="other">%1$s भागों में रिकॉर्ड हुई, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">%1$s भाग में रिकॉर्ड हुई, %2$s; बीच के करीब %3$s सेकंड रिकॉर्ड नहीं हुए</item>
+        <item quantity="other">%1$s भागों में रिकॉर्ड हुई, %2$s; बीच के करीब %3$s सेकंड रिकॉर्ड नहीं हुए</item>
+    </plurals>
+    <string name="calls_action_play">चलाएं</string>
+    <string name="calls_action_share">शेयर करें</string>
+    <string name="calls_action_delete">मिटाएं</string>
+    <string name="calls_action_undo">पहले जैसा करें</string>
+    <string name="calls_action_self_test">सेल्फ़-टेस्ट</string>
+    <string name="calls_locked_saved">कॉल रिकॉर्ड हुई</string>
+    <string name="calls_locked_problem">कॉल रिकॉर्डिंग में गड़बड़ी, देख लें</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">नया मैसेज</string>
+    <string name="calls_message_title_from">%1$s का मैसेज</string>
+    <string name="calls_message_text">मैसेज, %1$s</string>
+    <string name="calls_message_cut_short">अधूरा मैसेज, %1$s: कॉल करने वाले के फ़ोन रखने से करीब %2$s सेकंड पहले रिकॉर्डिंग रुक गई</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">रिकॉर्डिंग बीच में रुक गई</string>
+    <string name="calls_early_text">%1$s, %2$s की रिकॉर्डिंग. कॉल खत्म होने से करीब %3$s सेकंड पहले रिकॉर्डिंग रुक गई: या तो रिकॉर्डर बंद कर दिया गया या कॉल की आवाज़ नहीं मिली.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, %3$s भाग में %2$s की रिकॉर्डिंग. कॉल खत्म होने से करीब %4$s सेकंड पहले रिकॉर्डिंग रुक गई: या तो रिकॉर्डर बंद कर दिया गया या कॉल की आवाज़ नहीं मिली.</item>
+        <item quantity="other">%1$s, %3$s भागों में %2$s की रिकॉर्डिंग. कॉल खत्म होने से करीब %4$s सेकंड पहले रिकॉर्डिंग रुक गई: या तो रिकॉर्डर बंद कर दिया गया या कॉल की आवाज़ नहीं मिली.</item>
+    </plurals>
+    <string name="calls_early_silent">जितना रिकॉर्ड हुआ, उसमें कोई आवाज़ नहीं है.</string>
+    <string name="calls_early_last_call">आपकी पिछली कॉल की रिकॉर्डिंग, कॉल खत्म होने से करीब %1$s सेकंड पहले रुक गई, इसलिए आखिरी हिस्सा रिकॉर्ड नहीं हुआ: या तो रिकॉर्डर बंद कर दिया गया या कॉल की आवाज़ नहीं मिली.</string>
+    <string name="calls_early_call_of">%1$s वाली कॉल की रिकॉर्डिंग, कॉल खत्म होने से करीब %2$s सेकंड पहले रुक गई, इसलिए आखिरी हिस्सा रिकॉर्ड नहीं हुआ: या तो रिकॉर्डर बंद कर दिया गया या कॉल की आवाज़ नहीं मिली.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">कॉल रिकॉर्ड हुई, पर आवाज़ नहीं है</string>
+    <string name="calls_silent_text">%1$s, %2$s. रिकॉर्डिंग में कोई आवाज़ नहीं आई.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %3$s भाग में %2$s. रिकॉर्डिंग में कोई आवाज़ नहीं आई.</item>
+        <item quantity="other">%1$s, %3$s भागों में %2$s. रिकॉर्डिंग में कोई आवाज़ नहीं आई.</item>
+    </plurals>
+    <string name="calls_silent_why">वाई-फ़ाई कॉलिंग पर ऐसा होता है, और कुछ फ़ोन पर हर कॉल में.</string>
+    <string name="calls_silent_why_mono">वाई-फ़ाई कॉलिंग पर ऐसा होता है, और कुछ फ़ोन पर हर कॉल में. ऐसे फ़ोन पर “फ़ोन कॉल मोनो में रिकॉर्ड करें” चालू करने से आवाज़ आ सकती है. यह सेटिंग में “समस्या हल करना” के नीचे है.</string>
+    <string name="calls_silent_self_test">इस फ़ोन की जांच के लिए सेल्फ़-टेस्ट चलाएं.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">“ट्रैश” में ले जाई गई. वहां से इसे %1$s दिन तक वापस लाया जा सकता है.</string>
+    <string name="calls_moved_both">दोनों भाग “ट्रैश” में ले जाए गए. वहां से इन्हें %1$s दिन तक वापस लाया जा सकता है.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">%1$s भाग “ट्रैश” में ले जाया गया. वहां से इसे %2$s दिन तक वापस लाया जा सकता है.</item>
+        <item quantity="other">सभी %1$s भाग “ट्रैश” में ले जाए गए. वहां से इन्हें %2$s दिन तक वापस लाया जा सकता है.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">%2$s में से %1$s भाग “ट्रैश” में ले जाया गया. वहां से इसे %3$s दिन तक वापस लाया जा सकता है.</item>
+        <item quantity="other">%2$s में से %1$s भाग “ट्रैश” में ले जाए गए. वहां से इन्हें %3$s दिन तक वापस लाया जा सकता है.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">%1$s और भाग मिटाने से पहले Android आपसे पूछेगा: उसे JemRec की सूची से मिटाएं.</item>
+        <item quantity="other">%1$s और भाग मिटाने से पहले Android आपसे पूछेगा: उन्हें JemRec की सूची से मिटाएं.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">%1$s भाग नहीं मिटाया जा सका.</item>
+        <item quantity="other">%1$s भाग नहीं मिटाए जा सके.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">यह रिकॉर्डिंग पहले से “ट्रैश” में है.</string>
+    <string name="calls_note_not_deleted">रिकॉर्डिंग नहीं मिटाई जा सकी.</string>
+    <string name="calls_note_open_to_delete">यह रिकॉर्डिंग मिटाने के लिए JemRec खोलें.</string>
+    <string name="calls_note_folder_unreachable">रिकॉर्डिंग वापस नहीं लाई जा सकी: उसका फ़ोल्डर नहीं खुल रहा.</string>
+    <string name="calls_note_gone">रिकॉर्डिंग वापस नहीं लाई जा सकी: वह हमेशा के लिए मिटाई जा चुकी है.</string>
+    <string name="calls_note_part_gone">पूरी रिकॉर्डिंग वापस नहीं लाई जा सकी: उसका कुछ भाग हमेशा के लिए मिटाया जा चुका है.</string>
+    <string name="calls_note_part_gone_rest_in_trash">पूरी रिकॉर्डिंग वापस नहीं लाई जा सकी: उसका कुछ भाग हमेशा के लिए मिटाया जा चुका है, बाकी “ट्रैश” में है.</string>
+    <string name="calls_note_open_for_it">रिकॉर्डिंग को “ट्रैश” से वापस लाने के लिए JemRec खोलें.</string>
+    <string name="calls_note_open_for_rest">रिकॉर्डिंग का बाकी भाग “ट्रैश” से वापस लाने के लिए JemRec खोलें.</string>
+    <string name="calls_note_still_in_trash">रिकॉर्डिंग वापस नहीं लाई जा सकी. वह “ट्रैश” में है.</string>
+    <string name="calls_note_rest_still_in_trash">पूरी रिकॉर्डिंग वापस नहीं लाई जा सकी: बाकी भाग “ट्रैश” में है.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">कॉल रिकॉर्ड नहीं हुई</string>
+    <string name="calls_not_recorded_part_title">कॉल का एक हिस्सा सेव नहीं हुआ</string>
+    <string name="calls_not_recorded_greeting_failed">आंसरिंग मशीन ने कॉल उठाई, लेकिन आपकी ग्रीटिंग नहीं चल पाई, इसलिए कॉल काट दी गई. सेटिंग में “आंसरिंग मशीन” खोलकर टेस्ट कॉल करें.</string>
+    <string name="calls_not_recorded_no_audio">कॉल की आवाज़ नहीं मिली. कुछ फ़ोन पर कॉल रिकॉर्ड नहीं की जा सकतीं.</string>
+    <string name="calls_not_saved_unreachable">रिकॉर्डर से कनेक्ट नहीं हो पाया.</string>
+    <string name="calls_not_saved_nowhere">रिकॉर्डिंग सेव करने की कोई जगह नहीं मिली.</string>
+    <string name="calls_not_saved_not_written">रिकॉर्डिंग सेव नहीं हो पाई. देखें कि फ़ोन का स्टोरेज भर तो नहीं गया.</string>
+    <string name="calls_not_saved_unpublished">रिकॉर्डिंग सेव नहीं हो पाई.</string>
+    <string name="calls_not_saved_broke_off">रिकॉर्डिंग सेव करते समय कोई गड़बड़ी हुई.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">%1$s कॉल रिकॉर्ड नहीं हुई</item>
+        <item quantity="other">%1$s कॉल रिकॉर्ड नहीं हुईं</item>
+    </plurals>
+    <string name="calls_missed_more">…और %1$s कॉल</string>
+    <string name="calls_missed_self_test">वजह जानने के लिए सेल्फ़-टेस्ट चलाएं.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">मिस्ड कॉल</string>
+    <string name="calls_hung_up_title_from">%1$s की मिस्ड कॉल</string>
+    <string name="calls_hung_up_text">कॉलर ने ग्रीटिंग के दौरान कॉल काट दी. कोई मैसेज नहीं है.</string>
+    <string name="calls_action_call_back">कॉल बैक करें</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">यह कॉल रिकॉर्ड करें?</string>
+    <string name="calls_ask_text_incoming">इनकमिंग कॉल चल रही है.</string>
+    <string name="calls_ask_text_outgoing">आउटगोइंग कॉल चल रही है.</string>
+    <string name="calls_ask_text_app">%1$s कॉल चल रही है.</string>
+    <string name="calls_ask_text_app_other">दूसरे ऐप की कॉल चल रही है.</string>
+    <string name="calls_ask_record">रिकॉर्ड करें</string>
+    <string name="calls_ask_not_now">अभी नहीं</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">कॉल रिकॉर्ड हो रही है</string>
+    <string name="calls_now_recording_text">यह कॉल सेव की जा रही है</string>
+    <string name="calls_now_in_progress">कॉल चल रही है</string>
+    <string name="calls_now_in_progress_text">JemRec इस कॉल पर काम कर रहा है</string>
+    <string name="calls_now_stopped">रिकॉर्डिंग रुक गई</string>
+    <string name="calls_now_stopped_trying">फिर से कोशिश हो रही है - कॉल का यह हिस्सा रिकॉर्ड नहीं हो रहा</string>
+    <string name="calls_now_stopped_for_good">इस कॉल का बाकी हिस्सा रिकॉर्ड नहीं होगा</string>
+    <string name="calls_now_not_recording">यह कॉल रिकॉर्ड नहीं हो रही</string>
+    <string name="calls_now_not_recording_tap_record">अब से रिकॉर्ड करने के लिए “रिकॉर्ड करें” पर टैप करें</string>
+    <string name="calls_now_not_recording_why">वजह देखने के लिए टैप करें</string>
+    <string name="calls_now_not_recording_phone_calls_off">सेटिंग में फ़ोन कॉल की रिकॉर्डिंग बंद है</string>
+    <string name="calls_now_not_recording_app_off">सेटिंग में इस ऐप की कॉल की रिकॉर्डिंग बंद है</string>
+    <string name="calls_now_message">मैसेज लिया जा रहा है</string>
+    <string name="calls_now_message_text">आपकी ग्रीटिंग चल रही है; आपका माइक्रोफ़ोन म्यूट है</string>
+    <string name="calls_now_testing">आंसरिंग मशीन का टेस्ट चल रहा है</string>
+    <string name="calls_now_testing_text">कॉल करने वाले को आपकी ग्रीटिंग सुनाई जा रही है</string>
+    <string name="calls_action_talk">बात करें</string>
+    <string name="calls_action_hang_up">कॉल काटें</string>
+    <string name="calls_now_cable">रिकॉर्डर की जांच हो रही है</string>
+    <string name="calls_now_cable_text">यूएसबी केबल लगाई या निकाली गई है</string>
+    <string name="calls_now_checking">JemRec की जांच हो रही है</string>
+    <string name="calls_now_checking_text">ताकि JemRec चलता रहे</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">कॉल के बाद</string>
+    <string name="calls_channel_after_text">अभी खत्म हुई कॉल की रिकॉर्डिंग - साथ में चलाने, शेयर करने और मिटाने के बटन</string>
+    <string name="calls_channel_missed">मिस्ड कॉल</string>
+    <string name="calls_channel_missed_text">आंसरिंग मशीन ने कॉल उठाई, पर कॉलर ने ग्रीटिंग के दौरान कॉल काट दी</string>
+    <string name="calls_channel_problems">रिकॉर्डिंग में गड़बड़ी</string>
+    <string name="calls_channel_problems_text">जब कोई कॉल रिकॉर्ड न हो या किसी वजह से कॉल रिकॉर्ड होना बंद हो जाए</string>
+    <string name="calls_channel_messages">मैसेज</string>
+    <string name="calls_channel_messages_text">आंसरिंग मशीन पर आया मैसेज - साथ में चलाने, शेयर करने और मिटाने के बटन</string>
+    <string name="calls_channel_messages_old">पुराने मैसेज</string>
+    <string name="calls_channel_messages_old_text">JemRec 1.16 से पहले आए मैसेज की वे सूचनाएं जो अब तक हटाई नहीं गईं</string>
+    <string name="calls_channel_ask">यह कॉल रिकॉर्ड करें?</string>
+    <string name="calls_channel_ask_text">“कॉल अपने-आप रिकॉर्ड करें” बंद हो, तो कॉल शुरू होने पर पूछा जाता है</string>
+    <string name="calls_channel_now">कॉल रिकॉर्डिंग</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">रिकॉर्डिंग दूसरी जगह सेव हुई</string>
+    <string name="calls_elsewhere_named">JemRec अब आपका चुना हुआ फ़ोल्डर “%1$s” नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. इसलिए यह कॉल %2$s में सेव हुई.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec अब आपका चुना हुआ फ़ोल्डर “%1$s” नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. इसलिए यह कॉल JemRec के अपने स्टोरेज में सेव हुई.</string>
+    <string name="calls_elsewhere_unnamed">JemRec अब आपका चुना हुआ फ़ोल्डर नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. इसलिए यह कॉल %1$s में सेव हुई.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec अब आपका चुना हुआ फ़ोल्डर नहीं खोल पा रहा: शायद उसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. इसलिए यह कॉल JemRec के अपने स्टोरेज में सेव हुई.</string>
+    <string name="calls_elsewhere_choose">JemRec में वह फ़ोल्डर फिर से चुनें.</string>
+    <string name="calls_action_choose_again">फिर से चुनें</string>
+    <string name="calls_folder_chosen">आपका चुना हुआ फ़ोल्डर</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">अज्ञात नंबर</string>
+    <string name="calls_unnamed_contact">बिना नाम का संपर्क</string>
+    <string name="calls_app_call">%1$s कॉल</string>
+    <string name="calls_app_call_other">दूसरे ऐप की कॉल</string>
+    <string name="calls_app_other">दूसरा ऐप</string>
+    <string name="calls_when_today">आज %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">उन्हें यहां दिखाने के लिए ऑडियो फ़ाइलों का ऐक्सेस दें.</string>
+    <string name="calls_audio_access_12">उन्हें यहां दिखाने के लिए फ़ोटो और मीडिया का ऐक्सेस दें: Android 12 में सिर्फ़ ऑडियो के लिए अलग से अनुमति नहीं दी जा सकती.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">मैसेज</string>
+    <string name="calls_play_phone_call">फ़ोन कॉल</string>
+    <string name="calls_play_locked_title">कॉल रिकॉर्डिंग</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">ब्लूटूथ हेडफ़ोन पर फ़ोन imo की कॉल को मीडिया मान सकता है: तब कॉल रिकॉर्ड नहीं होगी</string>
+    <string name="calls_app_note_imo_lite">फ़ोन imo Lite की कॉल को मीडिया मान सकता है: तब कॉल रिकॉर्ड नहीं होगी</string>
+    <string name="calls_app_note_zoom">Zoom में Original sound for musicians चालू हो, तो कॉल शायद रिकॉर्ड न हो</string>
+    <string name="calls_app_note_wechat">स्ट्रीम या स्क्रीन शेयर के बाद सिर्फ़ आपकी आवाज़ रिकॉर्ड होगी: फ़ोन रीस्टार्ट करें</string>
+</resources>

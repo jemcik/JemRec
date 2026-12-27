@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">Kablosuz hata ayıklama</string>
+    <string name="menu_usb_debugging">USB hata ayıklaması</string>
+    <string name="menu_developer_options">Geliştirici seçenekleri</string>
+    <string name="menu_pair_with_code">Eşleme kodu ile cihaz eşle</string>
+    <string name="menu_default_usb">Varsayılan USB yapılandırması</string>
+    <string name="menu_no_data_transfer">Veri aktarımı yok</string>
+    <string name="menu_file_transfer">Dosya Aktarımı</string>
+    <string name="menu_usb_tethering">USB tethering</string>
+    <string name="menu_webcam">Web kamerası</string>
+    <string name="menu_adb_timeout">Adb yetkilendirme zaman aşımını devre dışı bırak</string>
+    <string name="menu_system">Sistem</string>
+    <string name="menu_app_info">Uygulama bilgileri</string>
+    <string name="menu_build_number">Derleme numarası</string>
+    <string name="menu_about_phone">Telefon hakkında</string>
+    <string name="menu_permissions">İzinler</string>
+    <string name="menu_restricted">Kısıtlı</string>
+    <string name="menu_do_not_disturb">Rahatsız Etmeyin</string>
+</resources>

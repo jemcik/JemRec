@@ -575,6 +575,12 @@ internal fun HomeHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
  * with the phone's font size, as text should) down to [min] in dp (which does
  * not: an sp floor doubles at twice the size, and a line that cannot shrink
  * past it overflows - over the header's switch, out of a connected button).
+ *
+ * The text takes softWrap = false and no ellipsis with it. The size it settles
+ * on can be a pixel wider than the line: allowed to wrap, the last letter went
+ * to a line nobody sees - Memo's tab said "Recording" at 164% text, and
+ * "Enregistré" at 200% on the Honor (2026-12-27) - and with an ellipsis the
+ * last two gave way to it. OneLineTest.*KeepsItsLastLetter holds that.
  */
 @Composable
 @ReadOnlyComposable

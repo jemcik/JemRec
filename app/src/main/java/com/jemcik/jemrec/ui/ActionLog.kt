@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.text.capitalFirst
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -31,7 +32,7 @@ internal class ActionLog(private val state: MutableStateFlow<UiState>) {
      *  did just now. */
     fun tell(text: String) {
         say(text)
-        _notices.tryEmit(text.replaceFirstChar { it.uppercase() })
+        _notices.tryEmit(capitalFirst(text))
     }
 
     /**

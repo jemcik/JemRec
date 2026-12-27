@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s s</string>
+    <string name="calls_who_incoming">Eingehender Anruf</string>
+    <string name="calls_who_outgoing">Ausgehender Anruf</string>
+    <string name="calls_saved_text">Aufgezeichnet, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">In %1$s Teil aufgezeichnet, %2$s</item>
+        <item quantity="other">In %1$s Teilen aufgezeichnet, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">In %1$s Teil aufgezeichnet, %2$s; dazwischen fehlen etwa %3$s s</item>
+        <item quantity="other">In %1$s Teilen aufgezeichnet, %2$s; dazwischen fehlen etwa %3$s s</item>
+    </plurals>
+    <string name="calls_action_play">Abspielen</string>
+    <string name="calls_action_share">Teilen</string>
+    <string name="calls_action_delete">Löschen</string>
+    <string name="calls_action_undo">Rückgängig</string>
+    <string name="calls_action_self_test">Selbsttest</string>
+    <string name="calls_locked_saved">Anruf aufgezeichnet</string>
+    <string name="calls_locked_problem">Problem mit einer Aufnahme</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">Neue Nachricht auf dem Anrufbeantworter</string>
+    <string name="calls_message_title_from">Nachricht von %1$s auf dem Anrufbeantworter</string>
+    <string name="calls_message_text">Nachricht, %1$s lang</string>
+    <string name="calls_message_cut_short">Nachricht, %1$s lang, aber unvollständig: Die Aufzeichnung endete etwa %2$s s vor dem Auflegen</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">Aufnahme endete zu früh</string>
+    <string name="calls_early_text">%1$s, %2$s aufgezeichnet. Die Aufnahme endete etwa %3$s s vor dem Ende des Anrufs: Der Aufnahmedienst wurde beendet, oder vom Anruf kam kein Ton mehr an.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, %2$s in %3$s Teil aufgezeichnet. Die Aufnahme endete etwa %4$s s vor dem Ende des Anrufs: Der Aufnahmedienst wurde beendet, oder vom Anruf kam kein Ton mehr an.</item>
+        <item quantity="other">%1$s, %2$s in %3$s Teilen aufgezeichnet. Die Aufnahme endete etwa %4$s s vor dem Ende des Anrufs: Der Aufnahmedienst wurde beendet, oder vom Anruf kam kein Ton mehr an.</item>
+    </plurals>
+    <string name="calls_early_silent">Im aufgezeichneten Teil ist kein Ton zu hören.</string>
+    <string name="calls_early_last_call">Die Aufnahme deines letzten Anrufs endete etwa %1$s s zu früh, der Schluss des Anrufs fehlt: Der Aufnahmedienst wurde beendet, oder vom Anruf kam kein Ton mehr an.</string>
+    <string name="calls_early_call_of">Die Aufnahme deines Anrufs vom %1$s endete etwa %2$s s zu früh, der Schluss des Anrufs fehlt: Der Aufnahmedienst wurde beendet, oder vom Anruf kam kein Ton mehr an.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Anruf aufgezeichnet, aber ohne Ton</string>
+    <string name="calls_silent_text">%1$s, %2$s. Es kam kein Ton an.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %2$s in %3$s Teil. Es kam kein Ton an.</item>
+        <item quantity="other">%1$s, %2$s in %3$s Teilen. Es kam kein Ton an.</item>
+    </plurals>
+    <string name="calls_silent_why">Das kann bei Anrufen über WLAN-Telefonie passieren, auf manchen Handys passiert es immer.</string>
+    <string name="calls_silent_why_mono">Das kann bei Anrufen über WLAN-Telefonie passieren, auf manchen Handys passiert es immer. Dort hilft vielleicht „Telefonanrufe in Mono“ (Einstellungen, „Fehlerbehebung“).</string>
+    <string name="calls_silent_self_test">Prüfe dieses Handy mit dem Selbsttest.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">In „Zuletzt gelöscht“ verschoben. Dort lässt sich die Aufnahme %1$s Tage lang zurückholen.</string>
+    <string name="calls_moved_both">Beide Teile in „Zuletzt gelöscht“ verschoben. Dort lassen sie sich %1$s Tage lang zurückholen.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">%1$s Teil in „Zuletzt gelöscht“ verschoben. Dort lässt er sich %2$s Tage lang zurückholen.</item>
+        <item quantity="other">Alle %1$s Teile in „Zuletzt gelöscht“ verschoben. Dort lassen sie sich %2$s Tage lang zurückholen.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">%1$s von %2$s Teilen in „Zuletzt gelöscht“ verschoben. Dort lässt er sich %3$s Tage lang zurückholen.</item>
+        <item quantity="other">%1$s von %2$s Teilen in „Zuletzt gelöscht“ verschoben. Dort lassen sie sich %3$s Tage lang zurückholen.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">Für %1$s weiteren Teil braucht Android deine Zustimmung: Lösche ihn in der Liste von JemRec.</item>
+        <item quantity="other">Für %1$s weitere Teile braucht Android deine Zustimmung: Lösche sie in der Liste von JemRec.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">%1$s Teil konnte nicht gelöscht werden.</item>
+        <item quantity="other">%1$s Teile konnten nicht gelöscht werden.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">Die Aufnahme ist schon in „Zuletzt gelöscht“.</string>
+    <string name="calls_note_not_deleted">Die Aufnahme konnte nicht gelöscht werden.</string>
+    <string name="calls_note_open_to_delete">Öffne JemRec, um diese Aufnahme zu löschen.</string>
+    <string name="calls_note_folder_unreachable">Die Aufnahme konnte nicht zurückgeholt werden: Der Ordner, in dem sie lag, ist nicht erreichbar.</string>
+    <string name="calls_note_gone">Die Aufnahme konnte nicht zurückgeholt werden: Sie wurde endgültig gelöscht.</string>
+    <string name="calls_note_part_gone">Die Aufnahme konnte nicht ganz zurückgeholt werden: Ein Teil wurde endgültig gelöscht.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Die Aufnahme konnte nicht ganz zurückgeholt werden: Ein Teil wurde endgültig gelöscht, der Rest ist in „Zuletzt gelöscht“.</string>
+    <string name="calls_note_open_for_it">Öffne JemRec, um die Aufnahme aus „Zuletzt gelöscht“ zurückzuholen.</string>
+    <string name="calls_note_open_for_rest">Öffne JemRec, um auch den Rest der Aufnahme aus „Zuletzt gelöscht“ zurückzuholen.</string>
+    <string name="calls_note_still_in_trash">Die Aufnahme konnte nicht zurückgeholt werden. Sie ist in „Zuletzt gelöscht“.</string>
+    <string name="calls_note_rest_still_in_trash">Die Aufnahme konnte nicht ganz zurückgeholt werden: Der Rest ist in „Zuletzt gelöscht“.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Anruf nicht aufgezeichnet</string>
+    <string name="calls_not_recorded_part_title">Teil eines Anrufs nicht gespeichert</string>
+    <string name="calls_not_recorded_greeting_failed">Der Anrufbeantworter hat einen Anruf angenommen, konnte aber deine Ansage nicht abspielen und hat deshalb aufgelegt. Starte in den Einstellungen unter „Anrufbeantworter“ den Testanruf.</string>
+    <string name="calls_not_recorded_no_audio">Vom Anruf kam kein Ton an. Auf manchen Handys lassen sich Anrufe nicht aufzeichnen.</string>
+    <string name="calls_not_saved_unreachable">Der Aufnahmedienst war nicht erreichbar.</string>
+    <string name="calls_not_saved_nowhere">Die Aufnahme konnte nirgends gespeichert werden.</string>
+    <string name="calls_not_saved_not_written">Die Aufnahme konnte nicht gespeichert werden. Prüfe, ob der Speicher voll ist.</string>
+    <string name="calls_not_saved_unpublished">Die Aufnahme konnte nicht gespeichert werden.</string>
+    <string name="calls_not_saved_broke_off">Beim Speichern der Aufnahme ist etwas schiefgegangen.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">%1$s Anruf wurde nicht aufgezeichnet</item>
+        <item quantity="other">%1$s Anrufe wurden nicht aufgezeichnet</item>
+    </plurals>
+    <string name="calls_missed_more">…und %1$s weitere</string>
+    <string name="calls_missed_self_test">Der Selbsttest zeigt dir, woran es liegt.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Verpasster Anruf</string>
+    <string name="calls_hung_up_title_from">Verpasster Anruf von %1$s</string>
+    <string name="calls_hung_up_text">Hat bei der Ansage aufgelegt. Keine Nachricht.</string>
+    <string name="calls_action_call_back">Zurückrufen</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Diesen Anruf aufzeichnen?</string>
+    <string name="calls_ask_text_incoming">Eingehender Anruf läuft.</string>
+    <string name="calls_ask_text_outgoing">Ausgehender Anruf läuft.</string>
+    <string name="calls_ask_text_app">Anruf über %1$s läuft.</string>
+    <string name="calls_ask_text_app_other">Anruf in einer anderen App läuft.</string>
+    <string name="calls_ask_record">Aufzeichnen</string>
+    <string name="calls_ask_not_now">Jetzt nicht</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Anruf wird aufgezeichnet</string>
+    <string name="calls_now_recording_text">Dieser Anruf wird gespeichert</string>
+    <string name="calls_now_in_progress">Anruf läuft</string>
+    <string name="calls_now_in_progress_text">JemRec ist bei diesem Anruf aktiv</string>
+    <string name="calls_now_stopped">Aufzeichnung gestoppt</string>
+    <string name="calls_now_stopped_trying">Neuer Versuch – dieser Teil des Anrufs wird nicht aufgezeichnet</string>
+    <string name="calls_now_stopped_for_good">Der Rest dieses Anrufs wird nicht aufgezeichnet</string>
+    <string name="calls_now_not_recording">Anruf wird nicht aufgezeichnet</string>
+    <string name="calls_now_not_recording_tap_record">Tippe auf „Aufzeichnen“, um ihn ab jetzt aufzuzeichnen</string>
+    <string name="calls_now_not_recording_why">Tippe, um den Grund zu sehen</string>
+    <string name="calls_now_not_recording_phone_calls_off">Das Aufzeichnen von Telefonanrufen ist in den Einstellungen ausgeschaltet</string>
+    <string name="calls_now_not_recording_app_off">Das Aufzeichnen von Anrufen dieser App ist in den Einstellungen ausgeschaltet</string>
+    <string name="calls_now_message">Nachricht wird aufgezeichnet</string>
+    <string name="calls_now_message_text">Deine Ansage läuft; dein Mikrofon ist stummgeschaltet</string>
+    <string name="calls_now_testing">Anrufbeantworter wird getestet</string>
+    <string name="calls_now_testing_text">Deine Ansage läuft; die andere Person hört sie gerade</string>
+    <string name="calls_action_talk">Selbst sprechen</string>
+    <string name="calls_action_hang_up">Auflegen</string>
+    <string name="calls_now_cable">Aufnahmedienst wird geprüft</string>
+    <string name="calls_now_cable_text">Ein USB-Kabel wurde ein- oder ausgesteckt</string>
+    <string name="calls_now_checking">JemRec wird geprüft</string>
+    <string name="calls_now_checking_text">Damit JemRec weiterläuft</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">Nach einem Anruf</string>
+    <string name="calls_channel_after_text">Die Aufnahme des gerade beendeten Anrufs, mit „Abspielen“, „Teilen“ und „Löschen“</string>
+    <string name="calls_channel_missed">Verpasste Anrufe</string>
+    <string name="calls_channel_missed_text">Anrufe, bei denen während der Ansage des Anrufbeantworters aufgelegt wurde</string>
+    <string name="calls_channel_problems">Aufnahmeprobleme</string>
+    <string name="calls_channel_problems_text">Wenn ein Anruf nicht aufgezeichnet wird oder etwas JemRec am Aufzeichnen hindert</string>
+    <string name="calls_channel_messages">Nachrichten</string>
+    <string name="calls_channel_messages_text">Eine Nachricht auf dem Anrufbeantworter, mit „Abspielen“, „Teilen“ und „Löschen“</string>
+    <string name="calls_channel_messages_old">Frühere Nachrichten</string>
+    <string name="calls_channel_messages_old_text">Nachrichten aus der Zeit vor JemRec 1.16, bis du sie wegwischst</string>
+    <string name="calls_channel_ask">Diesen Anruf aufzeichnen?</string>
+    <string name="calls_channel_ask_text">Kommt zu Beginn eines Anrufs, wenn „Automatisch aufzeichnen“ aus ist</string>
+    <string name="calls_channel_now">Anrufaufzeichnung</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">Aufnahme woanders gespeichert</string>
+    <string name="calls_elsewhere_named">JemRec kann nicht mehr auf den Ordner %1$s zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Dieser Anruf wurde deshalb in %2$s gespeichert.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec kann nicht mehr auf den Ordner %1$s zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Dieser Anruf wurde deshalb im eigenen Speicher von JemRec gespeichert.</string>
+    <string name="calls_elsewhere_unnamed">JemRec kann nicht mehr auf den Ordner zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Dieser Anruf wurde deshalb in %1$s gespeichert.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec kann nicht mehr auf den Ordner zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Dieser Anruf wurde deshalb im eigenen Speicher von JemRec gespeichert.</string>
+    <string name="calls_elsewhere_choose">Wähle den Ordner in JemRec neu aus.</string>
+    <string name="calls_action_choose_again">Neu auswählen</string>
+    <string name="calls_folder_chosen">der gewählte Ordner</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">Unbekannte Nummer</string>
+    <string name="calls_unnamed_contact">Kontakt ohne Namen</string>
+    <string name="calls_app_call">Anruf über %1$s</string>
+    <string name="calls_app_call_other">Anruf in anderer App</string>
+    <string name="calls_app_other">Andere App</string>
+    <string name="calls_when_today">Heute, %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">Damit JemRec sie anzeigen kann, erlaube den Zugriff auf Audiodateien.</string>
+    <string name="calls_audio_access_12">Damit JemRec sie anzeigen kann, erlaube den Zugriff auf Fotos und Medien: Android 12 hat keine eigene Berechtigung nur für Audio.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">Nachricht</string>
+    <string name="calls_play_phone_call">Telefonanruf</string>
+    <string name="calls_play_locked_title">Anrufaufnahme</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">Über Bluetooth manchmal keine Aufnahme: Der Ton läuft dort als Musik</string>
+    <string name="calls_app_note_imo_lite">Manchmal keine Aufnahme, weil der Ton als Musik abgespielt wird</string>
+    <string name="calls_app_note_zoom">Mit „Originalton für Musiker“ vielleicht keine Aufnahme</string>
+    <string name="calls_app_note_wechat">Nach Screensharing oder Stream nur deine Stimme bis zum Handy-Neustart</string>
+</resources>

@@ -24,15 +24,28 @@ import com.jemcik.jemrec.text.phoneName
  */
 enum class DeviceSkin(
     /**
-     * The Settings menu to open on the way to Developer options, e.g. "System &
-     * updates". Null where Developer options sits at the top level of Settings,
-     * as it does on Samsung once unlocked.
+     * The Settings menus to open on the way to Developer options, e.g. "System
+     * & updates": more than one where the makers' own pages disagree. None
+     * where Developer options sits at the top level of Settings, as it does on
+     * Samsung once unlocked.
      */
-    private val toDeveloperOptions: (() -> String)?,
+    private vararg val toDeveloperOptions: () -> String,
 ) {
-    SAMSUNG(null),
+    SAMSUNG,
     XIAOMI({ phoneName(R.string.phone_menu_additional_xiaomi) }),
-    OPLUS({ phoneName(R.string.phone_menu_additional_oppo) }), // OPPO, OnePlus, realme - one Settings family
+
+    /**
+     * OPPO, OnePlus, realme - one Settings family, which moved Developer
+     * options, and when is not settled: OPPO's how-to says ColorOS 7 to 14
+     * have it in System settings or Additional settings and 14.1 to 15 in
+     * System & update, while another page of its own still sends everybody to
+     * Additional settings (aid neu7554 and 2314535, both read 2026-12-26). So
+     * the two commonest are named, and no Android version is asked.
+     */
+    OPLUS(
+        { phoneName(R.string.phone_menu_system_updates_oppo) },
+        { phoneName(R.string.phone_menu_additional_oppo) },
+    ),
     HONOR({ phoneName(R.string.phone_menu_system_updates) }),
     HUAWEI({ phoneName(R.string.phone_menu_system_updates) }),
     // Pixel and everyone who keeps Developer options under System: vivo, Sony,
@@ -43,23 +56,14 @@ enum class DeviceSkin(
     UNKNOWN({ Menu.SYSTEM.shown() });
 
     /**
-     * The path to Developer options, e.g. "System & updates → Developer
-     * options" - for the steps that go there once and then flip both debugging
-     * switches in place rather than naming the route twice.
+     * The menus Developer options may be in, for the step that says "usually
+     * under" them, because "usually under Developer options" is not a sentence
+     * anybody can act on. Where Developer options is already top-level -
+     * Samsung, once it is unlocked - there is no menu to name: the list is
+     * empty, and the step says where to look instead.
      */
-    val developerOptionsPath: String
-        get() = listOfNotNull(developerOptionsMenu, Menu.DEVELOPER_OPTIONS.shown())
-            .joinToString(" → ")
-
-    /**
-     * The menu alone, for the step that says "usually under" it, because
-     * "usually under Developer options" is not a sentence anybody can act on.
-     * Where Developer options is already top-level - Samsung, once it is
-     * unlocked - there is no menu to name: null, and the step says where to
-     * look instead.
-     */
-    val developerOptionsMenu: String?
-        get() = toDeveloperOptions?.invoke()
+    val developerOptionsMenus: List<String>
+        get() = toDeveloperOptions.map { it() }
 
     companion object {
         /**

@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">Siapkan JemRec</string>
+    <string name="setup_intro">Beberapa langkah singkat, semuanya di ponsel ini.</string>
+    <string name="setup_title_one_question">Ada satu pertanyaan</string>
+    <string name="setup_intro_one_question">JemRec kini menanyakan ini satu kali kepada semua pengguna.</string>
+    <string name="setup_checking">Memeriksa…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">Buka setelan</string>
+    <string name="setup_try_again">Coba lagi</string>
+    <string name="setup_pair_again">Sambungkan ulang</string>
+    <string name="setup_copy_report">Salin laporan</string>
+    <string name="setup_report_copied">Laporan disalin</string>
+    <string name="setup_tap_below">Ketuk “%1$s” di bawah.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">Beri izin</string>
+    <string name="setup_permissions_text">Ketuk “%1$s” di bawah, lalu “%2$s” pada setiap pertanyaan dari Android.</string>
+    <string name="setup_permissions_why">Dengan izin ini, JemRec dapat menunjukkan bahwa sebuah panggilan sedang direkam, dan menemukan rekaman yang pernah dibuatnya. JemRec tidak pernah memakai mikrofon Anda.</string>
+    <string name="setup_permissions_allow">Izinkan</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">“{usb_debugging}” tetap aktif</string>
+    <string name="setup_debugging_text">JemRec merekam lewat alat proses debug Android, jadi “{usb_debugging}” tetap aktif selama JemRec terpasang. Jika dinonaktifkan, JemRec mengaktifkannya lagi. “{wireless_debugging}” hanya aktif beberapa detik saat JemRec menjalankan perekam; jika Anda mengaktifkannya sendiri, JemRec membiarkannya aktif.</string>
+    <string name="setup_debugging_risk">Selama “{usb_debugging}” aktif, komputer yang pernah Anda izinkan dapat terhubung lewat kabel; selama “{wireless_debugging}” aktif, komputer yang sudah disambungkan dengan ponsel ini dapat terhubung di Wi-Fi yang sama. Untuk menonaktifkan proses debug selamanya, uninstal JemRec dulu.</string>
+    <string name="setup_debugging_question">Android menampilkan notifikasi setiap kali JemRec terhubung untuk menjalankan perekam, dan selama ponsel terhubung ke komputer dengan kabel. Sembunyikan notifikasi itu?</string>
+    <string name="setup_debugging_hidden_note">Jika disembunyikan, tidak ada tanda di layar bahwa proses debug aktif. Anda dapat mengubahnya nanti di Setelan JemRec.</string>
+    <string name="setup_debugging_keep">Jangan</string>
+    <string name="setup_debugging_hide">Sembunyikan</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">Pertahankan penyambungan JemRec</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="other">Android menghapus data penyambungan JemRec %1$s hari setelah dibuat. Panggilan tetap direkam, tetapi saat perekam harus dijalankan lagi, misalnya setelah ponsel di-restart, Anda harus menyambungkan JemRec lagi.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec dapat menonaktifkan batas waktu itu (setelan “{adb_timeout}” di “{developer_options}”, di ponsel yang memilikinya). Dengan begitu, data penyambungannya tetap tersimpan, begitu juga izin komputer untuk “{usb_debugging}”. Anda dapat mengubahnya nanti di Setelan JemRec.</string>
+    <string name="setup_keep_paired_no">Tidak perlu</string>
+    <string name="setup_keep_paired_yes">Pertahankan</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">Biarkan JemRec tetap berjalan</string>
+    <string name="setup_background_text">Ponsel ini bisa menghentikan aplikasi di latar belakang untuk menghemat daya. Jika JemRec dihentikan, panggilan mungkin tidak direkam sampai Anda membuka JemRec lagi.</string>
+    <string name="setup_background_come_back">Kembali ke JemRec - penyiapan berlanjut sendiri.</string>
+    <string name="setup_background_note">JemRec tidak dapat memeriksa setelan ini, jadi hanya bertanya sekali. Anda dapat mengubahnya nanti dari Setelan JemRec.</string>
+    <string name="setup_background_not_now">Nanti saja</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">Aktifkan “{developer_options}”</string>
+    <string name="setup_developer_text">Kedengarannya teknis, tetapi sebenarnya mudah, dan tidak ada yang berubah di ponsel Anda.</string>
+    <string name="setup_developer_step_tap">Cari “{build_number}” lalu ketuk tujuh kali. Di beberapa ponsel, letaknya di dalam “%1$s” atau “%2$s”, atau barisnya bernama “%3$s”.</string>
+    <string name="setup_developer_step_pin">Masukkan PIN Anda jika diminta.</string>
+    <string name="setup_developer_step_back">Kembali ke JemRec - penyiapan berlanjut sendiri.</string>
+    <string name="setup_developer_worked">Jika muncul pesan bahwa Anda sekarang adalah developer, berarti berhasil.</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">Beberapa ponsel tidak memberi tahu JemRec bahwa “{developer_options}” sudah aktif. Jika sudah aktif tetapi kartu ini masih muncul, ketuk “Sudah aktif”.</string>
+    <string name="setup_developer_are_on">Sudah aktif</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">Sambungkan JemRec dengan ponsel ini</string>
+    <string name="setup_pairing_title_debugging">Aktifkan proses debug dan sambungkan</string>
+    <string name="setup_pairing_lost">JemRec tidak dapat lagi terhubung ke “{wireless_debugging}”. Ini terjadi jika data penyambungannya sudah dihapus.</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="other">Android menghapusnya %1$s hari setelah dibuat, kecuali “%2$s” aktif di Setelan JemRec.</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">Sambungkan ulang agar panggilan direkam lagi; rekaman dan setelan Anda tidak berubah.</string>
+    <string name="setup_pairing_text">Android menampilkan kode penyambungan di jendela kecil yang tertutup jika Anda keluar dari setelan ponsel. Karena itu, kodenya diketik di notifikasi JemRec.</string>
+    <string name="setup_pairing_wifi_first">Hubungkan dulu ponsel ke Wi-Fi: “{wireless_debugging}” hanya bisa tetap aktif dengan Wi-Fi.</string>
+    <string name="setup_pairing_one_more_switch">Di ponsel ini, penyiapan JemRec baru bisa selesai jika satu tombol lagi diaktifkan, juga di “{developer_options}”: “%1$s”, di akhir bagian Aplikasi (di ponsel lama: “%2$s”; jika namanya hanya “%3$s”, justru nonaktifkan). Tidak ada? Ubah bahasa ponsel ke bahasa Inggris, aktifkan tombol itu, lalu kembalikan bahasanya. Setelah itu, jangan ubah lagi tombolnya.</string>
+    <string name="setup_pairing_notifications_off">Notifikasi JemRec nonaktif, jadi kolom untuk mengetik kode tidak dapat muncul. Aktifkan dulu notifikasinya.</string>
+    <string name="setup_pairing_turn_on_notifications">Aktifkan notifikasi</string>
+    <string name="setup_pairing_step_open_all">Ketuk “%1$s” di bawah, buka “{wireless_debugging}” (cari di setelan jika perlu), lalu ketuk “{pair_with_code}”. Biarkan jendela kodenya terbuka.</string>
+    <string name="setup_pairing_step_open">Buka “{wireless_debugging}”, lalu ketuk “{pair_with_code}”. Biarkan jendela kodenya terbuka.</string>
+    <string name="setup_pairing_step_code">Geser ke bawah dari atas layar, ketuk “%1$s” di notifikasi JemRec, ketik enam digit kodenya, lalu kirim.</string>
+    <string name="setup_pairing_step_done">Notifikasi itu memberi tahu langkah berikutnya. Jika ada tombol yang nonaktif sendiri, aktifkan lagi - JemRec terhubung sendiri, tanpa kode baru. Saat notifikasinya hilang, semuanya sudah siap: kembali ke sini.</string>
+    <string name="setup_pairing_waiting">Notifikasi JemRec sudah ada - jika tersembunyi, geser lagi ke bawah dari atas layar.</string>
+    <string name="setup_pairing_lasts">Cukup sekali; data penyambungan ini tetap tersimpan setelah ponsel di-restart.</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="other">Data penyambungan ini tersimpan selama %1$s hari, juga setelah ponsel di-restart. Agar tersimpan selamanya, aktifkan “%2$s” di Setelan JemRec.</item>
+    </plurals>
+    <string name="setup_pairing_show_again">Tampilkan lagi kolom kode</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">Ketuk “%1$s” di bawah, lalu cari “{developer_options}” - biasanya di dalam “%2$s”.</string>
+    <string name="setup_step_developer_under_either">Ketuk “%1$s” di bawah, lalu cari “{developer_options}” - biasanya di dalam “%2$s” atau “%3$s”.</string>
+    <string name="setup_step_developer_top">Ketuk “%1$s” di bawah, lalu cari “{developer_options}” - biasanya di daftar utama setelan ponsel.</string>
+    <string name="setup_step_developer_missing">Tidak ada? Aktifkan dulu: buka “{about_phone}”, lalu ketuk “{build_number}” tujuh kali.</string>
+    <string name="setup_step_both_off">Aktifkan “{usb_debugging}” dan “{wireless_debugging}” - keduanya, urutannya bebas. Tidak perlu kabel.</string>
+    <string name="setup_step_usb_off">Aktifkan juga “{usb_debugging}” - “{wireless_debugging}” sudah aktif. Tidak perlu kabel.</string>
+    <string name="setup_step_wireless_off_usb_unknown">Aktifkan “{wireless_debugging}”, dan juga “{usb_debugging}” jika belum aktif - urutannya bebas. Tidak perlu kabel.</string>
+    <string name="setup_step_usb_unknown">Pastikan “{usb_debugging}” juga aktif - “{wireless_debugging}” sudah aktif. Tidak perlu kabel.</string>
+    <string name="setup_step_wireless_off">Aktifkan juga “{wireless_debugging}” - “{usb_debugging}” sudah aktif.</string>
+    <string name="setup_step_looks_on">Jika sebuah tombol tampak sudah aktif, nonaktifkan lalu aktifkan lagi sekali.</string>
+    <string name="setup_step_usb_goes_off">Beberapa ponsel menonaktifkan “{usb_debugging}” setiap kali “{developer_options}” dibuka - jika tombol itu nonaktif lagi saat Anda kembali ke layar tersebut, aktifkan lagi.</string>
+    <string name="setup_step_allow_network">Jika Android bertanya apakah jaringan ini diizinkan, centang “%1$s”.</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">Tinggal menghubungkan JemRec</string>
+    <string name="setup_connect_text">Sudah disambungkan - JemRec hanya perlu terhubung sekali ke ponsel ini. Anda tidak perlu menyambungkan ulang.</string>
+    <string name="setup_connect_step_stay">Tetap di layar itu beberapa detik sampai JemRec terhubung, lalu kembali ke sini.</string>
+    <string name="setup_connect_refused">“{wireless_debugging}” aktif, tetapi JemRec tidak dapat terhubung. Ini terjadi jika data penyambungannya sudah dihapus. Sambungkan ulang; tidak ada hal lain yang hilang.</string>
+    <string name="setup_connect_nothing_answers">Kedua tombol sudah aktif, tetapi “{wireless_debugging}” di ponsel ini tidak merespons.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">“{wireless_debugging}” sudah aktif, tetapi tidak merespons di ponsel ini.</string>
+    <string name="setup_connect_unproved">Kedua tombol sudah aktif dan “{wireless_debugging}” merespons, tetapi JemRec tidak dapat memastikan bahwa respons itu dari ponsel ini.</string>
+    <string name="setup_connect_unproved_usb_unknown">“{wireless_debugging}” sudah aktif dan merespons, tetapi JemRec tidak dapat memastikan bahwa respons itu dari ponsel ini.</string>
+    <string name="setup_connect_off_and_on">Di setelan ponsel, nonaktifkan “{wireless_debugging}” lalu aktifkan lagi. JemRec akan terhubung sendiri saat Anda masih di sana. Setelah itu, kembali ke sini.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">Di setelan ponsel, nonaktifkan “{wireless_debugging}” lalu aktifkan lagi, dan pastikan “{usb_debugging}” aktif. JemRec akan terhubung sendiri saat Anda masih di sana. Setelah itu, kembali ke sini.</string>
+    <string name="setup_connect_not_reached">Kedua tombol sudah aktif, tetapi JemRec baru saja gagal terhubung ke ponsel ini. Ketuk “%1$s”.</string>
+    <string name="setup_connect_not_reached_usb_unknown">“{wireless_debugging}” sudah aktif, tetapi JemRec baru saja gagal terhubung ke ponsel ini. Pastikan “{usb_debugging}” juga aktif, lalu ketuk “%1$s”.</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">Hampir selesai</string>
+    <string name="setup_finish_text">Sudah disambungkan. JemRec sedang menjalankan perekam. Ini perlu beberapa detik, dan tidak ada lagi yang perlu Anda lakukan.</string>
+    <string name="setup_finish_failed">Sudah disambungkan, tetapi perekam gagal dijalankan: %1$s</string>
+    <string name="setup_finish_unknown">terjadi masalah</string>
+    <string name="setup_finish_lost_connection">Koneksi JemRec ke ponsel ini terputus (%1$s). Pastikan “{wireless_debugging}” masih aktif, lalu ketuk “%2$s”.</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">Penyambungan</string>
+    <string name="setup_pairing_notification_title">JemRec — penyambungan</string>
+    <string name="setup_pairing_notification_short">Buka jendela kode penyambungan, lalu ketik kodenya di sini.</string>
+    <string name="setup_pairing_notification_text">Di setelan ponsel, buka “{wireless_debugging}” lalu ketuk “{pair_with_code}”. Kemudian tarik panel notifikasi ini ke bawah dan ketik enam digit kodenya di sini. Biarkan jendela kodenya terbuka.</string>
+    <string name="setup_pairing_code_hint">Kode 6 digit</string>
+    <string name="setup_enter_code">Masukkan kode</string>
+    <string name="setup_pairing_under_way">Menyambungkan…</string>
+    <string name="setup_pairing_not_six_digits">Kodenya harus enam digit. Coba lagi.</string>
+    <string name="setup_pairing_no_dialog">Jendela kode penyambungan tidak ditemukan. Buka jendela itu di setelan ponsel, lalu ketuk “%1$s” lagi.</string>
+    <string name="setup_pairing_failed">Penyambungan gagal. Buka lagi jendela kode untuk mendapatkan kode baru, lalu coba lagi.</string>
+    <string name="setup_pairing_timed_out">Waktu penyambungan habis. Buka lagi jendela kode untuk mendapatkan kode baru, lalu coba lagi.</string>
+    <string name="setup_pairing_connect_timed_out">Sudah disambungkan! Namun, JemRec belum berhasil terhubung. Buka lagi JemRec untuk menyelesaikannya - di sana ada petunjuk tombol mana yang perlu diaktifkan. Tidak perlu menyambungkan ulang.</string>
+    <string name="setup_pairing_finish_timed_out">Sudah disambungkan, tetapi penyiapan terlalu lama. Buka lagi JemRec - penyiapan akan selesai sendiri. Tidak perlu menyambungkan ulang.</string>
+    <string name="setup_pairing_wrong">Terjadi masalah: %1$s</string>
+    <string name="setup_pairing_starting_recorder">Sudah disambungkan. Menjalankan perekam…</string>
+    <string name="setup_pairing_recorder_failed">Sudah disambungkan, tetapi perekam tidak berjalan. Buka lagi JemRec - penyiapan akan selesai sendiri.</string>
+    <string name="setup_pairing_both_off">Sudah disambungkan! Di “{developer_options}”, aktifkan “{usb_debugging}” dan “{wireless_debugging}” - urutannya bebas. JemRec terhubung begitu keduanya aktif.</string>
+    <string name="setup_pairing_usb_off">Sudah disambungkan! “{usb_debugging}” nonaktif sendiri - aktifkan lagi (beberapa baris di atas “{wireless_debugging}”). Sementara itu, JemRec mencoba terhubung…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">Sudah disambungkan! “{wireless_debugging}” nonaktif - aktifkan lagi, dan juga “{usb_debugging}” jika belum aktif. JemRec terhubung begitu tombolnya aktif.</string>
+    <string name="setup_pairing_wireless_off">Sudah disambungkan! “{wireless_debugging}” nonaktif sendiri - aktifkan lagi. JemRec terhubung begitu tombolnya aktif.</string>
+    <string name="setup_pairing_connecting">Sudah disambungkan. Menghubungkan…</string>
+    <string name="setup_pairing_connecting_usb_unknown">Sudah disambungkan. Menghubungkan… Jika terlalu lama, pastikan “{usb_debugging}” juga aktif.</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">lihat notifikasi Anda - kodenya bisa diketik di sana</string>
+    <string name="setup_log_recorder_started">perekam dijalankan</string>
+    <string name="setup_log_not_finished">penyiapan tidak dapat diselesaikan: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">perekam tidak dapat dijalankan: perlu Wi-Fi beberapa detik, atau port debug dari “Mulai tanpa Wi-Fi”</string>
+    <string name="phone_not_started_network">perekam tidak dapat dijalankan: Android belum mengizinkan “{wireless_debugging}” di Wi-Fi ini</string>
+    <string name="phone_not_started_connect">perekam tidak dapat dijalankan: JemRec tidak dapat terhubung ke “{wireless_debugging}” - data penyambungannya mungkin sudah hilang</string>
+    <string name="phone_not_started_other">perekam tidak dapat dijalankan di jaringan ini</string>
+    <string name="phone_not_started_off">perekam tidak dapat dijalankan: JemRec nonaktif, atau penyiapan belum selesai</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec tidak merekam panggilan</string>
+    <string name="phone_down_wifi">Panggilan tidak direkam sampai ponsel terhubung ke Wi-Fi selama beberapa detik. Jaringan apa pun bisa, tidak perlu ada internet. JemRec akan aktif lagi sendiri.</string>
+    <string name="phone_down_network">Android belum mengizinkan “{wireless_debugging}” di Wi-Fi ini, dan JemRec memerlukannya beberapa detik untuk menjalankan lagi perekam. Ketuk “%1$s”, centang “%2$s”, lalu ketuk “%3$s”.</string>
+    <string name="phone_down_allow_wifi">Izinkan di Wi-Fi ini</string>
+    <string name="phone_down_connect">JemRec tidak dapat terhubung ke “{wireless_debugging}”. Mungkin data penyambungannya sudah dihapus oleh ponsel. Menyambungkan ulang hanya perlu satu menit.</string>
+    <string name="phone_down_other">JemRec tidak dapat menjalankan lagi perekam di jaringan ini. Buka JemRec, atau coba jaringan Wi-Fi lain.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec masih nonaktif</string>
+    <string name="phone_off_turn_on">Aktifkan</string>
+    <string name="phone_off_calls">Panggilan tidak direkam.</string>
+    <string name="phone_off_answering">Mesin penjawab juga nonaktif.</string>
+    <string name="phone_off_needs_wifi">JemRec perlu Wi-Fi untuk diaktifkan.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec dihentikan di latar belakang</string>
+    <string name="phone_stopped_text">Ponsel ini menghentikan JemRec di latar belakang, jadi panggilan mungkin tidak direkam.</string>
+    <string name="phone_held_back_title">JemRec dihentikan sementara di latar belakang</string>
+    <string name="phone_held_back_text">Selama sekitar %1$s menit, ponsel ini tidak membiarkan JemRec menjalankan ulang perekam, jadi panggilan mungkin tidak direkam.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">Penggunaan baterai “{restricted}”</string>
+    <string name="phone_battery_ask_first_none">Android tidak mengizinkan aplikasi yang penggunaan baterainya “{restricted}” berjalan di latar belakang. Jika perekam berhenti, mungkin baru berjalan lagi saat Anda membuka JemRec, dan sementara itu panggilan tidak direkam. JemRec juga tidak dapat menanyakan apakah panggilan perlu direkam, jadi tidak ada yang direkam.</string>
+    <string name="phone_battery_ask_first_some">Android tidak mengizinkan aplikasi yang penggunaan baterainya “{restricted}” berjalan di latar belakang. Jika perekam berhenti, mungkin baru berjalan lagi saat Anda membuka JemRec, dan sementara itu panggilan tidak direkam. Jika JemRec tidak dapat bertanya dulu, panggilan itu juga tidak direkam.</string>
+    <string name="phone_battery_every_call">Android tidak mengizinkan aplikasi yang penggunaan baterainya “{restricted}” berjalan di latar belakang. Jika perekam berhenti, mungkin baru berjalan lagi saat Anda membuka JemRec, dan sementara itu panggilan tidak direkam. Selain itu, rekaman panggilan hanya tersimpan setelah Anda membuka JemRec.</string>
+    <string name="phone_battery_some_calls">Android tidak mengizinkan aplikasi yang penggunaan baterainya “{restricted}” berjalan di latar belakang. Jika perekam berhenti, mungkin baru berjalan lagi saat Anda membuka JemRec, dan sementara itu panggilan tidak direkam. Selain itu, sebagian rekaman panggilan hanya tersimpan setelah Anda membuka JemRec.</string>
+    <string name="phone_battery_no_calls">Android tidak mengizinkan aplikasi yang penggunaan baterainya “{restricted}” berjalan di latar belakang. Jika perekam berhenti, mungkin baru berjalan lagi saat Anda membuka JemRec.</string>
+    <string name="phone_battery_do">Izinkan JemRec berjalan di latar belakang: buka “{app_info}”, lalu halaman baterai.</string>
+    <string name="phone_battery_open">Buka {app_info}</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">Perekam berhenti saat ponsel dikunci</string>
+    <string name="phone_usb_set">Atur ke “{no_data_transfer}”</string>
+    <string name="phone_usb_text">“{default_usb}” di “{developer_options}” saat ini: %1$s. Jika ponsel memakai kunci layar, Android mengganti mode USB setiap kali ponsel dikunci dan dibuka kuncinya, dan setiap kali pula perekam JemRec berhenti. Perekam mungkin baru berjalan lagi saat Anda membuka JemRec. Panggilan saat ponsel terkunci mungkin tidak direkam, dan jika ponsel dikunci di tengah panggilan, rekamannya terputus. Dengan “{no_data_transfer}”, komputer hanya mengisi daya ponsel sampai Anda memilih “{file_transfer}” di notifikasi USB.</string>
+    <string name="phone_usb_by_hand">Untuk mengaturnya sendiri: “{developer_options}”, “{default_usb}”, “{no_data_transfer}”.</string>
+    <string name="phone_usb_short">“{default_usb}”: %1$s. Panggilan saat ponsel terkunci mungkin tidak direkam.</string>
+    <string name="phone_usb_mode_other">mode transfer data</string>
+    <string name="phone_usb_setting">Mengatur “{default_usb}” ke “{no_data_transfer}”</string>
+    <string name="phone_usb_already">“{default_usb}” sudah diatur ke “{no_data_transfer}”</string>
+    <string name="phone_usb_busy">Tidak bisa saat ada panggilan atau saat rekaman sedang disimpan: coba sebentar lagi</string>
+    <string name="phone_usb_not_changed">JemRec tidak dapat mengubahnya: atur sendiri di “{developer_options}”, “{default_usb}”</string>
+    <string name="phone_usb_no_answer">Perekam JemRec tidak merespons: coba sebentar lagi</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android tidak mengizinkan JemRec mengubah setelan proses debug.</string>
+    <string name="phone_grant_not_given">Android tidak memberi JemRec izin untuk mengubah setelan proses debug, tanpa menyebutkan alasannya.</string>
+    <string name="phone_grant_one_more_switch">Di ponsel ini, ada satu tombol lagi yang harus diatur dulu. Di “{developer_options}”, aktifkan “%1$s”, di akhir bagian Aplikasi (di ponsel lama: “%2$s”; jika namanya hanya “%3$s”, justru nonaktifkan). Tidak ada? Ubah bahasa ponsel ke bahasa Inggris, aktifkan tombol itu, lalu kembalikan bahasanya. Kemudian ketuk “%4$s”, dan jangan ubah lagi tombolnya setelah itu.</string>
+    <string name="phone_grant_restart">Tombol untuk izin itu di “{developer_options}” sudah diatur dengan benar, jadi restart ponsel, buka JemRec saat terhubung ke Wi-Fi, lalu ketuk “%1$s”.</string>
+    <string name="phone_grant_xiaomi">Aktifkan “%1$s” di “{developer_options}”, lalu ketuk “%2$s”.</string>
+    <string name="phone_grant_any_phone">Beberapa ponsel punya tombol untuk izin itu di “{developer_options}”: “%1$s” atau “%2$s” di OPPO, OnePlus, dan realme, “%3$s” di Xiaomi. Aktifkan yang ada di ponsel ini, lalu ketuk “%4$s”.</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">Cari JemRec lalu aktifkan agar terlindungi.</string>
+    <string name="phone_startup_do_manually">Cari JemRec, ubah ke “%1$s”, dan biarkan semua tombolnya aktif.</string>
+    <string name="phone_startup_do_switch">Cari JemRec lalu aktifkan tombolnya.</string>
+    <string name="phone_startup_do_never_sleeping">Buka “%1$s”, lalu “%2$s”, dan tambahkan JemRec.</string>
+    <string name="phone_startup_do_any">Cari JemRec lalu izinkan untuk mulai sendiri dan berjalan di latar belakang.</string>
+    <string name="phone_startup_screen">Setelan mulai otomatis</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">Peluncuran aplikasi</string>
+    <string name="phone_menu_manage_manually">Kelola secara manual</string>
+    <string name="phone_menu_system_updates">Sistem &amp; pembaruan</string>
+    <string name="phone_menu_autostart">Mulai otomatis di latar belakang</string>
+    <string name="phone_menu_additional_xiaomi">Setelan tambahan</string>
+    <string name="phone_menu_usb_debugging_security">Debugging USB (Setelan keamanan)</string>
+    <string name="phone_menu_os_version">Versi OS</string>
+    <string name="phone_menu_startup_manager">Pengelola startup (Startup manager)</string>
+    <string name="phone_menu_system_updates_oppo">Sistem &amp; Pembaruan</string>
+    <string name="phone_menu_additional_oppo">Pengaturan tambahan</string>
+    <string name="phone_menu_system_optimization">Nonaktifkan pengoptimalan sistem (Disable system optimization)</string>
+    <string name="phone_menu_disable_monitoring">Nonaktifkan pemantauan izin</string>
+    <string name="phone_menu_monitoring">Pemantauan izin (Permission monitoring)</string>
+    <string name="phone_menu_version">Versi</string>
+    <string name="phone_menu_background_startup">Mulai di latar belakang (Background start-up)</string>
+    <string name="phone_menu_battery">Baterai</string>
+    <string name="phone_menu_background_limits">Batas penggunaan latar belakang</string>
+    <string name="phone_menu_never_sleeping">Jangan pernah nonaktifkan otomatis aplikasi</string>
+    <string name="phone_menu_software_information">Informasi software</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">Izinkan</string>
+    <string name="phone_menu_always_allow">Selalu izinkan</string>
+    <string name="phone_menu_always_allow_network">Selalu izinkan di jaringan ini</string>
+    <string name="phone_menu_use_folder">Gunakan folder ini</string>
+</resources>

@@ -3,6 +3,7 @@ package com.jemcik.jemrec.ui
 import androidx.annotation.StringRes
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.setup.SetupStep
+import com.jemcik.jemrec.text.capitalFirst
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.listed
 import com.jemcik.jemrec.text.sentences
@@ -324,6 +325,6 @@ internal fun headerSpeech(state: UiState, marks: Marks): String {
     return when (on.size) {
         0 -> first
         1 -> sentences(first, on.single().first)
-        else -> sentences(first, words(R.string.header_say_all_on, listed(on.map { it.second })).replaceFirstChar { it.uppercase() })
+        else -> sentences(first, capitalFirst(words(R.string.header_say_all_on, listed(on.map { it.second }))))
     }
 }

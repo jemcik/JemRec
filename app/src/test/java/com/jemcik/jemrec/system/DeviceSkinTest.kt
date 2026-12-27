@@ -2,7 +2,6 @@ package com.jemcik.jemrec.system
 
 import com.jemcik.jemrec.text.EnglishText
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,15 +19,14 @@ class DeviceSkinTest {
     @Test fun honorAndHuaweiKeepDeveloperOptionsUnderSystemAndUpdates() {
         assertEquals(DeviceSkin.HONOR, DeviceSkin.of("HONOR", "HONOR"))
         assertEquals(DeviceSkin.HUAWEI, DeviceSkin.of("HUAWEI", "HUAWEI"))
-        assertEquals("System & updates → Developer options", DeviceSkin.HONOR.developerOptionsPath)
-        assertEquals("System & updates", DeviceSkin.HONOR.developerOptionsMenu)
+        assertEquals(listOf("System & updates"), DeviceSkin.HONOR.developerOptionsMenus)
+        assertEquals(listOf("System & updates"), DeviceSkin.HUAWEI.developerOptionsMenus)
     }
 
     @Test fun samsungHasDeveloperOptionsAtTheTopLevel() {
         assertEquals(DeviceSkin.SAMSUNG, DeviceSkin.of("samsung", "samsung"))
-        assertEquals("Developer options", DeviceSkin.SAMSUNG.developerOptionsPath)
         // "usually under Developer options" is not a sentence anyone can act on.
-        assertNull(DeviceSkin.SAMSUNG.developerOptionsMenu)
+        assertEquals(emptyList<String>(), DeviceSkin.SAMSUNG.developerOptionsMenus)
     }
 
     @Test fun subBrandsResolveToTheirSettingsFamily() {
@@ -37,7 +35,14 @@ class DeviceSkinTest {
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("OnePlus", "OnePlus"))
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("realme", "realme"))
         assertEquals(DeviceSkin.OPLUS, DeviceSkin.of("OPPO", "OPPO"))
-        assertEquals("Additional settings", DeviceSkin.XIAOMI.developerOptionsMenu)
+        assertEquals(listOf("Additional settings"), DeviceSkin.XIAOMI.developerOptionsMenus)
+    }
+
+    /** They moved it, and OPPO's own pages disagree on when: both are named. */
+    @Test fun oppoOnePlusAndRealmeAreToldBothMenus() {
+        assertEquals(listOf("System & update", "Additional settings"), DeviceSkin.OPLUS.developerOptionsMenus)
+        // Another ROM on the same phones keeps it under System.
+        assertEquals(listOf("System"), DeviceSkin.of("OnePlus", "OnePlus", "lineage_dodge-userdebug 16").developerOptionsMenus)
     }
 
     @Test fun stockAndUnknownBothPointAtSystem() {
@@ -45,8 +50,8 @@ class DeviceSkinTest {
         assertEquals(DeviceSkin.STOCK, DeviceSkin.of("Sony", "Sony"))
         assertEquals(DeviceSkin.UNKNOWN, DeviceSkin.of("Fairphone", "Fairphone"))
         assertEquals(DeviceSkin.UNKNOWN, DeviceSkin.of(null, null))
-        assertEquals("System", DeviceSkin.UNKNOWN.developerOptionsMenu)
-        assertEquals(DeviceSkin.STOCK.developerOptionsMenu, DeviceSkin.UNKNOWN.developerOptionsMenu)
+        assertEquals(listOf("System"), DeviceSkin.UNKNOWN.developerOptionsMenus)
+        assertEquals(DeviceSkin.STOCK.developerOptionsMenus, DeviceSkin.UNKNOWN.developerOptionsMenus)
     }
 
     /**

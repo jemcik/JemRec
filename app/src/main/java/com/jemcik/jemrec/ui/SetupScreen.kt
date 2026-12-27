@@ -787,8 +787,12 @@ private fun FinishingCard(state: UiState, vm: MainViewModel) {
  */
 private fun developerOptionsStep(skin: DeviceSkin, mayBeOff: Boolean = false): String {
     val button = words(R.string.setup_open_settings)
-    val step = skin.developerOptionsMenu?.let { words(R.string.setup_step_developer_under, button, it) }
-        ?: words(R.string.setup_step_developer_top, button)
+    val menus = skin.developerOptionsMenus
+    val step = when (menus.size) {
+        0 -> words(R.string.setup_step_developer_top, button)
+        1 -> words(R.string.setup_step_developer_under, button, menus[0])
+        else -> words(R.string.setup_step_developer_under_either, button, menus[0], menus[1])
+    }
     return if (mayBeOff) sentences(step, words(R.string.setup_step_developer_missing)) else step
 }
 

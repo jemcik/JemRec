@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">रद्द करें</string>
+    <string name="settings_done">हो गया</string>
+    <string name="settings_allow">अनुमति दें</string>
+    <string name="settings_back">वापस जाएं</string>
+    <string name="settings_switch_on">चालू</string>
+    <string name="settings_switch_off">बंद</string>
+    <string name="settings_notice_not_now">अभी नहीं</string>
+    <string name="settings_tip_dismiss">सलाह हटाएं</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">कॉल करने वाले का नाम दिखाएं</string>
+    <string name="settings_who_text">हर रिकॉर्डिंग पर संपर्क का नाम और फ़ोटो, या नंबर दिखेगा. कोई कॉल रिकॉर्ड न हो, तो सूचना मिलेगी. इसके लिए कॉल लॉग और संपर्कों की अनुमति चाहिए. यह पहले की रिकॉर्डिंग पर भी लागू होगा.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">रिकॉर्डिंग</string>
+    <string name="settings_automatic_title">कॉल अपने-आप रिकॉर्ड करें</string>
+    <string name="settings_automatic_on">बिना पूछे रिकॉर्ड होती हैं</string>
+    <string name="settings_automatic_off">कॉल शुरू होने पर सूचना में पूछता है. शुरू के कुछ सेकंड रिकॉर्ड नहीं होते</string>
+    <string name="settings_button_title">कॉल स्क्रीन पर रिकॉर्ड बटन</string>
+    <string name="settings_button_off">सूचना के बजाय कॉल स्क्रीन पर बटन दिखाकर पूछने के लिए चालू करें</string>
+    <string name="settings_button_waits">सिर्फ़ तब, जब “कॉल अपने-आप रिकॉर्ड करें” बंद हो</string>
+    <string name="settings_button_refused">नहीं दिख रहा: दूसरे ऐप के ऊपर दिखाने की अनुमति चाहिए. बंद करके फिर चालू करें</string>
+    <string name="settings_button_on">आपके जवाब देने या कॉल खत्म होने तक कॉल स्क्रीन पर रहता है</string>
+    <string name="settings_phone_title">फ़ोन कॉल</string>
+    <string name="settings_phone_recorded">रिकॉर्ड होती हैं. आपका फ़ोन इन्हें खुद रिकॉर्ड करता हो, तो बंद करें</string>
+    <string name="settings_phone_asked">हर कॉल पर पूछता है. आपका फ़ोन इन्हें खुद रिकॉर्ड करता हो, तो बंद करें</string>
+    <string name="settings_phone_off">रिकॉर्ड नहीं होतीं</string>
+    <string name="settings_phone_off_messengers">रिकॉर्ड नहीं होतीं. मैसेजिंग ऐप की कॉल अब भी रिकॉर्ड होती हैं</string>
+    <string name="settings_phone_off_machine">रिकॉर्ड नहीं होतीं. आंसरिंग मशीन अब भी मैसेज लेती है</string>
+    <string name="settings_nothing_recorded">कोई कॉल रिकॉर्ड नहीं होगी</string>
+    <string name="settings_rules_title">किसकी कॉल रिकॉर्ड करनी है</string>
+    <string name="settings_machine_title">आंसरिंग मशीन</string>
+    <string name="settings_messengers_title">मैसेजिंग ऐप की कॉल</string>
+    <string name="settings_tracking_title">कॉल की सटीक ट्रैकिंग</string>
+    <string name="settings_tracking_on">कॉल उठने पर रिकॉर्डिंग शुरू होती है. जो कॉल नहीं उठी, वह रिकॉर्ड नहीं होती</string>
+    <string name="settings_tracking_off">घंटी बजते ही रिकॉर्डिंग शुरू हो जाती है, कॉल उठने से पहले</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">आंसरिंग मशीन भी बंद करें?</string>
+    <string name="settings_tracking_ask_text">कॉल का जवाब देने के लिए आंसरिंग मशीन को “कॉल की सटीक ट्रैकिंग” चाहिए, इसलिए उसके साथ यह भी बंद हो जाएगी. ट्रैकिंग दोबारा चालू करने पर मशीन बंद ही रहेगी: उसे “आंसरिंग मशीन” में जाकर फिर चालू करें.</string>
+    <string name="settings_tracking_ask_both">दोनों बंद करें</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">थीम और भाषा</string>
+    <string name="settings_theme_title">थीम</string>
+    <string name="settings_language_title">भाषा</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">रिकॉर्डिंग सुनना</string>
+    <string name="settings_play_title">रिकॉर्डिंग किस पर सुनें</string>
+    <string name="settings_play_intro">हेडफ़ोन या ब्लूटूथ जुड़ा हो, तो आवाज़ हमेशा उसी में आती है. प्लेयर के बटन से सिर्फ़ अभी चल रही रिकॉर्डिंग की आवाज़ स्पीकर या ईयरपीस पर जाती है, अगली रिकॉर्डिंग की नहीं.</string>
+    <string name="settings_play_loudspeaker">स्पीकर</string>
+    <string name="settings_play_both">स्पीकर, कान पर लगाएं तो ईयरपीस</string>
+    <string name="settings_play_earpiece">ईयरपीस</string>
+    <string name="settings_play_loudspeaker_detail">फ़ोन कान पर लगाने से कुछ नहीं बदलता</string>
+    <string name="settings_play_both_detail">ईयरपीस के लिए फ़ोन कान पर लगाएं, स्पीकर के लिए कान से हटाएं</string>
+    <string name="settings_play_earpiece_detail">आवाज़ कभी अपने-आप स्पीकर पर नहीं जाती</string>
+    <string name="settings_both_ears_title">दोनों कानों में दोनों की आवाज़</string>
+    <string name="settings_both_ears_on">हर कान में पूरी कॉल</string>
+    <string name="settings_both_ears_off">एक कान में आपकी आवाज़, दूसरे में सामने वाले की, जैसी रिकॉर्ड हुई</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">सेव करना</string>
+    <string name="settings_folder_title">कहां सेव करें</string>
+    <string name="settings_folder_default">फ़ोन का डिफ़ॉल्ट Recordings फ़ोल्डर. इसकी रिकॉर्डिंग किसी भी फ़ाइल मैनेजर या म्यूज़िक ऐप में खुलती हैं.</string>
+    <string name="settings_folder_lost">आपका चुना हुआ फ़ोल्डर - लेकिन JemRec अब इसे नहीं खोल पा रहा: शायद इसे कहीं और ले जाया गया या मिटाया गया, मेमोरी कार्ड या ड्राइव निकाल दी गई, या JemRec को दी गई अनुमति वापस ले ली गई. जब तक इसे फिर से न चुना जाए, नई रिकॉर्डिंग फ़ोन के डिफ़ॉल्ट Recordings फ़ोल्डर में सेव होंगी और आपके चुने हुए फ़ोल्डर की रिकॉर्डिंग नहीं दिखेंगी.</string>
+    <string name="settings_folder_chosen">आपका चुना हुआ फ़ोल्डर.</string>
+    <string name="settings_folder_change">बदलें</string>
+    <string name="settings_folder_use_default">डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें</string>
+    <string name="settings_names_title">फ़ाइलों के नाम</string>
+    <string name="settings_names_date">तारीख और समय</string>
+    <string name="settings_names_caller">सामने वाले के नाम के साथ</string>
+    <string name="settings_names_number">फ़ोन नंबर के साथ</string>
+    <string name="settings_names_honor">Honor के फ़ोन ऐप के लिए</string>
+    <string name="settings_names_needs_call_log">कॉल लॉग की अनुमति चाहिए. अनुमति मिलने तक नाम में सिर्फ़ तारीख और समय रहेगा.</string>
+    <string name="settings_names_needs_folder">रिकॉर्डिंग अभी %1$s में सेव नहीं हो रहीं</string>
+    <string name="settings_names_about_date">कॉल कब शुरू हुई, और इनकमिंग थी या आउटगोइंग.</string>
+    <string name="settings_names_about_caller">तारीख, समय, कॉल इनकमिंग थी या आउटगोइंग, फिर संपर्क का नाम या नंबर - फ़ाइल मैनेजर या कंप्यूटर पर ढूंढना आसान रहता है.</string>
+    <string name="settings_names_about_number">तारीख, समय, कॉल इनकमिंग थी या आउटगोइंग, फिर देश के कोड के साथ नंबर, चाहे वह संपर्कों में ही क्यों न हो - यह नंबर के हिसाब से रिकॉर्डिंग छांटने वाले प्रोग्राम के लिए है. छिपे हुए नंबर की कॉल में सिर्फ़ तारीख और समय रहता है. मैसेजिंग ऐप की कॉल में नंबर नहीं होता, इसलिए नाम के आखिर में ऐप का नाम आता है.</string>
+    <string name="settings_names_about_honor">वैसा नाम जैसा Honor का अपना रिकॉर्डर देता है. इससे Honor के फ़ोन ऐप की कॉल हिस्ट्री में उस कॉल के साथ रिकॉर्डिंग चलाने का बटन दिखता है - जब तक रिकॉर्डिंग %1$s में हों.</string>
+    <string name="settings_names_about_new_only">सिर्फ़ नई रिकॉर्डिंग के लिए: पहले की रिकॉर्डिंग के नाम नहीं बदलते.</string>
+    <string name="settings_names_ask_call_log">कॉल पर किससे बात हुई, यह जानने के लिए कॉल लॉग की अनुमति चाहिए. अनुमति मिलने तक रिकॉर्डिंग के नाम में सिर्फ़ तारीख और समय रहेगा.</string>
+    <string name="settings_names_ask_folder">रिकॉर्डिंग अभी %1$s में सेव नहीं हो रहीं. यह फ़ोल्डर चुनें, फिर “%2$s” और “%3$s” पर टैप करें.</string>
+    <string name="settings_names_choose_folder">फ़ोल्डर चुनें</string>
+    <string name="settings_quality_title">क्वालिटी</string>
+    <string name="settings_quality_summary">%1$s, हर घंटे करीब %2$s MB</string>
+    <string name="settings_quality_intro">आगे रिकॉर्ड होने वाली कॉल के लिए. पहले की रिकॉर्डिंग की क्वालिटी नहीं बदलती.</string>
+    <string name="settings_quality_smallest">सबसे छोटी फ़ाइल</string>
+    <string name="settings_quality_standard">सामान्य</string>
+    <string name="settings_quality_high">अच्छी</string>
+    <string name="settings_quality_highest">सबसे अच्छी</string>
+    <string name="settings_quality_detail">%1$s kbps, हर घंटे करीब %2$s MB.</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps, हर घंटे करीब %2$s MB. आपकी और सामने वाले की आवाज़ आपस में मिल सकती है.</string>
+    <string name="settings_quality_detail_highest">%1$s kbps, हर घंटे करीब %2$s MB. JemRec 1.2 से पहले हर रिकॉर्डिंग ऐसी ही होती थी.</string>
+    <string name="settings_old_title">पुरानी रिकॉर्डिंग अपने-आप मिटाएं</string>
+    <string name="settings_short_title">छोटी कॉल की रिकॉर्डिंग अपने-आप मिटाएं</string>
+    <string name="settings_auto_delete_intro">संभालकर रखी गई रिकॉर्डिंग कभी नहीं हटतीं. जो हटती हैं, वे पहले %1$s दिन “ट्रैश” में रहती हैं.</string>
+    <string name="settings_old_never">कभी नहीं</string>
+    <string name="settings_old_6_months">6 महीने से पुरानी</string>
+    <string name="settings_old_1_year">1 साल से पुरानी</string>
+    <plurals name="settings_old_days">
+        <item quantity="one">%1$s दिन से पुरानी</item>
+        <item quantity="other">%1$s दिन से पुरानी</item>
+    </plurals>
+    <string name="settings_short_off">बंद</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="one">%1$s सेकंड से छोटी</item>
+        <item quantity="other">%1$s सेकंड से छोटी</item>
+    </plurals>
+    <string name="settings_trash_title">ट्रैश</string>
+    <string name="settings_trash_empty">खाली है</string>
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s रिकॉर्डिंग, %2$s दिन तक वापस लाई जा सकती है</item>
+        <item quantity="other">%1$s रिकॉर्डिंग, %2$s दिन तक वापस लाई जा सकती हैं</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">सूचनाएं और शॉर्टकट</string>
+    <string name="settings_after_call_title">कॉल खत्म होने पर सूचना दिखाएं</string>
+    <string name="settings_after_call_on">सूचना में चलाने, शेयर करने और मिटाने के बटन होते हैं</string>
+    <string name="settings_after_call_off">सिर्फ़ तब, जब रिकॉर्डिंग में आवाज़ न हो</string>
+    <string name="settings_tile_title">क्विक सेटिंग टाइल</string>
+    <string name="settings_tile_added">आपके क्विक सेटिंग पैनल में है</string>
+    <string name="settings_tile_add">पैनल से ही रिकॉर्डिंग चालू या बंद करें. टाइल जोड़ने के लिए टैप करें.</string>
+    <string name="settings_tile_by_hand">क्विक सेटिंग पैनल में बदलाव करें और JemRec की टाइल खींचकर उसमें लाएं</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">डीबगिंग</string>
+    <string name="settings_off_title">JemRec बंद होने पर</string>
+    <string name="settings_no_wifi_title">वाई-फ़ाई के बिना शुरू करें</string>
+    <string name="settings_no_wifi_off">वाई-फ़ाई के बिना शुरू करना हो, तो चालू करें. डीबगिंग पोर्ट हर नेटवर्क पर खुलेगा</string>
+    <string name="settings_no_wifi_waits">अगली बार JemRec वाई-फ़ाई पर शुरू होगा, तब डीबगिंग पोर्ट खुलेगा</string>
+    <string name="settings_port_open">पोर्ट %1$s हर नेटवर्क पर खुला है. फ़ोन के हर रीस्टार्ट के बाद एक बार वाई-फ़ाई चाहिए</string>
+    <string name="settings_port_open_unnamed">पोर्ट हर नेटवर्क पर खुला है. फ़ोन के हर रीस्टार्ट के बाद एक बार वाई-फ़ाई चाहिए</string>
+    <string name="settings_port_opens_again">JemRec चालू होते ही पोर्ट %1$s फिर खुलेगा, वाई-फ़ाई हो या न हो</string>
+    <string name="settings_port_opens_again_unnamed">JemRec चालू होते ही पोर्ट फिर खुलेगा, वाई-फ़ाई हो या न हो</string>
+    <string name="settings_port_not_opened">पोर्ट %1$s नहीं खुला. फ़ोन रीस्टार्ट होने पर JemRec फिर कोशिश करेगा</string>
+    <string name="settings_port_not_opened_unnamed">पोर्ट नहीं खुला. फ़ोन रीस्टार्ट होने पर JemRec फिर कोशिश करेगा</string>
+    <string name="settings_port_closing">पोर्ट %1$s खुला रहेगा, जब तक JemRec को वाई-फ़ाई न मिले या फ़ोन रीस्टार्ट न हो</string>
+    <string name="settings_port_closing_unnamed">पोर्ट खुला रहेगा, जब तक JemRec को वाई-फ़ाई न मिले या फ़ोन रीस्टार्ट न हो</string>
+    <string name="settings_port_closing_shut">डीबगिंग चालू होने पर पोर्ट %1$s हर बार खुलेगा, जब तक JemRec को वाई-फ़ाई न मिले</string>
+    <string name="settings_port_closing_shut_unnamed">डीबगिंग चालू होने पर पोर्ट हर बार खुलेगा, जब तक JemRec को वाई-फ़ाई न मिले</string>
+    <string name="settings_port_not_closed">पोर्ट %1$s बंद नहीं हुआ. फ़ोन रीस्टार्ट होने तक खुला रहेगा</string>
+    <string name="settings_port_not_closed_unnamed">पोर्ट बंद नहीं हुआ. फ़ोन रीस्टार्ट होने तक खुला रहेगा</string>
+    <string name="settings_port_not_closed_shut">पोर्ट %1$s बंद नहीं हुआ. फ़ोन रीस्टार्ट होने पर ही पूरी तरह बंद होगा</string>
+    <string name="settings_port_not_closed_shut_unnamed">पोर्ट बंद नहीं हुआ. फ़ोन रीस्टार्ट होने पर ही पूरी तरह बंद होगा</string>
+    <string name="settings_port_theirs">पोर्ट %1$s JemRec का नहीं है: फ़ोन रीस्टार्ट होने तक हर नेटवर्क पर खुला रहेगा</string>
+    <string name="settings_port_theirs_unnamed">यह पोर्ट JemRec का नहीं है: फ़ोन रीस्टार्ट होने तक हर नेटवर्क पर खुला रहेगा</string>
+    <string name="settings_port_theirs_shut">पोर्ट %1$s JemRec का नहीं है. फ़ोन रीस्टार्ट होने पर ही पूरी तरह बंद होगा</string>
+    <string name="settings_port_theirs_shut_unnamed">यह पोर्ट JemRec का नहीं है. फ़ोन रीस्टार्ट होने पर ही पूरी तरह बंद होगा</string>
+    <string name="settings_hide_title">डीबगिंग की सूचना छिपाएं</string>
+    <string name="settings_hide_summary">“{usb_debugging}” चालू रहेगा, यानी अनुमति वाला कंप्यूटर कनेक्ट हो पाएगा</string>
+    <string name="settings_grant_no_answer">चालू नहीं हुआ: रिकॉर्डर ने जवाब नहीं दिया. रिकॉर्डर चलने लगे, तब फिर कोशिश करें</string>
+    <string name="settings_grant_refused">चालू नहीं हुआ: Android ने अनुमति नहीं दी</string>
+    <string name="settings_paired_title">JemRec को जोड़े रखें</string>
+    <string name="settings_paired_refused">यह सेटिंग नहीं बदली: Android ने अनुमति नहीं दी</string>
+    <string name="settings_paired_turns_on">रिकॉर्डर फिर से चलने पर यह चालू हो जाएगा</string>
+    <string name="settings_paired_turns_off">रिकॉर्डर फिर से चलने पर यह बंद हो जाएगा</string>
+    <string name="settings_paired_on">जोड़े गए डिवाइस और कंप्यूटर हटाए नहीं जाते. बंद करते ही पुराने हट जाएंगे</string>
+    <plurals name="settings_paired_off">
+        <item quantity="one">फ़ोन से जोड़ने के %1$s दिन बाद Android JemRec को भूल जाता है: फिर से जोड़ना पड़ता है</item>
+        <item quantity="other">फ़ोन से जोड़ने के %1$s दिन बाद Android JemRec को भूल जाता है: फिर से जोड़ना पड़ता है</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">आपकी सेटिंग</string>
+    <string name="settings_file_title">सेटिंग एक्सपोर्ट या इंपोर्ट करें</string>
+    <string name="settings_file_summary">नए फ़ोन के लिए, या ऐप दोबारा इंस्टॉल करने पर</string>
+    <plurals name="settings_file_left">
+        <item quantity="one">यहां %1$s काम बाकी है</item>
+        <item quantity="other">यहां %1$s काम बाकी हैं</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">समस्या हल करना</string>
+    <string name="settings_survive_title">फ़ोन रीस्टार्ट होने के बाद भी चलता रहे</string>
+    <string name="settings_survive_summary">“%1$s” में JemRec को अनुमति दें, ताकि यह अपने-आप शुरू हो और चलता रहे</string>
+    <string name="settings_survive_summary_any">ऐप की स्टार्ट-अप सेटिंग में JemRec को अनुमति दें, ताकि फ़ोन रीस्टार्ट होने पर JemRec अपने-आप शुरू हो और चलता रहे</string>
+    <string name="settings_mono_title">फ़ोन कॉल मोनो में रिकॉर्ड करें</string>
+    <string name="settings_mono_on">दोनों की आवाज़ एक ही चैनल में. रिकॉर्डिंग में आवाज़ न आए, तो बंद करें</string>
+    <string name="settings_mono_off">फ़ोन कॉल में सिर्फ़ आपकी आवाज़ रिकॉर्ड हो, तो चालू करें</string>
+    <string name="settings_diagnostics_title">गड़बड़ी की जांच</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">नए सिरे से सेट अप करें</string>
+    <string name="settings_fresh_summary">JemRec को पहले चरण से फिर सेट अप करें. आपकी रिकॉर्डिंग बनी रहेंगी.</string>
+    <string name="settings_fresh_ask_title">नए सिरे से सेट अप करें?</string>
+    <string name="settings_fresh_confirm">नए सिरे से सेट अप करें</string>
+    <string name="settings_fresh_does">JemRec को दी गई अनुमतियां हट जाएंगी, “{wireless_debugging}” सेटिंग बंद हो जाएगी और रिकॉर्डर रुक जाएगा. JemRec इस फ़ोन से जुड़ा भी नहीं रहेगा.</string>
+    <string name="settings_fresh_does_12">“{wireless_debugging}” सेटिंग बंद हो जाएगी और रिकॉर्डर रुक जाएगा. JemRec इस फ़ोन से जुड़ा भी नहीं रहेगा.</string>
+    <string name="settings_fresh_setup">सेट अप पहले चरण से फिर शुरू होगा.</string>
+    <string name="settings_fresh_permissions_12">Android 12 में ऐप खुद को मिली अनुमतियां नहीं हटा सकता. इन्हें हटाना हो, तो Android की सेटिंग में “{app_info}”, फिर “{permissions}” खोलें.</string>
+    <string name="settings_fresh_stays">सेट अप के समय डीबगिंग से मिली अनुमतियां - सेटिंग बदलना और सूचनाओं का ऐक्सेस - JemRec अनइंस्टॉल होने तक बनी रहती हैं. फिर से सेट अप होने तक JemRec इनका इस्तेमाल नहीं करता.</string>
+    <string name="settings_fresh_closes">ऐप बंद हो जाएगा. सेट अप करने के लिए उसे फिर से खोलें.</string>
+    <string name="settings_fresh_recordings">आपकी कोई भी रिकॉर्डिंग नहीं मिटेगी.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">ऐप के बारे में</string>
+    <string name="settings_version_title">JemRec का वर्शन</string>
+    <string name="settings_newest_title">सबसे नया वर्शन</string>
+    <string name="settings_newest_summary">GitHub पर, आपके ब्राउज़र में</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">रिकॉर्डिंग पर लागू नहीं: “फ़ोन कॉल” बंद है</string>
+    <string name="settings_rules_row_asks">रिकॉर्डिंग पर लागू नहीं: “कॉल अपने-आप रिकॉर्ड करें” बंद है</string>
+    <string name="settings_rules_row_every">हर कॉल</string>
+    <string name="settings_rules_row_contacts">आपके संपर्क, बाकी नंबर नहीं</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">%1$s संपर्क को छोड़कर सभी</item>
+        <item quantity="other">%1$s संपर्कों को छोड़कर सभी</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">%1$s को छोड़कर आपके सभी संपर्क, बाकी नंबर नहीं</item>
+        <item quantity="other">%1$s को छोड़कर आपके सभी संपर्क, बाकी नंबर नहीं</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">सिर्फ़ वे नंबर जो संपर्कों में नहीं हैं</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s संपर्क, और वे नंबर जो संपर्कों में नहीं हैं</item>
+        <item quantity="other">%1$s संपर्क, और वे नंबर जो संपर्कों में नहीं हैं</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">सिर्फ़ %1$s संपर्क</item>
+        <item quantity="other">सिर्फ़ %1$s संपर्क</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">फ़ोन कॉल रिकॉर्ड नहीं होतीं. इसलिए अभी यहां जो चुना जाएगा, उससे सिर्फ़ यह तय होगा कि चालू होने पर आंसरिंग मशीन किसकी कॉल का जवाब देगी.</string>
+    <string name="settings_rules_asks">JemRec हर कॉल पर पूछता है. इसलिए अभी यहां जो चुना जाएगा, उससे सिर्फ़ यह तय होगा कि चालू होने पर आंसरिंग मशीन किसकी कॉल का जवाब देगी.</string>
+    <string name="settings_rules_every">हर कॉल रिकॉर्ड होती है.</string>
+    <string name="settings_rules_contacts">आपके संपर्कों की कॉल रिकॉर्ड होती हैं. बाकी नंबरों की नहीं.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">%1$s संपर्क की कॉल छोड़कर बाकी हर कॉल रिकॉर्ड होती है.</item>
+        <item quantity="other">%1$s संपर्कों की कॉल छोड़कर बाकी हर कॉल रिकॉर्ड होती है.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">%1$s को छोड़कर आपके सभी संपर्कों की कॉल रिकॉर्ड होती हैं. बाकी नंबरों की नहीं.</item>
+        <item quantity="other">%1$s को छोड़कर आपके सभी संपर्कों की कॉल रिकॉर्ड होती हैं. बाकी नंबरों की नहीं.</item>
+    </plurals>
+    <string name="settings_rules_strangers">सिर्फ़ उन नंबरों की कॉल रिकॉर्ड होती हैं जो आपके संपर्कों में नहीं हैं.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">%1$s संपर्क की कॉल रिकॉर्ड होती हैं, और उन नंबरों की भी जो आपके संपर्कों में नहीं हैं.</item>
+        <item quantity="other">%1$s संपर्कों की कॉल रिकॉर्ड होती हैं, और उन नंबरों की भी जो आपके संपर्कों में नहीं हैं.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="one">सिर्फ़ %1$s संपर्क की कॉल रिकॉर्ड होती हैं.</item>
+        <item quantity="other">सिर्फ़ %1$s संपर्कों की कॉल रिकॉर्ड होती हैं.</item>
+    </plurals>
+    <string name="settings_rules_nothing">यहां जो चुना गया है, उसके हिसाब से कोई कॉल रिकॉर्ड नहीं होगी.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">अभी हर कॉल शामिल है. कुछ कॉल छोड़नी हों, जैसे सिर्फ़ संपर्कों की कॉल रिकॉर्ड करनी हो या कुछ लोगों को छोड़कर बाकी सबकी, तो JemRec को आपका कॉल लॉग और संपर्क पढ़ने की अनुमति चाहिए. इन्हीं से पता चलता है कि कॉल किसकी थी.</string>
+    <string name="settings_rules_needs_access_machine">इसके लिए JemRec को आपका कॉल लॉग और संपर्क पढ़ने की अनुमति चाहिए, ताकि पता चले कि कॉल कौन कर रहा है.</string>
+    <string name="settings_rules_machine_waits">अनुमति मिलने तक आंसरिंग मशीन किसी कॉल का जवाब नहीं देगी.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">आपके संपर्क</string>
+    <string name="settings_rules_choice_all">सभी</string>
+    <string name="settings_rules_choice_all_but">ये नहीं</string>
+    <string name="settings_rules_choice_only">सिर्फ़ ये</string>
+    <string name="settings_rules_choice_none">कोई नहीं</string>
+    <string name="settings_rules_add_left_out">वे संपर्क जोड़ें जिनकी कॉल रिकॉर्ड नहीं करनी.</string>
+    <string name="settings_rules_add_recorded">वे संपर्क जोड़ें जिनकी कॉल रिकॉर्ड करनी है.</string>
+    <string name="settings_rules_listed_left_out">इन संपर्कों की कॉल रिकॉर्ड नहीं होतीं</string>
+    <string name="settings_rules_listed_recorded">इन संपर्कों की कॉल रिकॉर्ड होती हैं</string>
+    <string name="settings_rules_add_not_answered">वे संपर्क जोड़ें जिनकी कॉल का जवाब आंसरिंग मशीन न दे.</string>
+    <string name="settings_rules_add_answered">वे संपर्क जोड़ें जिनकी कॉल का जवाब आंसरिंग मशीन दे.</string>
+    <string name="settings_rules_listed_not_answered">आंसरिंग मशीन इन संपर्कों की कॉल का जवाब न दे</string>
+    <string name="settings_rules_listed_answered">आंसरिंग मशीन इन संपर्कों की कॉल का जवाब दे</string>
+    <string name="settings_rules_remove">%1$s को हटाएं</string>
+    <string name="settings_rules_add">संपर्क जोड़ें</string>
+    <string name="settings_rules_others_heading">बाकी सब</string>
+    <string name="settings_rules_others_title">जो नंबर संपर्कों में नहीं</string>
+    <string name="settings_rules_others_summary">और छिपे हुए नंबर</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">“फ़ोन कॉल” और “कॉल अपने-आप रिकॉर्ड करें” चालू हों, तो यहां जो चुना जाएगा, उससे यह भी तय होगा कि कौन सी कॉल रिकॉर्ड होंगी.</string>
+    <string name="settings_rules_foot_phone_off">“फ़ोन कॉल” चालू हो, तो यहां जो चुना जाएगा, उससे यह भी तय होगा कि कौन सी कॉल रिकॉर्ड होंगी.</string>
+    <string name="settings_rules_foot_asks">“कॉल अपने-आप रिकॉर्ड करें” चालू हो, तो यहां जो चुना जाएगा, उससे यह भी तय होगा कि कौन सी कॉल रिकॉर्ड होंगी.</string>
+    <string name="settings_rules_foot_tracked">घंटी बजते ही JemRec पता करता है कि कॉल किसकी है. जिसे आपने यहां रिकॉर्डिंग से बाहर रखा है, उसकी कॉल की कोई रिकॉर्डिंग नहीं बनती. अगर पता न चल पाए, तो कॉल रिकॉर्ड होती है.</string>
+    <string name="settings_rules_foot_untracked">कॉल किसकी थी, यह उसके खत्म होने के बाद ही कॉल लॉग से पता चलता है. इसलिए जिसे आपने यहां रिकॉर्डिंग से बाहर रखा है, उसकी कॉल भी रिकॉर्ड होती है, लेकिन कॉल खत्म होते ही सेव होने से पहले मिटा दी जाती है. अगर कॉल लॉग में वह कॉल न मिले, या उसके दौरान दूसरी कॉल आ जाए, तो रिकॉर्डिंग बनी रहती है.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Android 14 या नया वर्शन चाहिए</string>
+    <string name="settings_messengers_none">JemRec जिन ऐप की कॉल रिकॉर्ड कर सकता है, उनमें से कोई इंस्टॉल नहीं है</string>
+    <string name="settings_messengers_off">बंद</string>
+    <string name="settings_messengers_cannot">इस फ़ोन पर %1$s की कॉल रिकॉर्ड नहीं हो सकतीं. इसके लिए Android 14 या उससे नया वर्शन चाहिए: पुराने वर्शन में रिकॉर्डर को दूसरे ऐप की कॉल की आवाज़ नहीं मिलती.</string>
+    <string name="settings_messengers_not_here">इस फ़ोन पर इनमें से कोई ऐप नहीं है: %1$s.</string>
+    <string name="settings_messengers_apps_heading">इन ऐप की कॉल रिकॉर्ड करें</string>
+    <string name="settings_messengers_names_heading">कॉल करने वालों के नाम</string>
+    <string name="settings_messengers_names_title">कॉल करने वाले का नाम दिखाएं</string>
+    <string name="settings_messengers_names_summary">हर ऐप की कॉल वाली सूचना से</string>
+    <string name="settings_messengers_foot_both_sides">फ़ोन कॉल की तरह इनमें भी आपकी और सामने वाले की, दोनों की आवाज़ रिकॉर्ड होती है. किसी ऐप की कॉल तभी रिकॉर्ड होती हैं, जब आप उसका स्विच चालू करें. कोई ऐप अपनी कॉल की रिकॉर्डिंग पर रोक लगा सकता है, और तब Android उन्हें रिकॉर्ड नहीं होने देता. ये रिकॉर्डिंग “रिकॉर्डिंग” टैब में ऐप के आइकॉन के साथ दिखती हैं. “किसकी कॉल रिकॉर्ड करनी है” इन पर लागू नहीं होता - सिर्फ़ हर ऐप का स्विच लागू होता है.</string>
+    <string name="settings_messengers_foot_names">ये फ़ोन कॉल नहीं हैं, इसलिए JemRec इन्हें कॉल लॉग में नहीं ढूंढता. किससे बात हुई, यह सिर्फ़ ऐप की कॉल वाली सूचना से पता चलता है. उसे पढ़ने के लिए सूचनाओं का ऐक्सेस चाहिए, जो Android सभी सूचनाओं के लिए एक साथ देता है - JemRec सिर्फ़ इन ऐप की कॉल वाली सूचनाओं से कॉल करने वाले का नाम लेता है.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">रिकॉर्डर की जांच हो रही है</string>
+    <string name="settings_recorder_running">रिकॉर्डर चल रहा है</string>
+    <string name="settings_recorder_not_running">रिकॉर्डर नहीं चल रहा</string>
+    <string name="settings_diagnostics_adb_open">ADB कनेक्शन चालू है. यह सिर्फ़ रिकॉर्डर शुरू करने के लिए चाहिए.</string>
+    <string name="settings_diagnostics_adb_none">ADB कनेक्शन नहीं है. यह ठीक है - यह कनेक्शन सिर्फ़ रिकॉर्डर शुरू करने के लिए चाहिए, उसके बाद रिकॉर्डर इसके बिना चलता है.</string>
+    <string name="settings_diagnostics_self_test">सेल्फ़-टेस्ट</string>
+    <string name="settings_diagnostics_start">रिकॉर्डर शुरू करें</string>
+    <string name="settings_diagnostics_report_title">रिपोर्ट कॉपी करें</string>
+    <string name="settings_diagnostics_report_summary">इस फ़ोन की जानकारी और पिछली कॉल कैसे रिकॉर्ड हुई, GitHub पर रिपोर्ट के लिए. इसमें कोई नाम या नंबर नहीं होता</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">डीबगिंग चालू रखें</string>
+    <string name="settings_off_hide">{developer_options} छिपाएं</string>
+    <string name="settings_off_all">सारी डीबगिंग बंद करें</string>
+    <string name="settings_off_label_switches">साथ में बंद:</string>
+    <string name="settings_off_label_back">फिर चालू:</string>
+    <string name="settings_off_switches_nothing">और कुछ नहीं</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">तुरंत, कहीं भी</string>
+    <string name="settings_off_back_anywhere">कहीं भी, करीब 15 सेकंड में</string>
+    <string name="settings_off_back_wifi">वाई-फ़ाई पर, करीब 15 सेकंड में</string>
+    <string name="settings_off_remind_title">मुझे याद दिलाएं</string>
+    <string name="settings_off_remind_summary">एक घंटे बाद भी JemRec बंद हो, तो सूचना मिलेगी</string>
+    <string name="settings_off_foot_banks">“{developer_options}” या डीबगिंग चालू हो, तो कुछ बैंकिंग ऐप नहीं खुलते. पहले “{developer_options} छिपाएं” चुनकर देखें. बैंक का ऐप फिर भी न खुले, तो “सारी डीबगिंग बंद करें” चुनें. JemRec को फिर चालू करने पर वह सब भी चालू हो जाता है, जो उसने बंद किया था.</string>
+    <string name="settings_off_foot_wireless">JemRec चलते समय “{wireless_debugging}” को बंद रखता है: वह इसे सिर्फ़ उन कुछ सेकंड के लिए चालू करता है, जिनमें रिकॉर्डर शुरू होता है. अगर आप इसे खुद चालू करें, तो आखिरी दो विकल्प इसे भी बंद कर देते हैं.</string>
+    <string name="settings_off_foot_port">डीबगिंग पोर्ट %1$s फ़ोन रीस्टार्ट होने तक खुला रहता है - JemRec बंद हो, तब भी. “सारी डीबगिंग बंद करें” चुना हो, तो JemRec के साथ पोर्ट भी बंद हो जाता है.</string>
+    <string name="settings_off_foot_port_unnamed">डीबगिंग पोर्ट फ़ोन रीस्टार्ट होने तक खुला रहता है - JemRec बंद हो, तब भी. “सारी डीबगिंग बंद करें” चुना हो, तो JemRec के साथ पोर्ट भी बंद हो जाता है.</string>
+    <string name="settings_off_foot_no_wifi">“वाई-फ़ाई के बिना शुरू करें” चालू हो, तो JemRec बंद होने पर भी डीबगिंग पोर्ट %1$s खुला रहता है. “सारी डीबगिंग बंद करें” चुना हो, तो JemRec के साथ पोर्ट भी बंद हो जाता है.</string>
+    <string name="settings_off_foot_no_wifi_unnamed">“वाई-फ़ाई के बिना शुरू करें” चालू हो, तो JemRec बंद होने पर भी उसका डीबगिंग पोर्ट खुला रहता है. “सारी डीबगिंग बंद करें” चुना हो, तो JemRec के साथ पोर्ट भी बंद हो जाता है.</string>
+    <string name="settings_off_foot_away">“सारी डीबगिंग बंद करें” के बाद JemRec को वाई-फ़ाई के बिना फिर चालू करना हो, तो सेटिंग में “डीबगिंग” के नीचे “वाई-फ़ाई के बिना शुरू करें” चालू करें.</string>
+    <string name="settings_off_foot_next_time">JemRec अभी बंद है, इसलिए यहां किया गया बदलाव अगली बार JemRec बंद करने पर लागू होगा.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">तीनों एक जैसे चलते हैं, सिर्फ़ दिखने में अलग हैं.</string>
+    <string name="settings_theme_memo_about">सादा और शांत, एक बड़ा रिकॉर्ड बटन</string>
+    <string name="settings_theme_deck_about">पॉकेट रिकॉर्डर, LCD और REC बटन</string>
+    <string name="settings_theme_multitrack_about">साउंड एडिटर, हर कॉलर का अलग रंग</string>
+    <string name="settings_theme_light_dark">लाइट या डार्क</string>
+    <string name="settings_theme_light">लाइट</string>
+    <string name="settings_theme_dark">डार्क</string>
+    <string name="settings_theme_system">सिस्टम</string>
+    <string name="settings_theme_light_summary">लाइट</string>
+    <string name="settings_theme_dark_summary">डार्क</string>
+    <string name="settings_theme_system_summary">फ़ोन के हिसाब से</string>
+    <string name="settings_theme_follow">सूचनाएं और टाइल हमेशा फ़ोन की थीम में दिखती हैं.</string>
+</resources>

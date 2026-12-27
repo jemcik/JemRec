@@ -599,8 +599,9 @@ final class AnswerMachine {
     private void ring(long at, long wall, boolean held) {
         heldRingAt = 0;
         boolean testRing = !held && testIncoming && effects.now() < testUntil;
-        // Asked only when the answer can matter: three calls into the audio
-        // service, on every ring of a machine that is off unless switched on.
+        // Asked only when the answer can matter: up to five calls into the
+        // audio service (the players' list may be read three times,
+        // WholeList), on every ring of a machine that is off unless switched on.
         boolean otherAppCall = (enabled || testRing) && effects.otherAppCallUp();
         reset();
         state = State.RINGING;

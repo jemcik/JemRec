@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s Sekunde</item>
+        <item quantity="other">%1$s Sekunden</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s Minute</item>
+        <item quantity="other">%1$s Minuten</item>
+    </plurals>
+    <string name="answer_take_time">%1$s s</string>
+    <string name="answer_day_and_time">%1$s um %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Anrufbeantworter</string>
+    <string name="answer_off">Aus</string>
+    <string name="answer_on_paused">Nach einem Notruf pausiert, bis zum %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">Nimmt fremde Nummern sofort an, andere nach %1$s Sekunde</item>
+        <item quantity="other">Nimmt fremde Nummern sofort an, andere nach %1$s Sekunden</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">Nimmt Telefonanrufe nach %1$s Sekunde an, wenn du nicht rangehst</item>
+        <item quantity="other">Nimmt Telefonanrufe nach %1$s Sekunden an, wenn du nicht rangehst</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">Starte zuerst unten die Prüfung</string>
+    <string name="answer_blocked_checks_failed">Dieses Handy hat die Prüfung unten nicht bestanden</string>
+    <string name="answer_blocked_call_tracking">Braucht „Genauer Anrufstatus“ in den Einstellungen</string>
+    <string name="answer_blocked_no_greeting">Dafür fehlt eine Ansage</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Jetzt fortsetzen</string>
+    <string name="answer_resume_row_text">Nach einem Notruf pausiert der Anrufbeantworter einen Tag lang</string>
+    <string name="answer_resume_title">Anrufe wieder annehmen?</string>
+    <string name="answer_resume_text">Du hast eine Notrufnummer gewählt. Wenn die Notrufzentrale zurückruft und du nicht rangehen kannst, würde der Anrufbeantworter deine Ansage abspielen, statt dein Handy weiterklingeln zu lassen, bis du rangehen kannst.</string>
+    <string name="answer_resume_ends">Die Pause endet von selbst am %1$s.</string>
+    <string name="answer_resume_yes">Fortsetzen</string>
+    <string name="answer_resume_no">Pausiert lassen</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">Wann Anrufe angenommen werden</string>
+    <string name="answer_when_note">Bei wem der Anrufbeantworter rangeht, bestimmst du in den Einstellungen unter „Wer aufgezeichnet wird“.</string>
+    <string name="answer_delay_title">Annehmen nach</string>
+    <string name="answer_delay_too_late">%1$s – die Mailbox deines Anbieters geht schon nach %2$s Sekunden ran</string>
+    <string name="answer_delay_text">So lange klingelt es, bevor JemRec rangeht. Falls du bei deinem Anbieter eine Mailbox hast, muss sie länger warten.</string>
+    <string name="answer_dnd_title">Wenn „{do_not_disturb}“ an ist</string>
+    <string name="answer_dnd_text">Gilt für Anrufe, die „{do_not_disturb}“ stummschaltet. Alle anderen klingeln wie gewohnt.</string>
+    <string name="answer_dnd_text_strangers">Bei fremden Nummern geht der Anrufbeantworter immer sofort ran.</string>
+    <string name="answer_dnd_two_rings">Nach zweimal Klingeln</string>
+    <string name="answer_dnd_two_rings_choice">Nach zweimal Klingeln (etwa %1$s Sekunden)</string>
+    <string name="answer_same_delay">Wie bei „Annehmen nach“</string>
+    <string name="answer_at_once">Sofort</string>
+    <string name="answer_strangers_title">Nummern außerhalb deiner Kontakte</string>
+    <string name="answer_strangers_text">Gilt auch für unterdrückte Nummern. Auch bei „Sofort“ kann dein Handy kurz klingeln. Bei Nummern, die du schon angerufen hast, klingelt es wie gewohnt. Bei Spam-Anrufen läuft deine Ansage ebenfalls.</string>
+    <string name="answer_strangers_left_out">Geht hier nicht ran: unter „Wer aufgezeichnet wird“ ausgenommen</string>
+    <string name="answer_strangers_needs">Braucht Zugriff auf deine Anrufliste und deine Kontakte. Bis dahin wie bei „Annehmen nach“.</string>
+    <string name="answer_strangers_needs_nobody">Braucht Zugriff auf deine Anrufliste und deine Kontakte. Bis dahin wird kein Anruf angenommen.</string>
+    <string name="answer_strangers_left_out_text">Zurzeit geht der Anrufbeantworter bei diesen Nummern nicht ran, weil sie unter „Wer aufgezeichnet wird“ ausgenommen sind.</string>
+    <string name="answer_strangers_needs_text">JemRec braucht Zugriff auf deine Anrufliste und deine Kontakte, um zu wissen, wer anruft. Solange er fehlt, klingelt es bei diesen Nummern so lange wie bei allen anderen.</string>
+    <string name="answer_strangers_needs_nobody_text">JemRec braucht Zugriff auf deine Anrufliste und deine Kontakte, um zu wissen, wer anruft. Solange er fehlt, nimmt der Anrufbeantworter keine Anrufe an.</string>
+    <string name="answer_strangers_allow">Zulassen</string>
+    <string name="answer_sim_title">Annehmen für</string>
+    <string name="answer_sim_both">Beide SIM-Karten</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">Maximale Nachrichtenlänge</string>
+    <string name="answer_longest_value">%1$s, dann legt JemRec auf</string>
+    <string name="answer_longest_value_no_limit">Unbegrenzt – nach %1$s Sekunden Stille legt JemRec auf</string>
+    <string name="answer_longest_text_beep">So lange kann man nach dem Signalton sprechen, bevor JemRec auflegt und die Nachricht speichert.</string>
+    <string name="answer_longest_text_greeting">So lange kann man nach deiner Ansage sprechen, bevor JemRec auflegt und die Nachricht speichert.</string>
+    <string name="answer_longest_text_no_limit">Bei „Unbegrenzt“ wartet JemRec, bis die andere Person auflegt oder nichts mehr sagt.</string>
+    <string name="answer_no_limit">Unbegrenzt</string>
+    <string name="answer_no_limit_title">Unbegrenzt lange Nachrichten?</string>
+    <string name="answer_no_limit_text">Die Nachricht läuft, bis die andere Person auflegt oder %1$s Sekunden lang nichts sagt. So lange ist dein Handy besetzt: Du kannst erst telefonieren, wenn du diesen Anruf beendest, und andere Anrufe müssen warten. Ist es bei der anderen Person laut, wird vielleicht nie Stille erkannt, und der Anruf dauert, bis sie auflegt.</string>
+    <string name="answer_no_limit_yes">Unbegrenzt</string>
+    <string name="answer_no_limit_no">Abbrechen</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">Ansage</string>
+    <string name="answer_greeting_recording">Deine Ansage wird aufgenommen</string>
+    <string name="answer_greeting_yours">Deine Ansage</string>
+    <string name="answer_greeting_none">Noch keine Ansage</string>
+    <string name="answer_greeting_speak">Sprich jetzt. Tippe auf „Stopp“, wenn du fertig bist (höchstens %1$s Sekunden).</string>
+    <string name="answer_greeting_waiting">Warten auf den Aufnahmedienst…</string>
+    <string name="answer_greeting_playing">%1$s. Wird abgespielt – zum Stoppen tippen</string>
+    <string name="answer_greeting_play">%1$s. Zum Abspielen tippen</string>
+    <string name="answer_greeting_add">Nimm auf, was Anrufer hören sollen, oder verwende eine Audiodatei</string>
+    <string name="answer_file_title">Audiodatei verwenden</string>
+    <string name="answer_file_reading">Datei wird gelesen…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG oder M4A, höchstens %1$s Sekunden</string>
+    <string name="answer_beep_title">Signalton nach der Ansage</string>
+    <string name="answer_beep_on">Anrufer hören, wann sie sprechen können</string>
+    <string name="answer_beep_off">Anrufer hören nur deine Ansage</string>
+    <string name="answer_record">Aufnehmen</string>
+    <string name="answer_record_again">Neu aufnehmen</string>
+    <string name="answer_record_stop">Stopp</string>
+    <string name="answer_greeting_delete">Löschen</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">Der Aufnahmedienst konnte nicht aufnehmen. Prüfe unter „Diagnose“, ob er läuft.</string>
+    <string name="answer_take_in_call">Während eines Anrufs ist das Mikrofon belegt. Nimm die Ansage nach dem Anruf auf.</string>
+    <string name="answer_take_call_stuck">Der Aufnahmedienst meldet einen Anruf, obwohl keiner läuft. Starte unter „Diagnose“ den „Selbsttest“.</string>
+    <string name="answer_take_cut_by_call">Ein Anruf kam dazwischen, die Ansage wurde nicht gespeichert. Nimm sie nach dem Anruf neu auf.</string>
+    <string name="answer_take_empty">Es wurde nichts aufgenommen. Versuch es noch einmal.</string>
+    <string name="answer_take_not_sent">JemRec hat die Ansage vom Aufnahmedienst nicht bekommen. Versuch es noch einmal.</string>
+    <string name="answer_take_silent">Es war nichts zu hören. Halte das Handy wie beim Telefonieren und sprich.</string>
+    <string name="answer_take_too_short">Das war zu kurz für eine Ansage. Versuch es noch einmal.</string>
+    <string name="answer_take_too_long">Das war zu lang für eine Ansage. Versuch es noch einmal.</string>
+    <string name="answer_file_busy">Es wurde gerade noch eine andere Ansage gespeichert. Wähle die Datei noch einmal aus.</string>
+    <string name="answer_file_silent">In dieser Datei ist nichts zu hören.</string>
+    <string name="answer_file_too_short">Diese Datei ist zu kurz für eine Ansage.</string>
+    <string name="answer_file_too_long">Diese Datei ist länger als %1$s Sekunden.</string>
+    <string name="answer_file_not_audio">Dieses Handy kann die Datei nicht abspielen. Versuch es mit MP3 oder WAV.</string>
+    <string name="answer_file_too_big">Diese Datei ist zu groß: Eine Ansage darf höchstens %1$s Sekunden dauern.</string>
+    <string name="answer_file_unreadable">Die Datei konnte nicht gelesen werden. Kopiere sie auf das Handy und versuch es noch einmal.</string>
+    <string name="answer_greeting_not_saved">Die Ansage konnte nicht gespeichert werden. Prüfe, ob der Speicher des Handys voll ist.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">Test auf diesem Handy</string>
+    <string name="answer_checks_title">Prüfung</string>
+    <string name="answer_checks_running">Wird geprüft…</string>
+    <string name="answer_checks_not_run">Noch nicht gestartet – zum Starten tippen</string>
+    <string name="answer_checks_passed">Bestanden: Dieses Handy kann im Anruf eine Ansage abspielen. Sicher zeigt es erst ein Testanruf.</string>
+    <string name="answer_checks_no_mute">Der Aufnahmedienst kann dein Mikrofon hier nicht stummschalten. Anrufer würden bei dir mithören.</string>
+    <string name="answer_checks_no_calls">Der Aufnahmedienst erkennt nicht, ob eine andere App telefoniert: Der Anrufbeantworter ginge nie ran.</string>
+    <string name="answer_checks_no_permission">Dem Aufnahmedienst fehlt auf diesem Handy eine nötige Berechtigung.</string>
+    <string name="answer_checks_no_output">Dieses Handy kann in einem Anruf keine Ansage abspielen: Ihm fehlt der Audioausgang dafür.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Testanruf</string>
+    <string name="answer_test_preparing">Aufnahmedienst wird vorbereitet…</string>
+    <string name="answer_test_calling">JemRec ruft an…</string>
+    <string name="answer_test_asking">Ergebnis wird abgefragt…</string>
+    <string name="answer_test_waiting">Wartet bis %1$s auf einen Anruf</string>
+    <string name="answer_test_playing">Test läuft – deine Ansage wird im Anruf abgespielt</string>
+    <string name="answer_test_none">Auf diesem Handy noch nicht getestet</string>
+    <string name="answer_result_works">%1$s: klappt</string>
+    <string name="answer_result_likely">%1$s: klappt sehr wahrscheinlich</string>
+    <string name="answer_result_fails">%1$s: klappt nicht</string>
+    <string name="answer_result_unfinished">%1$s: Test nicht beendet</string>
+    <string name="answer_result_unfinished_many">%1$s: Tests nicht beendet</string>
+    <string name="answer_result_more">%1$s. %2$s</string>
+    <string name="answer_type_wifi_calling">WLAN-Telefonie</string>
+    <string name="answer_type_unknown">Typ unbekannt</string>
+    <string name="answer_cleared_volte">VoLTE-Test durch Update gelöscht: neu testen</string>
+    <string name="answer_cleared_all">Testergebnisse durch ein Update gelöscht: neu testen</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">Am besten lässt du jemanden bei dir anrufen. Den nächsten Anruf in den kommenden drei Minuten nimmt JemRec an, egal, wer anruft. Zu hören sind ein kurzer Ton, deine Ansage und ein Signalton. Danach wirst du gefragt, ob die Ansage zu hören war. Bitte die Person, nach dem Signalton am Ende ein paar Worte zu sagen, nicht schon nach dem Ton vor der Ansage: So zeigt sich, ob eine Nachricht aufgezeichnet würde.</string>
+    <string name="answer_test_text_no_beep">Am besten lässt du jemanden bei dir anrufen. Den nächsten Anruf in den kommenden drei Minuten nimmt JemRec an, egal, wer anruft. Zu hören sind ein kurzer Ton und deine Ansage. Danach wirst du gefragt, ob die Ansage zu hören war. Bitte die Person, nach dem Ende der Ansage ein paar Worte zu sagen, nicht schon nach dem Ton davor: So zeigt sich, ob eine Nachricht aufgezeichnet würde.</string>
+    <string name="answer_test_text_paused">Für den Test kannst du dich erst ab dem %1$s wieder anrufen lassen, einen Tag nach deinem Notruf. Bis dahin könnte ein Anruf von der Notrufzentrale kommen.</string>
+    <string name="answer_test_text_number">Oder JemRec ruft eine Nummer an, bei der eine automatische Ansage läuft, zum Beispiel eine Service-Nummer deines Anbieters, und prüft, was sich so prüfen lässt.</string>
+    <string name="answer_test_number">Nummer für den Test</string>
+    <string name="answer_test_number_code">Ein Code mit # am Ende ist keine Telefonnummer</string>
+    <string name="answer_test_number_emergency">Gib hier nie eine Notrufnummer ein</string>
+    <string name="answer_test_by_someone">Jemand ruft mich an</string>
+    <string name="answer_test_by_number">Nummer anrufen</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">War deine Ansage zu hören?</string>
+    <string name="answer_heard_text">Tippe auf „Ja“, wenn die andere Person die ganze Ansage von Anfang an gehört hat und keine Geräusche aus deiner Umgebung.</string>
+    <string name="answer_heard_yes">Ja</string>
+    <string name="answer_heard_no">Nein</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Nachrichten</string>
+    <string name="answer_messages_stopped">%1$s: Aufnahme brach im Test ab.</string>
+    <string name="answer_messages_silent">%1$s: Nach der Ansage nur Stille.</string>
+    <string name="answer_messages_stopped_no_mono">%1$s: Aufnahme brach im Test ab. In Mono ließ sich der Anruf nicht aufzeichnen.</string>
+    <string name="answer_messages_silent_no_mono">%1$s: Nach der Ansage nur Stille. In Mono ließ sich der Anruf nicht aufzeichnen.</string>
+    <string name="answer_messages_mono_not_used">„Telefonanrufe in Mono“ wirkt bei diesen Anrufen nicht.</string>
+    <string name="answer_messages_mono_on">Schalte „Telefonanrufe in Mono“ ein und teste neu.</string>
+    <string name="answer_messages_mono_off">Schalte „Telefonanrufe in Mono“ aus und teste neu.</string>
+    <string name="answer_messages_if_spoke_mono_on">Hat die Person gesprochen, schalte „Telefonanrufe in Mono“ ein.</string>
+    <string name="answer_messages_if_spoke_mono_off">Hat die Person gesprochen, schalte „Telefonanrufe in Mono“ aus.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Mailbox des Anbieters</string>
+    <string name="answer_carrier_asking">Dein Anbieter wird gefragt… das dauert ein paar Sekunden</string>
+    <string name="answer_carrier_not_asked">Tippe, um deinen Anbieter zu fragen, wann seine Mailbox anspringt</string>
+    <string name="answer_carrier_off">Aus: kommt JemRec nicht zuvor</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Springt nach %1$s Sekunde an, wenn niemand rangeht</item>
+        <item quantity="other">Springt nach %1$s Sekunden an, wenn niemand rangeht</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Dein Anbieter hat keine Auskunft gegeben</string>
+    <string name="answer_carrier_text">Die Mailbox deines Anbieters nimmt Anrufe an, wenn eine bestimmte Zeit lang niemand rangeht. JemRec muss schneller sein.</string>
+    <string name="answer_carrier_text_ask">JemRec kann deinen Anbieter nach dieser Zeit fragen.</string>
+    <string name="answer_carrier_text_wait">JemRec kann deinen Anbieter nach dieser Zeit fragen und sie auf 30 Sekunden verlängern, mehr ist nicht erlaubt. Anrufe, die JemRec nicht annimmt, gehen dann weiter an die Mailbox. Die Einstellung liegt bei deinem Anbieter und bleibt deshalb, auch wenn du JemRec entfernst.</string>
+    <string name="answer_carrier_wait">Auf 30 Sekunden verlängern</string>
+    <string name="answer_carrier_ask">Anbieter fragen</string>
+    <string name="answer_carrier_close">Schließen</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Bericht kopieren</string>
+    <string name="answer_report_text">Angaben zu diesem Handy und die Testergebnisse, zum Einfügen in einen Bericht auf GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">Sobald der Anrufbeantworter rangeht, wird dein Mikrofon stummgeschaltet. Die andere Person hört deine Ansage und dann einen Signalton.</string>
+    <string name="answer_about_plays">Sobald der Anrufbeantworter rangeht, wird dein Mikrofon stummgeschaltet, und die andere Person hört deine Ansage.</string>
+    <string name="answer_about_message">Die Nachricht wird wie jede Aufnahme gespeichert und als Nachricht markiert, und du bekommst eine Benachrichtigung. Während die andere Person spricht, kannst du den Anruf noch übernehmen: Tippe in der Benachrichtigung auf „Selbst sprechen“ oder hebe auf dem Anrufbildschirm die Stummschaltung auf.</string>
+    <string name="answer_about_which_calls">Der Anrufbeantworter nimmt nur Telefonanrufe an, keine Anrufe über WhatsApp, Telegram, Viber oder Google Meet. Er geht nie ran, während du telefonierst, auch über einen Messenger, oder in einer Videokonferenz bist, außerdem nicht beim Roaming und nicht in den 24 Stunden nach einem Notruf. Kann JemRec nicht erkennen, wer anruft, lässt es das Handy klingeln.</string>
+    <string name="answer_about_experimental">JemRec nimmt deine Ansage über den Aufnahmedienst auf, genau wie Anrufe, und braucht deshalb nie die Berechtigung für das Mikrofon. Experimentell: getestet auf zwei Handys, einem Honor mit 2G-Anrufen und einem Galaxy S23 mit WLAN-Telefonie. Ob es auf deinem klappt, zeigt dir der Testanruf hier.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">Nach einem Notruf pausiert</string>
+    <string name="answer_summary_unavailable">Auf diesem Handy nicht verfügbar</string>
+    <string name="answer_summary_needs_tracking">Aus – braucht „Genauer Anrufstatus“</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">Nach %1$s Sekunde</item>
+        <item quantity="other">Nach %1$s Sekunden</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">Nach %1$s Sekunde – nach dem Update neu testen</item>
+        <item quantity="other">Nach %1$s Sekunden – nach dem Update neu testen</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">Nach %1$s Sekunde – auf diesem Handy noch nicht getestet</item>
+        <item quantity="other">Nach %1$s Sekunden – auf diesem Handy noch nicht getestet</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">Nach %1$s Sekunde, bei fremden Nummern sofort</item>
+        <item quantity="other">Nach %1$s Sekunden, bei fremden Nummern sofort</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">Nach %1$s Sekunde, bei fremden Nummern sofort – nach dem Update neu testen</item>
+        <item quantity="other">Nach %1$s Sekunden, bei fremden Nummern sofort – nach dem Update neu testen</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">Nach %1$s Sekunde, bei fremden Nummern sofort – auf diesem Handy noch nicht getestet</item>
+        <item quantity="other">Nach %1$s Sekunden, bei fremden Nummern sofort – auf diesem Handy noch nicht getestet</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">der Aufnahmedienst übernimmt die Einstellungen des Anrufbeantworters, sobald JemRec sich das nächste Mal bei ihm meldet, meist innerhalb von 15 Minuten</string>
+    <string name="answer_told_greeting_later">der Aufnahmedienst bekommt die neue Ansage, sobald JemRec sich das nächste Mal bei ihm meldet, meist innerhalb von 15 Minuten</string>
+    <string name="answer_told_greeting_once_on">der Aufnahmedienst bekommt die neue Ansage, sobald der Anrufbeantworter an ist</string>
+    <string name="answer_told_greeting_drop_later">der Aufnahmedienst löscht die Ansage, sobald JemRec sich das nächste Mal bei ihm meldet, meist innerhalb von 15 Minuten</string>
+    <string name="answer_told_checks_need_recorder">für die Prüfung des Anrufbeantworters muss der Aufnahmedienst laufen</string>
+    <string name="answer_told_no_test_paused">nach einem Notruf ist einen Tag lang kein Testanruf möglich, außer du tippst auf „Jetzt fortsetzen“</string>
+    <string name="answer_told_no_test_emergency">eine Notrufnummer wird nie für einen Test angerufen</string>
+    <string name="answer_told_test_arming">ein Testanruf wird schon vorbereitet</string>
+    <string name="answer_told_test_read_first">der letzte Testanruf wird noch ausgewertet; starte den nächsten danach</string>
+    <string name="answer_told_test_bad_number">diese Nummer lässt sich nicht wählen</string>
+    <string name="answer_told_test_no_greeting">der Aufnahmedienst hat deine Ansage noch nicht – versuch es gleich noch einmal</string>
+    <string name="answer_told_test_busy">der letzte Testanruf läuft noch</string>
+    <string name="answer_told_test_unanswered_incoming">der Aufnahmedienst hat nicht geantwortet, den Test aber vielleicht trotzdem gestartet: Bei einem Anruf in den nächsten drei Minuten läuft dann womöglich deine Ansage, aber ohne Testergebnis</string>
+    <string name="answer_told_test_unanswered_outgoing">der Aufnahmedienst hat nicht geantwortet, ruft die Nummer aber vielleicht trotzdem an; ein Testergebnis gibt es dann nicht</string>
+    <string name="answer_told_test_not_armed">der Aufnahmedienst konnte keinen Testanruf vorbereiten</string>
+    <string name="answer_told_test_restarted">der Aufnahmedienst ist neu gestartet, der Testanruf ist deshalb nicht mehr vorbereitet</string>
+    <string name="answer_told_test_gone">der Aufnahmedienst kennt diesen Testanruf nicht mehr</string>
+    <string name="answer_told_test_no_call">es kam kein Testanruf</string>
+    <string name="answer_told_test_recording_stopped">die Aufzeichnung stoppte während des Testanrufs, eine Nachricht könnte also unvollständig sein oder fehlen</string>
+    <string name="answer_told_test_not_muted">das Mikrofon blieb nicht stummgeschaltet, Anrufer würden also hören, was bei dir im Raum passiert</string>
+    <string name="answer_told_test_other_way">die Ansage war im Anruf nicht zu hören; der nächste Test versucht es auf dem anderen Weg</string>
+    <string name="answer_told_carrier_no_answer">der Aufnahmedienst hat nicht geantwortet; frag deinen Anbieter noch einmal, um zu sehen, ob es geklappt hat</string>
+    <string name="answer_told_carrier_off">die Mailbox deines Anbieters ist aus, es gab also nichts zu ändern</string>
+    <string name="answer_told_carrier_unreadable">die Anrufweiterleitung des Handys ließ sich nicht lesen, deshalb wurde nichts geändert</string>
+    <string name="answer_told_carrier_did_not_say">dein Anbieter hat nicht gesagt, wann seine Mailbox anspringt, deshalb wurde nichts geändert</string>
+    <string name="answer_told_carrier_timeout">die Antwort kam nicht rechtzeitig</string>
+    <string name="answer_told_carrier_fixed_dialing">die Änderung war nicht möglich, weil das Handy nur zugelassene Rufnummern (FDN) anrufen darf</string>
+    <string name="answer_told_carrier_not_taken">dieses Handy oder dein Anbieter unterstützt diese Änderung nicht</string>
+    <string name="answer_told_carrier_no_reason">die Änderung hat nicht geklappt, ein Grund wurde nicht genannt</string>
+    <string name="answer_told_carrier_recorder">der Aufnahmedienst konnte die Änderung auf diesem Handy nicht vornehmen</string>
+</resources>

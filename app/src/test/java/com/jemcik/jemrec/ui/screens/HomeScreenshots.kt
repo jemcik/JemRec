@@ -511,8 +511,8 @@ class HomeScreenshots : ScreenTest() {
         snap("multitrack-ask-first-cannot-ask")
     }
 
-    /** Selecting at 200% text: the bar's title on one line, cut with an
-     *  ellipsis rather than wrapped out of the bar. */
+    /** Selecting at 200% text: the bar's title on one line, shrunk to fit
+     *  rather than wrapped out of the bar. */
     @Test fun selectingAtLargeText() {
         val recordings = Fixtures.recordings()
         home(Fixtures.ready().copy(recordings = recordings, selecting = true, selected = setOf(recordings.first().name)), fontScale = 2f)

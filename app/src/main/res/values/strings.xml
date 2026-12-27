@@ -14,6 +14,8 @@
     <string name="language_name">English</string>
     <!-- A day, as SimpleDateFormat writes it: d the day, MMM the month in short, "23 Dec". -->
     <string name="date_day">d MMM</string>
+    <!-- A time, as SimpleDateFormat writes it, always of 24 hours: HH the hour, mm the minutes, "16:02". What stands between them is the language's own: "16.02" in Indonesian. -->
+    <string name="date_time">HH:mm</string>
     <!-- "23 Dec, 16:02". %1$s: the day, %2$s: the time. -->
     <string name="date_day_and_time">%1$s, %2$s</string>
     <!-- The notification channel of a recording playing in the background. -->

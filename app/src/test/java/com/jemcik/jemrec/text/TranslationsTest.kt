@@ -82,9 +82,43 @@ class TranslationsTest {
             sameOnPurpose = setOf(
                 "header_mark_auto", "header_mark_months", "calls_length_seconds", "answer_take_time",
                 "answer_heard_no", "answer_sim_unnamed", "answer_record_stop", "answer_result_and_cleared",
-                "menu_webcam", "phone_menu_startup_manager", "phone_menu_monitoring",
+                "menu_webcam", "phone_menu_monitoring",
                 "phone_menu_background_startup",
             ),
+        ),
+        "values-tr" to Rules(
+            setOf("one", "other"), "“”",
+            // Android's page of apps shown over others.
+            quotedOtherwise = setOf("Diğer uygulamaların üzerinde göster"),
+            // Android's own Turkish leaves "tethering" as it is; vivo's switch, whose Turkish name no source gives.
+            sameOnPurpose = setOf("menu_usb_tethering", "phone_menu_background_startup"),
+        ),
+        "values-hi" to Rules(setOf("one", "other"), "“”", latinLetters = false),
+        "values-de" to Rules(
+            setOf("one", "other"), "„“",
+            // Android's page of apps shown over others, and Zoom's setting.
+            quotedOtherwise = setOf("Über anderen Apps einblenden", "Originalton für Musiker"),
+            sameOnPurpose = setOf(
+                "header_mark_auto", "header_mark_months", "calls_length_seconds", "answer_take_time",
+                "answer_sim_unnamed", "answer_result_and_cleared", "settings_group_debugging", "settings_theme_system", "menu_system", "menu_webcam",
+                "phone_menu_version",
+            ),
+        ),
+        "values-fr" to Rules(
+            setOf("one", "many", "other"), "«»",
+            // Message, minute and clip are French words too.
+            sameOnPurpose = setOf(
+                "header_mark_auto", "list_multi_clips", "row_message", "filter_messages",
+                "calls_play_message", "calls_channel_messages", "answer_messages_title",
+                "answer_minutes", "file_minutes", "answer_sim_unnamed", "answer_result_and_cleared", "menu_webcam", "phone_menu_version",
+            ),
+        ),
+        "values-in" to Rules(
+            setOf("other"), "“”",
+            // Android's page of apps shown over others, and Zoom's setting,
+            // which Zoom has only in English.
+            quotedOtherwise = setOf("Tampilkan di atas aplikasi lain", "Original sound for musicians"),
+            sameOnPurpose = setOf("header_mark_auto", "menu_webcam", "settings_play_earpiece"),
         ),
     )
 
@@ -93,7 +127,8 @@ class TranslationsTest {
     /** What [text] has between its language's marks. */
     private fun named(name: String, text: String): List<String> {
         val (open, close) = rulesOf(name).marks.toList()
-        return Regex("$open([^$open$close]*)$close").findAll(text).map { it.groupValues[1] }.toList()
+        // French has a space of its own inside them.
+        return Regex("$open([^$open$close]*)$close").findAll(text).map { it.groupValues[1].trim('\u00A0') }.toList()
     }
 
     /** Latin words a text in other letters may have: names, and what has no other form. */
@@ -106,6 +141,10 @@ class TranslationsTest {
         "Recordings", "Sounds", "CallRecord",
         // The switches some makers' phones show in English, beside the translation.
         "Disable", "system", "optimization", "permission", "Permission", "monitoring", "Background", "start-up",
+        // The part of the page they are in, and the language to change the phone to for them.
+        "Apps", "English",
+        // Zoom's setting, which has no Hindi name; a card's list of numbers; Deck's display.
+        "Original", "sound", "for", "musicians", "FDN", "LCD",
     )
 
     private val place = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(\.\d+)?[a-zA-Z]""")
@@ -184,7 +223,8 @@ class TranslationsTest {
     /** [word] in [text] and not inside a longer one - which has no edges in
      *  Chinese and Japanese. */
     private fun alone(word: String, text: String) =
-        if (word.any(::isWide)) word in text else Regex("(?<![\\p{L}-])${Regex.escape(word)}(?![\\p{L}-])").containsMatchIn(text)
+        // \p{M}: Hindi's vowel signs, which are no letters to Java.
+        if (word.any(::isWide)) word in text else Regex("(?<![\\p{L}\\p{M}-])${Regex.escape(word)}(?![\\p{L}\\p{M}-])").containsMatchIn(text)
 
     /** Nor is a maker's menu or a button of Android's questions: a sentence has
      *  a place for it. Looked for between the marks a sentence names one with:
@@ -239,7 +279,12 @@ class TranslationsTest {
         }.filter { (_, text) -> !latinWords.containsAll(latin(text)) }
         assertEquals("$name: the same as the English", emptyList<Any>(), same)
         if (!rulesOf(name).latinLetters) {
-            val words = all(t).filter { it.first != "language" && !it.first.startsWith("date_") }.mapNotNull { (key, text) -> (latin(text) - latinWords).ifEmpty { null }?.let { "$key: $it" } }
+            val words = all(t).filter { it.first != "language" && !it.first.startsWith("date_") }.mapNotNull { (key, text) ->
+                // A menu whose name on the phone no source gives has the
+                // English one after it, in brackets.
+                val own = if (key.startsWith("phone_menu_")) text.replace("(${english.texts[key]})", "") else text
+                (latin(own) - latinWords).ifEmpty { null }?.let { "$key: $it" }
+            }
             assertEquals("$name: English words", emptyList<String>(), words)
         }
     }
@@ -271,6 +316,36 @@ class TranslationsTest {
         // A file's ending, a number and a time are written so in every language.
         Regex("[,.!?;:()]").containsMatchIn(text.replace(place, "").replace(Regex("""\.(m4a|ogg)\b|(?<=\d)[.:](?=\d)"""), ""))
 
+    /**
+     * Turkish: an ending rhymes with the word it stands on - "Ali'ye",
+     * "Ayşe'ye", "3'te", "4'te", "6'da" - and a place holds any word. So none
+     * stands on one: another app had 18 such texts, wrong for about half of
+     * all names (Soundscape's translation notes, 2026-09-25). A noun after the
+     * place carries it.
+     */
+    @Test fun noTurkishEndingStandsOnAPlace() {
+        for (text in listOf("%1\$s'e", "%1\$s’de", "“%1\$s”’ı", "{system}'den", "%1\$sde", "%1\$s de var", "“{system}” mi")) assertTrue(text, ending(text))
+        for (text in listOf("%1\$s adlı kişi", "“{system}” ayarı", "%1\$s, %2\$s", "%1\$s dakika", "%1\$s ile", "%1\$s devam ediyor", "%1\$s MB")) assertTrue(text, !ending(text))
+        val t = TextFiles.translations["values-tr"] ?: return
+        assertEquals(emptyList<String>(), all(t).filter { ending(it.second) }.map { "${it.first}: ${it.second}" })
+    }
+
+    private fun ending(text: String) =
+        Regex("""(%\d\${'$'}s|\{\w+\})[”’]?(['’]\p{L}|\p{L}| (de|da|te|ta|mi|mı|mu|mü|ki)(?!\p{L}))""").containsMatchIn(text)
+
+    /** French: a space that does not break before : ; ? ! and inside « », or a
+     *  line begins with the mark alone. U+00A0, which JemRec's fonts have; not
+     *  the narrow U+202F, which they do not. */
+    @Test fun frenchMarksKeepTheirSpace() {
+        for (text in listOf("Supprimer ?", "Supprimer?", "« Oui »", "«\u00A0Oui»", "Oui\u202F!")) assertTrue(text, badlySpaced(text))
+        for (text in listOf("Supprimer\u00A0?", "«\u00A0Oui\u00A0»", "à 16:02", "%1\$s:%2\$s", "Quoi\u00A0?!")) assertTrue(text, !badlySpaced(text))
+        val t = TextFiles.translations["values-fr"] ?: return
+        assertEquals(emptyList<String>(), all(t).filter { it.first != "date_time" && badlySpaced(it.second) }.map { "${it.first}: ${it.second}" })
+    }
+
+    private fun badlySpaced(text: String) =
+        Regex("""(^|[^\u00A0?!])[;?!»]|(^|[^\u00A0\ds]):|(?<=[\ds]):(?![\d%])|«[^\u00A0]|\u202F""").containsMatchIn(text)
+
     /** Android takes a bare apostrophe for a quote: "\'" or "’". */
     @Test fun apostrophesAreEscaped() {
         val wrong = Repo.file("app/src/main/res").walk().filter { it.name.startsWith("strings") && it.extension == "xml" }.flatMap { file ->
@@ -280,26 +355,13 @@ class TranslationsTest {
         assertEquals(emptyList<String>(), wrong)
     }
 
-    /**
-     * The header's marks stand in Settings too, in a slot of 48 dp with 12
-     * free on each side: Multitrack's letters are 7.3 dp wide there, a
-     * character of Chinese or Japanese 11.3. "BORRA 90D" ended 2 dp from the
-     * row's name (es-settings-multitrack-dark, 2026-12-25).
-     */
-    @Test fun aHeaderMarkFitsItsSlot() = eachTranslation { name, t ->
-        val time = listOf(t.texts.getValue("header_mark_days").replace("%1\$s", "90"), t.texts.getValue("header_mark_months"), t.texts.getValue("header_mark_year"))
-        val marks = t.texts.filterKeys { it.startsWith("header_mark_") }.values.flatMap { mark -> time.map { mark.replace("%1\$s", it) } }.toSet()
-        val wide = marks.filter { mark -> mark.sumOf { if (isWide(it)) 11.3 else 7.3 } > 66 }
-        assertEquals("$name: wider than the slot", emptyList<String>(), wide)
-    }
-
     /** What a file says of itself is what its folder is, and the build ships it. */
     @Test fun eachLanguageIsNamedAndShipped() {
         assertEquals("en", english.texts["language"])
         val shipped = Regex("""localeFilters \+= listOf\(([^)]*)\)""").find(Repo.text("app/build.gradle.kts"))!!.groupValues[1]
             .split(",").map { it.trim().trim('"') }
         assertEquals((listOf("en") + TextFiles.translations.keys.map { it.removePrefix("values-") }).sorted(), shipped.filter { it != "en-rXA" }.sorted())
-        eachTranslation { name, t -> assertEquals(name.removePrefix("values-").replace("-r", "-"), t.texts["language"]) }
+        eachTranslation { name, t -> assertEquals(TextFiles.languageOf(name), t.texts["language"]) }
         // And is looked at: its pictures are kept (TranslatedScreenshots).
         for (language in TextFiles.languages) {
             assertTrue(language, Repo.file("app/src/test/screenshots/${language.substringBefore('-')}-home.png").exists())

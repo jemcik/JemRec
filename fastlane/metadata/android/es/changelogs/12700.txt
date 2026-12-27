@@ -1,0 +1,5 @@
+1.27: JemRec también en alemán, francés, hindi, indonesio y turco.
+
+Android 13 y 14: si justo entonces empezaba o terminaba un sonido, el contestador podía no responder y JemRec podía no ver una llamada en curso. Ya no pasa.
+
+OPPO, OnePlus y realme: al configurar JemRec se nombran los dos menús donde pueden estar las opciones para desarrolladores.

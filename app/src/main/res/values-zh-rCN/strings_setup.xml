@@ -90,6 +90,7 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">点按下方的“%1$s”，搜索“{developer_options}”，通常在“%2$s”里。</string>
+    <string name="setup_step_developer_under_either">点按下方的“%1$s”，搜索“{developer_options}”，通常在“%2$s”或“%3$s”里。</string>
     <string name="setup_step_developer_top">点按下方的“%1$s”，搜索“{developer_options}”，通常在手机设置的主列表里。</string>
     <string name="setup_step_developer_missing">找不到？请先开启：打开“{about_phone}”，然后连续点按“{build_number}”七次。</string>
     <string name="setup_step_both_off">开启“{usb_debugging}”和“{wireless_debugging}”，两个都要开启，先开哪个都行。不需要数据线。</string>
@@ -235,7 +236,8 @@
     <string name="phone_menu_usb_debugging_security">USB调试（安全设置）</string>
     <string name="phone_menu_os_version">OS版本</string>
     <string name="phone_menu_startup_manager">自启动管理</string>
-    <string name="phone_menu_additional_oppo">系统与更新</string>
+    <string name="phone_menu_system_updates_oppo">系统与更新</string>
+    <string name="phone_menu_additional_oppo">其他设置</string>
     <string name="phone_menu_system_optimization">Disable system optimization</string>
     <string name="phone_menu_disable_monitoring">禁止权限监控</string>
     <string name="phone_menu_monitoring">权限监控</string>

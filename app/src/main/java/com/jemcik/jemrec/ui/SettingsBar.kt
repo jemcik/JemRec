@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.capitals
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
@@ -182,7 +183,7 @@ private fun DeckBar(title: String, busy: Boolean, onBack: () -> Unit) {
         ) {
             BarTitle(title) {
                 Text(
-                    title.uppercase(),
+                    capitals(title),
                     fontFamily = LookFonts.lcd,
                     fontWeight = FontWeight.Black,
                     color = c.ink,
@@ -221,7 +222,7 @@ private fun MultitrackBar(title: String, busy: Boolean, onBack: () -> Unit) {
         }
         BarTitle(title) {
             Text(
-                title.uppercase(),
+                capitals(title),
                 fontFamily = LookFonts.mono,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.08.em,

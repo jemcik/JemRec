@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="other">%1$s detik</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="other">%1$s menit</item>
+    </plurals>
+    <string name="answer_take_time">%1$s dtk</string>
+    <string name="answer_day_and_time">%1$s pukul %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Mesin penjawab</string>
+    <string name="answer_off">Nonaktif</string>
+    <string name="answer_on_paused">Dijeda setelah panggilan darurat, sampai %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="other">Penelepon di luar kontak langsung dijawab, lainnya setelah %1$s detik</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="other">Menjawab panggilan telepon yang tidak Anda angkat, setelah %1$s detik</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">Jalankan “Pemeriksaan” di bawah dulu</string>
+    <string name="answer_blocked_checks_failed">Ponsel ini tidak lolos “Pemeriksaan” di bawah</string>
+    <string name="answer_blocked_call_tracking">Perlu “Deteksi panggilan akurat” di Setelan</string>
+    <string name="answer_blocked_no_greeting">Tambahkan salam dulu</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Mulai menjawab lagi sekarang</string>
+    <string name="answer_resume_row_text">Dijeda selama sehari sejak Anda menelepon nomor darurat</string>
+    <string name="answer_resume_title">Mulai menjawab panggilan lagi?</string>
+    <string name="answer_resume_text">Anda telah menelepon nomor darurat. Jika layanan darurat menelepon balik saat Anda tidak bisa mengangkat, mesin penjawab akan menjawab dengan salam Anda, padahal seharusnya ponsel terus berdering sampai Anda bisa mengangkatnya.</string>
+    <string name="answer_resume_ends">Jeda ini berakhir sendiri pada %1$s.</string>
+    <string name="answer_resume_yes">Mulai lagi</string>
+    <string name="answer_resume_no">Tetap dijeda</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">Waktu menjawab</string>
+    <string name="answer_when_note">Penelepon mana yang dijawab ditentukan oleh “Siapa yang direkam” di Setelan.</string>
+    <string name="answer_delay_title">Jawab setelah</string>
+    <string name="answer_delay_too_late">%1$s - pesan suara operator menjawab lebih dulu, setelah %2$s detik</string>
+    <string name="answer_delay_text">Berapa lama ponsel berdering sebelum JemRec menjawab. Jika Anda memakai pesan suara operator, waktu tunggunya harus lebih lama dari ini.</string>
+    <string name="answer_dnd_title">Saat “{do_not_disturb}” aktif</string>
+    <string name="answer_dnd_text">Untuk panggilan yang dibisukan oleh “{do_not_disturb}”. Panggilan lain tetap berdering seperti biasa.</string>
+    <string name="answer_dnd_text_strangers">Penelepon di luar kontak tetap langsung dijawab.</string>
+    <string name="answer_dnd_two_rings">Setelah 2 dering</string>
+    <string name="answer_dnd_two_rings_choice">Setelah 2 dering (sekitar %1$s detik)</string>
+    <string name="answer_same_delay">Sama dengan “Jawab setelah”</string>
+    <string name="answer_at_once">Langsung</string>
+    <string name="answer_strangers_title">Nomor di luar kontak</string>
+    <string name="answer_strangers_text">Termasuk nomor tersembunyi. Walau langsung dijawab, ponsel mungkin tetap berdering sebentar. Panggilan dari nomor yang pernah Anda hubungi tetap berdering seperti biasa. Penelepon spam juga mendengar salam Anda.</string>
+    <string name="answer_strangers_left_out">Tidak dijawab: dikecualikan di “Siapa yang direkam”</string>
+    <string name="answer_strangers_needs">Perlu akses log panggilan dan kontak. Selama belum diizinkan, sama dengan “Jawab setelah”.</string>
+    <string name="answer_strangers_needs_nobody">Perlu akses ke log panggilan dan kontak. Selama belum diizinkan, nomor ini tidak dijawab.</string>
+    <string name="answer_strangers_left_out_text">Saat ini tidak dijawab: penelepon ini dikecualikan di “Siapa yang direkam”.</string>
+    <string name="answer_strangers_needs_text">Perlu akses ke log panggilan dan kontak untuk mengetahui siapa yang menelepon. Selama belum diizinkan, ponsel berdering sama lamanya untuk semua penelepon.</string>
+    <string name="answer_strangers_needs_nobody_text">Perlu akses ke log panggilan dan kontak untuk mengetahui siapa yang menelepon. Selama belum diizinkan, tidak ada penelepon yang dijawab.</string>
+    <string name="answer_strangers_allow">Izinkan</string>
+    <string name="answer_sim_title">Jawab panggilan ke</string>
+    <string name="answer_sim_both">Kedua SIM</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">Durasi pesan maksimal</string>
+    <string name="answer_longest_value">%1$s, lalu telepon ditutup</string>
+    <string name="answer_longest_value_no_limit">Tanpa batas - telepon ditutup setelah hening %1$s detik</string>
+    <string name="answer_longest_text_beep">Berapa lama penelepon bisa berbicara setelah bunyi bip sebelum JemRec menutup telepon dan menyimpan pesannya.</string>
+    <string name="answer_longest_text_greeting">Berapa lama penelepon bisa berbicara setelah salam Anda sebelum JemRec menutup telepon dan menyimpan pesannya.</string>
+    <string name="answer_longest_text_no_limit">Dengan “Tanpa batas”, JemRec menunggu sampai penelepon menutup telepon atau berhenti bicara.</string>
+    <string name="answer_no_limit">Tanpa batas</string>
+    <string name="answer_no_limit_title">Tanpa batas?</string>
+    <string name="answer_no_limit_text">Pesan terus direkam sampai penelepon menutup telepon atau diam selama %1$s detik. Selama itu ponsel Anda sedang dalam panggilan: Anda tidak bisa menelepon tanpa mengakhiri panggilan itu, dan panggilan lain harus menunggu. Jika penelepon ada di tempat ramai, JemRec mungkin tidak pernah menganggapnya diam, dan panggilan baru berakhir saat penelepon menutup telepon.</string>
+    <string name="answer_no_limit_yes">Tanpa batas</string>
+    <string name="answer_no_limit_no">Batal</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">Salam pembuka</string>
+    <string name="answer_greeting_recording">Merekam salam pembuka Anda</string>
+    <string name="answer_greeting_yours">Salam pembuka Anda</string>
+    <string name="answer_greeting_none">Belum ada salam pembuka</string>
+    <string name="answer_greeting_speak">Silakan bicara. Ketuk “Berhenti” jika sudah selesai (maksimal %1$s detik).</string>
+    <string name="answer_greeting_waiting">Menunggu perekam…</string>
+    <string name="answer_greeting_playing">%1$s. Sedang diputar - ketuk untuk berhenti</string>
+    <string name="answer_greeting_play">%1$s. Ketuk untuk memutar</string>
+    <string name="answer_greeting_add">Rekam apa yang akan didengar penelepon, atau gunakan file audio</string>
+    <string name="answer_file_title">Gunakan file audio</string>
+    <string name="answer_file_reading">Membaca file…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG, atau M4A, maksimal %1$s detik</string>
+    <string name="answer_beep_title">Bunyi bip setelah salam</string>
+    <string name="answer_beep_on">Tanda bagi penelepon untuk mulai bicara</string>
+    <string name="answer_beep_off">Penelepon hanya mendengar salam Anda</string>
+    <string name="answer_record">Rekam</string>
+    <string name="answer_record_again">Rekam ulang</string>
+    <string name="answer_record_stop">Berhenti</string>
+    <string name="answer_greeting_delete">Hapus</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">Perekam tidak dapat mulai merekam. Periksa apakah perekam berjalan.</string>
+    <string name="answer_take_in_call">Tidak bisa saat ada panggilan: mikrofon sedang dipakai. Rekam salam setelah panggilan selesai.</string>
+    <string name="answer_take_call_stuck">Menurut perekam masih ada panggilan, padahal tidak. Jalankan “Tes perekaman” di “Diagnostik”.</string>
+    <string name="answer_take_cut_by_call">Salam tidak disimpan karena ada panggilan. Rekam ulang setelah panggilan selesai.</string>
+    <string name="answer_take_empty">Tidak ada yang terekam. Rekam salam sekali lagi.</string>
+    <string name="answer_take_not_sent">Perekam tidak mengirimkan rekaman salam. Rekam sekali lagi.</string>
+    <string name="answer_take_silent">Tidak ada suara yang terdengar. Pegang ponsel seperti saat menelepon, lalu bicara.</string>
+    <string name="answer_take_too_short">Terlalu singkat untuk salam pembuka. Rekam sekali lagi.</string>
+    <string name="answer_take_too_long">Terlalu panjang untuk salam pembuka. Rekam sekali lagi.</string>
+    <string name="answer_file_busy">Salam lain sedang dibuat. Pilih lagi filenya.</string>
+    <string name="answer_file_silent">Tidak ada suara yang terdengar di file itu.</string>
+    <string name="answer_file_too_short">File itu terlalu singkat untuk salam pembuka.</string>
+    <string name="answer_file_too_long">File itu lebih dari %1$s detik.</string>
+    <string name="answer_file_not_audio">Ponsel ini tidak dapat memutar file itu. Coba file MP3 atau WAV.</string>
+    <string name="answer_file_too_big">File itu terlalu besar: salam pembuka maksimal %1$s detik.</string>
+    <string name="answer_file_unreadable">File itu tidak dapat dibaca. Salin ke ponsel, lalu coba lagi.</string>
+    <string name="answer_greeting_not_saved">Salam tidak dapat disimpan. Periksa apakah penyimpanan ponsel penuh.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">Tes di ponsel ini</string>
+    <string name="answer_checks_title">Pemeriksaan</string>
+    <string name="answer_checks_running">Memeriksa…</string>
+    <string name="answer_checks_not_run">Belum dijalankan - ketuk untuk menjalankan</string>
+    <string name="answer_checks_passed">Lolos: ponsel ini dapat memutar salam di dalam panggilan. Pastikan lewat “Panggilan tes”.</string>
+    <string name="answer_checks_no_mute">Di ponsel ini, mikrofon tidak bisa dibisukan oleh perekam: penelepon akan mendengar suara sekitar.</string>
+    <string name="answer_checks_no_calls">Perekam tidak tahu kapan aplikasi lain dipakai menelepon di ponsel ini, jadi tidak akan menjawab.</string>
+    <string name="answer_checks_no_permission">Perekam tidak punya izin yang diperlukan di ponsel ini.</string>
+    <string name="answer_checks_no_output">Ponsel ini tidak dapat memutar salam di dalam panggilan: tidak ada jalur suara untuk itu.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Panggilan tes</string>
+    <string name="answer_test_preparing">Menyiapkan perekam…</string>
+    <string name="answer_test_calling">Menelepon…</string>
+    <string name="answer_test_asking">Mengambil hasil tes dari perekam…</string>
+    <string name="answer_test_waiting">Menunggu panggilan masuk sampai pukul %1$s</string>
+    <string name="answer_test_playing">Tes berlangsung - salam Anda sedang diputar di panggilan</string>
+    <string name="answer_test_none">Belum dites di ponsel ini</string>
+    <string name="answer_result_works">Berfungsi di %1$s</string>
+    <string name="answer_result_likely">Kemungkinan besar berfungsi di %1$s</string>
+    <string name="answer_result_fails">Tidak berfungsi di %1$s</string>
+    <string name="answer_result_unfinished">Tes di %1$s tidak selesai</string>
+    <string name="answer_result_unfinished_many">Tes di %1$s tidak selesai</string>
+    <string name="answer_result_more">%1$s. %2$s</string>
+    <string name="answer_type_wifi_calling">Panggilan Wi-Fi</string>
+    <string name="answer_type_unknown">jenis panggilan tak dikenal</string>
+    <string name="answer_cleared_volte">Hasil tes VoLTE terhapus karena pembaruan: tes lagi</string>
+    <string name="answer_cleared_all">Semua hasil tes terhapus karena pembaruan: tes lagi</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">Cara terbaik: minta seseorang menelepon Anda. Panggilan berikutnya dalam tiga menit, siapa pun peneleponnya, dijawab dengan nada pendek, salam Anda, lalu bunyi bip. Setelah itu Anda ditanya apakah penelepon mendengar salamnya. Minta penelepon mengucapkan beberapa kata setelah bunyi bip di akhir, bukan setelah nada sebelum salam: dengan begitu ketahuan apakah pesan akan terekam.</string>
+    <string name="answer_test_text_no_beep">Cara terbaik: minta seseorang menelepon Anda. Panggilan berikutnya dalam tiga menit, siapa pun peneleponnya, dijawab dengan nada pendek lalu salam Anda. Setelah itu Anda ditanya apakah penelepon mendengar salamnya. Minta penelepon mengucapkan beberapa kata setelah salam selesai, bukan setelah nada sebelum salam: dengan begitu ketahuan apakah pesan akan terekam.</string>
+    <string name="answer_test_text_paused">Tes dengan panggilan masuk baru bisa dilakukan lagi mulai %1$s, sehari setelah panggilan darurat Anda: sebelum itu, panggilan yang masuk mungkin dari layanan darurat yang menelepon balik.</string>
+    <string name="answer_test_text_number">Atau, JemRec bisa menelepon nomor yang menjawab otomatis, misalnya layanan informasi operator Anda, lalu memeriksa sebisanya.</string>
+    <string name="answer_test_number">Nomor yang ditelepon</string>
+    <string name="answer_test_number_code">Kode yang diakhiri # bukan nomor telepon</string>
+    <string name="answer_test_number_emergency">Nomor darurat tidak boleh dipakai untuk tes</string>
+    <string name="answer_test_by_someone">Tunggu panggilan masuk</string>
+    <string name="answer_test_by_number">Telepon nomor ini</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">Apakah penelepon mendengar salam Anda?</string>
+    <string name="answer_heard_text">Jawab “Ya” jika salam terdengar utuh dari awal, tanpa suara dari sekitar ponsel ini.</string>
+    <string name="answer_heard_yes">Ya</string>
+    <string name="answer_heard_no">Tidak</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Pesan</string>
+    <string name="answer_messages_stopped">Perekaman berhenti (tes %1$s).</string>
+    <string name="answer_messages_silent">Hening usai salam (tes %1$s).</string>
+    <string name="answer_messages_stopped_no_mono">Perekaman berhenti (tes %1$s), dan ponsel ini tidak bisa merekamnya dalam mono.</string>
+    <string name="answer_messages_silent_no_mono">Hening usai salam (tes %1$s), dan ponsel ini tidak bisa merekamnya dalam mono.</string>
+    <string name="answer_messages_mono_not_used">“Rekaman telepon mono” tidak dipakai untuk panggilan ini.</string>
+    <string name="answer_messages_mono_on">Aktifkan “Rekaman telepon mono”, lalu tes lagi.</string>
+    <string name="answer_messages_mono_off">Nonaktifkan “Rekaman telepon mono”, lalu tes lagi.</string>
+    <string name="answer_messages_if_spoke_mono_on">Jika tadi penelepon bicara, aktifkan “Rekaman telepon mono”.</string>
+    <string name="answer_messages_if_spoke_mono_off">Jika tadi penelepon bicara, nonaktifkan “Rekaman telepon mono”.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Pesan suara operator</string>
+    <string name="answer_carrier_asking">Menanyakan ke operator… perlu beberapa detik</string>
+    <string name="answer_carrier_not_asked">Ketuk untuk menanyakan ke operator kapan pesan suaranya menjawab</string>
+    <string name="answer_carrier_off">Nonaktif: tidak ada yang menjawab sebelum JemRec</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="other">Menjawab panggilan yang tidak diangkat setelah %1$s detik</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Operator tidak memberikan keterangan</string>
+    <string name="answer_carrier_text">Pesan suara operator juga menjawab panggilan yang tidak diangkat, dengan waktu tunggunya sendiri. JemRec harus menjawab lebih dulu.</string>
+    <string name="answer_carrier_text_ask">JemRec bisa menanyakan waktu tunggu itu ke operator.</string>
+    <string name="answer_carrier_text_wait">JemRec bisa menanyakan waktu tunggu itu ke operator, dan memperpanjangnya sampai batas maksimal, 30 detik. Pesan suara operator tetap menjawab panggilan yang tidak dijawab JemRec. Setelan ini ada di operator, jadi tetap berlaku walau JemRec dihapus dari ponsel.</string>
+    <string name="answer_carrier_wait">Atur ke 30 detik</string>
+    <string name="answer_carrier_ask">Tanya operator</string>
+    <string name="answer_carrier_close">Tutup</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Salin laporan</string>
+    <string name="answer_report_text">Model ponsel ini dan hasil tesnya, untuk ditempel di laporan di GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">Saat mesin penjawab menjawab, mikrofon Anda dibisukan dan salam Anda diputar untuk penelepon, lalu bunyi bip.</string>
+    <string name="answer_about_plays">Saat mesin penjawab menjawab, mikrofon Anda dibisukan dan salam Anda diputar untuk penelepon.</string>
+    <string name="answer_about_message">Pesan penelepon disimpan seperti rekaman lain, dengan tanda pesan, dan Anda mendapat notifikasi. Selama penelepon bicara, Anda masih bisa mengambil alih: ketuk “Jawab sendiri” di notifikasi, atau aktifkan lagi mikrofon di layar panggilan.</string>
+    <string name="answer_about_which_calls">Mesin penjawab hanya menjawab panggilan telepon, bukan panggilan WhatsApp, Telegram, Viber, atau Google Meet. Mesin penjawab tidak menjawab saat Anda sedang dalam panggilan lain, panggilan aplikasi chat, atau rapat, saat roaming, dan selama sehari setelah Anda menelepon nomor darurat. Jika JemRec tidak dapat mengetahui siapa yang menelepon, ponsel dibiarkan berdering.</string>
+    <string name="answer_about_experimental">JemRec merekam salam Anda dengan cara yang sama seperti merekam panggilan, lewat perekamnya, jadi tidak pernah perlu izin mikrofon. Mesin penjawab masih eksperimental: sudah dites di dua ponsel, yaitu Honor dengan panggilan 2G dan Galaxy S23 dengan Panggilan Wi-Fi. Untuk memastikan fitur ini berfungsi di ponsel Anda, lakukan “Panggilan tes” di sini.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">Dijeda setelah panggilan darurat</string>
+    <string name="answer_summary_unavailable">Tidak tersedia di ponsel ini</string>
+    <string name="answer_summary_needs_tracking">Nonaktif - perlu “Deteksi panggilan akurat”</string>
+    <plurals name="answer_summary_after">
+        <item quantity="other">Setelah %1$s detik</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="other">Setelah %1$s detik - JemRec diperbarui, tes lagi</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="other">Setelah %1$s detik - belum dites di ponsel ini</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="other">Setelah %1$s detik, langsung untuk nomor di luar kontak</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="other">Setelah %1$s detik, langsung untuk nomor di luar kontak - JemRec diperbarui, tes lagi</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="other">Setelah %1$s detik, langsung untuk nomor di luar kontak - belum dites di ponsel ini</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">perekam akan menerima setelan mesin penjawab saat JemRec memeriksanya lagi, biasanya dalam 15 menit</string>
+    <string name="answer_told_greeting_later">perekam akan menerima salam baru saat JemRec memeriksanya lagi, biasanya dalam 15 menit</string>
+    <string name="answer_told_greeting_once_on">perekam akan menerima salam baru setelah mesin penjawab aktif</string>
+    <string name="answer_told_greeting_drop_later">perekam akan menghapus salam itu saat JemRec memeriksanya lagi, biasanya dalam 15 menit</string>
+    <string name="answer_told_checks_need_recorder">pemeriksaan mesin penjawab memerlukan perekam yang berjalan</string>
+    <string name="answer_told_no_test_paused">panggilan tes tidak bisa dilakukan selama sehari setelah panggilan darurat, kecuali Anda mengetuk “Mulai menjawab lagi sekarang”</string>
+    <string name="answer_told_no_test_emergency">nomor darurat tidak pernah ditelepon untuk tes</string>
+    <string name="answer_told_test_arming">panggilan tes sedang disiapkan</string>
+    <string name="answer_told_test_read_first">hasil panggilan tes terakhir masih dibaca; mulai tes berikutnya setelah itu selesai</string>
+    <string name="answer_told_test_bad_number">nomor itu tidak dapat ditelepon</string>
+    <string name="answer_told_test_no_greeting">perekam belum menerima salam Anda - coba sebentar lagi</string>
+    <string name="answer_told_test_busy">panggilan tes terakhir masih berlangsung</string>
+    <string name="answer_told_test_unanswered_incoming">perekam tidak merespons, tetapi mungkin tesnya tetap siap: panggilan yang masuk dalam tiga menit ke depan bisa saja dijawab dengan salam Anda, dan hasilnya tidak dibaca</string>
+    <string name="answer_told_test_unanswered_outgoing">perekam tidak merespons, tetapi mungkin tetap menelepon nomor itu; hasilnya tidak dibaca</string>
+    <string name="answer_told_test_not_armed">perekam tidak dapat menyiapkan panggilan tes</string>
+    <string name="answer_told_test_restarted">perekam dijalankan ulang, jadi sekarang tidak ada panggilan tes yang disiapkan</string>
+    <string name="answer_told_test_gone">panggilan tes ini sudah tidak ada di perekam</string>
+    <string name="answer_told_test_no_call">tidak ada panggilan masuk untuk tes</string>
+    <string name="answer_told_test_recording_stopped">perekaman berhenti saat panggilan tes, jadi pesan bisa terpotong atau hilang</string>
+    <string name="answer_told_test_not_muted">mikrofon sempat aktif lagi, jadi penelepon akan mendengar suara sekitar</string>
+    <string name="answer_told_test_other_way">salam tidak terdengar di panggilan; tes berikutnya memakai cara lain</string>
+    <string name="answer_told_carrier_no_answer">perekam tidak merespons; tanyakan lagi ke operator untuk melihat apakah perubahannya berhasil</string>
+    <string name="answer_told_carrier_off">pesan suara operator nonaktif, jadi tidak ada yang perlu diubah</string>
+    <string name="answer_told_carrier_unreadable">setelan penerusan panggilan di ponsel tidak dapat dibaca, jadi tidak ada yang diubah</string>
+    <string name="answer_told_carrier_did_not_say">operator tidak memberi tahu kapan pesan suaranya menjawab, jadi tidak ada yang diubah</string>
+    <string name="answer_told_carrier_timeout">operator terlalu lama tidak menjawab</string>
+    <string name="answer_told_carrier_fixed_dialing">perubahan ini tidak diizinkan oleh nomor panggilan tetap (FDN) di ponsel</string>
+    <string name="answer_told_carrier_not_taken">ponsel atau operator ini tidak mendukung perubahan ini</string>
+    <string name="answer_told_carrier_no_reason">perubahan gagal, dan alasannya tidak diketahui</string>
+    <string name="answer_told_carrier_recorder">perekam tidak dapat melakukan perubahan itu di ponsel ini</string>
+</resources>

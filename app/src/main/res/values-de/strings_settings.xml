@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">Abbrechen</string>
+    <string name="settings_done">Fertig</string>
+    <string name="settings_allow">Zulassen</string>
+    <string name="settings_back">Zurück</string>
+    <string name="settings_switch_on">EIN</string>
+    <string name="settings_switch_off">AUS</string>
+    <string name="settings_notice_not_now">Jetzt nicht</string>
+    <string name="settings_tip_dismiss">Tipp schließen</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Anzeigen, wer angerufen hat</string>
+    <string name="settings_who_text">Jede Aufnahme mit Name und Foto des Kontakts oder mit der Nummer, dazu ein Hinweis, wenn ein Anruf nicht aufgezeichnet wurde. Dafür braucht JemRec Zugriff auf deine Anrufliste und deine Kontakte. Gilt auch für Aufnahmen, die du schon hast.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">Aufzeichnung</string>
+    <string name="settings_automatic_title">Automatisch aufzeichnen</string>
+    <string name="settings_automatic_on">Ohne Nachfrage</string>
+    <string name="settings_automatic_off">Fragt bei jedem Anruf per Benachrichtigung. Der Anfang fehlt dann</string>
+    <string name="settings_button_title">Aufnahmetaste bei Anrufen</string>
+    <string name="settings_button_off">Fragt beim Anruf mit einer Taste statt per Pop-up</string>
+    <string name="settings_button_waits">Nur, wenn „Automatisch aufzeichnen“ aus ist</string>
+    <string name="settings_button_refused">Wird nicht angezeigt. Zum Erlauben aus- und wieder einschalten</string>
+    <string name="settings_button_on">Bleibt beim Anruf sichtbar, bis du antwortest oder er endet</string>
+    <string name="settings_phone_title">Telefonanrufe</string>
+    <string name="settings_phone_recorded">JemRec zeichnet sie auf. Ausschalten, wenn das Handy das selbst macht</string>
+    <string name="settings_phone_asked">JemRec fragt jedes Mal. Ausschalten, wenn das Handy selbst aufzeichnet</string>
+    <string name="settings_phone_off">Werden nicht aufgezeichnet</string>
+    <string name="settings_phone_off_messengers">Werden nicht aufgezeichnet, Messenger-Anrufe schon</string>
+    <string name="settings_phone_off_machine">Keine Aufzeichnung. Der Anrufbeantworter läuft weiter</string>
+    <string name="settings_nothing_recorded">So wird kein Anruf aufgezeichnet</string>
+    <string name="settings_rules_title">Wer aufgezeichnet wird</string>
+    <string name="settings_machine_title">Anrufbeantworter</string>
+    <string name="settings_messengers_title">Messenger-Anrufe</string>
+    <string name="settings_tracking_title">Genauer Anrufstatus</string>
+    <string name="settings_tracking_on">Zeichnet erst auf, wenn jemand annimmt</string>
+    <string name="settings_tracking_off">Zeichnet den ganzen Anruf auf, auch das Klingeln</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Auch den Anrufbeantworter ausschalten?</string>
+    <string name="settings_tracking_ask_text">Der Anrufbeantworter braucht „Genauer Anrufstatus“, um Anrufe anzunehmen, und wird deshalb mit ausgeschaltet. Schaltest du „Genauer Anrufstatus“ später wieder ein, bleibt der Anrufbeantworter aus, bis du ihn unter „Anrufbeantworter“ wieder einschaltest.</string>
+    <string name="settings_tracking_ask_both">Beide ausschalten</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">Darstellung</string>
+    <string name="settings_theme_title">Design</string>
+    <string name="settings_language_title">Sprache</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">Wiedergabe</string>
+    <string name="settings_play_title">Aufnahmen abspielen über</string>
+    <string name="settings_play_intro">Kopfhörer und Bluetooth haben immer Vorrang. Mit der Taste im Player wechselst du nur für die Aufnahme, die gerade läuft.</string>
+    <string name="settings_play_loudspeaker">Lautsprecher</string>
+    <string name="settings_play_both">Lautsprecher, am Ohr Hörmuschel</string>
+    <string name="settings_play_earpiece">Hörmuschel</string>
+    <string name="settings_play_loudspeaker_detail">Auch wenn du das Handy ans Ohr hältst</string>
+    <string name="settings_play_both_detail">Hörmuschel, wenn du das Handy ans Ohr hältst, sonst Lautsprecher</string>
+    <string name="settings_play_earpiece_detail">Wechselt nie von selbst zum Lautsprecher</string>
+    <string name="settings_both_ears_title">Beide Stimmen auf beiden Ohren</string>
+    <string name="settings_both_ears_on">Das ganze Gespräch auf jedem Ohr</string>
+    <string name="settings_both_ears_off">Jede Stimme nur auf einem Ohr, wie aufgezeichnet</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">Speichern</string>
+    <string name="settings_folder_title">Speicherort</string>
+    <string name="settings_folder_default">Der Standardordner Recordings auf deinem Handy. Jeder Dateimanager und jede Musik-App kann die Aufnahmen öffnen.</string>
+    <string name="settings_folder_lost">Diesen Ordner hast du gewählt, aber JemRec kann nicht mehr darauf zugreifen. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Bis du ihn neu auswählst, speichert JemRec neue Aufnahmen im Standardordner Recordings, und die Aufnahmen aus deinem Ordner werden nicht angezeigt.</string>
+    <string name="settings_folder_chosen">Diesen Ordner hast du gewählt.</string>
+    <string name="settings_folder_change">Ändern</string>
+    <string name="settings_folder_use_default">Standard verwenden</string>
+    <string name="settings_names_title">Dateinamen</string>
+    <string name="settings_names_date">Datum und Uhrzeit</string>
+    <string name="settings_names_caller">Mit Name oder Nummer</string>
+    <string name="settings_names_number">Mit Telefonnummer</string>
+    <string name="settings_names_honor">Für die Telefon-App von Honor</string>
+    <string name="settings_names_needs_call_log">Ohne Zugriff auf deine Anrufliste nur mit Datum und Uhrzeit.</string>
+    <string name="settings_names_needs_folder">Aufnahmen landen noch nicht in %1$s</string>
+    <string name="settings_names_about_date">Wann der Anruf begann und ob er eingehend oder ausgehend war.</string>
+    <string name="settings_names_about_caller">Datum, Uhrzeit und Richtung des Anrufs, dann der Name des Kontakts oder die Nummer. So findest du Aufnahmen im Dateimanager oder am Computer leichter.</string>
+    <string name="settings_names_about_number">Datum, Uhrzeit und Richtung des Anrufs, dann die Nummer mit Ländervorwahl, auch bei Kontakten. Gedacht für Programme, die Aufnahmen nach Nummern sortieren. Ist die Nummer unterdrückt, bleibt es bei Datum und Uhrzeit. Messenger-Anrufe haben keine Nummer, dort steht am Ende die App.</string>
+    <string name="settings_names_about_honor">So benennt auch die Anrufaufzeichnung von Honor ihre Dateien. Die Telefon-App von Honor zeigt dann in der Anrufliste eine Abspieltaste beim Anruf, solange die Aufnahmen in %1$s liegen.</string>
+    <string name="settings_names_about_new_only">Gilt nur für neue Aufnahmen. Vorhandene behalten ihren Namen.</string>
+    <string name="settings_names_ask_call_log">JemRec braucht Zugriff auf deine Anrufliste, um zu wissen, mit wem du telefoniert hast. Ohne ihn stehen nur Datum und Uhrzeit im Dateinamen.</string>
+    <string name="settings_names_ask_folder">Aufnahmen landen noch nicht in %1$s. Wähle diesen Ordner und tippe dann auf „%2$s“ und „%3$s“.</string>
+    <string name="settings_names_choose_folder">Ordner auswählen</string>
+    <string name="settings_quality_title">Aufnahmequalität</string>
+    <string name="settings_quality_summary">%1$s, etwa %2$s MB pro Stunde</string>
+    <string name="settings_quality_intro">Gilt für Anrufe ab jetzt. Vorhandene Aufnahmen bleiben, wie sie sind.</string>
+    <string name="settings_quality_smallest">Niedrig</string>
+    <string name="settings_quality_standard">Mittel</string>
+    <string name="settings_quality_high">Hoch</string>
+    <string name="settings_quality_highest">Maximal</string>
+    <string name="settings_quality_detail">%1$s kbit/s, etwa %2$s MB pro Stunde.</string>
+    <string name="settings_quality_detail_smallest">%1$s kbit/s, etwa %2$s MB pro Stunde. Die beiden Stimmen lassen sich manchmal nicht mehr trennen.</string>
+    <string name="settings_quality_detail_highest">%1$s kbit/s, etwa %2$s MB pro Stunde, wie alle Aufnahmen vor JemRec 1.2.</string>
+    <string name="settings_old_title">Alte Aufnahmen automatisch löschen</string>
+    <string name="settings_short_title">Kurze Aufnahmen automatisch löschen</string>
+    <string name="settings_auto_delete_intro">Aufnahmen, die du mit „Behalten“ markierst, werden nie automatisch gelöscht. Was automatisch gelöscht wird, bleibt vorher noch %1$s Tage in „Zuletzt gelöscht“.</string>
+    <string name="settings_old_never">Nie</string>
+    <string name="settings_old_6_months">Älter als 6 Monate</string>
+    <string name="settings_old_1_year">Älter als 1 Jahr</string>
+    <plurals name="settings_old_days">
+        <item quantity="one">Älter als %1$s Tag</item>
+        <item quantity="other">Älter als %1$s Tage</item>
+    </plurals>
+    <string name="settings_short_off">Aus</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="one">Kürzer als %1$s Sekunde</item>
+        <item quantity="other">Kürzer als %1$s Sekunden</item>
+    </plurals>
+    <string name="settings_trash_title">Zuletzt gelöscht</string>
+    <string name="settings_trash_empty">Leer</string>
+    <plurals name="settings_trash_count">
+        <item quantity="one">%1$s Aufnahme, lässt sich %2$s Tage lang zurückholen</item>
+        <item quantity="other">%1$s Aufnahmen, lassen sich %2$s Tage lang zurückholen</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">Benachrichtigungen und Kachel</string>
+    <string name="settings_after_call_title">Nach jedem Anruf benachrichtigen</string>
+    <string name="settings_after_call_on">Mit „Abspielen“, „Teilen“ und „Löschen“</string>
+    <string name="settings_after_call_off">Nur, wenn eine Aufnahme stumm ist</string>
+    <string name="settings_tile_title">Kachel in den Schnelleinstellungen</string>
+    <string name="settings_tile_added">In deinen Schnelleinstellungen</string>
+    <string name="settings_tile_add">JemRec dort ein- und ausschalten. Zum Hinzufügen tippen.</string>
+    <string name="settings_tile_by_hand">Bearbeite die Schnelleinstellungen und zieh die JemRec-Kachel hinein</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">Debugging</string>
+    <string name="settings_off_title">Wenn JemRec aus ist</string>
+    <string name="settings_no_wifi_title">Ohne WLAN starten</string>
+    <string name="settings_no_wifi_off">Startet auch ohne WLAN. Öffnet in jedem Netz einen Debugging-Port</string>
+    <string name="settings_no_wifi_waits">Öffnet einen Debugging-Port, sobald JemRec im WLAN startet</string>
+    <string name="settings_port_open">Port %1$s in jedem Netz offen. Handy-Neustart: einmal WLAN nötig</string>
+    <string name="settings_port_open_unnamed">Port in jedem Netz offen. Handy-Neustart: einmal WLAN nötig</string>
+    <string name="settings_port_opens_again">Port %1$s öffnet sich wieder, wenn JemRec startet, auch ohne WLAN</string>
+    <string name="settings_port_opens_again_unnamed">Der Port öffnet sich wieder, wenn JemRec startet, auch ohne WLAN</string>
+    <string name="settings_port_not_opened">Port %1$s öffnet nicht. Neuer Versuch nach Handy-Neustart</string>
+    <string name="settings_port_not_opened_unnamed">Der Port öffnet nicht. Neuer Versuch nach Handy-Neustart</string>
+    <string name="settings_port_closing">Port %1$s bleibt offen, bis das Handy WLAN hat oder neu startet</string>
+    <string name="settings_port_closing_unnamed">Der Port bleibt offen, bis das Handy WLAN hat oder neu startet</string>
+    <string name="settings_port_closing_shut">Bis das Handy WLAN hat, öffnet Debugging auch Port %1$s</string>
+    <string name="settings_port_closing_shut_unnamed">Bis das Handy WLAN hat, öffnet Debugging auch den Port</string>
+    <string name="settings_port_not_closed">Port %1$s schließt nicht: offen bis zum Handy-Neustart</string>
+    <string name="settings_port_not_closed_unnamed">Der Port schließt nicht: offen bis zum Handy-Neustart</string>
+    <string name="settings_port_not_closed_shut">Port %1$s geht nicht zu: Debugging öffnet ihn bis zum Handy-Neustart</string>
+    <string name="settings_port_not_closed_shut_unnamed">Der Port geht nicht zu: Debugging öffnet ihn bis zum Handy-Neustart</string>
+    <string name="settings_port_theirs">Fremder Port %1$s: bis zum Handy-Neustart in jedem Netz offen</string>
+    <string name="settings_port_theirs_unnamed">Fremder Port: bis zum Handy-Neustart in jedem Netz offen</string>
+    <string name="settings_port_theirs_shut">Fremder Port %1$s: Debugging öffnet ihn bis zum Handy-Neustart</string>
+    <string name="settings_port_theirs_shut_unnamed">Fremder Port: Debugging öffnet ihn bis zum Handy-Neustart</string>
+    <string name="settings_hide_title">Debugging-Meldung ausblenden</string>
+    <string name="settings_hide_summary">„{usb_debugging}“ muss anbleiben: Zugelassene Computer haben Zugriff</string>
+    <string name="settings_grant_no_answer">Nicht an: Aufnahmedienst antwortet nicht. Erneut versuchen, wenn er läuft</string>
+    <string name="settings_grant_refused">Nicht an: Android hat es abgelehnt</string>
+    <string name="settings_paired_title">JemRec gekoppelt lassen</string>
+    <string name="settings_paired_refused">Nicht geändert: Android hat es abgelehnt</string>
+    <string name="settings_paired_turns_on">Geht an, sobald der Aufnahmedienst wieder läuft</string>
+    <string name="settings_paired_turns_off">Geht aus, sobald der Aufnahmedienst wieder läuft</string>
+    <string name="settings_paired_on">Behält Kopplungen und zugelassene Computer. Aus löscht alte sofort</string>
+    <plurals name="settings_paired_off">
+        <item quantity="one">Android löscht die Kopplung nach %1$s Tag. Dann neu koppeln</item>
+        <item quantity="other">Android löscht die Kopplung nach %1$s Tagen. Dann neu koppeln</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">Deine Einstellungen</string>
+    <string name="settings_file_title">Export und Import von Einstellungen</string>
+    <string name="settings_file_summary">Für ein neues Handy oder nach einer Neuinstallation</string>
+    <plurals name="settings_file_left">
+        <item quantity="one">Hier noch %1$s Punkt zu erledigen</item>
+        <item quantity="other">Hier noch %1$s Punkte zu erledigen</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">Fehlerbehebung</string>
+    <string name="settings_survive_title">Mit dem Handy starten</string>
+    <string name="settings_survive_summary">Erlaube JemRec unter „%1$s“, mit dem Handy zu starten und weiterzulaufen</string>
+    <string name="settings_survive_summary_any">Erlaube JemRec in den Autostart-Einstellungen, mit dem Handy zu starten und weiterzulaufen</string>
+    <string name="settings_mono_title">Telefonanrufe in Mono</string>
+    <string name="settings_mono_on">Beide Stimmen auf einem Kanal. Ausschalten, wenn Aufnahmen stumm sind</string>
+    <string name="settings_mono_off">Einschalten, wenn in Telefonanrufen nur deine Stimme zu hören ist</string>
+    <string name="settings_diagnostics_title">Diagnose</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">Neu einrichten</string>
+    <string name="settings_fresh_summary">Richte JemRec von Anfang an neu ein. Deine Aufnahmen bleiben.</string>
+    <string name="settings_fresh_ask_title">JemRec neu einrichten?</string>
+    <string name="settings_fresh_confirm">Neu einrichten</string>
+    <string name="settings_fresh_does">JemRec gibt die erteilten Berechtigungen ab, schaltet „{wireless_debugging}“ aus, löscht seine Kopplung und beendet den Aufnahmedienst.</string>
+    <string name="settings_fresh_does_12">JemRec schaltet „{wireless_debugging}“ aus, löscht seine Kopplung und beendet den Aufnahmedienst.</string>
+    <string name="settings_fresh_setup">Die Einrichtung beginnt wieder beim ersten Schritt.</string>
+    <string name="settings_fresh_permissions_12">Unter Android 12 kann eine App erteilte Berechtigungen nicht selbst abgeben. Willst du sie entziehen, öffne in den Android-Einstellungen „{app_info}“ und dort „{permissions}“.</string>
+    <string name="settings_fresh_stays">Zwei Dinge bleiben JemRec erlaubt, bis du die App deinstallierst: Einstellungen ändern und auf Benachrichtigungen zugreifen. Das wurde bei der Einrichtung über Debugging erlaubt. JemRec nutzt beides erst wieder, wenn du es neu eingerichtet hast.</string>
+    <string name="settings_fresh_closes">Die App wird geschlossen. Öffne sie wieder, um sie einzurichten.</string>
+    <string name="settings_fresh_recordings">Deine Aufnahmen werden NICHT gelöscht.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">Über JemRec</string>
+    <string name="settings_version_title">JemRec-Version</string>
+    <string name="settings_newest_title">Neueste Version</string>
+    <string name="settings_newest_summary">Auf GitHub, in deinem Browser</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">Ändert bei Aufnahmen nichts, solange „Telefonanrufe“ aus ist</string>
+    <string name="settings_rules_row_asks">Ändert bei Aufnahmen nichts, solange „Automatisch aufzeichnen“ aus ist</string>
+    <string name="settings_rules_row_every">Alle</string>
+    <string name="settings_rules_row_contacts">Deine Kontakte, keine anderen Nummern</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="one">Alle außer %1$s Kontakt</item>
+        <item quantity="other">Alle außer %1$s Kontakten</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="one">Alle deine Kontakte außer %1$s, keine anderen Nummern</item>
+        <item quantity="other">Alle deine Kontakte außer %1$s, keine anderen Nummern</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">Nur Nummern außerhalb deiner Kontakte</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="one">%1$s Kontakt und Nummern außerhalb deiner Kontakte</item>
+        <item quantity="other">%1$s Kontakte und Nummern außerhalb deiner Kontakte</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="one">Nur %1$s Kontakt</item>
+        <item quantity="other">Nur %1$s Kontakte</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">Telefonanrufe werden nicht aufgezeichnet. Deine Auswahl hier gilt deshalb zurzeit nur für den Anrufbeantworter.</string>
+    <string name="settings_rules_asks">JemRec fragt bei jedem Anruf. Deine Auswahl hier gilt deshalb zurzeit nur für den Anrufbeantworter.</string>
+    <string name="settings_rules_every">Alle Anrufe werden aufgezeichnet.</string>
+    <string name="settings_rules_contacts">Gespräche mit deinen Kontakten werden aufgezeichnet, mit anderen Nummern nicht.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="one">Alle Gespräche werden aufgezeichnet, außer denen mit %1$s Kontakt.</item>
+        <item quantity="other">Alle Gespräche werden aufgezeichnet, außer denen mit %1$s Kontakten.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="one">Gespräche mit deinen Kontakten werden aufgezeichnet, außer mit %1$s davon. Gespräche mit anderen Nummern nicht.</item>
+        <item quantity="other">Gespräche mit deinen Kontakten werden aufgezeichnet, außer mit %1$s davon. Gespräche mit anderen Nummern nicht.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Nur Gespräche mit Nummern, die nicht in deinen Kontakten stehen, werden aufgezeichnet.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="one">Anrufe mit %1$s Kontakt und mit Nummern, die nicht in deinen Kontakten stehen, werden aufgezeichnet.</item>
+        <item quantity="other">Anrufe mit %1$s Kontakten und mit Nummern, die nicht in deinen Kontakten stehen, werden aufgezeichnet.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="one">Nur Gespräche mit %1$s Kontakt werden aufgezeichnet.</item>
+        <item quantity="other">Nur Gespräche mit %1$s Kontakten werden aufgezeichnet.</item>
+    </plurals>
+    <string name="settings_rules_nothing">So wird kein Anruf aufgezeichnet.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">Zurzeit ist niemand ausgenommen. Willst du das ändern, also zum Beispiel nur Gespräche mit deinen Kontakten aufzeichnen oder alle bis auf die mit ein paar Personen, braucht JemRec Zugriff auf deine Anrufliste und deine Kontakte. Nur so lässt sich erkennen, mit wem du telefoniert hast.</string>
+    <string name="settings_rules_needs_access_machine">Dafür braucht JemRec Zugriff auf deine Anrufliste und deine Kontakte. Nur so lässt sich erkennen, wer anruft.</string>
+    <string name="settings_rules_machine_waits">Solange dieser Zugriff fehlt, nimmt der Anrufbeantworter keine Anrufe an.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">Deine Kontakte</string>
+    <string name="settings_rules_choice_all">Alle</string>
+    <string name="settings_rules_choice_all_but">Außer</string>
+    <string name="settings_rules_choice_only">Nur</string>
+    <string name="settings_rules_choice_none">Keine</string>
+    <string name="settings_rules_add_left_out">Füge Kontakte hinzu, deren Anrufe nicht aufgezeichnet werden sollen.</string>
+    <string name="settings_rules_add_recorded">Füge Kontakte hinzu, deren Anrufe aufgezeichnet werden sollen.</string>
+    <string name="settings_rules_listed_left_out">Gespräche mit diesen Kontakten werden nicht aufgezeichnet</string>
+    <string name="settings_rules_listed_recorded">Gespräche mit diesen Kontakten werden aufgezeichnet</string>
+    <string name="settings_rules_add_not_answered">Füge Kontakte hinzu, deren Anrufe der Anrufbeantworter nicht annehmen soll.</string>
+    <string name="settings_rules_add_answered">Füge Kontakte hinzu, bei denen der Anrufbeantworter annehmen soll.</string>
+    <string name="settings_rules_listed_not_answered">Anrufe dieser Kontakte soll der Anrufbeantworter nicht annehmen</string>
+    <string name="settings_rules_listed_answered">Anrufe dieser Kontakte soll der Anrufbeantworter annehmen</string>
+    <string name="settings_rules_remove">%1$s entfernen</string>
+    <string name="settings_rules_add">Kontakt hinzufügen</string>
+    <string name="settings_rules_others_heading">Alle anderen</string>
+    <string name="settings_rules_others_title">Nummern außerhalb deiner Kontakte</string>
+    <string name="settings_rules_others_summary">Und unterdrückte Nummern</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">Sind „Telefonanrufe“ und „Automatisch aufzeichnen“ an, bestimmt deine Auswahl hier auch, welche Anrufe aufgezeichnet werden.</string>
+    <string name="settings_rules_foot_phone_off">Ist „Telefonanrufe“ an, bestimmt deine Auswahl hier auch, welche Anrufe aufgezeichnet werden.</string>
+    <string name="settings_rules_foot_asks">Ist „Automatisch aufzeichnen“ an, bestimmt deine Auswahl hier auch, welche Anrufe aufgezeichnet werden.</string>
+    <string name="settings_rules_foot_tracked">JemRec sieht schon beim Klingeln nach, wer am anderen Ende ist. Von Anrufen, die du hier ausnimmst, gibt es keine Aufnahme. Kann JemRec es nicht feststellen, wird der Anruf aufgezeichnet.</string>
+    <string name="settings_rules_foot_untracked">Mit wem du telefoniert hast, steht erst nach dem Auflegen in der Anrufliste. Ein Anruf, den du hier ausnimmst, wird deshalb trotzdem erst einmal aufgezeichnet und am Ende verworfen, ohne gespeichert zu werden. Fehlt er in der Anrufliste oder kam währenddessen ein anderer Anruf, bleibt die Aufnahme.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Braucht Android 14 oder neuer</string>
+    <string name="settings_messengers_none">Keine der unterstützten Apps ist installiert</string>
+    <string name="settings_messengers_off">Aus</string>
+    <string name="settings_messengers_cannot">Anrufe über %1$s lassen sich auf diesem Handy nicht aufzeichnen: Erst ab Version 14 erlaubt Android, den Ton von Anrufen in anderen Apps aufzuzeichnen.</string>
+    <string name="settings_messengers_not_here">Auf diesem Handy ist keine dieser Apps: %1$s.</string>
+    <string name="settings_messengers_apps_heading">Anrufe aufzeichnen in</string>
+    <string name="settings_messengers_names_heading">Namen</string>
+    <string name="settings_messengers_names_title">Anzeigen, wer angerufen hat</string>
+    <string name="settings_messengers_names_summary">Aus der Anrufbenachrichtigung der jeweiligen App</string>
+    <string name="settings_messengers_foot_both_sides">Aufgezeichnet werden beide Stimmen, wie bei Telefonanrufen. Für jede App ist das Aufzeichnen aus, bis du es einschaltest. Eine App kann das Aufzeichnen ihrer Anrufe verbieten, und Android hält sich daran. Die Aufnahmen findest du unter „Aufnahmen“, mit dem Symbol der App. „Wer aufgezeichnet wird“ gilt für sie nicht, hier zählt nur der Schalter der jeweiligen App.</string>
+    <string name="settings_messengers_foot_names">Das sind keine Telefonanrufe, deshalb sucht JemRec sie nicht in der Anrufliste. Nur die Anrufbenachrichtigung der App sagt, wer es war. Um sie zu lesen, braucht JemRec Zugriff auf Benachrichtigungen, und den gibt Android nur für alle zusammen. JemRec merkt sich davon nur den Namen aus den Anrufbenachrichtigungen dieser Apps.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">Aufnahmedienst wird geprüft</string>
+    <string name="settings_recorder_running">Aufnahmedienst läuft</string>
+    <string name="settings_recorder_not_running">Aufnahmedienst läuft nicht</string>
+    <string name="settings_diagnostics_adb_open">ADB-Verbindung offen. Nur zum Starten des Aufnahmedienstes nötig.</string>
+    <string name="settings_diagnostics_adb_none">Keine ADB-Verbindung, und das ist normal: Der Aufnahmedienst braucht sie nur zum Starten.</string>
+    <string name="settings_diagnostics_self_test">Selbsttest</string>
+    <string name="settings_diagnostics_start">Dienst starten</string>
+    <string name="settings_diagnostics_report_title">Bericht kopieren</string>
+    <string name="settings_diagnostics_report_summary">Zu diesem Handy und der Aufzeichnung des letzten Anrufs, für GitHub. Ohne Namen und Nummern</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">Debugging anlassen</string>
+    <string name="settings_off_hide">{developer_options} ausblenden</string>
+    <string name="settings_off_all">Debugging ganz ausschalten</string>
+    <string name="settings_off_label_switches">Auch aus:</string>
+    <string name="settings_off_label_back">Wieder an:</string>
+    <string name="settings_off_switches_nothing">nichts weiter</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">sofort, überall</string>
+    <string name="settings_off_back_anywhere">überall, in ca. 15 s</string>
+    <string name="settings_off_back_wifi">nur im WLAN, in ca. 15 s</string>
+    <string name="settings_off_remind_title">Erinnerung</string>
+    <string name="settings_off_remind_summary">Benachrichtigung nach einer Stunde, falls JemRec noch aus ist</string>
+    <string name="settings_off_foot_banks">Manche Banking-Apps öffnen sich nicht, solange „{developer_options}“ oder Debugging an ist. Versuch es zuerst mit „{developer_options} ausblenden“. Öffnet sich deine Bank-App dann immer noch nicht, wähle „Debugging ganz ausschalten“. Schaltest du JemRec wieder ein, schaltet es auch den Rest wieder ein.</string>
+    <string name="settings_off_foot_wireless">„{wireless_debugging}“ ist aus, während JemRec läuft. JemRec schaltet es nur für die paar Sekunden ein, in denen der Aufnahmedienst startet. Hast du es selbst eingeschaltet, schalten es die letzten beiden Optionen mit aus.</string>
+    <string name="settings_off_foot_port">Der Debugging-Port %1$s bleibt offen, bis das Handy neu startet, auch während JemRec aus ist. Nur „Debugging ganz ausschalten“ schließt auch den Port.</string>
+    <string name="settings_off_foot_port_unnamed">Der Debugging-Port bleibt offen, bis das Handy neu startet, auch während JemRec aus ist. Nur „Debugging ganz ausschalten“ schließt auch den Port.</string>
+    <string name="settings_off_foot_no_wifi">Ist „Ohne WLAN starten“ an, bleibt der Debugging-Port %1$s offen, auch während JemRec aus ist. Nur „Debugging ganz ausschalten“ schließt auch den Port.</string>
+    <string name="settings_off_foot_no_wifi_unnamed">Ist „Ohne WLAN starten“ an, bleibt der Debugging-Port von JemRec offen, auch während JemRec aus ist. Nur „Debugging ganz ausschalten“ schließt auch den Port.</string>
+    <string name="settings_off_foot_away">Willst du JemRec nach „Debugging ganz ausschalten“ auch ohne WLAN wieder einschalten können, schalte in den Einstellungen unter „Debugging“ den Punkt „Ohne WLAN starten“ ein.</string>
+    <string name="settings_off_foot_next_time">JemRec ist gerade aus. Eine neue Auswahl gilt erst, wenn du es das nächste Mal ausschaltest.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">Alle drei können dasselbe, sehen nur anders aus.</string>
+    <string name="settings_theme_memo_about">Ruhig und schlicht, große Aufnahmetaste</string>
+    <string name="settings_theme_deck_about">Diktiergerät mit LCD und REC-Taste</string>
+    <string name="settings_theme_multitrack_about">Audio-Editor, eine Farbe pro Person</string>
+    <string name="settings_theme_light_dark">Hell oder dunkel</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light_summary">hell</string>
+    <string name="settings_theme_dark_summary">dunkel</string>
+    <string name="settings_theme_system_summary">wie das Handy</string>
+    <string name="settings_theme_follow">Benachrichtigungen und die Kachel sind immer hell oder dunkel wie das Handy.</string>
+</resources>
