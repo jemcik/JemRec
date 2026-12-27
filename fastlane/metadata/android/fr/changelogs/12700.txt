@@ -1,0 +1,9 @@
+1.27 : JemRec passe au français, comme votre téléphone : chaque écran, notification et message, avec les noms des menus du téléphone.
+
+Android 13 et 14 : un son au mauvais moment ne bloque plus le répondeur ni ne masque un appel en cours.
+
+OPPO, OnePlus, realme : la configuration cite les deux menus possibles des options pour les développeurs.
+
+Pour l’anglais : « Langue » dans les paramètres de JemRec (Android 13+) ; Android 12 suit le téléphone.
+
+Un mot faux ou bizarre ? Dites-le sur GitHub.

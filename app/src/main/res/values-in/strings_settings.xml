@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cancel">Batal</string>
+    <string name="settings_done">Selesai</string>
+    <string name="settings_allow">Izinkan</string>
+    <string name="settings_back">Kembali</string>
+    <string name="settings_switch_on">YA</string>
+    <string name="settings_switch_off">TIDAK</string>
+    <string name="settings_notice_not_now">Jangan sekarang</string>
+    <string name="settings_tip_dismiss">Tutup tips</string>
+
+    <!-- Card at the top of Settings while JemRec may not read the call log and the contacts -->
+    <string name="settings_who_title">Tampilkan nama penelepon</string>
+    <string name="settings_who_text">Setiap rekaman menampilkan nama dan foto kontak, atau nomornya, dan Anda diberi tahu jika ada panggilan yang tidak direkam. Perlu akses ke log panggilan dan kontak. Berlaku juga untuk rekaman yang sudah ada.</string>
+
+    <!-- Settings, the Recording group -->
+    <string name="settings_group_recording">Perekaman</string>
+    <string name="settings_automatic_title">Rekam otomatis</string>
+    <string name="settings_automatic_on">Tanpa bertanya</string>
+    <string name="settings_automatic_off">Anda ditanya lewat notifikasi. Detik-detik awal tidak direkam</string>
+    <string name="settings_button_title">Tombol rekam di layar panggilan</string>
+    <string name="settings_button_off">Jika aktif, tombol di layar panggilan menggantikan pop-up</string>
+    <string name="settings_button_waits">Hanya dipakai saat “Rekam otomatis” nonaktif</string>
+    <string name="settings_button_refused">Tidak tampil. Nonaktifkan lalu aktifkan lagi untuk memberi izin</string>
+    <string name="settings_button_on">Tampil di layar sampai Anda memilih atau panggilan berakhir</string>
+    <string name="settings_phone_title">Panggilan telepon</string>
+    <string name="settings_phone_recorded">Direkam. Nonaktifkan jika ponsel Anda sudah merekam sendiri</string>
+    <string name="settings_phone_asked">Ditanyakan dulu. Nonaktifkan jika ponsel sudah merekam sendiri</string>
+    <string name="settings_phone_off">Tidak direkam</string>
+    <string name="settings_phone_off_messengers">Tidak direkam. Panggilan aplikasi chat tetap direkam</string>
+    <string name="settings_phone_off_machine">Tidak direkam. Mesin penjawab tetap menerima pesan</string>
+    <string name="settings_nothing_recorded">Tidak ada panggilan yang akan direkam</string>
+    <string name="settings_rules_title">Siapa yang direkam</string>
+    <string name="settings_machine_title">Mesin penjawab</string>
+    <string name="settings_messengers_title">Panggilan aplikasi chat</string>
+    <string name="settings_tracking_title">Deteksi panggilan akurat</string>
+    <string name="settings_tracking_on">Merekam sejak panggilan dijawab. Yang tidak dijawab tidak direkam</string>
+    <string name="settings_tracking_off">Merekam sejak panggilan dimulai, termasuk saat berdering</string>
+
+    <!-- Dialog: Exact call tracking switched off while the answering machine is on -->
+    <string name="settings_tracking_ask_title">Nonaktifkan mesin penjawab juga?</string>
+    <string name="settings_tracking_ask_text">Mesin penjawab perlu deteksi panggilan akurat untuk menjawab panggilan, jadi mesin penjawab ikut nonaktif. Jika deteksi ini Anda aktifkan lagi, mesin penjawab tetap nonaktif: aktifkan lagi di “Mesin penjawab”.</string>
+    <string name="settings_tracking_ask_both">Nonaktifkan keduanya</string>
+
+    <!-- Settings, the Look group -->
+    <string name="settings_group_look">Tampilan</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_language_title">Bahasa</string>
+
+    <!-- Settings, the Playing group -->
+    <string name="settings_group_playing">Pemutaran</string>
+    <string name="settings_play_title">Putar rekaman lewat</string>
+    <string name="settings_play_intro">Jika headphone atau Bluetooth terhubung, suara selalu keluar dari perangkat itu. Tombol di pemutar hanya memindahkan suara rekaman yang sedang diputar; rekaman berikutnya kembali mengikuti pilihan di sini.</string>
+    <string name="settings_play_loudspeaker">Speaker</string>
+    <string name="settings_play_both">Speaker, atau earpiece saat di telinga</string>
+    <string name="settings_play_earpiece">Earpiece</string>
+    <string name="settings_play_loudspeaker_detail">Tetap di speaker walau ponsel didekatkan ke telinga</string>
+    <string name="settings_play_both_detail">Dekatkan ponsel ke telinga untuk earpiece, jauhkan untuk speaker</string>
+    <string name="settings_play_earpiece_detail">Tidak pernah pindah sendiri ke speaker</string>
+    <string name="settings_both_ears_title">Kedua suara di kedua telinga</string>
+    <string name="settings_both_ears_on">Tiap telinga mendengar seluruh percakapan</string>
+    <string name="settings_both_ears_off">Suara Anda di satu telinga, lawan bicara di telinga satunya</string>
+
+    <!-- Settings, the Saving group -->
+    <string name="settings_group_saving">Penyimpanan</string>
+    <string name="settings_folder_title">Simpan ke</string>
+    <string name="settings_folder_default">Folder default ponsel untuk rekaman (Recordings). Rekaman di sini bisa dibuka dengan pengelola file atau aplikasi musik apa pun.</string>
+    <string name="settings_folder_lost">Folder yang Anda pilih, tetapi JemRec tidak dapat lagi mengaksesnya. Mungkin folder itu dipindahkan atau dihapus, kartu SD atau flash disk-nya dilepas, atau izin aksesnya dicabut. Sampai Anda memilihnya lagi, rekaman baru disimpan ke folder default (Recordings), dan rekaman di folder pilihan Anda tidak tampil.</string>
+    <string name="settings_folder_chosen">Folder yang Anda pilih.</string>
+    <string name="settings_folder_change">Ubah</string>
+    <string name="settings_folder_use_default">Gunakan default</string>
+    <string name="settings_names_title">Nama file</string>
+    <string name="settings_names_date">Tanggal dan waktu</string>
+    <string name="settings_names_caller">Dengan nama kontak</string>
+    <string name="settings_names_number">Dengan nomor telepon</string>
+    <string name="settings_names_honor">Untuk aplikasi Telepon Honor</string>
+    <string name="settings_names_needs_call_log">Perlu akses ke log panggilan. Selama belum diizinkan, nama file berisi tanggal dan waktu saja.</string>
+    <string name="settings_names_needs_folder">Rekaman belum disimpan ke %1$s</string>
+    <string name="settings_names_about_date">Kapan panggilan dimulai, dan apakah panggilan masuk atau keluar.</string>
+    <string name="settings_names_about_caller">Tanggal, waktu, masuk atau keluar, lalu nama kontak atau nomornya. Lebih mudah dicari di pengelola file atau komputer.</string>
+    <string name="settings_names_about_number">Tanggal, waktu, masuk atau keluar, lalu nomor dengan kode negara, juga untuk kontak. Cocok untuk program yang mengurutkan rekaman menurut nomor. Jika nomornya tersembunyi, hanya ada tanggal dan waktu. Panggilan aplikasi chat tidak punya nomor, jadi namanya diakhiri nama aplikasi.</string>
+    <string name="settings_names_about_honor">Format nama dari perekam bawaan Honor. Dengan format ini, aplikasi Telepon Honor menampilkan tombol putar di riwayat panggilannya, asalkan rekaman disimpan di %1$s.</string>
+    <string name="settings_names_about_new_only">Hanya untuk rekaman baru: nama rekaman yang sudah ada tidak berubah.</string>
+    <string name="settings_names_ask_call_log">Perlu akses ke log panggilan untuk mengetahui lawan bicara di setiap panggilan. Selama belum diizinkan, nama rekaman berisi tanggal dan waktu saja.</string>
+    <string name="settings_names_ask_folder">Rekaman belum disimpan ke %1$s. Pilih folder itu, lalu ketuk “%2$s” dan “%3$s”.</string>
+    <string name="settings_names_choose_folder">Pilih folder</string>
+    <string name="settings_quality_title">Kualitas rekaman</string>
+    <string name="settings_quality_summary">%1$s, sekitar %2$s MB per jam</string>
+    <string name="settings_quality_intro">Untuk panggilan yang direkam mulai sekarang. Kualitas rekaman yang sudah ada tidak berubah.</string>
+    <string name="settings_quality_smallest">Ukuran terkecil</string>
+    <string name="settings_quality_standard">Standar</string>
+    <string name="settings_quality_high">Tinggi</string>
+    <string name="settings_quality_highest">Tertinggi</string>
+    <string name="settings_quality_detail">%1$s kbps, sekitar %2$s MB per jam.</string>
+    <string name="settings_quality_detail_smallest">%1$s kbps, sekitar %2$s MB per jam. Suara Anda dan lawan bicara bisa tercampur menjadi satu.</string>
+    <string name="settings_quality_detail_highest">%1$s kbps, sekitar %2$s MB per jam, seperti semua rekaman sebelum JemRec 1.2.</string>
+    <string name="settings_old_title">Hapus otomatis rekaman lama</string>
+    <string name="settings_short_title">Hapus otomatis panggilan singkat</string>
+    <string name="settings_auto_delete_intro">Rekaman yang Anda tandai untuk disimpan permanen tidak pernah dihapus. Rekaman yang dihapus otomatis ada di “Baru dihapus” dulu selama %1$s hari.</string>
+    <string name="settings_old_never">Tidak pernah</string>
+    <string name="settings_old_6_months">Lebih dari 6 bulan</string>
+    <string name="settings_old_1_year">Lebih dari 1 tahun</string>
+    <plurals name="settings_old_days">
+        <item quantity="other">Lebih dari %1$s hari</item>
+    </plurals>
+    <string name="settings_short_off">Nonaktif</string>
+    <plurals name="settings_short_seconds">
+        <item quantity="other">Kurang dari %1$s detik</item>
+    </plurals>
+    <string name="settings_trash_title">Baru dihapus</string>
+    <string name="settings_trash_empty">Kosong</string>
+    <plurals name="settings_trash_count">
+        <item quantity="other">%1$s rekaman, dapat dipulihkan selama %2$s hari</item>
+    </plurals>
+
+    <!-- Settings, the Notifications and shortcuts group -->
+    <string name="settings_group_notifications">Notifikasi dan pintasan</string>
+    <string name="settings_after_call_title">Notifikasi setelah panggilan</string>
+    <string name="settings_after_call_on">Dengan tombol “Putar”, “Bagikan”, dan “Hapus”</string>
+    <string name="settings_after_call_off">Hanya jika rekaman ternyata tanpa suara</string>
+    <string name="settings_tile_title">Kartu Setelan Cepat</string>
+    <string name="settings_tile_added">Sudah ada di panel Setelan Cepat</string>
+    <string name="settings_tile_add">Aktifkan dan nonaktifkan perekaman dari panel Setelan Cepat. Ketuk untuk menambahkan.</string>
+    <string name="settings_tile_by_hand">Edit panel Setelan Cepat, lalu seret JemRec ke tempatnya</string>
+
+    <!-- Settings, the Debugging group -->
+    <string name="settings_group_debugging">Proses debug</string>
+    <string name="settings_off_title">Saat JemRec nonaktif</string>
+    <string name="settings_no_wifi_title">Mulai tanpa Wi-Fi</string>
+    <string name="settings_no_wifi_off">Agar bisa aktif tanpa Wi-Fi. Membuka port debug ke semua jaringan</string>
+    <string name="settings_no_wifi_waits">Port debug akan terbuka saat JemRec dimulai lagi dengan Wi-Fi</string>
+    <string name="settings_port_open">Port %1$s terbuka ke semua jaringan. Setelah restart perlu Wi-Fi</string>
+    <string name="settings_port_open_unnamed">Port debug terbuka ke semua jaringan. Setelah restart perlu Wi-Fi</string>
+    <string name="settings_port_opens_again">Port %1$s terbuka lagi saat JemRec aktif, dengan atau tanpa Wi-Fi</string>
+    <string name="settings_port_opens_again_unnamed">Port debug terbuka lagi saat JemRec aktif, dengan atau tanpa Wi-Fi</string>
+    <string name="settings_port_not_opened">Port %1$s gagal dibuka. Dicoba lagi setelah ponsel di-restart</string>
+    <string name="settings_port_not_opened_unnamed">Port debug gagal dibuka. Dicoba lagi setelah ponsel di-restart</string>
+    <string name="settings_port_closing">Port %1$s masih terbuka sampai ada Wi-Fi atau ponsel di-restart</string>
+    <string name="settings_port_closing_unnamed">Port debug masih terbuka sampai ada Wi-Fi atau ponsel di-restart</string>
+    <string name="settings_port_closing_shut">Jika debug aktif, port %1$s terbuka sampai ada Wi-Fi</string>
+    <string name="settings_port_closing_shut_unnamed">Jika debug aktif, port debug terbuka sampai ada Wi-Fi</string>
+    <string name="settings_port_not_closed">Port %1$s gagal ditutup dan tetap terbuka sampai ponsel di-restart</string>
+    <string name="settings_port_not_closed_unnamed">Port debug gagal ditutup dan tetap terbuka sampai ponsel di-restart</string>
+    <string name="settings_port_not_closed_shut">Port %1$s gagal ditutup: terbuka bersama debug sampai restart</string>
+    <string name="settings_port_not_closed_shut_unnamed">Port debug gagal ditutup: terbuka bersama debug sampai restart</string>
+    <string name="settings_port_theirs">Port %1$s dibuka pihak lain: terbuka ke semua jaringan sampai restart</string>
+    <string name="settings_port_theirs_unnamed">Port debug dibuka pihak lain: terbuka ke semua jaringan sampai restart</string>
+    <string name="settings_port_theirs_shut">Port %1$s milik pihak lain: debug membukanya sampai restart</string>
+    <string name="settings_port_theirs_shut_unnamed">Port debug milik pihak lain: debug membukanya sampai restart</string>
+    <string name="settings_hide_title">Sembunyikan notifikasi proses debug</string>
+    <string name="settings_hide_summary">“{usb_debugging}” tetap aktif: komputer yang diizinkan bisa terhubung</string>
+    <string name="settings_grant_no_answer">Gagal: perekam tidak merespons. Coba lagi setelah perekam berjalan</string>
+    <string name="settings_grant_refused">Belum aktif: ditolak oleh Android</string>
+    <string name="settings_paired_title">Pertahankan penyambungan JemRec</string>
+    <string name="settings_paired_refused">Tidak dapat diubah: ditolak oleh Android</string>
+    <string name="settings_paired_turns_on">Akan aktif saat perekam berjalan lagi</string>
+    <string name="settings_paired_turns_off">Akan nonaktif saat perekam berjalan lagi</string>
+    <string name="settings_paired_on">Juga izin komputer. Jika dinonaktifkan, yang lama langsung dihapus</string>
+    <plurals name="settings_paired_off">
+        <item quantity="other">Penyambungan berakhir setelah %1$s hari, lalu perlu disambungkan ulang</item>
+    </plurals>
+
+    <!-- Settings, the Your settings group -->
+    <string name="settings_group_file">Setelan Anda</string>
+    <string name="settings_file_title">Ekspor &amp; impor setelan</string>
+    <string name="settings_file_summary">Untuk ponsel baru, atau setelah JemRec diinstal ulang</string>
+    <plurals name="settings_file_left">
+        <item quantity="other">Masih ada %1$s hal yang perlu Anda lakukan di sini</item>
+    </plurals>
+
+    <!-- Settings, the Troubleshooting group -->
+    <string name="settings_group_troubleshooting">Pemecahan masalah</string>
+    <string name="settings_survive_title">Tetap aktif setelah ponsel di-restart</string>
+    <string name="settings_survive_summary">Izinkan JemRec di “%1$s” agar mulai sendiri dan tetap aktif</string>
+    <string name="settings_survive_summary_any">Izinkan JemRec di setelan mulai otomatis aplikasi agar mulai sendiri dan tetap aktif</string>
+    <string name="settings_mono_title">Rekaman telepon mono</string>
+    <string name="settings_mono_on">Kedua suara di satu saluran. Nonaktifkan jika rekaman tanpa suara</string>
+    <string name="settings_mono_off">Aktifkan jika rekaman telepon hanya berisi suara Anda</string>
+    <string name="settings_diagnostics_title">Diagnostik</string>
+
+    <!-- Settings, Start fresh: sets JemRec up again from the beginning -->
+    <string name="settings_fresh_title">Mulai dari awal</string>
+    <string name="settings_fresh_summary">Siapkan JemRec lagi dari langkah pertama. Rekaman Anda tetap ada.</string>
+    <string name="settings_fresh_ask_title">Mulai dari awal?</string>
+    <string name="settings_fresh_confirm">Mulai dari awal</string>
+    <string name="settings_fresh_does">JemRec akan mencabut izin yang Anda berikan, menonaktifkan “{wireless_debugging}”, menghapus data penyambungannya, dan menghentikan perekam.</string>
+    <string name="settings_fresh_does_12">JemRec akan menonaktifkan “{wireless_debugging}”, menghapus data penyambungannya, dan menghentikan perekam.</string>
+    <string name="settings_fresh_setup">Penyiapan dimulai lagi dari langkah pertama.</string>
+    <string name="settings_fresh_permissions_12">Di Android 12, aplikasi tidak dapat mencabut sendiri izin yang Anda berikan. Jika ingin mencabutnya, buka setelan Android, “{app_info}”, “{permissions}”.</string>
+    <string name="settings_fresh_stays">Izin yang didapat lewat proses debug saat penyiapan (mengubah setelan dan akses notifikasi) tetap ada sampai JemRec di-uninstal. JemRec tidak memakainya sampai Anda menyiapkan JemRec lagi.</string>
+    <string name="settings_fresh_closes">Aplikasi akan ditutup. Buka lagi untuk menyiapkannya.</string>
+    <string name="settings_fresh_recordings">Rekaman Anda TIDAK dihapus.</string>
+
+    <!-- Settings, the About group -->
+    <string name="settings_group_about">Tentang</string>
+    <string name="settings_version_title">Versi JemRec</string>
+    <string name="settings_newest_title">Versi terbaru</string>
+    <string name="settings_newest_summary">Di GitHub, dibuka di browser</string>
+
+    <!-- Whose calls to record: the line under the row in Settings -->
+    <string name="settings_rules_row_phone_off">Tidak dipakai untuk merekam selama “Panggilan telepon” nonaktif</string>
+    <string name="settings_rules_row_asks">Tidak dipakai untuk merekam selama “Rekam otomatis” nonaktif</string>
+    <string name="settings_rules_row_every">Semua orang</string>
+    <string name="settings_rules_row_contacts">Kontak Anda, nomor lain tidak</string>
+    <plurals name="settings_rules_row_all_but">
+        <item quantity="other">Semua orang kecuali %1$s kontak</item>
+    </plurals>
+    <plurals name="settings_rules_row_contacts_but">
+        <item quantity="other">Kontak Anda kecuali %1$s kontak, nomor lain tidak</item>
+    </plurals>
+    <string name="settings_rules_row_strangers">Hanya nomor di luar kontak</string>
+    <plurals name="settings_rules_row_some_and_strangers">
+        <item quantity="other">%1$s kontak, dan nomor di luar kontak</item>
+    </plurals>
+    <plurals name="settings_rules_row_some">
+        <item quantity="other">Hanya %1$s kontak</item>
+    </plurals>
+
+    <!-- Whose calls to record: the sentence at the top of its screen -->
+    <string name="settings_rules_phone_off">Panggilan telepon tidak direkam. Untuk saat ini, setelan ini hanya menentukan siapa yang dijawab mesin penjawab, jika mesin penjawab aktif.</string>
+    <string name="settings_rules_asks">JemRec bertanya pada setiap panggilan. Untuk saat ini, setelan ini hanya menentukan siapa yang dijawab mesin penjawab, jika mesin penjawab aktif.</string>
+    <string name="settings_rules_every">Semua panggilan direkam.</string>
+    <string name="settings_rules_contacts">Panggilan dengan kontak Anda direkam. Nomor lain tidak.</string>
+    <plurals name="settings_rules_all_but">
+        <item quantity="other">Semua panggilan direkam, kecuali dengan %1$s kontak.</item>
+    </plurals>
+    <plurals name="settings_rules_contacts_but">
+        <item quantity="other">Panggilan dengan kontak Anda direkam, kecuali %1$s kontak. Nomor lain tidak.</item>
+    </plurals>
+    <string name="settings_rules_strangers">Hanya panggilan dengan nomor di luar kontak yang direkam.</string>
+    <plurals name="settings_rules_some_and_strangers">
+        <item quantity="other">Yang direkam: panggilan dengan %1$s kontak dan dengan nomor di luar kontak.</item>
+    </plurals>
+    <plurals name="settings_rules_some">
+        <item quantity="other">Hanya panggilan dengan %1$s kontak yang direkam.</item>
+    </plurals>
+    <string name="settings_rules_nothing">Dengan pilihan ini, tidak ada panggilan yang akan direkam.</string>
+
+    <!-- Whose calls to record: without the call log and the contacts -->
+    <string name="settings_rules_needs_access">Belum ada panggilan yang dikecualikan. Untuk mengecualikan panggilan, misalnya hanya merekam kontak Anda, atau semua orang kecuali beberapa kontak, JemRec perlu membaca log panggilan dan kontak agar tahu siapa lawan bicara Anda.</string>
+    <string name="settings_rules_needs_access_machine">Untuk itu, JemRec perlu membaca log panggilan dan kontak agar tahu siapa yang menelepon.</string>
+    <string name="settings_rules_machine_waits">Selama belum diizinkan, mesin penjawab tidak menjawab siapa pun.</string>
+
+    <!-- Whose calls to record: its choices -->
+    <string name="settings_rules_contacts_heading">Kontak Anda</string>
+    <string name="settings_rules_choice_all">Semua</string>
+    <string name="settings_rules_choice_all_but">Kecuali</string>
+    <string name="settings_rules_choice_only">Hanya</string>
+    <string name="settings_rules_choice_none">Tak ada</string>
+    <string name="settings_rules_add_left_out">Tambahkan kontak yang panggilannya tidak perlu direkam.</string>
+    <string name="settings_rules_add_recorded">Tambahkan kontak yang panggilannya perlu direkam.</string>
+    <string name="settings_rules_listed_left_out">Panggilan dengan kontak ini tidak direkam</string>
+    <string name="settings_rules_listed_recorded">Panggilan dengan kontak ini direkam</string>
+    <string name="settings_rules_add_not_answered">Tambahkan kontak yang tidak perlu dijawab mesin penjawab.</string>
+    <string name="settings_rules_add_answered">Tambahkan kontak yang perlu dijawab mesin penjawab.</string>
+    <string name="settings_rules_listed_not_answered">Kontak yang tidak perlu dijawab mesin penjawab</string>
+    <string name="settings_rules_listed_answered">Kontak yang perlu dijawab mesin penjawab</string>
+    <string name="settings_rules_remove">Keluarkan %1$s dari daftar</string>
+    <string name="settings_rules_add">Tambahkan kontak</string>
+    <string name="settings_rules_others_heading">Selain kontak Anda</string>
+    <string name="settings_rules_others_title">Nomor di luar kontak</string>
+    <string name="settings_rules_others_summary">Termasuk nomor tersembunyi</string>
+
+    <!-- Whose calls to record: the note at the foot of its screen -->
+    <string name="settings_rules_foot_both_off">Jika “Panggilan telepon” dan “Rekam otomatis” aktif, pilihan di sini juga menentukan panggilan mana yang direkam.</string>
+    <string name="settings_rules_foot_phone_off">Jika “Panggilan telepon” aktif, pilihan di sini juga menentukan panggilan mana yang direkam.</string>
+    <string name="settings_rules_foot_asks">Jika “Rekam otomatis” aktif, pilihan di sini juga menentukan panggilan mana yang direkam.</string>
+    <string name="settings_rules_foot_tracked">JemRec mencari tahu siapa lawan bicara Anda saat telepon berdering. Panggilan yang dikecualikan di sini tidak direkam. Jika pencarian itu gagal, panggilan tetap direkam.</string>
+    <string name="settings_rules_foot_untracked">Lawan bicara Anda baru diketahui dari log panggilan setelah panggilan selesai. Jadi, panggilan yang dikecualikan di sini tetap direkam, lalu dihapus begitu selesai, sebelum disimpan. Jika panggilan itu tidak tercatat di log panggilan, atau ada panggilan lain di tengahnya, rekamannya tetap ada.</string>
+
+    <!-- Messenger calls -->
+    <string name="settings_messengers_old_android">Perlu Android 14 atau yang lebih baru</string>
+    <string name="settings_messengers_none">Tidak ada aplikasi yang didukung di ponsel ini</string>
+    <string name="settings_messengers_off">Nonaktif</string>
+    <string name="settings_messengers_cannot">Panggilan %1$s tidak dapat direkam di ponsel ini: versi Android-nya tidak mengizinkan perekam menyalin suara panggilan dari aplikasi lain. Android mengizinkannya mulai versi 14.</string>
+    <string name="settings_messengers_not_here">Tidak ada %1$s di ponsel ini.</string>
+    <string name="settings_messengers_apps_heading">Rekam panggilan di</string>
+    <string name="settings_messengers_names_heading">Nama penelepon</string>
+    <string name="settings_messengers_names_title">Tampilkan nama penelepon</string>
+    <string name="settings_messengers_names_summary">Dari notifikasi panggilan tiap aplikasi</string>
+    <string name="settings_messengers_foot_both_sides">Suara Anda dan lawan bicara direkam, sama seperti panggilan telepon. Setiap aplikasi nonaktif sampai Anda mengaktifkannya. Aplikasi bisa melarang panggilannya direkam, dan Android mematuhinya. Rekamannya ada di “Rekaman”, ditandai ikon aplikasi. “Siapa yang direkam” tidak berlaku di sini: yang menentukan hanya tombol setiap aplikasi.</string>
+    <string name="settings_messengers_foot_names">Ini bukan panggilan telepon, jadi JemRec tidak mencarinya di log panggilan. Hanya notifikasi panggilan dari aplikasinya yang menyebutkan siapa lawan bicara Anda. Untuk membacanya, JemRec perlu akses notifikasi, dan Android memberikan akses itu untuk semua notifikasi. JemRec hanya mengambil nama penelepon dari notifikasi panggilan aplikasi-aplikasi ini.</string>
+
+    <!-- Diagnostics -->
+    <string name="settings_recorder_checking">Memeriksa perekam</string>
+    <string name="settings_recorder_running">Perekam berjalan</string>
+    <string name="settings_recorder_not_running">Perekam tidak berjalan</string>
+    <string name="settings_diagnostics_adb_open">Sesi ADB terbuka. Sesi ini hanya diperlukan untuk menjalankan perekam.</string>
+    <string name="settings_diagnostics_adb_none">Tidak ada sesi ADB, dan itu normal: sesi hanya diperlukan saat perekam mulai dijalankan.</string>
+    <string name="settings_diagnostics_self_test">Tes perekaman</string>
+    <string name="settings_diagnostics_start">Jalankan perekam</string>
+    <string name="settings_diagnostics_report_title">Salin laporan</string>
+    <string name="settings_diagnostics_report_summary">Data ponsel ini dan cara panggilan terakhir direkam, untuk laporan di GitHub. Tanpa nama atau nomor</string>
+
+    <!-- When JemRec is off -->
+    <string name="settings_off_keep">Biarkan proses debug aktif</string>
+    <string name="settings_off_hide">Sembunyikan {developer_options}</string>
+    <string name="settings_off_all">Nonaktifkan semua proses debug</string>
+    <string name="settings_off_label_switches">Ikut nonaktif:</string>
+    <string name="settings_off_label_back">Aktif lagi:</string>
+    <string name="settings_off_switches_nothing">tidak ada</string>
+    <string name="settings_off_switches_hide">{developer_options}</string>
+    <string name="settings_off_switches_all">{developer_options}, {usb_debugging}</string>
+    <string name="settings_off_back_instantly">langsung, di mana saja</string>
+    <string name="settings_off_back_anywhere">di mana saja, ±15 dtk</string>
+    <string name="settings_off_back_wifi">perlu Wi-Fi, ±15 dtk</string>
+    <string name="settings_off_remind_title">Ingatkan saya</string>
+    <string name="settings_off_remind_summary">Notifikasi setelah satu jam jika JemRec masih nonaktif</string>
+    <string name="settings_off_foot_banks">Beberapa aplikasi bank tidak bisa dibuka selama “{developer_options}” atau proses debug aktif. Coba “Sembunyikan {developer_options}” dulu; jika aplikasi bank Anda masih menolak, pilih “Nonaktifkan semua proses debug”. Saat JemRec diaktifkan lagi, semua yang tadi dinonaktifkannya juga aktif lagi.</string>
+    <string name="settings_off_foot_wireless">“{wireless_debugging}” nonaktif selama JemRec berjalan: JemRec hanya mengaktifkannya beberapa detik untuk menjalankan perekam. Jika Anda mengaktifkannya sendiri, dua pilihan terakhir juga akan menonaktifkannya.</string>
+    <string name="settings_off_foot_port">Port debug %1$s tetap terbuka sampai ponsel di-restart, juga saat JemRec nonaktif, kecuali Anda memilih “Nonaktifkan semua proses debug”.</string>
+    <string name="settings_off_foot_port_unnamed">Port debug tetap terbuka sampai ponsel di-restart, juga saat JemRec nonaktif, kecuali Anda memilih “Nonaktifkan semua proses debug”.</string>
+    <string name="settings_off_foot_no_wifi">Jika “Mulai tanpa Wi-Fi” aktif, port debug %1$s tetap terbuka saat JemRec nonaktif, kecuali Anda memilih “Nonaktifkan semua proses debug”.</string>
+    <string name="settings_off_foot_no_wifi_unnamed">Jika “Mulai tanpa Wi-Fi” aktif, port debug JemRec tetap terbuka saat JemRec nonaktif, kecuali Anda memilih “Nonaktifkan semua proses debug”.</string>
+    <string name="settings_off_foot_away">Agar bisa mengaktifkan JemRec lagi tanpa Wi-Fi setelah “Nonaktifkan semua proses debug”, aktifkan “Mulai tanpa Wi-Fi” di Setelan, bagian “Proses debug”.</string>
+    <string name="settings_off_foot_next_time">JemRec sedang nonaktif, jadi pilihan ini baru berlaku saat Anda menonaktifkannya lagi nanti.</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_intro">Ketiganya berfungsi sama; hanya tampilannya yang berbeda.</string>
+    <string name="settings_theme_memo_about">Sederhana, satu tombol rekam besar</string>
+    <string name="settings_theme_deck_about">Perekam saku, dengan LCD dan tombol REC</string>
+    <string name="settings_theme_multitrack_about">Editor suara, satu warna per penelepon</string>
+    <string name="settings_theme_light_dark">Terang atau gelap</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light_summary">terang</string>
+    <string name="settings_theme_dark_summary">gelap</string>
+    <string name="settings_theme_system_summary">ikut sistem</string>
+    <string name="settings_theme_follow">Notifikasi dan kartu Setelan Cepat selalu mengikuti tema ponsel.</string>
+</resources>

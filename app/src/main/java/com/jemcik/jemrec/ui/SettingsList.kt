@@ -59,7 +59,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.text.gap
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
@@ -198,7 +201,7 @@ private fun Modifier.toTheEdges(margin: Dp) = layout { measurable, constraints -
 private fun rowTitle(): TextStyle = when (LocalLook.current) {
     Look.MULTITRACK -> TextStyle(fontFamily = LookFonts.grotesk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp)
     else -> MaterialTheme.typography.bodyLarge
-}
+}.brokenByItsLanguage()
 
 @Composable
 @ReadOnlyComposable
@@ -206,6 +209,24 @@ private fun rowSummary(): TextStyle = when (LocalLook.current) {
     Look.MEMO -> MaterialTheme.typography.bodyMedium
     Look.DECK -> TextStyle(fontFamily = LookFonts.engraved, fontSize = 12.sp, lineHeight = 17.sp)
     Look.MULTITRACK -> TextStyle(fontFamily = LookFonts.mono, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.02.em)
+}.brokenByItsLanguage()
+
+/**
+ * A word too long for its row broken where its language breaks it, and with a
+ * hyphen. German's and French's do not fit one at large text, and Android
+ * broke them anywhere: "Telefonanruf" with an "e" under it, "téléphonique" with
+ * an "s" (the pictures at twice the size, 2026-12-26). Every other line stays
+ * as it is: Android's simple line breaking, Compose's own, tries a hyphen only
+ * for a word that has no room on a line of its own.
+ *
+ * By the text's language, which need not be the phone's: by English's rules
+ * French was "Enreg-istrement". The phone's come after it, for a title that is
+ * a person's name: which shapes a Chinese character has goes by this list.
+ */
+private fun TextStyle.brokenByItsLanguage(): TextStyle {
+    val phones = android.os.LocaleList.getDefault().toLanguageTags().split(",")
+    val languages = (listOf(Words.locale.toLanguageTag()) + phones).filter { it.isNotEmpty() }.distinct()
+    return copy(hyphens = Hyphens.Auto, localeList = LocaleList(languages.joinToString(",")))
 }
 
 /**

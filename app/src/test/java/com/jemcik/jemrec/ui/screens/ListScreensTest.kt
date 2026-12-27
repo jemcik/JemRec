@@ -133,13 +133,13 @@ class ListScreensTest : ScreenTest() {
 
     /** With no recordings at all, a chip still on is not said: "No
      *  recordings yet" says it all, as the Calls tab's empty log does. It
-     *  said "Kept · 0 of 0", with Show all, until the author's word
+     *  said "Kept\u00A0· 0 of 0", with Show all, until the author's word
      *  (2026-11-08). */
     @Test fun overNoRecordingsNoNarrowingIsSaid() {
         val recordings = Fixtures.ready().copy(recordings = emptyList(), recordingsNarrowing = RecordingsNarrowing(kept = true))
         show { AppScaffold(recordings, viewModel(recordings)) }
         compose.onNodeWithText("No recordings yet").assertExists()
-        compose.onNodeWithText("Kept · 0 of 0").assertDoesNotExist()
+        compose.onNodeWithText("Kept\u00A0· 0 of 0").assertDoesNotExist()
         compose.onNodeWithText("Show all").assertDoesNotExist()
     }
 

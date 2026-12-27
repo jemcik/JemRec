@@ -1,0 +1,11 @@
+1.27: JemRec artık Türkçe.
+
+Telefonunuz Türkçeyse JemRec de öyle: her ekran, bildirim ve mesaj, telefonunuzdaki Android menü adlarıyla.
+
+Android 13 ve 14: ters bir anda başlayan veya biten ses artık telesekreteri engellemiyor, süren aramayı gizlemiyor.
+
+OPPO, OnePlus, realme: kurulumda geliştirici seçeneklerinin olabileceği iki menü de yazıyor.
+
+İngilizce için: JemRec ayarlarında “Dil” (Android 13+). Android 12 telefonun diline uyar.
+
+Yanlış veya tuhaf bir söz varsa GitHub üzerinden yazın.

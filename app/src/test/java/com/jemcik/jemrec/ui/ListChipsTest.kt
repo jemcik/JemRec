@@ -182,6 +182,16 @@ class ListChipsTest {
         assertEquals(listOf("Should have"), labels(CallsNarrowing(query = "should\u00A0HAVE")))
     }
 
+    /** Turkish has four letters where English has "i" and "I", and a search
+     *  finds each by any: a keyboard in either language finds the name. */
+    @Test fun theSearchFindsATurkishNameTypedEitherWay() {
+        val ibrahim = recording("20261226_160200_in.ogg").copy(caller = "İbrahim Işık")
+        val list = listOf(ibrahim, recording("20261226_101100_in.ogg").copy(caller = "Olivia Bennett"))
+        for (typed in listOf("ibrahim", "İBRAHİM", "IBRAHIM", "ışık", "Işık", "IŞIK")) {
+            assertEquals(typed, listOf(ibrahim), filterRecordings(list, RecordingsNarrowing(query = typed)))
+        }
+    }
+
     @Test fun eachChipDrawnLeavesSomeOfItsList() {
         // Whether a chip is drawn and what it leaves when on are one answer
         // (leftBy): each list's filter asked its own fields, and could have

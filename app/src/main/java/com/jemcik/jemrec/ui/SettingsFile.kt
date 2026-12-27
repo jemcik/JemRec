@@ -28,6 +28,7 @@ import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.RecordingStore
 import com.jemcik.jemrec.recordings.Retention
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.text.capitalFirst
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.strung
 import com.jemcik.jemrec.text.words
@@ -346,7 +347,7 @@ internal object SettingsFile {
             note = { context, _, on -> if (!on && AnsweringMachine.enabled(context)) words(R.string.file_tracking_note) else null },
         ) { settings.saveCallTracking(it) },
         choice<Look>("look", R.string.file_theme, { Looks.choice(it).look }, { _, look -> lookName(look) }) { settings.setLook(it) },
-        choice<LightDark>("light_dark", R.string.file_light_dark, { Looks.choice(it).lightDark }, { _, choice -> lightDarkSummary(choice).replaceFirstChar(Char::uppercase) }) {
+        choice<LightDark>("light_dark", R.string.file_light_dark, { Looks.choice(it).lightDark }, { _, choice -> capitalFirst(lightDarkSummary(choice)) }) {
             settings.setLightDark(it)
         },
         choice<PlayThrough>(

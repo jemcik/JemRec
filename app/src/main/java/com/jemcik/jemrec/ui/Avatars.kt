@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.capitals
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -219,7 +220,7 @@ private fun rememberContactPhoto(uri: Uri?): ImageBitmap? {
 private fun initialsOf(caller: String?): String? {
     if (caller == null || caller.none { it.isLetter() }) return null
     return caller.split(' ', '-')
-        .mapNotNull { part -> part.firstOrNull { it.isLetter() }?.uppercaseChar() }
+        .mapNotNull { part -> part.firstOrNull { it.isLetter() }?.let { capitals(it.toString()) } }
         .take(2)
         .joinToString("")
         .ifEmpty { null }

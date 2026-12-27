@@ -52,8 +52,14 @@ internal class TextFiles(private val folder: File) {
                 .orEmpty().associate { it.name to TextFiles(it) }
         }
 
-        /** Each translation's language, as Android tags one: "uk", "pt-BR". */
-        val languages: List<String> by lazy { translations.keys.map { it.removePrefix("values-").replace("-r", "-") } }
+        /** The language of a folder, as Android tags one: "uk", "pt-BR" - and
+         *  "id", whose folder has Indonesian's code of before 1989, "in": the
+         *  one Android looks for (tried on Android 16 and 17, 2026-12-26). */
+        fun languageOf(folder: String): String =
+            folder.removePrefix("values-").replace("-r", "-").let { mapOf("in" to "id", "iw" to "he", "ji" to "yi")[it] ?: it }
+
+        /** Each translation's language. */
+        val languages: List<String> by lazy { translations.keys.map(::languageOf) }
 
         /** aapt's reading of a text: white space as one space unless in
          *  quotes, a backslash's escapes undone. */

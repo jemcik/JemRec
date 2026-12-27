@@ -6014,12 +6014,15 @@ def channel_names():
 
 # A phone's languages, and the folder JemRec's text for them is in: the first
 # one's own, or the one Android takes for a region JemRec has no text of its
-# own for. Taiwan's Chinese is in other characters and German is none of
-# JemRec's: the phone's next language, or English. No two neighbours in the
-# same one, or the second would pass on the first's screen.
+# own for. Taiwan's Chinese is in other characters and Polish is none of
+# JemRec's: the phone's next language, or English. Indonesian is "id", and its
+# folder has the code Android still looks for. No two neighbours in the same
+# one, or the second would pass on the first's screen.
 PHONES_IN = (("es-MX", "values-es"), ("pt-PT", "values-pt-rBR"), ("it-IT", "values-it"),
+             ("tr-TR", "values-tr"), ("de-AT", "values-de"), ("fr-CA", "values-fr"),
+             ("hi-IN", "values-hi"), ("id-ID", "values-in"),
              ("ja-JP", "values-ja"), ("zh-SG", "values-zh-rCN"), ("zh-TW", "values"),
-             ("zh-TW,ja-JP", "values-ja"), ("de-DE,es-ES", "values-es"))
+             ("zh-TW,ja-JP", "values-ja"), ("pl-PL,es-ES", "values-es"))
 
 
 def each_language():
@@ -6268,7 +6271,13 @@ def scroll_to(label):
     half the screen at most - less where a list starts counting at the
     touch slop - so it comes to rest in the window or still below it, never
     past the screen's top. Never listed at all, it is a failure of its own,
-    not of the tap after it."""
+    not of the tap after it.
+
+    What is under [label] can be read then, not what is above it: the row
+    above may be behind the screen's title bar, where uiautomator skips it.
+    port_opened_elsewhere scrolled to the row under the one it read, and on
+    the 12 AVD, 2026-12-26, JemRec said the port was not its own at y
+    266-328, under the bar, and the check found no line."""
     width, height = (int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
     seen, failed = False, None
     for _ in range(12):
@@ -8251,8 +8260,9 @@ def newest_version():
     sh(f"am force-stop {PKG}")
     sh(f"am start -n {PKG}/.MainActivity")
     tap_until("Settings", "Back", 30, "the Settings gear")
+    scroll_to("JemRec version")
+    assert on_screen(version), f"JemRec version {version} not shown"
     scroll_to("Newest version")
-    assert on_screen("JemRec version") and on_screen(version), f"JemRec version {version} not shown"
 
     def started():
         return re.search(r"START u0 \{act=android\.intent\.action\.VIEW dat=https://github\.com/\S*",
@@ -12203,9 +12213,9 @@ def port_opened_elsewhere():
         tap_until("Settings", "Back", 30, "the Settings gear")
 
     def line():
-        """Which of the two the switch's line says. Scrolled to the row below
-        it, so all of its lines are on screen."""
-        scroll_to("Hide the debugging notification")
+        """Which of the two the switch's line says. Scrolled to the switch
+        itself, whose line is under it (scroll_to)."""
+        scroll_to("Start without Wi-Fi")
         dump = ui()
         return "theirs" if theirs in dump else "plain" if plain in dump else None
 
@@ -12265,14 +12275,14 @@ def port_opened_elsewhere():
 
 
 def _start_without_wifi_line():
-    """Settings opened afresh, and what it shows down to the row below Start
-    without Wi-Fi, so that all of the switch's line is on screen."""
+    """Settings opened afresh and scrolled to Start without Wi-Fi, and what it
+    shows then: the switch's line is under it (scroll_to)."""
     sh("input keyevent KEYCODE_WAKEUP")
     sh("wm dismiss-keyguard")
     sh(f"am force-stop {PKG}")
     sh(f"am start -n {PKG}/.MainActivity")
     tap_until("Settings", "Back", 30, "the Settings gear")
-    scroll_to("Hide the debugging notification")
+    scroll_to("Start without Wi-Fi")
     return " ".join(html.unescape(t) for t in re.findall(r'text="([^"]*)"', ui()))
 
 
@@ -13254,6 +13264,9 @@ FILE_TAGS = [
     # answering machine ask whether an app's call is in front (1.13.5).
     (_S + "AppCallPicture.java", ("call", "answer", "messenger")),
     *[(_S + f + ".java", ("messenger", "call")) for f in ("Voip", "PolicyUse", "NotTaken", "Reports")],
+    # What plays, asked by the machine before it answers, by the messengers'
+    # watch and by the look at who is in a call (1.27).
+    (_S + "WholeList.java", ("call", "answer", "messenger")),
     # The user's side levelled, in the capture through the mixer (1.18), and
     # their side lined up with its echo there (1.18.2).
     *[(_S + f + ".java", ("messenger", "call")) for f in ("MicLevel", "EchoLineUp", "LagSearch")],

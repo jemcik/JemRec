@@ -65,6 +65,35 @@ class PhoneLanguagesTest {
         }
     }
 
+    @Test fun turkish() {
+        for (phone in listOf("+tr-rTR", "+tr-rCY")) {
+            check(phone, "tr", "23\u00A0Ara, 16:02", "0 arama", "1 arama", "2 arama", "21 arama")
+        }
+    }
+
+    @Test fun german() {
+        for (phone in listOf("+de-rDE", "+de-rAT", "+de-rCH")) {
+            check(phone, "de", "23.\u00A0Dez., 16:02", "0 Anrufe", "1 Anruf", "2 Anrufe", "21 Anrufe")
+        }
+    }
+
+    /** French counts nothing as one, as Portuguese does. */
+    @Test fun french() {
+        for (phone in listOf("+fr-rFR", "+fr-rBE", "+fr-rCA", "+fr-rCH")) {
+            check(phone, "fr", "23\u00A0déc., 16:02", "0 appel", "1 appel", "2 appels", "21 appels")
+        }
+    }
+
+    /** So does Hindi, and its word is one for both. */
+    @Test fun hindi() = check("+hi-rIN", "hi", "23\u00A0दिस॰, 16:02", "0 कॉल", "1 कॉल", "2 कॉल", "21 कॉल")
+
+    /** Android's folder is the language's old code, "in"; a phone may give either. */
+    @Test fun indonesian() {
+        for (phone in listOf("+in-rID", "+b+id+ID")) {
+            check(phone, "id", "23\u00A0Des, 16.02", "0 panggilan", "1 panggilan", "2 panggilan", "21 panggilan")
+        }
+    }
+
     /** "And" with a space beside a Latin name, and none beside their own. */
     @Test fun chineseAndJapaneseLists() {
         for ((phone, latin, own) in listOf(
@@ -79,7 +108,7 @@ class PhoneLanguagesTest {
 
     /** The next of the phone's languages, where JemRec has none of the first. */
     @Test fun theNextOfThePhonesLanguages() {
-        for ((phone, language) in listOf("zh-TW,ja-JP" to "ja", "de-DE,es-ES,en-US" to "es", "de-DE,zh-HK" to "en")) {
+        for ((phone, language) in listOf("zh-TW,ja-JP" to "ja", "pl-PL,es-ES,en-US" to "es", "pl-PL,zh-HK" to "en")) {
             val app = RuntimeEnvironment.getApplication()
             @Suppress("DEPRECATION") // As the phone changes them, under the app.
             app.resources.updateConfiguration(

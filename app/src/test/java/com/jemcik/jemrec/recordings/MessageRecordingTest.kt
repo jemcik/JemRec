@@ -96,9 +96,9 @@ class MessageRecordingTest {
             now = t + 3_600_000,
         ).associateBy { it.at }
         assertEquals(CallHistory.Status.GREETING_HANGUP, calls.getValue(t).status)
-        assertEquals("0:05 · Hung up during the greeting", outcomeWords(calls.getValue(t)))
+        assertEquals("0:05\u00A0· Hung up during the greeting", outcomeWords(calls.getValue(t)))
         assertEquals(CallHistory.Status.HUNG_UP_BY_YOU, calls.getValue(t + 60_000).status)
-        assertEquals("0:07 · You hung up at the greeting", outcomeWords(calls.getValue(t + 60_000)))
+        assertEquals("0:07\u00A0· You hung up at the greeting", outcomeWords(calls.getValue(t + 60_000)))
         // Connected and not recorded, as the caller's: the same chip.
         assertTrue(CallHistory.Status.HUNG_UP_BY_YOU in NOT_RECORDED)
     }

@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s saniye</item>
+        <item quantity="other">%1$s saniye</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s dakika</item>
+        <item quantity="other">%1$s dakika</item>
+    </plurals>
+    <string name="answer_take_time">%1$s sn</string>
+    <string name="answer_day_and_time">%1$s saat %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">Telesekreter</string>
+    <string name="answer_off">Kapalı</string>
+    <string name="answer_on_paused">Acil durum aramasından sonra duraklatıldı, bitiş: %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">Tanımadığınız kişileri hemen, diğerlerini %1$s saniye sonra yanıtlar</item>
+        <item quantity="other">Tanımadığınız kişileri hemen, diğerlerini %1$s saniye sonra yanıtlar</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">Açmadığınız telefon aramalarını %1$s saniye sonra yanıtlar</item>
+        <item quantity="other">Açmadığınız telefon aramalarını %1$s saniye sonra yanıtlar</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">Önce aşağıdaki kontrolleri yapın</string>
+    <string name="answer_blocked_checks_failed">Bu telefon aşağıdaki kontrolleri geçemedi</string>
+    <string name="answer_blocked_call_tracking">Ayarlarda “Arama durumu takibi” açık olmalı</string>
+    <string name="answer_blocked_no_greeting">Önce bir karşılama mesajı ekleyin</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">Duraklatmayı kaldır</string>
+    <string name="answer_resume_row_text">Siz acil durum numarasını aradıktan sonra telesekreter bir gün boyunca aramaları yanıtlamaz</string>
+    <string name="answer_resume_title">Telesekreter yeniden yanıtlasın mı?</string>
+    <string name="answer_resume_text">Acil durum numarasını aradınız. Telesekreter yeniden yanıtlamaya başlarsa ve sizi geri aradıklarında telefonu açamazsanız, telefonunuz siz açana kadar çalmaya devam etmez; telesekreter aramayı yanıtlayıp karşılama mesajınızı dinletir.</string>
+    <string name="answer_resume_ends">Duraklatmanın kendiliğinden biteceği zaman: %1$s.</string>
+    <string name="answer_resume_yes">Yanıtlasın</string>
+    <string name="answer_resume_no">Yanıtlamasın</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">Ne zaman yanıtlar</string>
+    <string name="answer_when_note">Telesekreterin kimleri yanıtlayacağı, ayarlardaki “Kimlerin aramaları kaydedilsin” bölümünde belirlenir.</string>
+    <string name="answer_delay_title">Yanıtlama süresi</string>
+    <string name="answer_delay_too_late">%1$s. Operatörünüzün sesli mesaj servisi daha önce, %2$s saniyede yanıtlıyor</string>
+    <string name="answer_delay_text">JemRec yanıtlamadan önce telefonun ne kadar çalacağını belirler. Operatörünüzün kendi sesli mesaj servisi varsa onun süresi daha uzun olmalıdır.</string>
+    <string name="answer_dnd_title">“{do_not_disturb}” açıkken</string>
+    <string name="answer_dnd_text">“{do_not_disturb}” modunun sessize alacağı arayanlar içindir. Bu modda izin verdiğiniz kişiler arayınca telefon her zamanki gibi çalar.</string>
+    <string name="answer_dnd_text_strangers">Tanımadığınız arayanlar her durumda hemen yanıtlanır.</string>
+    <string name="answer_dnd_two_rings">2 kez çalınca</string>
+    <string name="answer_dnd_two_rings_choice">2 kez çalınca (yaklaşık %1$s saniye)</string>
+    <string name="answer_same_delay">Diğer aramalarla aynı süre</string>
+    <string name="answer_at_once">Hemen</string>
+    <string name="answer_strangers_title">Kişilerinizde olmayan numaralar</string>
+    <string name="answer_strangers_text">Gizli numaralar da buna dahildir. “Hemen” seçiliyken de telefonunuz kısa bir an çalabilir. Daha önce sizin aradığınız numaralar arayınca telefon her zamanki gibi çalar. İstenmeyen aramaları yapanlar da karşılama mesajınızı duyar.</string>
+    <string name="answer_strangers_left_out">Yanıtlanmaz: “Kimlerin aramaları kaydedilsin” ayarında hariç tutuluyorlar</string>
+    <string name="answer_strangers_needs">Arama geçmişinize ve kişilerinize erişim gerekli. İzin verene kadar diğer aramalarla aynı süre geçerli.</string>
+    <string name="answer_strangers_needs_nobody">Arama geçmişinize ve kişilerinize erişim gerekli. İzin verene kadar yanıtlanmazlar.</string>
+    <string name="answer_strangers_left_out_text">Şu anda yanıtlanmıyorlar: “Kimlerin aramaları kaydedilsin” ayarı bu arayanları hariç tutuyor.</string>
+    <string name="answer_strangers_needs_text">Kimin aradığını bilmek için arama geçmişinize ve kişilerinize erişim gerekli. İzin verene kadar bu kişiler arayınca da telefon diğer aramalardaki kadar çalar.</string>
+    <string name="answer_strangers_needs_nobody_text">Kimin aradığını bilmek için arama geçmişinize ve kişilerinize erişim gerekli. İzin verene kadar kimse yanıtlanmaz.</string>
+    <string name="answer_strangers_allow">İzin ver</string>
+    <string name="answer_sim_title">Aramaları yanıtlanacak SIM</string>
+    <string name="answer_sim_both">Her iki SIM</string>
+    <string name="answer_sim_unnamed">SIM</string>
+    <string name="answer_longest_title">En uzun mesaj süresi</string>
+    <string name="answer_longest_value">%1$s, sonra aramayı bitirir</string>
+    <string name="answer_longest_value_no_limit">Sınırsız. %1$s saniye sessizlikten sonra aramayı bitirir</string>
+    <string name="answer_longest_text_beep">Arayanın bip sesinden sonra ne kadar konuşabileceğini belirler. Süre dolunca JemRec aramayı bitirir ve mesajı saklar.</string>
+    <string name="answer_longest_text_greeting">Arayanın karşılama mesajınızdan sonra ne kadar konuşabileceğini belirler. Süre dolunca JemRec aramayı bitirir ve mesajı saklar.</string>
+    <string name="answer_longest_text_no_limit">“Sınırsız” seçiliyken arama, arayan kapatınca veya susunca biter.</string>
+    <string name="answer_no_limit">Sınırsız</string>
+    <string name="answer_no_limit_title">Süre sınırsız olsun mu?</string>
+    <string name="answer_no_limit_text">Mesaj, arayan kapatana veya %1$s saniye boyunca susana kadar sürer. O zamana kadar hattınız meşgul olur: görüşmeyi bitirmeden arama yapamazsınız, gelen diğer aramalar bekler. Arayan gürültülü bir yerdeyse sustuğu hiç anlaşılmayabilir; o zaman mesaj, arayan kapatana kadar sürer.</string>
+    <string name="answer_no_limit_yes">Sınırsız</string>
+    <string name="answer_no_limit_no">İptal</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">Karşılama mesajı</string>
+    <string name="answer_greeting_recording">Karşılama mesajınız kaydediliyor</string>
+    <string name="answer_greeting_yours">Karşılama mesajınız</string>
+    <string name="answer_greeting_none">Henüz karşılama mesajı yok</string>
+    <string name="answer_greeting_speak">Şimdi konuşun. Bitirince “Durdur” düğmesine dokunun (en çok %1$s saniye).</string>
+    <string name="answer_greeting_waiting">Kaydedici bekleniyor…</string>
+    <string name="answer_greeting_playing">%1$s. Çalıyor, durdurmak için dokunun</string>
+    <string name="answer_greeting_play">%1$s. Dinlemek için dokunun</string>
+    <string name="answer_greeting_add">Arayanların duyacağı mesajı kaydedin veya bir ses dosyası kullanın</string>
+    <string name="answer_file_title">Ses dosyası kullan</string>
+    <string name="answer_file_reading">Dosya okunuyor…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG veya M4A, en çok %1$s saniye</string>
+    <string name="answer_beep_title">Karşılama mesajından sonra bip sesi</string>
+    <string name="answer_beep_on">Arayan, ne zaman konuşacağını anlar</string>
+    <string name="answer_beep_off">Arayanlar yalnızca karşılama mesajınızı duyar</string>
+    <string name="answer_record">Kayda başla</string>
+    <string name="answer_record_again">Yeniden kaydet</string>
+    <string name="answer_record_stop">Durdur</string>
+    <string name="answer_greeting_delete">Sil</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">Kaydedici kayda başlayamadı. Çalışıp çalışmadığına bakın.</string>
+    <string name="answer_take_in_call">Görüşme sırasında kaydedilemez: mikrofon görüşmede kullanılıyor. Görüşme bitince kaydedin.</string>
+    <string name="answer_take_call_stuck">Kaydedici hâlâ bir görüşme olduğunu sanıyor, ama görüşme yok. “Tanılama” sayfasındaki “Kayıt testi” düğmesine dokunun.</string>
+    <string name="answer_take_cut_by_call">Bir arama başladığı için kayıt yarıda kesildi ve saklanmadı. Arama bitince yeniden kaydedin.</string>
+    <string name="answer_take_empty">Hiçbir şey kaydedilmedi. Tekrar deneyin.</string>
+    <string name="answer_take_not_sent">Karşılama mesajı kaydediciden alınamadı. Tekrar deneyin.</string>
+    <string name="answer_take_silent">Ses duyulmadı. Telefonu görüşmedeymiş gibi tutup konuşun.</string>
+    <string name="answer_take_too_short">Karşılama mesajı için çok kısa oldu. Tekrar deneyin.</string>
+    <string name="answer_take_too_long">Karşılama mesajı için çok uzun oldu. Tekrar deneyin.</string>
+    <string name="answer_file_busy">O sırada başka bir karşılama mesajı hazırlanıyordu. Dosyayı yeniden seçin.</string>
+    <string name="answer_file_silent">Bu dosyada duyulabilen bir ses yok.</string>
+    <string name="answer_file_too_short">Bu dosya karşılama mesajı için çok kısa.</string>
+    <string name="answer_file_too_long">Bu dosya %1$s saniyeden uzun.</string>
+    <string name="answer_file_not_audio">Bu telefon bu dosyayı oynatamıyor. MP3 veya WAV deneyin.</string>
+    <string name="answer_file_too_big">Bu dosya çok büyük: karşılama mesajı en çok %1$s saniye olabilir.</string>
+    <string name="answer_file_unreadable">Bu dosya okunamadı. Telefona kopyalayıp tekrar deneyin.</string>
+    <string name="answer_greeting_not_saved">Karşılama mesajı saklanamadı. Telefonda boş yer olup olmadığına bakın.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">Bu telefonda test</string>
+    <string name="answer_checks_title">Kontroller</string>
+    <string name="answer_checks_running">Kontrol ediliyor…</string>
+    <string name="answer_checks_not_run">Henüz yapılmadı. Başlatmak için dokunun</string>
+    <string name="answer_checks_passed">Başarılı: bu telefon görüşmede karşılama mesajını dinletebiliyor. Kesin sonucu test araması verir.</string>
+    <string name="answer_checks_no_mute">Bu telefon kaydedicinin mikrofonu kapatmasına izin vermiyor; arayan çevrenizdeki sesleri duyar.</string>
+    <string name="answer_checks_no_calls">Kaydedici bu telefonda uygulama görüşmelerini göremiyor; bu yüzden aramaları yanıtlamaz.</string>
+    <string name="answer_checks_no_permission">Kaydedicinin bu telefonda ihtiyaç duyduğu bir izin eksik.</string>
+    <string name="answer_checks_no_output">Bu telefon görüşmede karşılama mesajını dinletemiyor: görüşme içi müzik çıkışı yok.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">Test araması</string>
+    <string name="answer_test_preparing">Kaydedici hazırlanıyor…</string>
+    <string name="answer_test_calling">Aranıyor…</string>
+    <string name="answer_test_asking">Kaydediciden testin sonucu alınıyor…</string>
+    <string name="answer_test_waiting">Saat %1$s olana kadar birinin sizi araması bekleniyor</string>
+    <string name="answer_test_playing">Test sürüyor, karşılama mesajınız dinletiliyor</string>
+    <string name="answer_test_none">Bu telefonda henüz test edilmedi</string>
+    <string name="answer_result_works">Çalışıyor: %1$s</string>
+    <string name="answer_result_likely">Büyük olasılıkla çalışıyor: %1$s</string>
+    <string name="answer_result_fails">Çalışmıyor: %1$s</string>
+    <string name="answer_result_unfinished">Test tamamlanmadı: %1$s</string>
+    <string name="answer_result_unfinished_many">Testler tamamlanmadı: %1$s</string>
+    <string name="answer_result_more">%1$s. %2$s</string>
+    <string name="answer_type_wifi_calling">Wi-Fi araması</string>
+    <string name="answer_type_unknown">bilinmeyen arama türü</string>
+    <string name="answer_cleared_volte">VoLTE testi güncellemeyle silindi: yeniden yapın</string>
+    <string name="answer_cleared_all">Testler güncellemeyle silindi: yeniden yapın</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">En iyisi birinin sizi aramasıdır. Üç dakika içinde gelen ilk arama, kim ararsa arasın, kısa bir sinyal, karşılama mesajınız ve bip sesiyle yanıtlanır. Ardından arayanın karşılama mesajını duyup duymadığı size sorulur. Arayandan, baştaki sinyalden sonra değil, en sondaki bip sesinden sonra birkaç kelime söylemesini isteyin: böylece bırakılan mesajların kaydedilip kaydedilmediği de anlaşılır.</string>
+    <string name="answer_test_text_no_beep">En iyisi birinin sizi aramasıdır. Üç dakika içinde gelen ilk arama, kim ararsa arasın, kısa bir sinyal ve karşılama mesajınızla yanıtlanır. Ardından arayanın karşılama mesajını duyup duymadığı size sorulur. Arayandan, baştaki sinyalden sonra değil, karşılama mesajınız bittikten sonra birkaç kelime söylemesini isteyin: böylece bırakılan mesajların kaydedilip kaydedilmediği de anlaşılır.</string>
+    <string name="answer_test_text_paused">Birinin sizi aradığı testi, acil durum aramanızdan bir gün sonra yeniden yapabilirsiniz: %1$s. O zamana kadar sizi arayan, geri dönen acil çağrı merkezi olabilir.</string>
+    <string name="answer_test_text_number">Ya da JemRec, operatörünüzün bilgi hattı gibi otomatik yanıt veren bir numarayı arar ve ölçebildiklerini ölçer.</string>
+    <string name="answer_test_number">Aranacak numara</string>
+    <string name="answer_test_number_code"># ile biten kodlar telefon numarası değildir</string>
+    <string name="answer_test_number_emergency">Acil durum numaraları aranmaz</string>
+    <string name="answer_test_by_someone">Biri beni arasın</string>
+    <string name="answer_test_by_number">Numarayı ara</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">Arayan karşılama mesajınızı duydu mu?</string>
+    <string name="answer_heard_text">Mesajı baştan sona duyduysa ve bu telefonun çevresinden hiç ses duymadıysa “Evet” düğmesine dokunun.</string>
+    <string name="answer_heard_yes">Evet</string>
+    <string name="answer_heard_no">Hayır</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">Mesajlar</string>
+    <string name="answer_messages_stopped">%1$s testinde kayıt durdu.</string>
+    <string name="answer_messages_silent">%1$s testinde bırakılan mesaj sessizdi.</string>
+    <string name="answer_messages_stopped_no_mono">%1$s testinde kayıt durdu, bu telefonda mono kayıt da yapılamadı.</string>
+    <string name="answer_messages_silent_no_mono">%1$s testinde bırakılan mesaj sessizdi; bu telefonda mono kayıt da yapılamadı.</string>
+    <string name="answer_messages_mono_not_used">“Mono arama kaydı” burada kullanılmaz.</string>
+    <string name="answer_messages_mono_on">“Mono arama kaydı” ayarını açıp yeniden test edin.</string>
+    <string name="answer_messages_mono_off">“Mono arama kaydı” ayarını kapatıp yeniden test edin.</string>
+    <string name="answer_messages_if_spoke_mono_on">Arayan konuştuysa “Mono arama kaydı” ayarını açın.</string>
+    <string name="answer_messages_if_spoke_mono_off">Arayan konuştuysa “Mono arama kaydı” ayarını kapatın.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">Operatörün sesli mesaj servisi</string>
+    <string name="answer_carrier_asking">Operatörünüze soruluyor… Birkaç saniye sürer</string>
+    <string name="answer_carrier_not_asked">Servisin ne zaman yanıtladığını operatörünüze sormak için dokunun</string>
+    <string name="answer_carrier_off">Kapalı: JemRec’ten önce yanıtlayan yok</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Yanıtlanmayan aramaları %1$s saniye sonra yanıtlar</item>
+        <item quantity="other">Yanıtlanmayan aramaları %1$s saniye sonra yanıtlar</item>
+    </plurals>
+    <string name="answer_carrier_unknown">Operatörünüz bilgi vermedi</string>
+    <string name="answer_carrier_text">Operatörünüzün kendi sesli mesaj servisi, kimsenin yanıtlamadığı aramaları belirli bir süre sonra yanıtlar. JemRec’in ondan önce yanıtlaması gerekir.</string>
+    <string name="answer_carrier_text_ask">JemRec bu süreyi operatörünüze sorabilir.</string>
+    <string name="answer_carrier_text_wait">JemRec bu süreyi operatörünüze sorabilir ve izin verilen en uzun süreye, 30 saniyeye çıkarabilir. JemRec’in yanıtlamadığı aramaları operatörünüzün servisi yine yanıtlar. Bu ayar operatörünüzde tutulur, JemRec’i kaldırsanız da değişmez.</string>
+    <string name="answer_carrier_wait">30 saniyeye çıkar</string>
+    <string name="answer_carrier_ask">Operatöre sor</string>
+    <string name="answer_carrier_close">Vazgeç</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">Raporu kopyala</string>
+    <string name="answer_report_text">Bu telefonun bilgileri ve test sonuçları, GitHub’daki bir rapora yapıştırmak için</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">Telesekreter yanıtladığında mikrofonunuz kapatılır, arayana karşılama mesajınız, ardından bip sesi dinletilir.</string>
+    <string name="answer_about_plays">Telesekreter yanıtladığında mikrofonunuz kapatılır ve arayana karşılama mesajınız dinletilir.</string>
+    <string name="answer_about_message">Arayanın bıraktığı mesaj diğer kayıtlar gibi saklanır, mesaj olarak işaretlenir ve size bildirim gelir. Arayan konuşurken siz de görüşmeye girebilirsiniz: bildirimdeki “Görüşmeye katıl” düğmesine dokunun veya arama ekranında mikrofonunuzu açın.</string>
+    <string name="answer_about_which_calls">Telesekreter yalnızca telefon aramalarını yanıtlar; WhatsApp, Telegram, Viber veya Google Meet aramalarını yanıtlamaz. Siz başka bir telefon görüşmesindeyken, bir uygulamada görüşme veya toplantıdayken, dolaşımdayken ve acil durum numarasını aradıktan sonra bir gün boyunca da yanıtlamaz. JemRec kimin aradığını anlayamazsa yanıtlamaz, telefon çalmaya devam eder.</string>
+    <string name="answer_about_experimental">JemRec, karşılama mesajınızı da aramalar gibi kaydedicisiyle kaydeder, bu yüzden mikrofonu kullanma iznine hiç ihtiyaç duymaz. Bu özellik deneyseldir ve iki telefonda test edildi: bir Honor’da 2G aramalarla, bir Galaxy S23’te Wi-Fi üzerinden yapılan aramalarla. Sizin telefonunuzda çalışıp çalışmadığını buradaki test aramasıyla öğrenirsiniz.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">Acil durum aramasından sonra duraklatıldı</string>
+    <string name="answer_summary_unavailable">Bu telefonda kullanılamıyor</string>
+    <string name="answer_summary_needs_tracking">Kapalı. “Arama durumu takibi” açık olmalı</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">%1$s saniye sonra yanıtlar</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">%1$s saniye sonra yanıtlar. Güncelleme sonrası yeniden test edin</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar. Güncelleme sonrası yeniden test edin</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">%1$s saniye sonra yanıtlar. Bu telefonda henüz test edilmedi</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar. Bu telefonda henüz test edilmedi</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen. Güncelleme sonrası yeniden test edin</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen. Güncelleme sonrası yeniden test edin</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen. Bu telefonda henüz test edilmedi</item>
+        <item quantity="other">%1$s saniye sonra yanıtlar, tanımadıklarınızı hemen. Bu telefonda henüz test edilmedi</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">yeni telesekreter ayarları JemRec’in bir sonraki kontrolünde geçerli olacak, genellikle 15 dakika içinde</string>
+    <string name="answer_told_greeting_later">yeni karşılama mesajı JemRec’in bir sonraki kontrolünde kullanılmaya başlayacak, genellikle 15 dakika içinde</string>
+    <string name="answer_told_greeting_once_on">yeni karşılama mesajı telesekreter açılınca kullanılmaya başlayacak</string>
+    <string name="answer_told_greeting_drop_later">karşılama mesajı JemRec’in bir sonraki kontrolünde kaydediciden silinecek, genellikle 15 dakika içinde</string>
+    <string name="answer_told_checks_need_recorder">telesekreterin kontrolleri için kaydedicinin çalışması gerekir</string>
+    <string name="answer_told_no_test_paused">acil durum aramasından sonra bir gün boyunca test araması yapılamaz; isterseniz önce “Duraklatmayı kaldır” satırına dokunun</string>
+    <string name="answer_told_no_test_emergency">test için acil durum numaraları aranmaz</string>
+    <string name="answer_told_test_arming">test araması zaten hazırlanıyor</string>
+    <string name="answer_told_test_read_first">son test aramasının sonucu alınıyor; bitince yenisini başlatın</string>
+    <string name="answer_told_test_bad_number">bu numara aranamaz</string>
+    <string name="answer_told_test_no_greeting">karşılama mesajınız henüz kaydediciye ulaşmadı; biraz sonra tekrar deneyin</string>
+    <string name="answer_told_test_busy">son test araması hâlâ sürüyor</string>
+    <string name="answer_told_test_unanswered_incoming">kaydedici yanıt vermedi ama testi yine de başlatmış olabilir: üç dakika içinde gelen bir arama karşılama mesajınızla yanıtlanabilir, testin sonucu alınmaz</string>
+    <string name="answer_told_test_unanswered_outgoing">kaydedici yanıt vermedi ama numarayı yine de arıyor olabilir; testin sonucu alınmaz</string>
+    <string name="answer_told_test_not_armed">kaydedici test aramasını hazırlayamadı</string>
+    <string name="answer_told_test_restarted">kaydedici yeniden başladı, bu yüzden bekleyen test araması kalmadı</string>
+    <string name="answer_told_test_gone">bu test araması artık kaydedicide yok</string>
+    <string name="answer_told_test_no_call">test için kimse aramadı</string>
+    <string name="answer_told_test_recording_stopped">test araması sırasında kayıt durdu; bırakılan mesajlar yarım kalabilir veya hiç kaydedilmeyebilir</string>
+    <string name="answer_told_test_not_muted">mikrofon kapalı kalmadı; arayan çevrenizdeki sesleri duyar</string>
+    <string name="answer_told_test_other_way">karşılama mesajı arayana ulaşmadı; bir sonraki test başka bir yol dener</string>
+    <string name="answer_told_carrier_no_answer">kaydediciden yanıt gelmedi; sürenin değişip değişmediğini görmek için operatörünüze yeniden sorun</string>
+    <string name="answer_told_carrier_off">operatörünüzün sesli mesaj servisi kapalı, değiştirilecek bir şey yok</string>
+    <string name="answer_told_carrier_unreadable">telefonun arama yönlendirme ayarı okunamadı, bu yüzden hiçbir şey değiştirilmedi</string>
+    <string name="answer_told_carrier_did_not_say">operatörünüz sesli mesaj servisinin ne zaman yanıtladığını bildirmedi, bu yüzden hiçbir şey değiştirilmedi</string>
+    <string name="answer_told_carrier_timeout">süresi içinde yanıt gelmedi</string>
+    <string name="answer_told_carrier_fixed_dialing">telefondaki sabit arama numaraları ayarı bu değişikliğe izin vermedi</string>
+    <string name="answer_told_carrier_not_taken">bu telefon veya operatör bu değişikliği kabul etmiyor</string>
+    <string name="answer_told_carrier_no_reason">değişiklik yapılamadı, nedeni bildirilmedi</string>
+    <string name="answer_told_carrier_recorder">kaydedici bu telefonda değişikliği yapamadı</string>
+</resources>

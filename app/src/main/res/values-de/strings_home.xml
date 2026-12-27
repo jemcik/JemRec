@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Einstellungen</string>
+    <string name="home_record_switch">Anrufe aufzeichnen</string>
+    <string name="home_tab_recordings">Aufnahmen</string>
+    <string name="home_tab_calls">Anrufe</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s Aufnahme</item>
+        <item quantity="other">%1$s Aufnahmen</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s Anruf</item>
+        <item quantity="other">%1$s Anrufe</item>
+    </plurals>
+    <string name="home_delete_one_title">Diese Aufnahme löschen?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">%1$s Aufnahme löschen?</item>
+        <item quantity="other">%1$s Aufnahmen löschen?</item>
+    </plurals>
+    <string name="home_delete_one_text">Du findest sie dann in den Einstellungen unter „Zuletzt gelöscht“ und kannst sie dort %1$s Tage lang zurückholen.</string>
+    <string name="home_delete_many_text">Du findest die %1$s Aufnahmen dann in den Einstellungen unter „Zuletzt gelöscht“ und kannst sie dort %2$s Tage lang zurückholen.</string>
+    <string name="home_delete_yes">Löschen</string>
+    <string name="home_cancel">Abbrechen</string>
+    <string name="home_who_called_title">Anzeigen, wer angerufen hat</string>
+    <string name="home_who_called_text">JemRec kann zu jeder Aufnahme Name und Foto des Kontakts anzeigen, oder die Nummer, wenn sie nicht in deinen Kontakten steht. Dafür braucht die App Zugriff auf deine Anrufliste (für den Namen) und auf deine Kontakte (für das Foto). Mit der Anrufliste kann JemRec dir auch sagen, wenn ein Anruf nicht aufgezeichnet wurde.\n\nSonst ändert sich nichts, und du kannst jede der beiden Berechtigungen ablehnen.</string>
+    <string name="home_who_called_allow">Zulassen</string>
+    <string name="home_select_cancel">Auswahl abbrechen</string>
+    <string name="home_select_title">Aufnahmen auswählen</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$s ausgewählt</item>
+        <item quantity="other">%1$s ausgewählt</item>
+    </plurals>
+    <string name="home_select_all">Alle auswählen</string>
+    <string name="home_keep_stop_selected">Markierung „Behalten“ bei den ausgewählten entfernen</string>
+    <string name="home_keep_selected">Ausgewählte behalten</string>
+    <string name="home_delete_selected">Ausgewählte löschen</string>
+    <string name="home_empty_title">Noch keine Aufnahmen</string>
+    <string name="home_empty_before">War JemRec schon einmal auf diesem Handy installiert, sind die Aufnahmen von damals noch da.</string>
+    <string name="home_empty_allow">Zulassen</string>
+    <string name="home_no_match_messages">Keine Nachrichten gefunden.</string>
+    <string name="home_no_match_kept">Keine Aufnahmen gefunden, die du behältst.</string>
+    <string name="home_no_match_starred">Keine Aufnahmen von Anrufen mit Favoriten gefunden.</string>
+    <string name="home_no_match">Keine Aufnahme passt zu Suche oder Filter.</string>
+    <string name="home_select_tip">Um Aufnahmen auszuwählen, tippe auf ein Foto oder halte eine Aufnahme gedrückt</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Benachrichtigungen sind aus</string>
+    <string name="home_notify_off_nothing">JemRec kann dir nichts melden, nicht einmal, wenn es gestoppt wird.</string>
+    <string name="home_notify_off_ask">JemRec fragt bei jedem Anruf mit einer Benachrichtigung, ob es ihn aufzeichnen soll. Solange die Benachrichtigungen von JemRec aus sind, wird deshalb kein Anruf aufgezeichnet. Du erfährst dann auch nicht, wenn etwas die Aufzeichnung verhindert.</string>
+    <string name="home_notify_off_ask_button">JemRec fragt weiter mit der Aufnahmetaste bei Anrufen, kann dir aber nichts melden: weder, dass ein Anruf aufgezeichnet wurde, noch, dass etwas die Aufzeichnung verhindert.</string>
+    <string name="home_notify_off_auto">JemRec zeichnet deine Anrufe weiter auf, kann dir aber nichts melden: weder, dass ein Anruf aufgezeichnet wurde, noch, dass etwas die Aufzeichnung verhindert.</string>
+    <string name="home_notify_ask_off_title">JemRec kann nicht fragen, ob es aufzeichnen soll</string>
+    <string name="home_notify_ask_off_text">Die Frage „Diesen Anruf aufzeichnen?“ kommt als Benachrichtigung, und die ist in den Android-Einstellungen ausgeschaltet. Deshalb wird kein Anruf aufgezeichnet.</string>
+    <string name="home_notify_ask_quiet_title">Die Frage bei Anrufen erscheint nicht als Pop-up</string>
+    <string name="home_notify_ask_quiet_text">„Diesen Anruf aufzeichnen?“ darf laut den Android-Einstellungen nicht als Pop-up erscheinen. Während eines Anrufs steht die Frage deshalb nur in der Benachrichtigungsleiste, wo man sie leicht übersieht. Beantwortest du sie nicht, wird der Anruf nicht aufgezeichnet.</string>
+    <string name="home_notify_ask_brief_title">Die Frage bei Anrufen verschwindet nach einer Minute</string>
+    <string name="home_notify_ask_brief_text">Die Vollbild-Benachrichtigungen von JemRec sind in den Android-Einstellungen ausgeschaltet. Während eines Anrufs bleibt „Diesen Anruf aufzeichnen?“ deshalb nur eine Minute auf dem Bildschirm und nicht, bis du antwortest. Danach steht die Frage in der Benachrichtigungsleiste, wo man sie leicht übersieht.</string>
+    <string name="home_notify_problems_title">Hinweise auf Probleme sind aus</string>
+    <string name="home_notify_problems_text">Wenn ein Anruf nicht aufgezeichnet wird oder etwas JemRec am Aufzeichnen hindert, erfährst du es nicht: Die Benachrichtigungen „Aufnahmeprobleme“ sind in den Android-Einstellungen ausgeschaltet.</string>
+    <string name="home_notify_turn_on">Einschalten</string>
+    <string name="home_battery_open">{app_info} öffnen</string>
+    <string name="home_folder_lost_title">Dein Aufnahmeordner ist nicht erreichbar</string>
+    <string name="home_folder_lost_named">JemRec kann nicht mehr auf den Ordner %1$s zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Bis du ihn neu auswählst, speichert JemRec neue Aufnahmen im Standardordner Recordings, und die Aufnahmen aus deinem Ordner fehlen hier.</string>
+    <string name="home_folder_lost_text">JemRec kann nicht mehr auf den Ordner zugreifen, den du gewählt hast. Vielleicht wurde er verschoben oder gelöscht, die SD-Karte oder der USB-Stick entfernt oder der Zugriff entzogen. Bis du ihn neu auswählst, speichert JemRec neue Aufnahmen im Standardordner Recordings, und die Aufnahmen aus deinem Ordner fehlen hier.</string>
+    <string name="home_folder_lost_honor">Die Telefon-App von Honor kann nur Aufnahmen aus Sounds/CallRecord abspielen.</string>
+    <string name="home_folder_lost_choose">Neu auswählen</string>
+    <string name="home_folder_lost_standard">Standardordner verwenden</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Aufnahmebereit</string>
+    <string name="header_memo_starting">Startet…</string>
+    <string name="header_memo_checking">Wird geprüft…</string>
+    <string name="header_memo_off">Aus</string>
+    <string name="header_memo_cannot">Keine Aufnahme möglich</string>
+    <string name="header_memo_switch_on">Zum Aufzeichnen Taste antippen</string>
+    <string name="header_memo_needs_wifi">Debugging aus · WLAN nötig</string>
+    <string name="header_memo_allow_wifi">Dieses WLAN zulassen</string>
+    <string name="header_memo_join_wifi">Mit beliebigem WLAN verbinden</string>
+    <string name="header_memo_pair">JemRec neu koppeln</string>
+    <string name="header_memo_start_again">Aufnahmedienst neu starten</string>
+    <string name="header_memo_notifications">Benachrichtigungen einschalten</string>
+    <string name="header_memo_battery">Akku: {restricted} · ändern</string>
+    <string name="header_memo_choose_calls">Wählen, was aufgezeichnet wird</string>
+    <string name="header_memo_automatic">Automatisch</string>
+    <string name="header_memo_asks">Fragt vorher</string>
+    <string name="header_memo_messages_only">Nur Anrufbeantworter</string>
+    <string name="header_memo_messengers_only">Nur Messenger</string>
+    <string name="header_memo_asks_messengers">Nur Messenger, fragt vorher</string>
+    <string name="header_memo_answering_on">Anrufbeantworter ist an</string>
+    <string name="header_memo_messengers_on">Zeichnet Messenger-Anrufe auf</string>
+    <string name="header_memo_auto_delete">Löscht, was älter als %1$s ist</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">REC BEREIT</string>
+    <string name="header_deck_starting">STARTET</string>
+    <string name="header_deck_checking">PRÜFT</string>
+    <string name="header_deck_off">AUS</string>
+    <string name="header_deck_cannot">NICHT BEREIT</string>
+    <string name="header_deck_switch_on">ZUM AUFZEICHNEN REC DRÜCKEN</string>
+    <string name="header_deck_needs_wifi">DEBUGGING AUS · WLAN NÖTIG</string>
+    <string name="header_deck_allow_wifi">DIESES WLAN ZULASSEN</string>
+    <string name="header_deck_join_wifi">MIT BELIEBIGEM WLAN VERBINDEN</string>
+    <string name="header_deck_pair">JEMREC NEU KOPPELN</string>
+    <string name="header_deck_start_again">AUFNAHMEDIENST NEU STARTEN</string>
+    <string name="header_deck_notifications">BENACHRICHTIGUNGEN EINSCHALTEN</string>
+    <string name="header_deck_battery">HINTERGRUNDNUTZUNG ZULASSEN</string>
+    <string name="header_deck_choose_calls">WÄHLEN, WAS AUFGEZEICHNET WIRD</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">ZUM AUFZEICHNEN TASTE ANTIPPEN</string>
+    <string name="header_multi_needs_wifi">DEBUGGING AUS · WLAN NÖTIG</string>
+    <string name="header_multi_allow_wifi">DIESES WLAN ZULASSEN</string>
+    <string name="header_multi_join_wifi">MIT BELIEBIGEM WLAN VERBINDEN</string>
+    <string name="header_multi_pair">JEMREC NEU KOPPELN</string>
+    <string name="header_multi_start_again">AUFNAHMEDIENST NEU STARTEN</string>
+    <string name="header_multi_notifications">BENACHRICHTIGUNGEN EINSCHALTEN</string>
+    <string name="header_multi_battery">HINTERGRUNDNUTZUNG ZULASSEN</string>
+    <string name="header_multi_choose_calls">WÄHLEN, WAS AUFGEZEICHNET WIRD</string>
+    <string name="header_multi_ready">BEREIT</string>
+    <string name="header_multi_starting">STARTET</string>
+    <string name="header_multi_checking">PRÜFT</string>
+    <string name="header_multi_off">AUS</string>
+    <string name="header_multi_no_calls">ALLES AUS</string>
+    <string name="header_multi_cannot_ask">KANN NICHT FRAGEN</string>
+    <string name="header_multi_no_link">DIENST LÄUFT NICHT</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">AUTO</string>
+    <string name="header_mark_ask">FRAGT</string>
+    <string name="header_mark_answering_only">NUR AB</string>
+    <string name="header_mark_answering">AB</string>
+    <string name="header_mark_messengers_only">NUR APPS</string>
+    <string name="header_mark_messengers">APPS</string>
+    <string name="header_mark_delete_after">ENTF %1$s</string>
+    <string name="header_mark_delete">ENTF</string>
+    <string name="header_mark_months">6M</string>
+    <string name="header_mark_year">1J</string>
+    <string name="header_mark_days">%1$sT</string>
+    <string name="header_short_months">6 Mon</string>
+    <string name="header_short_year">1 Jahr</string>
+    <string name="header_short_days">%1$s T</string>
+    <string name="header_months">6 Monate</string>
+    <string name="header_year">1 Jahr</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s Tag</item>
+        <item quantity="other">%1$s Tage</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Dieses WLAN zulassen</string>
+    <string name="header_tap_pair">JemRec neu koppeln</string>
+    <string name="header_tap_start_again">Aufnahmedienst neu starten</string>
+    <string name="header_tap_notifications">Benachrichtigungen einschalten</string>
+    <string name="header_tap_battery">{app_info} öffnen</string>
+    <string name="header_tap_choose_calls">Auswählen, was aufgezeichnet wird</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec und Debugging sind aus. Anrufe werden nicht aufgezeichnet. Zum Einschalten ist WLAN nötig.</string>
+    <string name="header_say_off_debugging">JemRec und Debugging sind aus. Anrufe werden nicht aufgezeichnet.</string>
+    <string name="header_say_off">JemRec ist aus. Anrufe werden nicht aufgezeichnet.</string>
+    <string name="header_say_starting">JemRec startet.</string>
+    <string name="header_say_checking">JemRec wird geprüft.</string>
+    <string name="header_say_auto">Aufnahmebereit. Zeichnet automatisch auf.</string>
+    <string name="header_say_asks">Aufnahmebereit. Fragt bei jedem Anruf.</string>
+    <string name="header_say_messages">Bereit für Nachrichten auf dem Anrufbeantworter. Anrufe werden nicht aufgezeichnet.</string>
+    <string name="header_say_messengers_auto">Aufnahmebereit. Zeichnet nur Messenger-Anrufe auf, automatisch.</string>
+    <string name="header_say_messengers_ask">Aufnahmebereit. Zeichnet nur Messenger-Anrufe auf und fragt jedes Mal.</string>
+    <string name="header_say_choose_calls">Keine Aufnahme möglich. Das Aufzeichnen von Telefonanrufen und Messenger-Anrufen ist aus.</string>
+    <string name="header_say_allow_wifi">Keine Aufnahme möglich. Debugging ist in diesem WLAN noch nicht zugelassen.</string>
+    <string name="header_say_pair">Keine Aufnahme möglich. JemRec kann sich nicht mehr über „{wireless_debugging}“ verbinden; kopple es neu.</string>
+    <string name="header_say_start_again">Keine Aufnahme möglich. Der Aufnahmedienst ist nicht gestartet; starte ihn neu.</string>
+    <string name="header_say_notifications">Keine Aufnahme möglich. JemRec fragt mit einer Benachrichtigung, und die ist aus.</string>
+    <string name="header_say_battery">Keine Aufnahme möglich. Solange die Akkunutzung auf „{restricted}“ steht, kann JemRec nicht fragen.</string>
+    <string name="header_say_join_wifi">Keine Aufnahme möglich. Verbinde dich mit irgendeinem WLAN, dann geht es von selbst weiter.</string>
+    <string name="header_say_answering_on">Der Anrufbeantworter ist an.</string>
+    <string name="header_say_messengers_on">Messenger-Anrufe werden aufgezeichnet.</string>
+    <string name="header_say_delete_on">Aufnahmen, die älter als %1$s sind, werden automatisch gelöscht.</string>
+    <string name="header_say_all_on">%1$s sind an.</string>
+    <string name="header_say_answering">Anrufbeantworter</string>
+    <string name="header_say_messengers">Aufzeichnung von Messenger-Anrufen</string>
+    <string name="header_say_delete">automatisches Löschen (älter als %1$s)</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Wer aufgezeichnet wird</string>
+    <string name="title_messenger_calls">Messenger-Anrufe</string>
+    <string name="title_diagnostics">Diagnose</string>
+    <string name="title_answering_machine">Anrufbeantworter</string>
+    <string name="title_recently_deleted">Zuletzt gelöscht</string>
+    <string name="title_theme">Design</string>
+    <string name="title_when_off">Wenn JemRec aus ist</string>
+    <string name="title_settings_file">Export und Import</string>
+    <string name="title_settings">Einstellungen</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec kann nicht auf den Ordner mit dieser Aufnahme zugreifen</string>
+    <string name="list_recording_gone">diese Aufnahme gibt es nicht mehr</string>
+    <string name="pick_no_app_folder">Auf diesem Handy gibt es keine App, mit der du einen Ordner auswählen kannst.</string>
+    <string name="pick_no_app_contact">Auf diesem Handy gibt es keine App, mit der du einen Kontakt auswählen kannst.</string>
+    <string name="pick_no_app_file">Auf diesem Handy gibt es keine App, mit der du eine Datei auswählen kannst.</string>
+    <string name="pick_no_app_place">Auf diesem Handy gibt es keine App, mit der du einen Speicherort für die Datei auswählen kannst.</string>
+    <string name="list_cannot_play">die Aufnahme konnte nicht abgespielt werden</string>
+    <string name="list_not_during_call">während eines Anrufs werden keine Aufnahmen abgespielt</string>
+    <string name="list_not_during_greeting">während deine Ansage aufgezeichnet wird, werden keine Aufnahmen abgespielt</string>
+    <string name="list_cannot_prepare_share">die Aufnahme konnte nicht zum Teilen vorbereitet werden</string>
+    <string name="list_share_title">Aufnahme teilen</string>
+    <string name="list_cannot_share">die Aufnahme konnte nicht geteilt werden</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Teilen als</string>
+    <string name="share_m4a_text">Wird erst umgewandelt – läuft auf iPhone, Mac, Windows, überall</string>
+    <string name="share_m4a">Für jedes Gerät (.m4a)</string>
+    <string name="share_ogg_text">Ohne Umwandlung, kleiner – am besten für Android und Computer</string>
+    <string name="share_ogg">Originaldatei (.ogg)</string>
+    <string name="share_cancel">Abbrechen</string>
+    <string name="share_converting">Wird in .m4a umgewandelt…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Abspielen</string>
+    <string name="row_selected">Ausgewählt</string>
+    <string name="row_not_selected">Nicht ausgewählt</string>
+    <string name="row_deselect">Abwählen</string>
+    <string name="row_select">Auswählen</string>
+    <string name="row_start_selecting">Mehrere auswählen</string>
+    <string name="row_favourite">Favorit</string>
+    <string name="row_part">Teil %1$s von %2$s</string>
+    <string name="row_phone_call">Telefonanruf</string>
+    <string name="row_message">Nachricht</string>
+    <string name="row_kept">Wird behalten – tippen, um die Markierung zu entfernen</string>
+    <string name="row_keep">Behalten: nie automatisch löschen</string>
+    <string name="row_share">Teilen</string>
+    <string name="row_on_earpiece">Läuft über die Hörmuschel – für den Lautsprecher tippen</string>
+    <string name="row_on_speaker">Läuft über den Lautsprecher – für die Hörmuschel tippen</string>
+    <string name="row_collapse">Player einklappen</string>
+    <string name="row_play">Abspielen</string>
+    <string name="row_pause">Pausieren</string>
+    <string name="row_position">Position in der Aufnahme</string>
+    <string name="row_position_value">%1$s von %2$s</string>
+    <string name="row_unknown_caller">Name unbekannt</string>
+    <string name="list_loading">Wird geladen</string>
+    <string name="list_no_matches">Keine Treffer</string>
+    <string name="row_incoming">Eingehend</string>
+    <string name="row_outgoing">Ausgehend</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Heute</string>
+    <string name="day_yesterday">Gestern</string>
+    <string name="day_earlier">Früher</string>
+    <string name="day_other">Andere Aufnahmen</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s ANRUF</item>
+        <item quantity="other">%1$s ANRUFE</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s AUFNAHME</item>
+        <item quantity="other">%1$s AUFNAHMEN</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Suche</string>
+    <string name="filter_favourites">Favoriten</string>
+    <string name="filter_phone">Telefon</string>
+    <string name="filter_kept">Behalten</string>
+    <string name="filter_messages">Nachrichten</string>
+    <string name="filter_not_recorded">Nicht aufgezeichnet</string>
+    <string name="filter_quoted">„%1$s“</string>
+    <string name="filter_shown">%1$s von %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Nur Anrufe mit Favoriten</string>
+    <string name="filter_say_kept_calls">Nur Anrufe, deren Aufnahme du behältst</string>
+    <string name="filter_say_kept">Nur Aufnahmen, die du behältst</string>
+    <string name="filter_say_messages">Nur Nachrichten</string>
+    <string name="filter_say_not_recorded">Nur nicht aufgezeichnete Anrufe</string>
+    <string name="filter_say_search_calls">Anrufe durchsuchen</string>
+    <string name="filter_say_search_recordings">Aufnahmen durchsuchen</string>
+    <string name="filter_show_all">Alle anzeigen</string>
+    <string name="filter_search_hint">Name oder Nummer suchen</string>
+    <string name="filter_say_phone">Nur Telefonanrufe</string>
+    <string name="filter_say_app">Nur Anrufe über %1$s</string>
+    <string name="filter_clear">Suche löschen</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Hat bei der Ansage aufgelegt</string>
+    <string name="call_hung_up_by_you">Ansage: Du hast aufgelegt</string>
+    <string name="call_greeting_failed">Ansage nicht abgespielt</string>
+    <string name="call_test">Test des Anrufbeantworters</string>
+    <string name="call_in_trash">In „Zuletzt gelöscht“</string>
+    <string name="call_deleted">Aufnahme gelöscht</string>
+    <string name="call_out_of_reach">Aufnahme nicht erreichbar</string>
+    <string name="call_left_out">Von dir ausgenommen</string>
+    <string name="call_too_short">Zu kurz</string>
+    <string name="call_pending">Aufnahme noch nicht gespeichert</string>
+    <string name="call_recording_off">Aufzeichnung war aus</string>
+    <string name="call_phone_calls_off">Telefonanrufe: Aufzeichnung aus</string>
+    <string name="call_ask_first">Nur gefragt, nicht aufgezeichnet</string>
+    <string name="call_not_recorded">Nicht aufgezeichnet</string>
+    <string name="call_no_recording">Keine Aufnahme</string>
+    <string name="call_incoming">Eingehend</string>
+    <string name="call_no_answer">Nicht angenommen</string>
+    <string name="call_outgoing">Ausgehend</string>
+    <string name="call_missed">Verpasst</string>
+    <string name="call_declined">Abgelehnt</string>
+    <string name="call_blocked">Blockiert</string>
+    <string name="call_voicemail">Mailbox</string>
+    <string name="call_elsewhere">Auf anderem Gerät angenommen</string>
+    <string name="calls_tab_title">Hier siehst du alle Anrufe</string>
+    <string name="calls_tab_text">Dieser Tab zeigt die Anrufliste deines Handys und zu jedem Anruf die Aufnahme oder den Grund, warum er nicht aufgezeichnet wurde. Dafür braucht JemRec Zugriff auf deine Anrufliste und, für Namen und Fotos, auf deine Kontakte. Nichts davon verlässt das Handy.</string>
+    <string name="calls_tab_allow">Zulassen</string>
+    <string name="calls_tab_empty">Noch keine Anrufe in der Anrufliste.</string>
+    <string name="calls_no_match_unrecorded">Keine Anrufe ohne Aufzeichnung gefunden.</string>
+    <string name="calls_no_match_messages">Keine Nachrichten gefunden.</string>
+    <string name="calls_no_match_kept">Keine Anrufe gefunden, deren Aufnahme du behältst.</string>
+    <string name="calls_no_match_favourites">Keine Anrufe mit Favoriten gefunden.</string>
+    <string name="calls_no_match">Zu deiner Suche gibt es keine Anrufe.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Diesen Anruf aufzeichnen</string>
+    <string name="pill_record">Aufzeichnen</string>
+    <string name="pill_not_now">Jetzt nicht</string>
+    <string name="pill_recording">Zeichnet auf</string>
+    <string name="pill_starting">Startet</string>
+    <string name="ask_dialog_title">Diesen Anruf aufzeichnen?</string>
+    <string name="ask_dialog_yes">Aufzeichnen</string>
+    <string name="ask_dialog_no">Jetzt nicht</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Zeichnet Anrufe auf</string>
+    <string name="tile_off_debugging">Aus, Debugging auch</string>
+    <string name="tile_off">Aus</string>
+    <string name="tile_say_on">JemRec ist an und zeichnet Anrufe auf</string>
+    <string name="tile_say_off_debugging">JemRec ist aus, Debugging auch</string>
+    <string name="tile_say_off">JemRec ist aus</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">%1$s konnte nicht zurückgeholt werden: %2$s</string>
+    <string name="trash_restored">%1$s zurückgeholt</string>
+    <string name="trash_deleted_for_good">%1$s endgültig gelöscht</string>
+    <string name="trash_could_not">bei %1$s hat es nicht geklappt</string>
+    <string name="trash_asking">bei %1$s fragt Android noch nach</string>
+    <string name="trash_moved">%1$s in „Zuletzt gelöscht“ verschoben</string>
+    <string name="trash_could_not_move">%1$s nicht verschoben</string>
+    <string name="trash_empty">Hier ist nichts. Gelöschte Aufnahmen bleiben %1$s Tage hier und lassen sich so lange zurückholen.</string>
+    <string name="trash_text">Jede Aufnahme hier wird %1$s Tage nach dem Löschen endgültig entfernt. Bis dahin kommt sie mit „Zurückholen“ wieder in die Liste.</string>
+    <string name="trash_restore_all">Alle zurückholen</string>
+    <string name="trash_delete_all">Alle löschen</string>
+    <string name="trash_restore">Zurückholen</string>
+    <string name="trash_ask_one">Endgültig löschen?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">%1$s Aufnahme endgültig löschen?</item>
+        <item quantity="other">%1$s Aufnahmen endgültig löschen?</item>
+    </plurals>
+    <string name="trash_ask_one_text">Die Aufnahme in „Zuletzt gelöscht“ wird jetzt gelöscht und lässt sich nicht mehr zurückholen.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">%1$s Aufnahme in „Zuletzt gelöscht“ wird jetzt gelöscht und lässt sich nicht mehr zurückholen.</item>
+        <item quantity="other">Die %1$s Aufnahmen in „Zuletzt gelöscht“ werden jetzt gelöscht und lassen sich nicht mehr zurückholen.</item>
+    </plurals>
+    <string name="trash_ask_yes">Endgültig löschen</string>
+    <string name="trash_ask_cancel">Abbrechen</string>
+    <string name="trash_goes_today">nur\u00A0noch\u00A0heute</string>
+    <string name="trash_goes_tomorrow">noch\u00A0bis\u00A0morgen</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">noch\u00A0%1$s\u00A0Tag</item>
+        <item quantity="other">noch\u00A0%1$s\u00A0Tage</item>
+    </plurals>
+</resources>

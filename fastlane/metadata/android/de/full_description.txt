@@ -1,0 +1,23 @@
+Zeichnet Telefon- und Messenger-Anrufe auf, ohne Root, Shizuku oder Computer: Dein Android-Handy genügt.
+
+<b>So geht’s.</b> Den Ton beider Seiten gibt Android nur dem System und ADB. JemRec koppelt seinen ADB-Client über 127.0.0.1 mit dem „Debugging über WLAN“ des Handys. Nichts verlässt das Handy.
+
+Per ADB startet die App den Aufnahmedienst, der mit Shell-Rechten jeden Anruf speichert; beide authentifizieren sich.
+
+<b>Aufnahmen</b> sind Ogg-Opus-Dateien in Recordings/JemRec, ca. 12 MB pro Stunde; leise werden verstärkt. Sie beginnen, wenn jemand annimmt; sonst gibt es keine. JemRec zeichnet jeden Anruf automatisch auf oder erst, wenn du „Aufzeichnen“ antippst, in der Benachrichtigung oder auf der Taste über dem Anruf. Ab Android 14 auch Messenger-Anrufe, beidseitig, je App einzeln: WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi, Teams. Telefonanrufe kannst du dem Rekorder des Handys überlassen. JemRec meldet stumme, abgebrochene und fehlende Aufnahmen, einen gestoppten Aufnahmedienst, störende Einstellungen und wenn es noch aus ist.
+
+<b>Abspielen, finden, behalten.</b> Du siehst die Wellenform und hörst beide Stimmen auf beiden Ohren, am Ohr über die Hörmuschel, auch wenn der Bildschirm aus ist. Der Tab „Anrufe“ zeigt zu jedem Anruf die Aufnahme oder warum sie fehlt; beide Listen haben eine Suche. Gelöschtes bleibt noch 30 Tage. Automatisches Löschen, anfangs aus, entfernt alte und kurze Aufnahmen, nie, was du behältst. Zeichne nur bestimmte Personen auf und benenne Dateien nach Name, Nummer oder für Honors Telefon-App. Einstellungen ziehen per Datei aufs neue Handy um.
+
+<b>Drei Designs</b>: Memo, Deck (Diktiergerät) und Multitrack (Audio-Editor), hell oder dunkel. In zwölf Sprachen.
+
+<b>Anrufbeantworter</b>, anfangs aus: Er nimmt Telefonanrufe an, wenn du nicht rangehst (bei Fremden auf Wunsch sofort), außer von ausgenommenen Personen, spielt bei stummem Mikrofon deine Ansage oder eine Audiodatei ab und speichert die Nachricht; der Anruf gilt als verpasst. Nach einem Notruf pausiert er einen Tag. Experimentell: Ob es klappt, zeigt ein Testanruf.
+
+<b>Einrichtung</b>, einmal von Hand: Schalte Entwickleroptionen, dann USB-Debugging und Debugging über WLAN ein (ColorOS, OxygenOS, realme UI: noch ein Schalter) und gib den Kopplungscode in JemRecs Benachrichtigung ein. Die Kopplung übersteht Neustarts, auf Wunsch auch Androids 7-Tage-Limit. Der Aufnahmedienst startet im nächsten WLAN neu, wenn JemRec von selbst laufen darf (die Einrichtung fragt).
+
+<b>Was an bleibt.</b> USB-Debugging braucht der Aufnahmedienst; geht es aus, schaltet JemRec es wieder ein. Debugging über WLAN ist nur an, während er startet; so lange kann sich ein gekoppelter Computer verbinden. Für Banking-Apps kann JemRec beim Ausschalten auch Entwickleroptionen ausblenden oder Debugging ganz ausschalten. Soll es endgültig aus sein, deinstalliere JemRec. „Ohne WLAN starten“, anfangs aus, öffnet bis zum Neustart einen Debugging-Port in jedem Netz.
+
+<b>Voraussetzungen.</b> Android 12+ und Hardware, die den Gesprächston herausgibt. Beide Stimmen auf Honor Magic 8 Pro, Galaxy S20, S23, M34, A17 und OnePlus mit LineageOS. Nur deine Stimme? Versuch „Telefonanrufe in Mono“.
+
+<b>Fürs Aufzeichnen bist du verantwortlich.</b> Wer zustimmen muss, hängt von Land und Bundesstaat ab. JemRec warnt niemanden für dich.
+
+<b>Nicht verlangt:</b> RECORD_AUDIO, Telefonstatus. INTERNET braucht jeder TCP-Socket, auch zu 127.0.0.1, der einzigen Adresse. READ_MEDIA_AUDIO (Android 12: READ_EXTERNAL_STORAGE) nur für Aufnahmen von vor einer Neuinstallation. READ_CALL_LOG und READ_CONTACTS, freiwillig: mit wem du telefoniert hast und wo eine Aufnahme fehlt. MANAGE_ONGOING_CALLS, vom Aufnahmedienst erlaubt, solange „Genauer Anrufstatus“ an ist: Annahme und Ende von Anrufen. Auf Wunsch: SYSTEM_ALERT_WINDOW für die Taste über dem Anruf; Benachrichtigungszugriff, um Androids Debugging-Meldung auszublenden oder Messenger-Anrufer zu nennen, sonst nichts.

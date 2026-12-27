@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">Proses debug nirkabel</string>
+    <string name="menu_usb_debugging">Proses debug USB</string>
+    <string name="menu_developer_options">Opsi developer</string>
+    <string name="menu_pair_with_code">Sambungkan perangkat dengan kode penyambungan</string>
+    <string name="menu_default_usb">Konfigurasi USB default</string>
+    <string name="menu_no_data_transfer">Jangan transfer data</string>
+    <string name="menu_file_transfer">Transfer File</string>
+    <string name="menu_usb_tethering">Tethering USB</string>
+    <string name="menu_webcam">Webcam</string>
+    <string name="menu_adb_timeout">Nonaktifkan waktu tunggu otorisasi adb</string>
+    <string name="menu_system">Sistem</string>
+    <string name="menu_app_info">Info aplikasi</string>
+    <string name="menu_build_number">Nomor build</string>
+    <string name="menu_about_phone">Tentang ponsel</string>
+    <string name="menu_permissions">Izin</string>
+    <string name="menu_restricted">Dibatasi</string>
+    <string name="menu_do_not_disturb">Jangan Ganggu</string>
+</resources>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Wi-Fi yok. JemRec yine de kapatılsın mı?</string>
+    <string name="plan_off_text">JemRec yalnızca Wi-Fi varken yeniden açılabilir. Bir Wi-Fi ağına bağlanana kadar aramalar kaydedilmez, telesekreter de kapalı kalır.</string>
+    <string name="plan_off_yes">Kapat</string>
+    <string name="plan_off_cancel">İptal</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">Bu telefonda sayfayı açacak bir tarayıcı yok</string>
+    <string name="plan_tell_overlay_choose">JemRec’i seçip izin verin</string>
+    <string name="plan_tell_overlay_no_page">Bu telefonda bu izni verebileceğiniz bir sayfa yok</string>
+    <string name="plan_tell_overlay_still_allowed">Android, JemRec’in diğer uygulamaların üzerinde görünmesine hâlâ izin veriyor. Bu izni Android ayarlarından geri alabilirsiniz.</string>
+    <string name="plan_tell_contact_not_added">bu kişi eklenemedi</string>
+    <string name="plan_tell_folder_not_kept">Android, JemRec’in bu klasörü kullanmasına izin vermedi. Kayıtlar eskisi gibi önceki klasöre gidiyor.</string>
+    <string name="plan_tell_tile_there">JemRec kutusu zaten Hızlı Ayarlar panelinizde</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Ayarları dışa aktar</string>
+    <string name="file_export_text_people">Ayarlarınızı ve “Kimlerin aramaları kaydedilsin” için seçtiğiniz kişilerin numaralarını bir dosyaya kaydeder</string>
+    <string name="file_export_text_no_people">Ayarlarınızı bir dosyaya kaydeder. Numara içermez: “Kimlerin aramaları kaydedilsin” ayarında kişi seçilmedi</string>
+    <string name="file_export_text_nobody">Ayarlarınızı bir dosyaya kaydeder. Numara içermez: “Kimlerin aramaları kaydedilsin” için kimse seçili değil</string>
+    <string name="file_export_text_contacts_not_read">Ayarlarınızı bir dosyaya kaydeder ama seçtiğiniz kişiler dosyada olmaz: JemRec kişilerinizi okuyamıyor</string>
+    <string name="file_export_not_saved">Dosya oluşturulamadı. Dosya için başka bir yer seçin</string>
+    <string name="file_import">Ayarları içe aktar</string>
+    <string name="file_import_text">Hiçbir şeyi değiştirmeden önce nelerin değişeceğini gösterir</string>
+    <string name="file_import_not_read">Bu dosya okunamadı. Telefona kopyalayıp tekrar deneyin</string>
+    <string name="file_import_not_ours">Bu, bir JemRec ayar dosyası değil</string>
+    <string name="file_import_newer">Bu dosya daha yeni bir JemRec sürümüyle oluşturulmuş. Önce bu telefondaki JemRec’i güncelleyin</string>
+    <string name="file_footer">Ayarların çoğu dosyayla taşınır. Kayıtlarınız, karşılama mesajınız, telesekreterin açık olup olmadığı, JemRec’in eşlemesi ve Android’in her telefonda ayrıca sorduğu izinler taşınmaz. İçe aktardıktan sonra JemRec, yapmanız gerekenleri listeler.</string>
+    <string name="file_tell_saved">Ayar dosyası oluşturuldu</string>
+    <string name="file_tell_saved_without_people">Ayar dosyası oluşturuldu ama “Kimlerin aramaları kaydedilsin” ayarındaki kişiler dosyada yok: JemRec kişilerinizi okuyamadı</string>
+    <string name="file_tell_not_saved">Ayar dosyası oluşturulamadı</string>
+    <string name="file_tell_not_imported_yet">Ayarlar henüz içe aktarılmadı: bu arada telefonda bir değişiklik oldu</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="one">İçe aktarırsanız bu telefonda %1$s ayar değişecek.</item>
+        <item quantity="other">İçe aktarırsanız bu telefonda %1$s ayar değişecek.</item>
+    </plurals>
+    <string name="file_asking_nothing">Dosyadaki diğer ayarlar bu telefonda bir şey değiştirmez.</string>
+    <string name="file_asking_again">Bu arada telefonda bir değişiklik oldu. Şimdi içe aktarırsanız şunlar değişecek.</string>
+    <string name="plan_allow_title">Arama geçmişine ve kişilere erişim izni verin</string>
+    <plurals name="file_allow_text">
+        <item quantity="one">“Kimlerin aramaları kaydedilsin” için dosyadaki %1$s kişiyi bulmaya yarar. İzin vermezseniz ayar değişmez</item>
+        <item quantity="other">“Kimlerin aramaları kaydedilsin” için dosyadaki %1$s kişiyi bulmaya yarar. İzin vermezseniz ayar değişmez</item>
+    </plurals>
+    <string name="file_cancel">İptal</string>
+    <string name="file_import_yes">İçe aktar</string>
+    <string name="file_done">Bitti</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Otomatik kayıt</string>
+    <string name="file_phone_calls">Telefon aramaları</string>
+    <string name="file_answer_after">Telesekreter: Yanıtlama süresi</string>
+    <string name="file_answer_dnd">Telesekreter: “{do_not_disturb}” açıkken</string>
+    <string name="file_answer_strangers">Telesekreter: Kişilerinizde olmayan numaralar</string>
+    <string name="file_answer_longest">Telesekreter: En uzun mesaj süresi</string>
+    <string name="file_answer_beep">Telesekreter: Karşılama mesajından sonra bip sesi</string>
+    <string name="file_messengers">Uygulamalardaki aramalar</string>
+    <string name="file_tracking">Arama durumu takibi</string>
+    <string name="file_theme">Tema</string>
+    <string name="file_light_dark">Açık veya koyu tema</string>
+    <string name="file_play">Kayıtların ses çıkışı</string>
+    <string name="file_both_ears">Kulaklıkta sesleri birleştir</string>
+    <string name="file_names">Dosya adları</string>
+    <string name="file_quality">Kayıt kalitesi</string>
+    <string name="file_delete_old">Eski kayıtları otomatik silme</string>
+    <string name="file_delete_short">Kısa kayıtları otomatik silme</string>
+    <string name="file_after_call">Arama bitince bildirim göster</string>
+    <string name="file_when_off">JemRec kapalıyken</string>
+    <string name="file_off_reminder">JemRec kapalı kalırsa hatırlat</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">Açık</string>
+    <string name="file_off">Kapalı</string>
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s saniye</item>
+        <item quantity="other">%1$s saniye</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s dakika</item>
+        <item quantity="other">%1$s dakika</item>
+    </plurals>
+    <string name="file_answer_no_limit">Sınırsız</string>
+    <string name="file_answer_two_rings">2 kez çalınca (yaklaşık %1$s saniye)</string>
+    <string name="file_answer_same_delay">Diğer aramalarla aynı süre</string>
+    <string name="file_answer_at_once">Hemen</string>
+    <string name="file_messenger_not_here">%1$s (bu telefonda henüz yok)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">Takip kapanınca telesekreter de kapanır</string>
+    <string name="file_delete_old_note">Bundan eski kayıtlarınız %1$s günlüğüne “Son silinenler” bölümüne taşınır. Sakladığınız kayıtlara dokunulmaz</string>
+    <string name="file_delete_short_note">Bundan kısa kayıtlarınız %1$s günlüğüne “Son silinenler” bölümüne taşınır. Sakladığınız kayıtlara dokunulmaz</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">Uygulamalardaki aramalar: kaydedilmeleri için Android 14 veya üstü gerekir</string>
+    <string name="file_not_here_earpiece">Kayıtların ses çıkışı: bu telefonda ahize yok</string>
+    <string name="file_not_here_honor">Dosya adları: bu telefonda Honor’un Telefon uygulaması yok</string>
+    <plurals name="plan_not_used">
+        <item quantity="one">Dosyadaki %1$s ayar JemRec’in bu sürümünde kullanılamıyor</item>
+        <item quantity="other">Dosyadaki %1$s ayar JemRec’in bu sürümünde kullanılamıyor</item>
+    </plurals>
+    <string name="plan_held_nobody">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: dosyada JemRec’in bulabileceği kimse yok</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="one">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: JemRec dosyayı oluştururken kişileri okuyamamış, bu yüzden o sırada seçili olan %1$s kişi dosyada yok</item>
+        <item quantity="other">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: JemRec dosyayı oluştururken kişileri okuyamamış, bu yüzden o sırada seçili olan %1$s kişi dosyada yok</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: JemRec kişilerinizi okuyamadı. Kişilere erişim izni verip dosyayı yeniden içe aktarın</string>
+    <string name="plan_held_contacts_no_answer">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: telefondaki kişilere ulaşılamadı. Dosyayı yeniden içe aktarın</string>
+    <string name="plan_held_person_not_here">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: dosyadaki kişi bu telefonda kayıtlı değil</string>
+    <string name="plan_held_people_not_here">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: dosyadakilerin hiçbiri kişileriniz arasında yok</string>
+    <string name="plan_held_people_not_read">“Kimlerin aramaları kaydedilsin” ayarı bu telefonda değişmedi: dosyadaki bazı kişilerin bilgileri telefonunuzdan okunamadı. Dosyayı yeniden içe aktarın</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Kimlerin aramaları kaydedilsin</string>
+    <string name="plan_rules_nobody">Hiç kimse</string>
+    <string name="plan_rules_other_people">%1$s (seçilen kişiler farklı)</string>
+    <string name="plan_rules_note_calls_off">Telefon aramaları kaydedilmediği sürece yalnızca telesekreterin kimleri yanıtlayacağını belirler</string>
+    <string name="plan_rules_note_asks">JemRec her aramada sorduğu sürece yalnızca telesekreterin kimleri yanıtlayacağını belirler</string>
+    <string name="plan_person_other_number">Dosyada bu kişi için %1$s numarası da var; telefonunuzdaki kişide bu numara yok</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">Dosyada bu kişi için %1$s ve %2$s numara daha var; telefonunuzdaki kişide bunlar yok</item>
+        <item quantity="other">Dosyada bu kişi için %1$s ve %2$s numara daha var; telefonunuzdaki kişide bunlar yok</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">Telefonunuzdaki kişilerde yok, bu yüzden bu numarayla yapılan aramalar kaydedilir</string>
+    <string name="plan_person_not_here_not_recorded">Telefonunuzdaki kişilerde yok, bu yüzden bu numarayla yapılan aramalar kaydedilmez</string>
+    <string name="plan_person_not_here_answered">Telefonunuzdaki kişilerde yok, bu yüzden telesekreter bu numarayı yanıtlar</string>
+    <string name="plan_person_not_here_not_answered">Telefonunuzdaki kişilerde yok, bu yüzden telesekreter bu numarayı yanıtlamaz</string>
+    <string name="plan_person_taken_off">Bu telefonda seçili ama dosyada yok: listeden çıkarılır</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="one">%1$s ayar değişti.</item>
+        <item quantity="other">%1$s ayar değişti.</item>
+    </plurals>
+    <string name="file_imported_same">Değişecek bir şey yok: bu telefondaki ayarlar dosyadakilerle zaten aynı.</string>
+    <string name="file_imported_nothing">Hiçbir şey değişmedi.</string>
+    <string name="file_left_title">Bu telefonda yapılacaklar</string>
+    <string name="plan_left_allow_rules">“Kimlerin aramaları kaydedilsin” ayarı için gerekli</string>
+    <string name="plan_left_allow_file_names">“Dosya adları” ayarı için gerekli</string>
+    <string name="plan_left_allow_machine">Telesekreter için gerekli</string>
+    <string name="plan_left_allow_several">%1$s için gerekli</string>
+    <string name="plan_waits_rules">“Kimlerin aramaları kaydedilsin”</string>
+    <string name="plan_waits_file_names">“Dosya adları”</string>
+    <string name="plan_waits_machine">telesekreter</string>
+    <string name="plan_left_honor_folder">%1$s klasörünü seçin</string>
+    <string name="plan_left_honor_folder_text">Honor’un Telefon uygulaması yalnızca bu klasördeki kayıtları oynatır</string>
+    <string name="plan_left_folder">Kayıt klasörünüzü seçin</string>
+    <string name="plan_left_folder_text">Siz seçene kadar kayıtlar varsayılan Recordings klasörüne kaydedilir</string>
+    <string name="plan_left_people">“Kimlerin aramaları kaydedilsin” ayarında kişileri seçin</string>
+    <string name="plan_left_people_text">Siz seçene kadar bu ayar telefonda eskisi gibi kalır</string>
+    <plurals name="plan_left_missing">
+        <item quantity="one">Bu telefonda kayıtlı olmayan %1$s kişiyi kişilerinize ekleyin</item>
+        <item quantity="other">Bu telefonda kayıtlı olmayan %1$s kişiyi kişilerinize ekleyin</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. Sonra “Kimlerin aramaları kaydedilsin” ayarında seçin</string>
+    <string name="plan_left_missing_text_more">%1$s ve %2$s numara daha. Sonra “Kimlerin aramaları kaydedilsin” ayarında seçin</string>
+    <string name="plan_left_machine">Telesekreteri açın</string>
+    <string name="plan_left_machine_no_greeting">Önce bir karşılama mesajı kaydedin veya ses dosyası kullanın</string>
+    <string name="plan_left_machine_greeting">Karşılama mesajınız bu telefonda zaten var</string>
+    <string name="plan_left_record_button">“Arama ekranında kayıt düğmesi” ayarını açın</string>
+    <string name="plan_left_record_button_text">Android bunun için her telefonda ayrıca izin ister</string>
+    <string name="plan_left_caller_names">“Kimin aradığını göster” ayarını açın</string>
+    <string name="plan_left_caller_names_text">Uygulamalardaki aramalar için. Android bunun için her telefonda ayrıca izin ister</string>
+    <string name="plan_left_start_without_wifi">“Wi-Fi olmadan başlat” ayarını açın</string>
+    <string name="plan_left_start_without_wifi_text">Hata ayıklama portunu her ağa açar; bu yüzden içe aktarılan dosya bu ayarı hiçbir zaman açmaz</string>
+    <string name="plan_left_mono">Gerekiyorsa “Mono arama kaydı” ayarını açın</string>
+    <string name="plan_left_mono_text">Bu telefonda da telefon kayıtlarında yalnızca sizin sesiniz varsa açın</string>
+</resources>

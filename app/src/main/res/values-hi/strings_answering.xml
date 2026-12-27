@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s सेकंड</item>
+        <item quantity="other">%1$s सेकंड</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s मिनट</item>
+        <item quantity="other">%1$s मिनट</item>
+    </plurals>
+    <string name="answer_take_time">%1$s सेकंड</string>
+    <string name="answer_day_and_time">%1$s, %2$s बजे</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">आंसरिंग मशीन</string>
+    <string name="answer_off">बंद</string>
+    <string name="answer_on_paused">इमरजेंसी कॉल की वजह से %1$s तक रुकी</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">अनजान नंबर की कॉल का तुरंत जवाब देती है, बाकी का %1$s सेकंड बाद</item>
+        <item quantity="other">अनजान नंबर की कॉल का तुरंत जवाब देती है, बाकी का %1$s सेकंड बाद</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">फ़ोन कॉल न उठाने पर %1$s सेकंड बाद जवाब देती है</item>
+        <item quantity="other">फ़ोन कॉल न उठाने पर %1$s सेकंड बाद जवाब देती है</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">पहले नीचे “फ़ोन की जांच” करें</string>
+    <string name="answer_blocked_checks_failed">यह फ़ोन नीचे वाली जांच में पास नहीं हुआ</string>
+    <string name="answer_blocked_call_tracking">सेटिंग में “कॉल की सटीक ट्रैकिंग” चालू होनी चाहिए</string>
+    <string name="answer_blocked_no_greeting">पहले ग्रीटिंग जोड़ें</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">फिर से जवाब देना शुरू करें</string>
+    <string name="answer_resume_row_text">इमरजेंसी नंबर पर कॉल करने के बाद आंसरिंग मशीन एक दिन तक रुकी रहती है</string>
+    <string name="answer_resume_title">क्या मशीन फिर से कॉल का जवाब दे?</string>
+    <string name="answer_resume_text">आपने इमरजेंसी नंबर पर कॉल की थी. अगर वहां से वापस कॉल आए और आप उठा न पाएं, तो आंसरिंग मशीन उस कॉल पर आपकी ग्रीटिंग सुना देगी. मशीन रुकी रहे, तो फ़ोन बजता रहेगा ताकि आप कॉल उठा सकें.</string>
+    <string name="answer_resume_ends">मशीन %1$s अपने-आप फिर से जवाब देना शुरू कर देगी.</string>
+    <string name="answer_resume_yes">फिर से जवाब देने दें</string>
+    <string name="answer_resume_no">रुकी रहने दें</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">कब जवाब दे</string>
+    <string name="answer_when_note">किसे जवाब देना है, यह सेटिंग में “किसकी कॉल रिकॉर्ड करनी है” से तय होता है.</string>
+    <string name="answer_delay_title">कितनी देर बाद जवाब दे</string>
+    <string name="answer_delay_too_late">%1$s - आपके ऑपरेटर की वॉइसमेल इससे पहले, %2$s सेकंड बाद ही जवाब दे देती है</string>
+    <string name="answer_delay_text">JemRec के जवाब देने से पहले फ़ोन कितनी देर बजे. अगर आपके ऑपरेटर की वॉइसमेल है, तो उसका समय इससे ज़्यादा होना चाहिए.</string>
+    <string name="answer_dnd_title">“{do_not_disturb}” चालू होने पर</string>
+    <string name="answer_dnd_text">उन कॉल के लिए जिन पर “{do_not_disturb}” की वजह से फ़ोन नहीं बजता. जिन लोगों को इसमें छूट है, उनकी कॉल पर फ़ोन हमेशा की तरह बजता है.</string>
+    <string name="answer_dnd_text_strangers">अनजान नंबर की कॉल का जवाब हर हाल में तुरंत दिया जाता है.</string>
+    <string name="answer_dnd_two_rings">2 रिंग के बाद</string>
+    <string name="answer_dnd_two_rings_choice">2 रिंग के बाद (करीब %1$s सेकंड)</string>
+    <string name="answer_same_delay">बाकी कॉल की तरह</string>
+    <string name="answer_at_once">तुरंत</string>
+    <string name="answer_strangers_title">जो नंबर संपर्कों में नहीं</string>
+    <string name="answer_strangers_text">इनमें छिपे हुए नंबर भी शामिल हैं. तुरंत जवाब देने पर भी फ़ोन पल भर बज सकता है. जिन नंबरों पर आपने पहले कॉल की है, उनकी कॉल आने पर फ़ोन हमेशा की तरह बजता है. स्पैम कॉल करने वाले भी आपकी ग्रीटिंग सुनेंगे.</string>
+    <string name="answer_strangers_left_out">जवाब नहीं दिया जाता: “किसकी कॉल रिकॉर्ड करनी है” में ये नंबर शामिल नहीं हैं</string>
+    <string name="answer_strangers_needs">कॉल लॉग और संपर्कों की अनुमति चाहिए. अनुमति मिलने तक इन कॉल का जवाब भी बाकी कॉल की तरह ही दिया जाएगा.</string>
+    <string name="answer_strangers_needs_nobody">कॉल लॉग और संपर्कों की अनुमति चाहिए. अनुमति मिलने तक इनकी कॉल का जवाब नहीं दिया जाएगा.</string>
+    <string name="answer_strangers_left_out_text">अभी इनकी कॉल का जवाब नहीं दिया जाता: “किसकी कॉल रिकॉर्ड करनी है” में ये नंबर शामिल नहीं हैं.</string>
+    <string name="answer_strangers_needs_text">कॉल कौन कर रहा है, यह जानने के लिए कॉल लॉग और संपर्कों की अनुमति चाहिए. अनुमति मिलने तक इन नंबरों की कॉल पर भी फ़ोन बाकी कॉल जितनी देर बजेगा.</string>
+    <string name="answer_strangers_needs_nobody_text">कॉल कौन कर रहा है, यह जानने के लिए कॉल लॉग और संपर्कों की अनुमति चाहिए. अनुमति मिलने तक किसी भी कॉल का जवाब नहीं दिया जाएगा.</string>
+    <string name="answer_strangers_allow">अनुमति दें</string>
+    <string name="answer_sim_title">किस सिम पर जवाब दे</string>
+    <string name="answer_sim_both">दोनों सिम</string>
+    <string name="answer_sim_unnamed">सिम</string>
+    <string name="answer_longest_title">मैसेज कितना लंबा हो सकता है</string>
+    <string name="answer_longest_value">%1$s, फिर कॉल काट दी जाती है</string>
+    <string name="answer_longest_value_no_limit">कोई सीमा नहीं - %1$s सेकंड की चुप्पी के बाद कॉल काट दी जाती है</string>
+    <string name="answer_longest_text_beep">बीप के बाद कॉल करने वाला कितनी देर बोल सकता है. उसके बाद JemRec कॉल काटकर मैसेज सेव कर लेता है.</string>
+    <string name="answer_longest_text_greeting">ग्रीटिंग के बाद कॉल करने वाला कितनी देर बोल सकता है. उसके बाद JemRec कॉल काटकर मैसेज सेव कर लेता है.</string>
+    <string name="answer_longest_text_no_limit">“कोई सीमा नहीं” चुनने पर मैसेज तब तक रिकॉर्ड होता रहता है, जब तक कॉल करने वाला फ़ोन न रख दे या चुप न हो जाए.</string>
+    <string name="answer_no_limit">कोई सीमा नहीं</string>
+    <string name="answer_no_limit_title">मैसेज की सीमा हटाएं?</string>
+    <string name="answer_no_limit_text">मैसेज तब तक चलेगा, जब तक कॉल करने वाला फ़ोन न रख दे या %1$s सेकंड तक चुप न रहे. तब तक आपका फ़ोन उसी कॉल में रहेगा: उसे काटे बिना कहीं कॉल नहीं की जा सकेगी, और दूसरी कॉल वेटिंग में रहेंगी. अगर कॉल करने वाला शोर वाली जगह पर हो, तो हो सकता है कि चुप्पी का पता ही न चले. तब मैसेज उसके फ़ोन रखने तक चलेगा.</string>
+    <string name="answer_no_limit_yes">सीमा हटाएं</string>
+    <string name="answer_no_limit_no">रद्द करें</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">ग्रीटिंग</string>
+    <string name="answer_greeting_recording">आपकी ग्रीटिंग रिकॉर्ड हो रही है</string>
+    <string name="answer_greeting_yours">आपकी ग्रीटिंग</string>
+    <string name="answer_greeting_none">अभी कोई ग्रीटिंग नहीं है</string>
+    <string name="answer_greeting_speak">अब बोलें. बोलने के बाद “रोकें” पर टैप करें (ज़्यादा से ज़्यादा %1$s सेकंड).</string>
+    <string name="answer_greeting_waiting">रिकॉर्डर का इंतज़ार है…</string>
+    <string name="answer_greeting_playing">%1$s. चल रही है - रोकने के लिए टैप करें</string>
+    <string name="answer_greeting_play">%1$s. सुनने के लिए टैप करें</string>
+    <string name="answer_greeting_add">कॉल करने वालों के लिए ग्रीटिंग रिकॉर्ड करें या ऑडियो फ़ाइल इस्तेमाल करें</string>
+    <string name="answer_file_title">ऑडियो फ़ाइल इस्तेमाल करें</string>
+    <string name="answer_file_reading">फ़ाइल पढ़ी जा रही है…</string>
+    <string name="answer_file_kinds">MP3, WAV, OGG या M4A, ज़्यादा से ज़्यादा %1$s सेकंड</string>
+    <string name="answer_beep_title">ग्रीटिंग के बाद बीप</string>
+    <string name="answer_beep_on">कॉल करने वाले को पता चलता है कि कब बोलना है</string>
+    <string name="answer_beep_off">कॉल करने वाले को सिर्फ़ ग्रीटिंग सुनाई देती है</string>
+    <string name="answer_record">रिकॉर्ड करें</string>
+    <string name="answer_record_again">फिर रिकॉर्ड करें</string>
+    <string name="answer_record_stop">रोकें</string>
+    <string name="answer_greeting_delete">मिटाएं</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">रिकॉर्डर रिकॉर्डिंग शुरू नहीं कर सका. देखें कि रिकॉर्डर चल रहा है या नहीं.</string>
+    <string name="answer_take_in_call">कॉल के दौरान ग्रीटिंग रिकॉर्ड नहीं हो सकती: माइक्रोफ़ोन कॉल में इस्तेमाल हो रहा है. कॉल के बाद रिकॉर्ड करें.</string>
+    <string name="answer_take_call_stuck">रिकॉर्डर को लगता है कि कॉल अब भी चल रही है, जबकि कोई कॉल नहीं है. “गड़बड़ी की जांच” में “सेल्फ़-टेस्ट” चलाएं.</string>
+    <string name="answer_take_cut_by_call">कॉल की वजह से ग्रीटिंग की रिकॉर्डिंग रुक गई और सेव नहीं हुई. कॉल के बाद उसे फिर रिकॉर्ड करें.</string>
+    <string name="answer_take_empty">कुछ रिकॉर्ड नहीं हुआ. फिर से कोशिश करें.</string>
+    <string name="answer_take_not_sent">रिकॉर्ड की गई ग्रीटिंग रिकॉर्डर से नहीं मिली. फिर से कोशिश करें.</string>
+    <string name="answer_take_silent">कोई आवाज़ सुनाई नहीं दी. फ़ोन को वैसे पकड़कर बोलें, जैसे कॉल पर बात करते समय पकड़ा जाता है.</string>
+    <string name="answer_take_too_short">यह ग्रीटिंग बहुत छोटी थी. फिर से कोशिश करें.</string>
+    <string name="answer_take_too_long">यह ग्रीटिंग बहुत लंबी थी. फिर से कोशिश करें.</string>
+    <string name="answer_file_busy">उस समय दूसरी ग्रीटिंग बन रही थी. फ़ाइल फिर से चुनें.</string>
+    <string name="answer_file_silent">इस फ़ाइल में कोई आवाज़ सुनाई नहीं देती.</string>
+    <string name="answer_file_too_short">यह फ़ाइल ग्रीटिंग के लिए बहुत छोटी है.</string>
+    <string name="answer_file_too_long">यह फ़ाइल %1$s सेकंड से लंबी है.</string>
+    <string name="answer_file_not_audio">यह फ़ाइल इस फ़ोन पर नहीं चल सकती. MP3 या WAV फ़ाइल चुनकर देखें.</string>
+    <string name="answer_file_too_big">यह फ़ाइल बहुत बड़ी है: ग्रीटिंग ज़्यादा से ज़्यादा %1$s सेकंड की हो सकती है.</string>
+    <string name="answer_file_unreadable">यह फ़ाइल नहीं पढ़ी जा सकी. इसे फ़ोन में कॉपी करके फिर से कोशिश करें.</string>
+    <string name="answer_greeting_not_saved">ग्रीटिंग सेव नहीं हो पाई. देखें कि फ़ोन का स्टोरेज भर तो नहीं गया.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">इस फ़ोन पर टेस्ट</string>
+    <string name="answer_checks_title">फ़ोन की जांच</string>
+    <string name="answer_checks_running">जांच हो रही है…</string>
+    <string name="answer_checks_not_run">अभी नहीं हुई - जांच करने के लिए टैप करें</string>
+    <string name="answer_checks_passed">जांच में पास: इस फ़ोन से कॉल में ग्रीटिंग सुनाई जा सकती है. पक्का पता टेस्ट कॉल से चलेगा.</string>
+    <string name="answer_checks_no_mute">यह फ़ोन रिकॉर्डर को आपका माइक्रोफ़ोन म्यूट नहीं करने देता, इसलिए कॉल करने वाले को आपके आस-पास की आवाज़ें सुनाई देंगी.</string>
+    <string name="answer_checks_no_calls">इस फ़ोन पर रिकॉर्डर यह पता नहीं लगा सकता कि किसी दूसरे ऐप में कॉल चल रही है या नहीं, इसलिए वह कभी जवाब नहीं देगा.</string>
+    <string name="answer_checks_no_permission">इस फ़ोन पर रिकॉर्डर के पास एक ज़रूरी अनुमति नहीं है.</string>
+    <string name="answer_checks_no_output">यह फ़ोन कॉल में ग्रीटिंग नहीं सुना सकता: इसके ऑडियो में इन-कॉल म्यूज़िक आउटपुट नहीं है.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">टेस्ट कॉल</string>
+    <string name="answer_test_preparing">रिकॉर्डर तैयार हो रहा है…</string>
+    <string name="answer_test_calling">कॉल लगाई जा रही है…</string>
+    <string name="answer_test_asking">रिकॉर्डर से टेस्ट का नतीजा लिया जा रहा है…</string>
+    <string name="answer_test_waiting">%1$s बजे तक किसी की कॉल का इंतज़ार है</string>
+    <string name="answer_test_playing">टेस्ट चल रहा है - कॉल में आपकी ग्रीटिंग सुनाई जा रही है</string>
+    <string name="answer_test_none">इस फ़ोन पर अभी टेस्ट नहीं हुआ</string>
+    <string name="answer_result_works">%1$s पर काम करती है</string>
+    <string name="answer_result_likely">%1$s पर काम करने की पूरी उम्मीद है</string>
+    <string name="answer_result_fails">%1$s पर काम नहीं करती</string>
+    <string name="answer_result_unfinished">%1$s पर टेस्ट पूरा नहीं हुआ</string>
+    <string name="answer_result_unfinished_many">%1$s पर टेस्ट पूरे नहीं हुए</string>
+    <string name="answer_result_more">%1$s; %2$s</string>
+    <string name="answer_type_wifi_calling">वाई-फ़ाई कॉलिंग</string>
+    <string name="answer_type_unknown">किसी अनजान तरह की कॉल</string>
+    <string name="answer_cleared_volte">अपडेट से आपके VoLTE टेस्ट का नतीजा मिट गया: फिर से टेस्ट करें</string>
+    <string name="answer_cleared_all">अपडेट से आपके टेस्ट के नतीजे मिट गए: फिर से टेस्ट करें</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">सबसे अच्छा तरीका: कोई आपको कॉल करे. अगले तीन मिनट में जो पहली कॉल आएगी, चाहे किसी की भी हो, उसमें एक छोटी टोन, आपकी ग्रीटिंग और बीप सुनाई जाएगी - फिर आपसे पूछा जाएगा कि कॉल करने वाले को ग्रीटिंग सुनाई दी या नहीं. कॉल करने वाले से कहें कि आखिर की बीप के बाद कुछ शब्द बोले, ग्रीटिंग से पहले वाली टोन के बाद नहीं: इससे पता चलता है कि मैसेज रिकॉर्ड होगा या नहीं.</string>
+    <string name="answer_test_text_no_beep">सबसे अच्छा तरीका: कोई आपको कॉल करे. अगले तीन मिनट में जो पहली कॉल आएगी, चाहे किसी की भी हो, उसमें एक छोटी टोन और आपकी ग्रीटिंग सुनाई जाएगी - फिर आपसे पूछा जाएगा कि कॉल करने वाले को ग्रीटिंग सुनाई दी या नहीं. कॉल करने वाले से कहें कि ग्रीटिंग खत्म होने के बाद कुछ शब्द बोले, उससे पहले वाली टोन के बाद नहीं: इससे पता चलता है कि मैसेज रिकॉर्ड होगा या नहीं.</string>
+    <string name="answer_test_text_paused">किसी से कॉल करवाकर टेस्ट अब %1$s के बाद ही हो सकेगा, यानी आपकी इमरजेंसी कॉल के एक दिन बाद: तब तक आने वाली कॉल इमरजेंसी सेवा की भी हो सकती है.</string>
+    <string name="answer_test_text_number">या फिर JemRec खुद ऐसे नंबर पर कॉल करे जहां अपने-आप जवाब मिलता है, जैसे आपके ऑपरेटर का कस्टमर केयर, और जितनी जांच हो सके, कर ले.</string>
+    <string name="answer_test_number">किस नंबर पर कॉल करें</string>
+    <string name="answer_test_number_code"># पर खत्म होने वाला कोड कॉल नहीं लगाता</string>
+    <string name="answer_test_number_emergency">इमरजेंसी नंबर कभी न डालें</string>
+    <string name="answer_test_by_someone">कोई मुझे कॉल करेगा</string>
+    <string name="answer_test_by_number">इस नंबर पर कॉल करें</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">क्या कॉल करने वाले को आपकी ग्रीटिंग सुनाई दी?</string>
+    <string name="answer_heard_text">“हां” तभी चुनें, जब पूरी ग्रीटिंग शुरू से सुनाई दी हो और इस फ़ोन के आस-पास की कोई आवाज़ न आई हो.</string>
+    <string name="answer_heard_yes">हां</string>
+    <string name="answer_heard_no">नहीं</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">मैसेज</string>
+    <string name="answer_messages_stopped">%1$s वाले टेस्ट में रिकॉर्डिंग रुक गई.</string>
+    <string name="answer_messages_silent">%1$s वाले टेस्ट में ग्रीटिंग के बाद कोई आवाज़ नहीं थी.</string>
+    <string name="answer_messages_stopped_no_mono">%1$s वाले टेस्ट में रिकॉर्डिंग रुक गई, और यह फ़ोन ऐसी कॉल मोनो में रिकॉर्ड नहीं कर पाया.</string>
+    <string name="answer_messages_silent_no_mono">%1$s वाले टेस्ट में ग्रीटिंग के बाद कोई आवाज़ नहीं थी, और यह फ़ोन ऐसी कॉल मोनो में रिकॉर्ड नहीं कर पाया.</string>
+    <string name="answer_messages_mono_not_used">इन कॉल पर “फ़ोन कॉल मोनो में रिकॉर्ड करें” लागू नहीं होता.</string>
+    <string name="answer_messages_mono_on">“फ़ोन कॉल मोनो में रिकॉर्ड करें” चालू करके फिर टेस्ट करें.</string>
+    <string name="answer_messages_mono_off">“फ़ोन कॉल मोनो में रिकॉर्ड करें” बंद करके फिर टेस्ट करें.</string>
+    <string name="answer_messages_if_spoke_mono_on">कॉल करने वाले ने कुछ बोला हो, तो “फ़ोन कॉल मोनो में रिकॉर्ड करें” चालू करें.</string>
+    <string name="answer_messages_if_spoke_mono_off">कॉल करने वाले ने कुछ बोला हो, तो “फ़ोन कॉल मोनो में रिकॉर्ड करें” बंद करें.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">ऑपरेटर की वॉइसमेल</string>
+    <string name="answer_carrier_asking">आपके ऑपरेटर से पूछा जा रहा है… इसमें कुछ सेकंड लगते हैं</string>
+    <string name="answer_carrier_not_asked">ऑपरेटर की वॉइसमेल कब जवाब देती है, यह पूछने के लिए टैप करें</string>
+    <string name="answer_carrier_off">बंद है: JemRec से पहले कोई जवाब नहीं देता</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">जो कॉल कोई नहीं उठाता, उनका %1$s सेकंड बाद जवाब देती है</item>
+        <item quantity="other">जो कॉल कोई नहीं उठाता, उनका %1$s सेकंड बाद जवाब देती है</item>
+    </plurals>
+    <string name="answer_carrier_unknown">आपके ऑपरेटर ने नहीं बताया</string>
+    <string name="answer_carrier_text">जो कॉल कोई नहीं उठाता, वे एक तय समय के बाद आपके ऑपरेटर की वॉइसमेल पर चली जाती हैं. JemRec को उससे पहले जवाब देना होगा.</string>
+    <string name="answer_carrier_text_ask">JemRec आपके ऑपरेटर से यह समय पूछ सकता है.</string>
+    <string name="answer_carrier_text_wait">JemRec आपके ऑपरेटर से यह समय पूछ सकता है और उसे बढ़ाकर 30 सेकंड कर सकता है, जो सबसे ज़्यादा है - जिन कॉल का जवाब JemRec नहीं देता, वे तब भी ऑपरेटर की वॉइसमेल पर जाती रहेंगी. यह आपके ऑपरेटर की सेटिंग है, इसलिए JemRec हटाने पर भी बनी रहेगी.</string>
+    <string name="answer_carrier_wait">30 सेकंड पर सेट करें</string>
+    <string name="answer_carrier_ask">ऑपरेटर से पूछें</string>
+    <string name="answer_carrier_close">वापस जाएं</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">रिपोर्ट कॉपी करें</string>
+    <string name="answer_report_text">इस फ़ोन की जानकारी और टेस्ट के नतीजे, GitHub पर रिपोर्ट में पेस्ट करने के लिए</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">आंसरिंग मशीन कॉल उठाती है, तो आपका माइक्रोफ़ोन म्यूट हो जाता है. कॉल करने वाले को आपकी ग्रीटिंग सुनाई देती है, फिर बीप.</string>
+    <string name="answer_about_plays">आंसरिंग मशीन कॉल उठाती है, तो आपका माइक्रोफ़ोन म्यूट हो जाता है और कॉल करने वाले को आपकी ग्रीटिंग सुनाई देती है.</string>
+    <string name="answer_about_message">कॉल करने वाले का मैसेज बाकी रिकॉर्डिंग की तरह सेव होता है. उस पर मैसेज का निशान रहता है और आपको सूचना मिलती है. मैसेज रिकॉर्ड होते समय भी बीच में बात शुरू की जा सकती है: सूचना में “बात करें” पर टैप करें या कॉल स्क्रीन पर म्यूट हटाएं.</string>
+    <string name="answer_about_which_calls">आंसरिंग मशीन सिर्फ़ फ़ोन कॉल का जवाब देती है, WhatsApp, Telegram, Viber या Google Meet की कॉल का नहीं. जब आप किसी और कॉल, मैसेजिंग ऐप की कॉल या मीटिंग में हों, रोमिंग में हों, या इमरजेंसी नंबर पर कॉल किए एक दिन न हुआ हो, तब भी जवाब नहीं देती. अगर JemRec यह न जान पाए कि कॉल कौन कर रहा है, तो फ़ोन बजता रहता है.</string>
+    <string name="answer_about_experimental">JemRec आपकी ग्रीटिंग भी कॉल की तरह अपने रिकॉर्डर से रिकॉर्ड करता है, इसलिए उसे माइक्रोफ़ोन की अनुमति कभी नहीं चाहिए. यह सुविधा अभी नई है और पूरी तरह परखी नहीं गई: इसे दो फ़ोन पर टेस्ट किया गया है, एक Honor पर 2G कॉल में और एक Galaxy S23 पर वाई-फ़ाई कॉलिंग में. आपके फ़ोन पर यह चलती है या नहीं, यहां की टेस्ट कॉल से पता चलेगा.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">इमरजेंसी कॉल की वजह से रुकी है</string>
+    <string name="answer_summary_unavailable">इस फ़ोन पर काम नहीं करती</string>
+    <string name="answer_summary_needs_tracking">बंद - “कॉल की सटीक ट्रैकिंग” चालू होनी चाहिए</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">%1$s सेकंड बाद जवाब</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">%1$s सेकंड बाद जवाब - अपडेट हुआ है, फिर से टेस्ट करें</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब - अपडेट हुआ है, फिर से टेस्ट करें</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">%1$s सेकंड बाद जवाब - इस फ़ोन पर अभी टेस्ट नहीं हुआ</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब - इस फ़ोन पर अभी टेस्ट नहीं हुआ</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत - अपडेट हुआ है, फिर से टेस्ट करें</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत - अपडेट हुआ है, फिर से टेस्ट करें</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत - इस फ़ोन पर अभी टेस्ट नहीं हुआ</item>
+        <item quantity="other">%1$s सेकंड बाद जवाब, अनजान नंबर की कॉल पर तुरंत - इस फ़ोन पर अभी टेस्ट नहीं हुआ</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">आंसरिंग मशीन की नई सेटिंग रिकॉर्डर तक थोड़ी देर में पहुंचेगी, आम तौर पर 15 मिनट के अंदर</string>
+    <string name="answer_told_greeting_later">नई ग्रीटिंग रिकॉर्डर तक थोड़ी देर में पहुंचेगी, आम तौर पर 15 मिनट के अंदर</string>
+    <string name="answer_told_greeting_once_on">आंसरिंग मशीन चालू होने पर रिकॉर्डर को नई ग्रीटिंग मिल जाएगी</string>
+    <string name="answer_told_greeting_drop_later">रिकॉर्डर से ग्रीटिंग थोड़ी देर में हटेगी, आम तौर पर 15 मिनट के अंदर</string>
+    <string name="answer_told_checks_need_recorder">आंसरिंग मशीन की जांच तभी हो सकती है, जब रिकॉर्डर चल रहा हो</string>
+    <string name="answer_told_no_test_paused">इमरजेंसी कॉल के बाद एक दिन तक टेस्ट कॉल नहीं हो सकती. अभी टेस्ट करना हो, तो “फिर से जवाब देना शुरू करें” पर टैप करें</string>
+    <string name="answer_told_no_test_emergency">टेस्ट के लिए इमरजेंसी नंबर पर कभी कॉल नहीं की जाती</string>
+    <string name="answer_told_test_arming">टेस्ट कॉल की तैयारी पहले से चल रही है</string>
+    <string name="answer_told_test_read_first">पहले पिछली टेस्ट कॉल का नतीजा आएगा, उसके बाद अगली शुरू करें</string>
+    <string name="answer_told_test_bad_number">इस नंबर पर कॉल नहीं लग सकती</string>
+    <string name="answer_told_test_no_greeting">रिकॉर्डर को आपकी ग्रीटिंग अभी नहीं मिली - थोड़ी देर में फिर से कोशिश करें</string>
+    <string name="answer_told_test_busy">पिछली टेस्ट कॉल अभी चल रही है</string>
+    <string name="answer_told_test_unanswered_incoming">रिकॉर्डर से जवाब नहीं आया, फिर भी हो सकता है कि टेस्ट शुरू हो गया हो: अगले तीन मिनट में आने वाली कॉल पर आपकी ग्रीटिंग सुनाई जा सकती है, पर उसका नतीजा नहीं दिखेगा</string>
+    <string name="answer_told_test_unanswered_outgoing">रिकॉर्डर से जवाब नहीं आया, फिर भी हो सकता है कि वह कॉल लगा रहा हो; उसका नतीजा नहीं दिखेगा</string>
+    <string name="answer_told_test_not_armed">रिकॉर्डर टेस्ट कॉल के लिए तैयार नहीं हो सका</string>
+    <string name="answer_told_test_restarted">रिकॉर्डर फिर शुरू हुआ, इसलिए टेस्ट कॉल रद्द हो गई</string>
+    <string name="answer_told_test_gone">रिकॉर्डर के पास अब इस टेस्ट कॉल की जानकारी नहीं है</string>
+    <string name="answer_told_test_no_call">कोई टेस्ट कॉल नहीं आई</string>
+    <string name="answer_told_test_recording_stopped">टेस्ट कॉल के दौरान रिकॉर्डिंग रुक गई, इसलिए हो सकता है कि मैसेज अधूरा रह जाए या रिकॉर्ड ही न हो</string>
+    <string name="answer_told_test_not_muted">माइक्रोफ़ोन म्यूट नहीं रहा, इसलिए कॉल करने वाले को आपके आस-पास की आवाज़ें सुनाई देंगी</string>
+    <string name="answer_told_test_other_way">ग्रीटिंग कॉल में सुनाई नहीं दी; अगले टेस्ट में दूसरा तरीका आज़माया जाएगा</string>
+    <string name="answer_told_carrier_no_answer">रिकॉर्डर से जवाब नहीं आया; ऑपरेटर से फिर पूछकर देखें कि बदलाव हुआ या नहीं</string>
+    <string name="answer_told_carrier_off">आपके ऑपरेटर की वॉइसमेल बंद है, इसलिए बदलने को कुछ नहीं था</string>
+    <string name="answer_told_carrier_unreadable">फ़ोन की कॉल फ़ॉरवर्डिंग सेटिंग नहीं पढ़ी जा सकी, इसलिए कुछ नहीं बदला गया</string>
+    <string name="answer_told_carrier_did_not_say">आपके ऑपरेटर ने नहीं बताया कि उसकी वॉइसमेल कब जवाब देती है, इसलिए कुछ नहीं बदला गया</string>
+    <string name="answer_told_carrier_timeout">समय पर जवाब नहीं आया</string>
+    <string name="answer_told_carrier_fixed_dialing">फ़ोन की फ़िक्स्ड डायलिंग नंबर (FDN) सेटिंग ने यह बदलाव नहीं होने दिया</string>
+    <string name="answer_told_carrier_not_taken">इस फ़ोन या ऑपरेटर पर यह बदलाव नहीं हो सकता</string>
+    <string name="answer_told_carrier_no_reason">बदलाव नहीं हुआ और कोई वजह नहीं बताई गई</string>
+    <string name="answer_told_carrier_recorder">रिकॉर्डर इस फ़ोन पर यह बदलाव नहीं कर सका</string>
+</resources>

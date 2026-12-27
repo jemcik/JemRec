@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.text.capitals
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LookFonts
 import com.jemcik.jemrec.ui.theme.MultitrackColors
@@ -255,12 +256,13 @@ private fun MultiTabs(state: UiState, c: MultitrackColors, modifier: Modifier = 
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        tabLabel(tab).uppercase(),
+                        capitals(tabLabel(tab)),
                         fontFamily = LookFonts.mono,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                         letterSpacing = 0.14.em,
                         color = if (on) c.text else c.muted,
                         maxLines = 1,
+                        softWrap = false,
                         autoSize = oneLineAutoSize(min = 9.dp, max = 13.sp),
                         // Shrinks before the number is pushed off the tab.
                         modifier = Modifier.weight(1f, fill = false),

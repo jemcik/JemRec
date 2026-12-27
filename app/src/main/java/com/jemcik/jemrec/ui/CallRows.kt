@@ -33,6 +33,7 @@ import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.minutesSeconds
+import com.jemcik.jemrec.text.dotted
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
@@ -115,8 +116,7 @@ private fun outcomeMark(call: CallHistory.Call): ImageVector? = when (call.statu
 /** What became of the call, in a few words, with how long it was where it
  *  connected: "3:12 · Recording was off". */
 internal fun outcomeWords(call: CallHistory.Call): String =
-    listOfNotNull(callLength(call.seconds).takeIf { call.status != Status.NOT_CONNECTED }, statusWords(call))
-        .joinToString(" · ")
+    dotted(listOfNotNull(callLength(call.seconds).takeIf { call.status != Status.NOT_CONNECTED }, statusWords(call)))
 
 /** What became of a call with no recording, in a few words. */
 private fun statusWords(call: CallHistory.Call): String = when (call.status) {

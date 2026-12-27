@@ -77,7 +77,7 @@
     <string name="header_memo_pair">タップしてペア設定をやり直す</string>
     <string name="header_memo_start_again">タップして録音機能を起動</string>
     <string name="header_memo_notifications">タップして通知をオンに</string>
-    <string name="header_memo_battery">バッテリー{restricted} · タップして変更</string>
+    <string name="header_memo_battery">バッテリー{restricted} · 変更する</string>
     <string name="header_memo_choose_calls">録音する通話なし · タップして選択</string>
     <string name="header_memo_automatic">自動録音</string>
     <string name="header_memo_asks">通話ごとに確認</string>

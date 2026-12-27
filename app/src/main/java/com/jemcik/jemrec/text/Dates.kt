@@ -9,7 +9,8 @@ import java.util.TimeZone
 
 /**
  * The times and dates JemRec shows, in the language its text is in: "16:02",
- * "23 Dec", "23 Dec, 16:02".
+ * "23 Dec", "23 Dec, 16:02". Always of 24 hours; what stands between the hour
+ * and the minutes is the language's own ("16.02" in Indonesian).
  *
  * Its own language, not the phone's: until 1.25 they were English always, as
  * the phone's had put a month in another language among English words, and
@@ -41,9 +42,9 @@ internal object Dates {
      *  has changed: rows compose three times a second while a recording
      *  plays, and a SimpleDateFormat is not cheap to build - nor safe to share
      *  across threads. */
-    private class Formats(val zone: TimeZone, val language: String, val dayPattern: String) {
+    private class Formats(val zone: TimeZone, val language: String, val dayPattern: String, val timePattern: String) {
         private val locale = Locale.forLanguageTag(language)
-        val time = SimpleDateFormat("HH:mm", locale).apply { timeZone = zone }
+        val time = SimpleDateFormat(timePattern, locale).apply { timeZone = zone }
         val day = SimpleDateFormat(dayPattern, locale).apply { timeZone = zone }
     }
 
@@ -54,7 +55,9 @@ internal object Dates {
         val zone = TimeZone.getDefault()
         val language = Words.language
         val dayPattern = words(R.string.date_day)
-        return formats.get()?.takeIf { it.zone.id == zone.id && it.language == language && it.dayPattern == dayPattern }
-            ?: Formats(zone, language, dayPattern).also(formats::set)
+        val timePattern = words(R.string.date_time)
+        return formats.get()?.takeIf {
+            it.zone.id == zone.id && it.language == language && it.dayPattern == dayPattern && it.timePattern == timePattern
+        } ?: Formats(zone, language, dayPattern, timePattern).also(formats::set)
     }
 }

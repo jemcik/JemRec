@@ -369,11 +369,11 @@ fun HomeScreen(
                             // One line in the bar's fixed height, as an app
                             // bar's title is: at 200% text it wrapped and
                             // was cut off (Android 14's guide asks for 200%).
-                            // Shrunk before it is cut: the count comes last
-                            // in some languages (Ukrainian, 1.25).
+                            // Shrunk, and never cut: the count comes last in
+                            // some languages (Ukrainian, 1.25).
                             autoSize = oneLineAutoSize(min = 13.dp, max = MaterialTheme.typography.titleMedium.fontSize),
                             maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            softWrap = false,
                             modifier = Modifier.weight(1f),
                         )
                         // Tri-state rather than a guessed "select all" glyph:

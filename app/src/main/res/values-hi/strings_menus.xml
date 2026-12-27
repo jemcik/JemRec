@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">वॉयरलेस डीबगिंग</string>
+    <string name="menu_usb_debugging">यूएसबी डीबग करना</string>
+    <string name="menu_developer_options">डेवलपर के लिए सेटिंग और टूल</string>
+    <string name="menu_pair_with_code">जोड़ने का कोड इस्तेमाल करके, डिवाइस जोड़ें</string>
+    <string name="menu_default_usb">यूएसबी का डिफ़ॉल्ट कॉन्फ़िगरेशन</string>
+    <string name="menu_no_data_transfer">डेटा ट्रांसफ़र करने के लिए न करें</string>
+    <string name="menu_file_transfer">फ़ाइल ट्रांसफ़र करना</string>
+    <string name="menu_usb_tethering">यूएसबी टेदरिंग</string>
+    <string name="menu_webcam">वेबकैम</string>
+    <string name="menu_adb_timeout">adb अनुमतियों के लिए टाइम आउट बंद करें</string>
+    <string name="menu_system">सिस्टम</string>
+    <string name="menu_app_info">ऐप्लिकेशन की जानकारी</string>
+    <string name="menu_build_number">बिल्ड नंबर</string>
+    <string name="menu_about_phone">फ़ोन के बारे में जानकारी</string>
+    <string name="menu_permissions">अनुमतियां</string>
+    <string name="menu_restricted">पाबंदी लगी है</string>
+    <string name="menu_do_not_disturb">परेशान न करें</string>
+</resources>

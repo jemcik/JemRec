@@ -42,6 +42,24 @@ class TextInCodeTest {
         assertEquals("Text in the code, which no translation reaches: move it to res/values", emptyList<String>(), left)
     }
 
+    /** What is put in capitals or small letters as English does it, and is no
+     *  text for the user: a country's code, a menu's token, a tag's name, a
+     *  phone's maker, what the log or a report says, a name's colour. */
+    private val casedAsEnglish = setOf(
+        "PhoneNumbers.kt", "Menu.kt", "RecordingTags.kt", "DeviceSkin.kt", "DebugNotificationCleaner.kt",
+        "SaveHold.kt", "AdbdFinder.kt", "SetupReport.kt", "CallerColours.kt",
+        // capitals() and capitalFirst() themselves.
+        "Words.kt",
+    )
+
+    /** A text's capitals are its language's: Turkish "i" is "İ", and
+     *  uppercase() makes it "I" everywhere. */
+    @Test fun capitalsAreTheLanguagesOwn() {
+        val cased = Regex("""(?:\.|::)(?:uppercase|lowercase|titlecase|capitalize|toUpperCase|toLowerCase)(?:Char)?\b""")
+        val here = Repo.appFiles().filter { (_, code) -> cased.containsMatchIn(code) }.map { it.first }.toSet()
+        assertEquals("Not capitals() or capitalFirst()", casedAsEnglish.sorted(), here.sorted())
+    }
+
     /** Two texts put side by side in the code: with a space, a comma. */
     private val glued = listOf(
         """[\w)}]\s*\+\s*"[ ,;:.]+"\s*\+\s*\w""",

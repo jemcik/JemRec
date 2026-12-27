@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Home: its tabs, header buttons and list. A tab's name is also drawn in capitals. -->
+    <string name="home_open_settings">Ayarlar</string>
+    <string name="home_record_switch">Aramaları kaydet</string>
+    <string name="home_tab_recordings">Kayıtlar</string>
+    <string name="home_tab_calls">Aramalar</string>
+    <plurals name="list_recordings">
+        <item quantity="one">%1$s kayıt</item>
+        <item quantity="other">%1$s kayıt</item>
+    </plurals>
+    <plurals name="list_calls">
+        <item quantity="one">%1$s arama</item>
+        <item quantity="other">%1$s arama</item>
+    </plurals>
+    <string name="home_delete_one_title">Bu kayıt silinsin mi?</string>
+    <plurals name="home_delete_many_title">
+        <item quantity="one">%1$s kayıt silinsin mi?</item>
+        <item quantity="other">%1$s kayıt silinsin mi?</item>
+    </plurals>
+    <string name="home_delete_one_text">Kayıt, JemRec ayarlarındaki “Son silinenler” bölümüne taşınır. %1$s gün içinde geri yükleyebilirsiniz.</string>
+    <string name="home_delete_many_text">Seçtiğiniz %1$s kaydın tümü JemRec ayarlarındaki “Son silinenler” bölümüne taşınır. %2$s gün içinde geri yükleyebilirsiniz.</string>
+    <string name="home_delete_yes">Sil</string>
+    <string name="home_cancel">İptal</string>
+    <string name="home_who_called_title">Kimin aradığını göster</string>
+    <string name="home_who_called_text">JemRec her kaydın yanında kişinin adını ve fotoğrafını, kişilerinizde yoksa numarasını gösterebilir. Bunun için iki izin gerekir: ad için arama geçmişinizi, fotoğraf için kişilerinizi okuma izni. Arama geçmişi sayesinde JemRec, kaydedilmeyen bir arama olursa size haber de verebilir.\n\nBaşka hiçbir şey değişmez. İzinlerden birini veya ikisini de vermeyebilirsiniz.</string>
+    <string name="home_who_called_allow">İzin ver</string>
+    <string name="home_select_cancel">Seçimi iptal et</string>
+    <string name="home_select_title">Kayıt seçin</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$s kayıt seçildi</item>
+        <item quantity="other">%1$s kayıt seçildi</item>
+    </plurals>
+    <string name="home_select_all">Tümünü seç</string>
+    <string name="home_keep_stop_selected">Seçilenleri saklamayı bırak</string>
+    <string name="home_keep_selected">Seçilenleri sakla</string>
+    <string name="home_delete_selected">Seçilenleri sil</string>
+    <string name="home_empty_title">Henüz kayıt yok</string>
+    <string name="home_empty_before">JemRec bu telefona daha önce de yüklenmişse o zaman kaydettiği aramalar hâlâ telefonda duruyor.</string>
+    <string name="home_empty_allow">İzin ver</string>
+    <string name="home_no_match_messages">Seçtiğiniz filtrelere uyan mesaj yok.</string>
+    <string name="home_no_match_kept">Seçtiğiniz filtrelere uyan, saklanan kayıt yok.</string>
+    <string name="home_no_match_starred">Favori kişilerinizin kayıtları arasında seçtiğiniz filtrelere uyan yok.</string>
+    <string name="home_no_match">Yazdığınız metne veya filtreye uyan kayıt yok.</string>
+    <string name="home_select_tip">Kayıt seçmek için fotoğrafa dokunun veya satırı basılı tutun</string>
+
+    <!-- Home's card when JemRec's notifications are off. "Record this call?" is the notification's own title, "Recording problems" a category of JemRec's notifications, Ask first a mode in Settings: named as they are named there. -->
+    <string name="home_notify_off_title">Bildirimler kapalı</string>
+    <string name="home_notify_off_nothing">JemRec size hiçbir şey bildiremiyor. Bir sorun yüzünden dursa bile haberiniz olmaz.</string>
+    <string name="home_notify_off_ask">“Otomatik kayıt” kapalıyken JemRec, her aramayı kaydetmeden önce bildirimle sorar. Bildirimleri kapalı olduğu için soramıyor ve hiçbir arama kaydedilmiyor. Kaydı durduran bir sorun çıkarsa onu da bildiremez.</string>
+    <string name="home_notify_off_ask_button">JemRec, arama ekranındaki düğmesiyle sormaya devam ediyor ama size hiçbir şey bildiremiyor: ne bir aramanın kaydedildiğini ne de kaydı durduran bir sorunu.</string>
+    <string name="home_notify_off_auto">JemRec aramalarınızı kaydetmeye devam ediyor ama size hiçbir şey bildiremiyor: ne bir aramanın kaydedildiğini ne de kaydı durduran bir sorunu.</string>
+    <string name="home_notify_ask_off_title">JemRec kaydetmeden önce soramıyor</string>
+    <string name="home_notify_ask_off_text">“Bu arama kaydedilsin mi?” sorusu bildirim olarak gelir. Bu bildirim Android ayarlarında kapalı olduğu için hiçbir arama kaydedilmiyor.</string>
+    <string name="home_notify_ask_quiet_title">Kayıt sorusu ekranda görünmüyor</string>
+    <string name="home_notify_ask_quiet_text">“Bu arama kaydedilsin mi?” sorusu, Android ayarlarında açılır bildirim olarak gösterilmeyecek şekilde ayarlı. Görüşme sırasında yalnızca bildirim panelinde bekler ve kolayca gözden kaçar. Soruyu yanıtlamazsanız arama kaydedilmez.</string>
+    <string name="home_notify_ask_brief_title">Kayıt sorusu ekranda kalmıyor</string>
+    <string name="home_notify_ask_brief_text">JemRec’in tam ekran bildirimleri Android ayarlarında kapalı. Bu yüzden “Bu arama kaydedilsin mi?” sorusu görüşme sırasında siz yanıtlayana kadar değil, yalnızca bir dakika ekranda kalır. Sonra bildirim panelinde bekler ve kolayca gözden kaçar.</string>
+    <string name="home_notify_problems_title">Sorun uyarıları kapalı</string>
+    <string name="home_notify_problems_text">Bir arama kaydedilmezse veya bir sorun kaydı durdurursa JemRec bunu size bildiremez: “Kayıt sorunları” bildirimleri Android ayarlarında kapalı.</string>
+    <string name="home_notify_turn_on">Aç</string>
+    <string name="home_battery_open">{app_info}</string>
+    <string name="home_folder_lost_title">Kayıt klasörünüze erişilemiyor</string>
+    <string name="home_folder_lost_named">JemRec, seçtiğiniz “%1$s” klasörüne artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Klasörü yeniden seçene kadar yeni kayıtlar varsayılan Recordings klasörüne kaydedilir, seçtiğiniz klasördeki kayıtlar ise burada görünmez.</string>
+    <string name="home_folder_lost_text">JemRec, seçtiğiniz klasöre artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Klasörü yeniden seçene kadar yeni kayıtlar varsayılan Recordings klasörüne kaydedilir, seçtiğiniz klasördeki kayıtlar ise burada görünmez.</string>
+    <string name="home_folder_lost_honor">Honor’un Telefon uygulaması yalnızca Sounds/CallRecord klasöründeki kayıtları oynatır.</string>
+    <string name="home_folder_lost_choose">Yeniden seç</string>
+    <string name="home_folder_lost_standard">Varsayılan klasörü kullan</string>
+
+    <!-- The header in words, for Memo and for a screen reader. Memo's lines are short: the header is narrow. -->
+    <string name="header_memo_ready">Kayda hazır</string>
+    <string name="header_memo_starting">Başlatılıyor…</string>
+    <string name="header_memo_checking">Kontrol ediliyor…</string>
+    <string name="header_memo_off">Kapalı</string>
+    <string name="header_memo_cannot">Kayıt yapılamıyor</string>
+    <string name="header_memo_switch_on">Kayıt için düğmeye dokunun</string>
+    <string name="header_memo_needs_wifi">Açmak için Wi-Fi gerekli</string>
+    <string name="header_memo_allow_wifi">Bu ağda hata ayıklamaya izin verin</string>
+    <string name="header_memo_join_wifi">Kayıt için bir Wi-Fi ağına bağlanın</string>
+    <string name="header_memo_pair">Yeniden eşlemek için dokunun</string>
+    <string name="header_memo_start_again">Yeniden başlatmak için dokunun</string>
+    <string name="header_memo_notifications">Bildirimleri açmak için dokunun</string>
+    <string name="header_memo_battery">Pil: {restricted} · izin için dokunun</string>
+    <string name="header_memo_choose_calls">Kaydedilecek aramaları seçin</string>
+    <string name="header_memo_automatic">Otomatik</string>
+    <string name="header_memo_asks">Önce sorar</string>
+    <string name="header_memo_messages_only">Yalnızca mesajlar</string>
+    <string name="header_memo_messengers_only">Sadece uygulama</string>
+    <string name="header_memo_asks_messengers">Yalnızca uygulamalar, sorar</string>
+    <string name="header_memo_answering_on">Telesekreter açık</string>
+    <string name="header_memo_messengers_on">Uygulamalardaki aramalar kaydedilir</string>
+    <string name="header_memo_auto_delete">Kayıtlar %1$s sonra otomatik silinir</string>
+
+    <!-- Deck's header: a tape deck's display and buttons, in capitals, very narrow. Keep each as short as the English. -->
+    <string name="header_deck_ready">KAYDA HAZIR</string>
+    <string name="header_deck_starting">BAŞLIYOR</string>
+    <string name="header_deck_checking">KONTROL</string>
+    <string name="header_deck_off">KAPALI</string>
+    <string name="header_deck_cannot">KAYDEDEMİYOR</string>
+    <string name="header_deck_switch_on">KAYIT İÇİN REC TUŞUNA BASIN</string>
+    <string name="header_deck_needs_wifi">AÇMAK İÇİN WI-FI GEREKLİ</string>
+    <string name="header_deck_allow_wifi">HATA AYIKLAMAYA İZİN VERİN</string>
+    <string name="header_deck_join_wifi">WI-FI’A BAĞLANINCA DEVAM EDER</string>
+    <string name="header_deck_pair">YENİDEN EŞLEMEK İÇİN DOKUNUN</string>
+    <string name="header_deck_start_again">YENİDEN BAŞLATMAK İÇİN DOKUNUN</string>
+    <string name="header_deck_notifications">BİLDİRİMLERE İZİN VERİN</string>
+    <string name="header_deck_battery">ARKA PLAN İZNİ İÇİN DOKUNUN</string>
+    <string name="header_deck_choose_calls">KAYDEDİLECEK ARAMALARI SEÇİN</string>
+
+    <!-- Multitrack's header: a studio recorder's, in capitals, narrow. Armed: ready to record as soon as there is something to. -->
+    <string name="header_multi_switch_on">ARAMA KAYDI İÇİN DÜĞMEYE BASIN</string>
+    <string name="header_multi_needs_wifi">AÇMAK İÇİN WI-FI GEREKLİ</string>
+    <string name="header_multi_allow_wifi">HATA AYIKLAMAYA İZİN VERİN</string>
+    <string name="header_multi_join_wifi">WI-FI’A BAĞLANINCA DEVAM EDER</string>
+    <string name="header_multi_pair">YENİDEN EŞLEMEK İÇİN DOKUNUN</string>
+    <string name="header_multi_start_again">YENİDEN BAŞLATMAK İÇİN DOKUNUN</string>
+    <string name="header_multi_notifications">BİLDİRİMLERE İZİN VERİN</string>
+    <string name="header_multi_battery">ARKA PLAN İZNİ İÇİN DOKUNUN</string>
+    <string name="header_multi_choose_calls">KAYDEDİLECEK ARAMALARI SEÇİN</string>
+    <string name="header_multi_ready">HAZIR</string>
+    <string name="header_multi_starting">BAŞLIYOR</string>
+    <string name="header_multi_checking">KONTROL</string>
+    <string name="header_multi_off">KAPALI</string>
+    <string name="header_multi_no_calls">SEÇİM YOK</string>
+    <string name="header_multi_cannot_ask">SORAMIYOR</string>
+    <string name="header_multi_no_link">ÇALIŞMIYOR</string>
+
+    <!-- The header's marks: tiny labels, in capitals, on a display or beside a light. At most seven letters, with "only" or a time nine: they stand in a slot of Settings too. -->
+    <string name="header_mark_auto">OTO</string>
+    <string name="header_mark_ask">SORAR</string>
+    <string name="header_mark_answering_only">SADECE MESAJ</string>
+    <string name="header_mark_answering">MESAJ</string>
+    <string name="header_mark_messengers_only">SADECE UYG</string>
+    <string name="header_mark_messengers">UYG</string>
+    <string name="header_mark_delete_after">%1$s</string>
+    <string name="header_mark_delete">SİL</string>
+    <string name="header_mark_months">6 AY</string>
+    <string name="header_mark_year">1 YIL</string>
+    <string name="header_mark_days">%1$s GÜN</string>
+    <string name="header_short_months">6 ay</string>
+    <string name="header_short_year">1 yıl</string>
+    <string name="header_short_days">%1$s gün</string>
+    <string name="header_months">6 ay</string>
+    <string name="header_year">1 yıl</string>
+    <plurals name="header_days">
+        <item quantity="one">%1$s gün</item>
+        <item quantity="other">%1$s gün</item>
+    </plurals>
+
+    <!-- What a tap on the header's line does, read out: "double-tap to ...". -->
+    <string name="header_tap_allow_wifi">Bu Wi-Fi ağında hata ayıklamaya izin ver</string>
+    <string name="header_tap_pair">Yeniden eşle</string>
+    <string name="header_tap_start_again">Kaydediciyi yeniden başlat</string>
+    <string name="header_tap_notifications">Bildirimleri aç</string>
+    <string name="header_tap_battery">“{app_info}” sayfasını aç</string>
+    <string name="header_tap_choose_calls">Kaydedilecek aramaları seç</string>
+
+    <!-- The whole header as a screen reader reads it: one of these, then what is on. -->
+    <string name="header_say_off_needs_wifi">JemRec ve hata ayıklama kapalı. Aramalar kaydedilmiyor. JemRec’i açmak için Wi-Fi gerekli.</string>
+    <string name="header_say_off_debugging">JemRec ve hata ayıklama kapalı. Aramalar kaydedilmiyor.</string>
+    <string name="header_say_off">JemRec kapalı. Aramalar kaydedilmiyor.</string>
+    <string name="header_say_starting">JemRec başlatılıyor.</string>
+    <string name="header_say_checking">Kontrol ediliyor.</string>
+    <string name="header_say_auto">Kayda hazır. Aramalar otomatik olarak kaydedilir.</string>
+    <string name="header_say_asks">Kayda hazır. JemRec her aramayı kaydetmeden önce sorar.</string>
+    <string name="header_say_messages">Mesaj almaya hazır. Aramalar kaydedilmiyor.</string>
+    <string name="header_say_messengers_auto">Kayda hazır. Yalnızca uygulamalardaki aramalar otomatik olarak kaydedilir.</string>
+    <string name="header_say_messengers_ask">Kayda hazır. JemRec yalnızca uygulamalardaki aramaları kaydeder ve her birinden önce sorar.</string>
+    <string name="header_say_choose_calls">Kayıt yapılamıyor. Telefon aramalarının da uygulamalardaki aramaların da kaydı kapalı.</string>
+    <string name="header_say_allow_wifi">Kayıt yapılamıyor. Bu Wi-Fi ağında hata ayıklamaya izin verilmemiş.</string>
+    <string name="header_say_pair">Kayıt yapılamıyor. JemRec “{wireless_debugging}” ile bağlanamıyor; yeniden eşleyin.</string>
+    <string name="header_say_start_again">Kayıt yapılamıyor. Kaydedici başlamadı; yeniden başlatın.</string>
+    <string name="header_say_notifications">Kayıt yapılamıyor. JemRec kaydetmeden önce bildirimle sorar ama bildirimleri kapalı.</string>
+    <string name="header_say_battery">Kayıt yapılamıyor. Pil kullanımı “{restricted}” olduğu için JemRec kaydetmeden önce soramıyor.</string>
+    <string name="header_say_join_wifi">Kayıt yapılamıyor. Herhangi bir Wi-Fi ağına bağlanın; kayıt kendiliğinden devam eder.</string>
+    <string name="header_say_answering_on">Telesekreter açık.</string>
+    <string name="header_say_messengers_on">Uygulamalardaki aramaların kaydı açık.</string>
+    <string name="header_say_delete_on">Kayıtları %1$s sonra otomatik silme açık.</string>
+    <string name="header_say_all_on">%1$s açık.</string>
+    <string name="header_say_answering">telesekreter</string>
+    <string name="header_say_messengers">uygulamalardaki aramaların kaydı</string>
+    <string name="header_say_delete">kayıtları %1$s sonra otomatik silme</string>
+
+    <!-- The screens' titles, in the bar at the top. Deck and Multitrack draw them in capitals. -->
+    <string name="title_whose_calls">Kimlerin aramaları</string>
+    <string name="title_messenger_calls">Uygulamalardaki aramalar</string>
+    <string name="title_diagnostics">Tanılama</string>
+    <string name="title_answering_machine">Telesekreter</string>
+    <string name="title_recently_deleted">Son silinenler</string>
+    <string name="title_theme">Tema</string>
+    <string name="title_when_off">JemRec kapalıyken</string>
+    <string name="title_settings_file">Dışa veya içe aktar</string>
+    <string name="title_settings">Ayarlar</string>
+
+    <!-- Snackbars on home and in the lists. -->
+    <string name="list_folder_unreachable">JemRec bu kaydın bulunduğu klasöre erişemedi</string>
+    <string name="list_recording_gone">bu kayıt artık yok</string>
+    <string name="pick_no_app_folder">Bu telefonda klasör seçmek için bir uygulama yok.</string>
+    <string name="pick_no_app_contact">Bu telefonda kişi seçmek için bir uygulama yok.</string>
+    <string name="pick_no_app_file">Bu telefonda dosya seçmek için bir uygulama yok.</string>
+    <string name="pick_no_app_place">Bu telefonda dosyanın kaydedileceği yeri seçmek için bir uygulama yok.</string>
+    <string name="list_cannot_play">bu kayıt oynatılamadı</string>
+    <string name="list_not_during_call">görüşme sırasında kayıt oynatılamaz</string>
+    <string name="list_not_during_greeting">karşılama mesajınız kaydedilirken kayıt oynatılamaz</string>
+    <string name="list_cannot_prepare_share">bu kayıt paylaşıma hazırlanamadı</string>
+    <string name="list_share_title">Kaydı paylaş</string>
+    <string name="list_cannot_share">bu kayıt paylaşılamadı</string>
+
+    <!-- The sheet that asks in which format to share a recording. -->
+    <string name="share_title">Paylaşım biçimi</string>
+    <string name="share_m4a_text">Önce dönüştürülür. iPhone, Mac ve Windows dahil her cihazda oynatılır</string>
+    <string name="share_m4a">Her cihaz için (.m4a)</string>
+    <string name="share_ogg_text">Dönüştürülmez, dosyası daha küçüktür. Android ve bilgisayar için en iyisi</string>
+    <string name="share_ogg">Orijinal (.ogg)</string>
+    <string name="share_cancel">İptal</string>
+    <string name="share_converting">.m4a biçimine dönüştürülüyor…</string>
+
+    <!-- A row in the lists. -->
+    <string name="row_play_action">Oynat</string>
+    <string name="row_selected">Seçili</string>
+    <string name="row_not_selected">Seçili değil</string>
+    <string name="row_deselect">Seçimi kaldır</string>
+    <string name="row_select">Seç</string>
+    <string name="row_start_selecting">Seçmeye başla</string>
+    <string name="row_favourite">Favori kişi</string>
+    <string name="row_part">Parça %1$s / %2$s</string>
+    <string name="row_phone_call">Telefon araması</string>
+    <string name="row_message">Mesaj</string>
+    <string name="row_kept">Saklanıyor. Saklamayı bırakmak için dokunun</string>
+    <string name="row_keep">Sakla: otomatik silinmez</string>
+    <string name="row_share">Paylaş</string>
+    <string name="row_on_earpiece">Ses ahizeden geliyor. Hoparlöre geçmek için dokunun</string>
+    <string name="row_on_speaker">Ses hoparlörden geliyor. Ahizeye geçmek için dokunun</string>
+    <string name="row_collapse">Oynatıcıyı daralt</string>
+    <string name="row_play">Oynat</string>
+    <string name="row_pause">Duraklat</string>
+    <string name="row_position">Kayıttaki konum</string>
+    <string name="row_position_value">%1$s, toplam %2$s</string>
+    <string name="row_unknown_caller">Bilinmeyen arayan</string>
+    <string name="list_loading">Yükleniyor</string>
+    <string name="list_no_matches">Sonuç yok</string>
+    <string name="row_incoming">Gelen arama</string>
+    <string name="row_outgoing">Giden arama</string>
+
+    <!-- The headings over the days of a list. Deck and Multitrack draw them in capitals. -->
+    <string name="day_today">Bugün</string>
+    <string name="day_yesterday">Dün</string>
+    <string name="day_earlier">Daha önce</string>
+    <string name="day_other">Diğer kayıtlar</string>
+    <plurals name="list_multi_calls">
+        <item quantity="one">%1$s ARAMA</item>
+        <item quantity="other">%1$s ARAMA</item>
+    </plurals>
+    <plurals name="list_multi_clips">
+        <item quantity="one">%1$s KAYIT</item>
+        <item quantity="other">%1$s KAYIT</item>
+    </plurals>
+
+    <!-- The filters over the lists. The words are drawn on chips on the side panel, and in the line that says what narrows a list. -->
+    <string name="filter_search">Listede ara</string>
+    <string name="filter_favourites">Favoriler</string>
+    <string name="filter_phone">Telefon</string>
+    <string name="filter_kept">Sakladıklarınız</string>
+    <string name="filter_messages">Mesajlar</string>
+    <string name="filter_not_recorded">Kaydedilmeyenler</string>
+    <string name="filter_quoted">“%1$s”</string>
+    <string name="filter_shown">%1$s / %2$s</string>
+
+    <!-- The same filters as icons, read out. -->
+    <string name="filter_say_favourites">Yalnızca favori kişilerle yapılan aramalar</string>
+    <string name="filter_say_kept_calls">Yalnızca kaydını sakladığınız aramalar</string>
+    <string name="filter_say_kept">Yalnızca sakladığınız kayıtlar</string>
+    <string name="filter_say_messages">Yalnızca mesajlar</string>
+    <string name="filter_say_not_recorded">Yalnızca kaydedilmeyen aramalar</string>
+    <string name="filter_say_search_calls">Arama listesinde ara</string>
+    <string name="filter_say_search_recordings">Kayıtlarda ara</string>
+    <string name="filter_show_all">Tümünü göster</string>
+    <string name="filter_search_hint">Ad veya numarayla ara</string>
+    <string name="filter_say_phone">Yalnızca telefon aramaları</string>
+    <string name="filter_say_app">Yalnızca %1$s aramaları</string>
+    <string name="filter_clear">Metni temizle</string>
+
+    <!-- The Calls tab: what became of each call, a few words under the caller's name. -->
+    <string name="call_hung_up">Karşılama mesajı çalarken kapattı</string>
+    <string name="call_hung_up_by_you">Karşılama mesajı çalarken siz kapattınız</string>
+    <string name="call_greeting_failed">Karşılama mesajı dinletilemedi</string>
+    <string name="call_test">Telesekreter testi</string>
+    <string name="call_in_trash">“Son silinenler” bölümünde</string>
+    <string name="call_deleted">Kayıt silindi</string>
+    <string name="call_out_of_reach">Kayda erişilemiyor</string>
+    <string name="call_left_out">Ayarlarınız gereği kaydedilmedi</string>
+    <string name="call_too_short">Çok kısa</string>
+    <string name="call_pending">Kaydedildi, dosyası henüz yok</string>
+    <string name="call_recording_off">Kayıt kapalıydı</string>
+    <string name="call_phone_calls_off">Telefon aramalarının kaydı kapalıydı</string>
+    <string name="call_ask_first">Soruldu, kaydedilmedi</string>
+    <string name="call_not_recorded">Kaydedilmedi</string>
+    <string name="call_no_recording">Kayıt yok</string>
+    <string name="call_incoming">Gelen</string>
+    <string name="call_no_answer">Yanıt yok</string>
+    <string name="call_outgoing">Giden</string>
+    <string name="call_missed">Cevapsız</string>
+    <string name="call_declined">Reddedildi</string>
+    <string name="call_blocked">Engellendi</string>
+    <string name="call_voicemail">Sesli mesaj</string>
+    <string name="call_elsewhere">Başka cihazda yanıtlandı</string>
+    <string name="calls_tab_title">Tüm aramalarınızı burada görün</string>
+    <string name="calls_tab_text">Bu sekmede telefonunuzun arama geçmişi görünür. Her aramanın yanında kaydı, kaydedilmediyse nedeni yer alır. Bunun için arama geçmişinizi, adlar ve fotoğraflar için de kişilerinizi okuma izni gerekir. Hiçbir bilgi telefonunuzdan dışarı çıkmaz.</string>
+    <string name="calls_tab_allow">İzin ver</string>
+    <string name="calls_tab_empty">Arama geçmişinde henüz arama yok.</string>
+    <string name="calls_no_match_unrecorded">Kaydedilmeyen aramalar arasında seçtiğiniz filtrelere uyan yok.</string>
+    <string name="calls_no_match_messages">Seçtiğiniz filtrelere uyan mesaj yok.</string>
+    <string name="calls_no_match_kept">Kaydı saklanan aramalar arasında seçtiğiniz filtrelere uyan yok.</string>
+    <string name="calls_no_match_favourites">Favori kişilerinizle yaptığınız aramalar arasında seçtiğiniz filtrelere uyan yok.</string>
+    <string name="calls_no_match">Yazdığınız metne uyan arama yok.</string>
+
+    <!-- The button over a call, and the question it stands in for. -->
+    <string name="pill_say_record">Bu aramayı kaydet</string>
+    <string name="pill_record">Kaydet</string>
+    <string name="pill_not_now">Şimdi değil</string>
+    <string name="pill_recording">Kaydediliyor</string>
+    <string name="pill_starting">Başlıyor</string>
+    <string name="ask_dialog_title">Bu arama kaydedilsin mi?</string>
+    <string name="ask_dialog_yes">Kaydet</string>
+    <string name="ask_dialog_no">Şimdi değil</string>
+
+    <!-- The Quick Settings tile: a second line under "JemRec", and what is read out. -->
+    <string name="tile_on">Arama kaydı açık</string>
+    <string name="tile_off_debugging">Kapalı, hata ayıklama da</string>
+    <string name="tile_off">Kapalı</string>
+    <string name="tile_say_on">JemRec, arama kaydı açık</string>
+    <string name="tile_say_off_debugging">JemRec kapalı, hata ayıklama da kapalı</string>
+    <string name="tile_say_off">JemRec kapalı</string>
+
+    <!-- Recently deleted. -->
+    <string name="trash_could_not_restore">%1$s geri yüklenemedi: %2$s</string>
+    <string name="trash_restored">%1$s kayıt geri yüklendi</string>
+    <string name="trash_deleted_for_good">%1$s kayıt kalıcı olarak silindi</string>
+    <string name="trash_could_not">%1$s kayıtta işlem yapılamadı</string>
+    <string name="trash_asking">%1$s kayıt için Android onayınızı isteyecek</string>
+    <string name="trash_moved">%1$s kayıt “Son silinenler” bölümüne taşındı</string>
+    <string name="trash_could_not_move">%1$s kayıt taşınamadı</string>
+    <string name="trash_empty">Burada kayıt yok. Silinen kayıtlar burada %1$s gün bekler ve bu süre içinde geri yüklenebilir.</string>
+    <string name="trash_text">Buradaki her kayıt, silindikten %1$s gün sonra kalıcı olarak silinir. O zamana kadar “Geri yükle” düğmesiyle kaydı listeye geri getirebilirsiniz.</string>
+    <string name="trash_restore_all">Tümünü geri yükle</string>
+    <string name="trash_delete_all">Tümünü sil</string>
+    <string name="trash_restore">Geri yükle</string>
+    <string name="trash_ask_one">Kayıt kalıcı olarak silinsin mi?</string>
+    <plurals name="trash_ask_many">
+        <item quantity="one">%1$s kaydın tümü kalıcı olarak silinsin mi?</item>
+        <item quantity="other">%1$s kaydın tümü kalıcı olarak silinsin mi?</item>
+    </plurals>
+    <string name="trash_ask_one_text">“Son silinenler” bölümündeki kayıt şimdi silinir ve bir daha geri yüklenemez.</string>
+    <plurals name="trash_ask_many_text">
+        <item quantity="one">“Son silinenler” bölümündeki %1$s kaydın tümü şimdi silinir ve bir daha geri yüklenemez.</item>
+        <item quantity="other">“Son silinenler” bölümündeki %1$s kaydın tümü şimdi silinir ve bir daha geri yüklenemez.</item>
+    </plurals>
+    <string name="trash_ask_yes">Kalıcı olarak sil</string>
+    <string name="trash_ask_cancel">İptal</string>
+    <string name="trash_goes_today">bugün\u00A0silinir</string>
+    <string name="trash_goes_tomorrow">yarın\u00A0silinir</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">%1$s\u00A0gün\u00A0kaldı</item>
+        <item quantity="other">%1$s\u00A0gün\u00A0kaldı</item>
+    </plurals>
+</resources>

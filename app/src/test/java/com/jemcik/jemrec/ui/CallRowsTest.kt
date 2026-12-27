@@ -53,7 +53,7 @@ class CallRowsTest {
      *  it may be there still (1.19.1). */
     @Test fun aRecordingOutOfReachIsNotSaidToBeDeleted() {
         assertEquals(
-            "3:12 · Recording out of reach",
+            "3:12\u00A0· Recording out of reach",
             outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.OUT_OF_REACH)),
         )
     }
@@ -63,7 +63,7 @@ class CallRowsTest {
         try {
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
             assertEquals("1:05", clock(65_000))
-            assertEquals("3:12 · Recording was off", outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.RECORDING_OFF)))
+            assertEquals("3:12\u00A0· Recording was off", outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.RECORDING_OFF)))
         } finally {
             java.util.Locale.setDefault(before)
         }

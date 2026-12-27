@@ -96,6 +96,7 @@
 
     <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
     <string name="setup_step_developer_under">Toque em “%1$s” abaixo e busque “{developer_options}”. Costuma ficar em “%2$s”.</string>
+    <string name="setup_step_developer_under_either">Toque em “%1$s” abaixo e busque “{developer_options}”. Costuma ficar em “%2$s” ou “%3$s”.</string>
     <string name="setup_step_developer_top">Toque em “%1$s” abaixo e busque “{developer_options}”. Costuma ficar na lista principal das configurações.</string>
     <string name="setup_step_developer_missing">Não encontrou? Primeiro é preciso ativar esse menu: abra “{about_phone}” e toque em “{build_number}” sete vezes.</string>
     <string name="setup_step_both_off">Ative “{usb_debugging}” e “{wireless_debugging}”: as duas opções, em qualquer ordem. Não precisa de cabo.</string>
@@ -241,7 +242,8 @@
     <string name="phone_menu_usb_debugging_security">Depuração USB (Configurações de segurança)</string>
     <string name="phone_menu_os_version">Versão do SO</string>
     <string name="phone_menu_startup_manager">Inicialização automática</string>
-    <string name="phone_menu_additional_oppo">Sistema e atualizações</string>
+    <string name="phone_menu_system_updates_oppo">Sistema e atualizações</string>
+    <string name="phone_menu_additional_oppo">Configurações adicionais</string>
     <string name="phone_menu_system_optimization">Disable system optimization</string>
     <string name="phone_menu_disable_monitoring">Disable permission monitoring</string>
     <string name="phone_menu_monitoring">Permission monitoring</string>

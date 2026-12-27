@@ -174,6 +174,24 @@ fun gap(): String = words(R.string.text_then, "", "")
 fun clauses(vararg parts: String?): String =
     parts.filterNotNull().reduceOrNull { a, b -> words(R.string.clause_then, a, b) }.orEmpty()
 
+/** [text] in capitals, as its own language writes them: Turkish has "İ" for
+ *  "i". Kotlin's uppercase() is English's in every language, and made
+ *  "Bildirimler" BILDIRIMLER: letters Turkish has, in another word. */
+fun capitals(text: String): String = text.uppercase(Words.locale)
+
+/** A messenger's name in capitals. It is of no language: by Turkish's rules
+ *  Viber was VİBER in Deck and Multitrack. */
+fun capitalsOfName(name: String): String = name.uppercase(Locale.ROOT)
+
+/** [text] with a capital first, for one that begins a line where it was
+ *  written to stand inside one ([capitals]). */
+fun capitalFirst(text: String): String = text.replaceFirstChar { it.titlecase(Words.locale) }
+
+/** [items] in one line, a dot between: "21 Oct, 16:02 · 4:12". The dot stays
+ *  with the words before it: in French and German, whose lines are longer, a
+ *  second line began with one (the trash's pictures, 2026-12-26). */
+fun dotted(items: List<String>): String = items.joinToString("\u00A0· ")
+
 /** [items] one after another: "a, b, c". */
 fun strung(items: List<String>): String =
     items.reduceOrNull { a, b -> words(R.string.list_more, a, b) }.orEmpty()

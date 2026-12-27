@@ -566,7 +566,7 @@ final class Voip {
          */
         private void watchNotTaken() {
             java.util.List<NotTaken.Player> players = new java.util.ArrayList<>();
-            for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+            for (AudioPlaybackConfiguration p : players(audio)) {
                 Integer uid = uidOf(p);
                 players.add(new NotTaken.Player(uid == null ? -1 : uid, p.getAudioAttributes().getUsage(), started(p), ""));
             }
@@ -632,6 +632,13 @@ final class Voip {
         }
     }
 
+    /** What plays now, for everyone who asks: Android's own list can be
+     *  spoilt (WholeList). Its list of captures is copied under the lock it
+     *  is changed under (RecordingActivityMonitor, AOSP 12, 14 and main). */
+    static java.util.List<AudioPlaybackConfiguration> players(AudioManager audio) {
+        return WholeList.of(audio::getActivePlaybackConfigurations);
+    }
+
     /**
      * The apps in a call right now - any app, switched on here or not: each
      * playing voice-call audio and capturing at once, which a call does and a
@@ -639,7 +646,7 @@ final class Voip {
      */
     static Set<Integer> callingUids(AudioManager audio, boolean withThisProcess) {
         Set<Integer> playing = new HashSet<>();
-        for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+        for (AudioPlaybackConfiguration p : players(audio)) {
             if (p.getAudioAttributes().getUsage() == AudioAttributes.USAGE_VOICE_COMMUNICATION) {
                 Integer uid = uidOf(p);
                 if (uid != null) {
@@ -666,7 +673,7 @@ final class Voip {
      */
     static boolean someoneInCall(AudioManager audio) {
         java.util.List<Integer> players = new java.util.ArrayList<>();
-        for (AudioPlaybackConfiguration p : audio.getActivePlaybackConfigurations()) {
+        for (AudioPlaybackConfiguration p : players(audio)) {
             if (p.getAudioAttributes().getUsage() == AudioAttributes.USAGE_VOICE_COMMUNICATION) {
                 Integer uid = uidOf(p);
                 players.add(uid == null ? -1 : uid);

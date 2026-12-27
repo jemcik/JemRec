@@ -65,6 +65,7 @@ import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AppLanguage
 import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.dotted
 import com.jemcik.jemrec.text.phoneName
 import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.strung
@@ -357,7 +358,7 @@ fun SettingsScreen(
             row {
                 SettingsRow(
                     title = words(R.string.settings_theme_title),
-                    summary = LocalLookChoice.current.let { "${lookName(it.look)} · ${lightDarkSummary(it.lightDark)}" },
+                    summary = LocalLookChoice.current.let { dotted(listOf(lookName(it.look), lightDarkSummary(it.lightDark))) },
                     icon = SettingsIcons.Palette,
                     onClick = { vm.showScreen(Screen.THEME) },
                 )

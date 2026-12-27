@@ -79,6 +79,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.text.capitals
+import com.jemcik.jemrec.text.capitalsOfName
+import com.jemcik.jemrec.text.dotted
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.LocalLook
@@ -253,7 +256,7 @@ private fun WordChip(chip: ListChip, selected: Boolean, onClick: () -> Unit) {
             selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondary,
         ),
         leadingIcon = icon,
-        label = { ChipLabel(name) },
+        label = { ChipLabel(name, messenger = chip.kind == ChipKind.SOURCE && source != PHONE_SOURCE) },
     )
 }
 
@@ -278,7 +281,7 @@ internal fun NarrowingLine(by: List<String>, shown: Int, of: Int, onShowAll: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            (by + words(R.string.filter_shown, shown, of)).joinToString(" · "),
+            dotted(by + words(R.string.filter_shown, shown, of)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
@@ -467,7 +470,7 @@ private fun SourceChip(source: String, selected: Boolean, onClick: () -> Unit) {
             if (icon != null) {
                 Image(icon, contentDescription = words(R.string.filter_say_app, name), modifier = Modifier.size(18.dp))
             } else {
-                ChipLabel(name)
+                ChipLabel(name, messenger = true)
             }
         },
     )
@@ -625,11 +628,12 @@ private fun chipShape(): Shape = when (LocalLook.current) {
 }
 
 @Composable
-private fun ChipLabel(label: String) {
+private fun ChipLabel(label: String, messenger: Boolean) {
+    val inCapitals = if (messenger) capitalsOfName(label) else capitals(label)
     when (LocalLook.current) {
         Look.MEMO -> Text(label)
-        Look.DECK -> Text(label.uppercase(), fontFamily = LookFonts.engraved, letterSpacing = 0.08.em)
-        Look.MULTITRACK -> Text(label.uppercase(), fontFamily = LookFonts.mono, fontSize = 12.sp, letterSpacing = 0.08.em)
+        Look.DECK -> Text(inCapitals, fontFamily = LookFonts.engraved, letterSpacing = 0.08.em)
+        Look.MULTITRACK -> Text(inCapitals, fontFamily = LookFonts.mono, fontSize = 12.sp, letterSpacing = 0.08.em)
     }
 }
 

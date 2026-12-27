@@ -1,0 +1,23 @@
+Enregistre les appels sur Android, applis de messagerie comprises. Sans root, Shizuku ni ordinateur.
+
+<b>Principe.</b> Android réserve le son des appels au système et au shell d’ADB. Le client ADB de JemRec s’associe, via 127.0.0.1, au débogage sans fil du téléphone. Rien n’en sort.
+
+Lancé par ADB, un enregistreur aux droits du shell écrit chaque appel dans un fichier ; l’appli et lui s’authentifient.
+
+<b>Les enregistrements</b> (Ogg Opus, ~12 Mo/h, amplifiés si besoin) vont dans Recordings/JemRec. Ils débutent quand on décroche ; sans réponse, rien n’est gardé. « Enregistrement automatique » enregistre tout ; sinon, rien sans appui sur « Enregistrer » (notification ou bouton flottant). Activez aussi vos applis (deux voix, Android 14+) : WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi, Teams. Le téléphone enregistre déjà ses appels ? Laissez-les-lui. Alertes : enregistrement muet ou coupé, appel non enregistré, enregistreur arrêté, réglage gênant, JemRec resté désactivé.
+
+<b>Écouter, retrouver, garder.</b> Forme d’onde, deux voix dans chaque oreille, écouteur près de l’oreille, lecture écran éteint. « Appels » montre chaque appel, son enregistrement ou pourquoi il manque ; recherche dans les deux listes. Un enregistrement supprimé attend 30 jours. La suppression automatique, désactivée par défaut, vise les anciens et les courts, jamais les conservés. Choisissez qui enregistrer et le nom des fichiers : contact, numéro ou celui que lit l’appli Téléphone d’Honor. Un fichier transfère vos paramètres sur un autre téléphone.
+
+<b>Trois thèmes,</b> clairs ou sombres : Memo ; Deck, magnétophone de poche ; Multitrack, éditeur audio. 12 langues.
+
+<b>Le répondeur,</b> désactivé par défaut, prend les appels téléphoniques sans réponse (inconnus tout de suite, en option), sauf ceux que vous excluez. Micro coupé, il diffuse votre annonce ou un fichier audio et garde le message ; l’appel est noté comme manqué. Pause de 24 h après un appel d’urgence. Expérimental : un appel de test dit s’il marche chez vous.
+
+<b>La configuration</b> se fait une fois : activez les options pour les développeurs, puis le débogage USB et sans fil (plus une option sur ColorOS, OxygenOS, realme UI) ; saisissez le code d’association dans la notification JemRec. L’association survit aux redémarrages et, si vous l’autorisez, à la limite de 7 jours d’Android. L’enregistreur repart au prochain Wi-Fi si le téléphone laisse tourner JemRec, qui vous le demande.
+
+<b>Ce qui reste activé.</b> Le débogage USB, requis par l’enregistreur, réactivé s’il se coupe. Celui sans fil, juste le temps de lancer l’enregistreur ; un PC associé peut alors se connecter en Wi-Fi. Applis bancaires : désactiver JemRec peut aussi masquer les options pour les développeurs ou couper tout le débogage. Pour le couper définitivement, désinstallez JemRec. « Démarrer sans Wi-Fi », désactivé par défaut, ouvre un port de débogage à tous les réseaux jusqu’au redémarrage.
+
+<b>Il vous faut</b> Android 12+ et un matériel qui transmet le son des appels. Les deux voix sur Honor Magic 8 Pro, Galaxy S20, S23, M34, A17, OnePlus sous LineageOS. Seulement la vôtre ? Essayez « Appels téléphoniques en mono ».
+
+<b>Enregistrer un appel engage votre responsabilité.</b> Le consentement exigé varie selon le pays ou l’État. JemRec n’avertit personne pour vous.
+
+<b>Autorisations.</b> Ni RECORD_AUDIO, ni état du téléphone. INTERNET : requis par tout socket TCP, même vers 127.0.0.1, sa seule adresse. READ_MEDIA_AUDIO (Android 12 : READ_EXTERNAL_STORAGE) : juste pour les enregistrements d’avant une réinstallation. READ_CALL_LOG, READ_CONTACTS, facultatifs : votre correspondant, les appels non enregistrés. MANAGE_ONGOING_CALLS, accordé par l’enregistreur avec « Suivi précis des appels » : décrochage et fin d’appel. SYSTEM_ALERT_WINDOW, désactivé par défaut : bouton flottant. Accès aux notifications, facultatif : masque celle du débogage ou nomme qui appelle via une appli, rien d’autre.

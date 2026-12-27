@@ -1,0 +1,23 @@
+Perekam panggilan telepon dan aplikasi chat untuk Android. Tanpa root, Shizuku, atau komputer: cukup ponsel Anda.
+
+<b>Cara kerja.</b> Di Android, suara kedua pihak hanya bisa dibaca sistem, termasuk shell ADB. JemRec punya klien ADB dan disambungkan ke Proses debug nirkabel di ponsel lewat 127.0.0.1. Tidak ada data keluar dari ponsel.
+
+Lewat ADB, JemRec menjalankan perekam (daemon shell) yang menulis panggilan ke file, dengan autentikasi dua arah.
+
+<b>Rekaman</b>: Ogg Opus, ±12 MB/jam, di Recordings/JemRec; suara pelan dikeraskan. Panggilan direkam sejak dijawab; yang tidak dijawab tidak disimpan. “Otomatis” merekam semuanya; “Tanya dulu” hanya jika Anda mengetuk “Rekam” di notifikasi atau tombol di layar panggilan. Di Android 14+ juga panggilan aplikasi chat, kedua suara, per aplikasi: WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi, Teams. Panggilan telepon bisa diserahkan ke perekam bawaan. Ada peringatan jika rekaman hening atau terpotong, perekam terhenti, JemRec masih nonaktif, panggilan tidak direkam, atau ada setelan yang menghalangi.
+
+<b>Memutar, mencari, menyimpan.</b> Rekaman tampil sebagai gelombang suara, kedua suara di kedua telinga, lewat earpiece saat ponsel di telinga, dan lanjut saat layar mati. Tab “Panggilan” memuat tiap panggilan: rekamannya, atau alasan tidak direkam; kedua daftar bisa dicari. Yang dihapus bisa dipulihkan selama 30 hari. Hapus otomatis, awalnya nonaktif, membuang rekaman lama dan singkat, bukan yang disimpan permanen. Rekam orang tertentu saja; namai file dengan penelepon, nomor, atau format aplikasi Telepon Honor. Setelan pindah ke ponsel baru lewat file.
+
+<b>Tiga tema</b>, terang atau gelap: Memo; Deck, perekam saku; Multitrack, editor suara. Dalam 12 bahasa.
+
+<b>Mesin penjawab</b>, awalnya nonaktif, menjawab panggilan telepon yang tidak Anda angkat (nomor di luar kontak bisa langsung), selain dari orang yang dikecualikan. Salam Anda atau file audio diputar, mikrofon dibisukan, pesan disimpan; panggilannya tercatat tak terjawab. Dijeda sehari usai panggilan darurat. Eksperimental: cek dengan panggilan tes.
+
+<b>Penyiapan</b> cukup sekali: aktifkan Opsi developer, lalu Proses debug USB dan nirkabel (plus satu tombol di ColorOS, OxygenOS, realme UI), dan ketik kode penyambungan di notifikasi JemRec. Penyambungan bertahan setelah restart, juga lewat batas 7 hari Android jika diizinkan. Perekam berjalan lagi begitu ada Wi-Fi jika JemRec boleh mulai sendiri (akan ditanyakan).
+
+<b>Yang tetap aktif.</b> Proses debug USB, diaktifkan lagi jika nonaktif: perekam memerlukannya. Proses debug nirkabel hanya aktif saat perekam mulai dijalankan; saat itu komputer yang sudah disambungkan bisa terhubung lewat Wi-Fi. Demi aplikasi bank, saat JemRec nonaktif, Opsi developer bisa disembunyikan atau semua proses debug dinonaktifkan. Agar nonaktif selamanya, uninstal JemRec. “Mulai tanpa Wi-Fi”, awalnya nonaktif, membuka port debug ke semua jaringan sampai restart.
+
+<b>Persyaratan.</b> Android 12+ dan perangkat keras yang meneruskan suara panggilan. Kedua suara terekam di Honor Magic 8 Pro, Galaxy S20, S23, M34, A17, dan OnePlus (LineageOS). Hanya suara Anda? Coba “Rekaman telepon mono”.
+
+<b>Merekam panggilan adalah tanggung jawab Anda.</b> Aturan persetujuan tiap negara dan wilayah berbeda. JemRec tidak memberi tahu lawan bicara.
+
+<b>Yang tidak diminta:</b> RECORD_AUDIO dan status telepon. INTERNET perlu untuk soket TCP, juga ke 127.0.0.1, satu-satunya alamatnya. READ_MEDIA_AUDIO (Android 12: READ_EXTERNAL_STORAGE) hanya untuk rekaman sebelum instal ulang. READ_CALL_LOG, READ_CONTACTS (opsional) mengenali lawan bicara dan panggilan yang tidak direkam. MANAGE_ONGOING_CALLS, diizinkan perekam selama “Deteksi panggilan akurat” aktif, menandai saat panggilan dijawab dan berakhir. SYSTEM_ALERT_WINDOW, nonaktif sampai diminta, untuk tombol “Rekam” tadi. Akses notifikasi (opsional) hanya menyembunyikan notifikasi debug Android atau membaca nama penelepon aplikasi chat.

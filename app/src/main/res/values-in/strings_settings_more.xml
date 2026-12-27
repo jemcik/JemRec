@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">Tetap nonaktifkan tanpa Wi-Fi?</string>
+    <string name="plan_off_text">JemRec hanya bisa diaktifkan lagi dengan Wi-Fi. Selama ponsel belum terhubung ke Wi-Fi, panggilan tidak direkam dan mesin penjawab nonaktif.</string>
+    <string name="plan_off_yes">Nonaktifkan</string>
+    <string name="plan_off_cancel">Batal</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">Tidak ada browser di ponsel ini untuk membukanya</string>
+    <string name="plan_tell_overlay_choose">Pilih JemRec, lalu izinkan</string>
+    <string name="plan_tell_overlay_no_page">Ponsel ini tidak punya halaman untuk memberikan izin ini</string>
+    <string name="plan_tell_overlay_still_allowed">Android masih mengizinkan JemRec tampil di atas aplikasi lain. Anda dapat mencabut izin itu di setelan Android.</string>
+    <string name="plan_tell_contact_not_added">kontak itu tidak dapat ditambahkan</string>
+    <string name="plan_tell_folder_not_kept">Android tidak memberi JemRec akses tetap ke folder itu. Rekaman masih disimpan ke folder sebelumnya.</string>
+    <string name="plan_tell_tile_there">kartu JemRec sudah ada di panel Setelan Cepat</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">Ekspor setelan</string>
+    <string name="file_export_text_people">Menyimpan setelan Anda ke file, termasuk nomor telepon orang yang dipilih di “Siapa yang direkam”</string>
+    <string name="file_export_text_no_people">Menyimpan setelan Anda ke file, tanpa nomor telepon: “Siapa yang direkam” tidak memakai daftar orang</string>
+    <string name="file_export_text_nobody">Menyimpan setelan Anda ke file, tanpa nomor telepon: belum ada yang dipilih di “Siapa yang direkam”</string>
+    <string name="file_export_text_contacts_not_read">Menyimpan setelan Anda ke file, tanpa orang yang dipilih: JemRec tidak dapat membaca kontak</string>
+    <string name="file_export_not_saved">File tidak dapat disimpan. Coba simpan di tempat lain</string>
+    <string name="file_import">Impor setelan</string>
+    <string name="file_import_text">Menampilkan dulu apa yang akan berubah</string>
+    <string name="file_import_not_read">File itu tidak dapat dibaca. Salin ke ponsel, lalu coba lagi</string>
+    <string name="file_import_not_ours">Itu bukan file setelan JemRec</string>
+    <string name="file_import_newer">File itu dibuat oleh JemRec versi lebih baru. Perbarui dulu JemRec di ponsel ini</string>
+    <string name="file_footer">Sebagian besar setelan ikut tersimpan di file. Yang tidak ikut: rekaman, salam, aktif tidaknya mesin penjawab, data penyambungan JemRec, dan izin yang diminta Android di setiap ponsel. Setelah impor, JemRec menampilkan apa yang masih perlu Anda lakukan.</string>
+    <string name="file_tell_saved">Setelan disimpan</string>
+    <string name="file_tell_saved_without_people">Setelan disimpan, tetapi tanpa orang di “Siapa yang direkam”: JemRec tidak dapat membaca kontak Anda</string>
+    <string name="file_tell_not_saved">File setelan tidak dapat disimpan</string>
+    <string name="file_tell_not_imported_yet">Setelan belum diimpor: ada yang baru saja berubah di ponsel ini</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="other">File ini akan mengubah %1$s setelan di ponsel ini.</item>
+    </plurals>
+    <string name="file_asking_nothing">File ini tidak akan mengubah setelan lain di ponsel ini.</string>
+    <string name="file_asking_again">Ada yang baru saja berubah di ponsel ini. Berikut daftar terbaru setelan yang akan diubah oleh file ini.</string>
+    <string name="plan_allow_title">Izinkan akses ke log panggilan dan kontak</string>
+    <plurals name="file_allow_text">
+        <item quantity="other">Untuk menemukan %1$s orang dari file ini di kontak Anda. Tanpa izin, “Siapa yang direkam” tidak berubah</item>
+    </plurals>
+    <string name="file_cancel">Batal</string>
+    <string name="file_import_yes">Impor</string>
+    <string name="file_done">Selesai</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">Rekam otomatis</string>
+    <string name="file_phone_calls">Panggilan telepon</string>
+    <string name="file_answer_after">Mesin penjawab: Jawab setelah</string>
+    <string name="file_answer_dnd">Mesin penjawab: Saat “{do_not_disturb}” aktif</string>
+    <string name="file_answer_strangers">Mesin penjawab: Nomor di luar kontak</string>
+    <string name="file_answer_longest">Mesin penjawab: Durasi pesan maksimal</string>
+    <string name="file_answer_beep">Mesin penjawab: Bunyi bip setelah salam</string>
+    <string name="file_messengers">Panggilan aplikasi chat</string>
+    <string name="file_tracking">Deteksi panggilan akurat</string>
+    <string name="file_theme">Tema</string>
+    <string name="file_light_dark">Terang atau gelap</string>
+    <string name="file_play">Putar rekaman lewat</string>
+    <string name="file_both_ears">Kedua suara di kedua telinga</string>
+    <string name="file_names">Nama file</string>
+    <string name="file_quality">Kualitas rekaman</string>
+    <string name="file_delete_old">Hapus otomatis rekaman lama</string>
+    <string name="file_delete_short">Hapus otomatis panggilan singkat</string>
+    <string name="file_after_call">Notifikasi setelah panggilan</string>
+    <string name="file_when_off">Saat JemRec nonaktif</string>
+    <string name="file_off_reminder">Ingatkan saya jika JemRec dibiarkan nonaktif</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">Aktif</string>
+    <string name="file_off">Nonaktif</string>
+    <plurals name="file_seconds">
+        <item quantity="other">%1$s detik</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="other">%1$s menit</item>
+    </plurals>
+    <string name="file_answer_no_limit">Tanpa batas</string>
+    <string name="file_answer_two_rings">Setelah 2 dering (sekitar %1$s detik)</string>
+    <string name="file_answer_same_delay">Sama dengan “Jawab setelah”</string>
+    <string name="file_answer_at_once">Langsung</string>
+    <string name="file_messenger_not_here">%1$s (belum ada di ponsel ini)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">Mesin penjawab ikut nonaktif</string>
+    <string name="file_delete_old_note">Rekaman yang umurnya melebihi batas itu dipindahkan ke “Baru dihapus” selama %1$s hari, kecuali yang disimpan permanen</string>
+    <string name="file_delete_short_note">Rekaman yang lebih singkat dari itu dipindahkan ke “Baru dihapus” selama %1$s hari, kecuali yang disimpan permanen</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">“Panggilan aplikasi chat”: untuk merekamnya perlu Android 14 atau yang lebih baru</string>
+    <string name="file_not_here_earpiece">“Putar rekaman lewat”: ponsel ini tidak punya earpiece</string>
+    <string name="file_not_here_honor">“Nama file”: ponsel ini tidak punya aplikasi Telepon Honor</string>
+    <plurals name="plan_not_used">
+        <item quantity="other">%1$s setelan di file tidak dapat dipakai oleh JemRec versi ini</item>
+    </plurals>
+    <string name="plan_held_nobody">“Siapa yang direkam” tidak berubah: di file tidak ada data orang yang bisa dicari JemRec di kontak Anda</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="other">“Siapa yang direkam” tidak berubah: saat membuat file ini, JemRec tidak dapat membaca kontak, jadi %1$s orang yang dipilih waktu itu tidak ada di file</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">“Siapa yang direkam” tidak berubah: JemRec tidak dapat membaca kontak Anda. Izinkan aksesnya, lalu impor lagi file ini</string>
+    <string name="plan_held_contacts_no_answer">“Siapa yang direkam” tidak berubah: kontak Anda gagal dimuat. Impor lagi file ini</string>
+    <string name="plan_held_person_not_here">“Siapa yang direkam” tidak berubah: orang yang ada di file tidak ada di kontak Anda</string>
+    <string name="plan_held_people_not_here">“Siapa yang direkam” tidak berubah: semua orang yang ada di file tidak ada di kontak Anda</string>
+    <string name="plan_held_people_not_read">“Siapa yang direkam” tidak berubah: data sebagian orang dari file gagal dibaca di kontak Anda. Impor lagi file ini</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">Siapa yang direkam</string>
+    <string name="plan_rules_nobody">Tidak ada</string>
+    <string name="plan_rules_other_people">%1$s, tetapi orangnya berbeda</string>
+    <string name="plan_rules_note_calls_off">Hanya menentukan siapa yang dijawab mesin penjawab, selama panggilan telepon tidak direkam</string>
+    <string name="plan_rules_note_asks">Hanya menentukan siapa yang dijawab mesin penjawab, selama JemRec bertanya di tiap panggilan</string>
+    <string name="plan_person_other_number">File ini juga berisi nomor %1$s untuk orang ini, tetapi nomor itu tidak ada di kontak ini</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="other">File ini juga berisi nomor %1$s dan %2$s nomor lain untuk orang ini, tetapi semuanya tidak ada di kontak ini</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">Tidak ada di kontak ponsel ini, jadi panggilan dengan nomor ini direkam</string>
+    <string name="plan_person_not_here_not_recorded">Tidak ada di kontak ponsel ini, jadi panggilan dengan nomor ini tidak direkam</string>
+    <string name="plan_person_not_here_answered">Tidak ada di kontak ponsel ini, jadi mesin penjawab menjawab nomor ini</string>
+    <string name="plan_person_not_here_not_answered">Tidak ada di kontak ponsel ini, jadi mesin penjawab tidak menjawab nomor ini</string>
+    <string name="plan_person_taken_off">Dipilih di ponsel ini, tetapi tidak ada di file: dikeluarkan dari daftar</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="other">%1$s setelan diubah.</item>
+    </plurals>
+    <string name="file_imported_same">Tidak ada yang perlu diubah: setelan di ponsel ini sudah sama dengan file ini.</string>
+    <string name="file_imported_nothing">Tidak ada yang diubah.</string>
+    <string name="file_left_title">Langkah tersisa di ponsel ini</string>
+    <string name="plan_left_allow_rules">Diperlukan untuk “Siapa yang direkam”</string>
+    <string name="plan_left_allow_file_names">Diperlukan untuk “Nama file”</string>
+    <string name="plan_left_allow_machine">Diperlukan untuk mesin penjawab</string>
+    <string name="plan_left_allow_several">Diperlukan untuk %1$s</string>
+    <string name="plan_waits_rules">“Siapa yang direkam”</string>
+    <string name="plan_waits_file_names">“Nama file”</string>
+    <string name="plan_waits_machine">mesin penjawab</string>
+    <string name="plan_left_honor_folder">Pilih folder %1$s</string>
+    <string name="plan_left_honor_folder_text">Aplikasi Telepon Honor hanya memutar rekaman dari folder ini</string>
+    <string name="plan_left_folder">Pilih folder rekaman Anda</string>
+    <string name="plan_left_folder_text">Selama folder belum dipilih, rekaman disimpan ke folder default (Recordings)</string>
+    <string name="plan_left_people">Pilih orang di “Siapa yang direkam”</string>
+    <string name="plan_left_people_text">Selama belum ada yang dipilih, setelan itu di ponsel ini tidak berubah</string>
+    <plurals name="plan_left_missing">
+        <item quantity="other">Tambahkan %1$s orang yang belum ada di kontak Anda</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. Setelah itu, pilih orangnya di “Siapa yang direkam”</string>
+    <string name="plan_left_missing_text_more">%1$s, dan %2$s lagi. Setelah itu, pilih mereka di “Siapa yang direkam”</string>
+    <string name="plan_left_machine">Aktifkan mesin penjawab</string>
+    <string name="plan_left_machine_no_greeting">Rekam salam dulu, atau gunakan file audio</string>
+    <string name="plan_left_machine_greeting">Salam Anda sudah ada di ponsel ini</string>
+    <string name="plan_left_record_button">Aktifkan “Tombol rekam di layar panggilan”</string>
+    <string name="plan_left_record_button_text">Android meminta izin untuk ini di setiap ponsel</string>
+    <string name="plan_left_caller_names">Aktifkan “Tampilkan nama penelepon”</string>
+    <string name="plan_left_caller_names_text">Untuk panggilan aplikasi chat. Android meminta izin untuk ini di setiap ponsel</string>
+    <string name="plan_left_start_without_wifi">Aktifkan “Mulai tanpa Wi-Fi”</string>
+    <string name="plan_left_start_without_wifi_text">Setelan ini membuka port debug ke semua jaringan, jadi tidak pernah diaktifkan lewat file</string>
+    <string name="plan_left_mono">“Rekaman telepon mono”, jika diperlukan</string>
+    <string name="plan_left_mono_text">Aktifkan jika di ponsel ini rekaman telepon juga hanya berisi suara Anda</string>
+</resources>

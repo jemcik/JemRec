@@ -332,6 +332,7 @@ private fun MemoTabs(state: UiState, c: MemoColors, onSelect: (HomeTab) -> Unit)
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (on) MaterialTheme.colorScheme.onSurface else c.idle,
                     maxLines = 1,
+                    softWrap = false,
                     autoSize = oneLineAutoSize(min = 10.dp, max = 15.sp),
                     // Shrinks before the count is pushed off the segment.
                     modifier = Modifier.weight(1f, fill = false),

@@ -6,7 +6,7 @@ JemRec graba en Android las llamadas telefónicas y las de apps de mensajería. 
 
 <b>Escuchar y encontrar.</b> La grabación suena por el auricular si acercas el teléfono al oído, y sigue con la pantalla apagada. La pestaña «Llamadas» muestra cada llamada con su grabación, o por qué no la tiene. Puedes restaurar grabaciones eliminadas durante 30 días. La eliminación automática, si la activas, quita las antiguas y las cortas, nunca las que marcas para conservar. Puedes elegir a quién grabar y llevar tus ajustes a otro teléfono.
 
-<b>Tres temas,</b> en claro y oscuro: Memo; Deck, como una grabadora de bolsillo; y Multitrack, como un editor de sonido. JemRec está en siete idiomas.
+<b>Tres temas,</b> en claro y oscuro: Memo; Deck, como una grabadora de bolsillo; y Multitrack, como un editor de sonido. JemRec está en doce idiomas.
 
 <b>El contestador automático,</b> si lo activas, contesta las llamadas telefónicas cuando tú no lo haces: pone tu saludo o un archivo de audio y graba el mensaje. A los desconocidos puede contestarles de inmediato. Tras una llamada de emergencia, queda en pausa un día. Es experimental: una llamada de prueba te dirá si funciona en tu teléfono.
 

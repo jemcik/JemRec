@@ -6,7 +6,7 @@ JemRec registra su Android le chiamate telefoniche e quelle delle app di messagg
 
 <b>Ascoltare e ritrovare.</b> Avvicina il telefono all’orecchio e la registrazione passa all’auricolare; a schermo spento continua. La scheda «Chiamate» mostra ogni chiamata con la sua registrazione, o perché non c’è. Per 30 giorni puoi ripristinare le registrazioni eliminate. L’eliminazione automatica, se la attivi, toglie le vecchie e le brevi, mai quelle che scegli di conservare. Puoi decidere chi registrare e portare le impostazioni su un altro telefono.
 
-<b>Tre temi,</b> chiari o scuri: Memo; Deck, come un registratore tascabile; e Multitrack, come un editor audio. JemRec è in sette lingue.
+<b>Tre temi,</b> chiari o scuri: Memo; Deck, come un registratore tascabile; e Multitrack, come un editor audio. JemRec è in dodici lingue.
 
 <b>La segreteria telefonica,</b> se la attivi, risponde alle chiamate telefoniche quando non rispondi tu: fa sentire il tuo messaggio di benvenuto o un file audio e registra il messaggio di chi chiama. Agli sconosciuti può rispondere subito. Dopo una chiamata di emergenza resta in pausa per un giorno. È sperimentale: una chiamata di prova dice se funziona sul tuo telefono.
 

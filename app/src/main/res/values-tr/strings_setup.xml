@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">JemRec kurulumu</string>
+    <string name="setup_intro">Birkaç kısa adım, hepsi bu telefonda.</string>
+    <string name="setup_title_one_question">Size bir sorumuz var</string>
+    <string name="setup_intro_one_question">JemRec bunu artık herkese bir kez soruyor.</string>
+    <string name="setup_checking">Kontrol ediliyor…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">Ayarları aç</string>
+    <string name="setup_try_again">Tekrar dene</string>
+    <string name="setup_pair_again">Yeniden eşle</string>
+    <string name="setup_copy_report">Raporu kopyala</string>
+    <string name="setup_report_copied">Rapor kopyalandı</string>
+    <string name="setup_tap_below">Aşağıdaki “%1$s” düğmesine dokunun.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">İzin verin</string>
+    <string name="setup_permissions_text">Aşağıdaki “%1$s” düğmesine dokunun, ardından Android’in her sorusunda “%2$s” seçeneğine dokunun.</string>
+    <string name="setup_permissions_why">Bu izinlerle JemRec, bir arama kaydedilirken size haber verir ve daha önce yaptığı kayıtları bulur. Mikrofonunuzu hiçbir zaman kullanmaz.</string>
+    <string name="setup_permissions_allow">İzin ver</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">{usb_debugging} açık kalır</string>
+    <string name="setup_debugging_text">JemRec, Android’in hata ayıklama araçlarıyla kayıt yapar. Bu yüzden JemRec yüklü olduğu sürece “{usb_debugging}” açık kalır; kapatılırsa JemRec yeniden açar. “{wireless_debugging}” ise yalnızca JemRec kaydedicisini başlatırken birkaç saniyeliğine açılır; siz kendiniz açarsanız JemRec onu açık bırakır.</string>
+    <string name="setup_debugging_risk">“{usb_debugging}” açıkken, daha önce izin verdiğiniz bir bilgisayar kabloyla bağlanabilir. “{wireless_debugging}” açıkken, bu telefonla eşlenmiş bir bilgisayar aynı Wi-Fi ağından bağlanabilir. Hata ayıklamayı kalıcı olarak kapatmak için önce JemRec’i telefondan kaldırın.</string>
+    <string name="setup_debugging_question">JemRec kaydedicisini başlatmak için her bağlandığında ve telefon kabloyla bilgisayara bağlıyken Android bir bildirim gösterir. JemRec bu bildirimi gizlesin mi?</string>
+    <string name="setup_debugging_hidden_note">Bildirim gizlenirse ekranda hata ayıklamanın açık olduğunu gösteren bir şey kalmaz. Bunu sonra JemRec ayarlarından değiştirebilirsiniz.</string>
+    <string name="setup_debugging_keep">Kalsın</string>
+    <string name="setup_debugging_hide">Gizle</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">JemRec’in eşlemesini koru</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="one">Android, eşleme yapıldıktan %1$s gün sonra JemRec’i unutur. Aramalar yine kaydedilir, ama kaydedicinin yeniden başlaması gerektiğinde, örneğin telefon yeniden başlayınca, JemRec’i tekrar eşlemeniz gerekir.</item>
+        <item quantity="other">Android, eşleme yapıldıktan %1$s gün sonra JemRec’i unutur. Aramalar yine kaydedilir, ama kaydedicinin yeniden başlaması gerektiğinde, örneğin telefon yeniden başlayınca, JemRec’i tekrar eşlemeniz gerekir.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec, Android’in eşlemeler için koyduğu süre sınırını kaldırabilir. Bu, bazı telefonlarda “{developer_options}” sayfasında görünen “{adb_timeout}” ayarıdır. Böylece ne eşlemeler ne de “{usb_debugging}” için izin verdiğiniz bilgisayarlar unutulur. Bunu sonra JemRec ayarlarından değiştirebilirsiniz.</string>
+    <string name="setup_keep_paired_no">Böyle kalsın</string>
+    <string name="setup_keep_paired_yes">Eşlemeyi koru</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">JemRec’in çalışmaya devam etmesine izin verin</string>
+    <string name="setup_background_text">Bu telefon, pil tasarrufu için arka plandaki uygulamaları durdurabilir. JemRec’i durdurursa siz uygulamayı yeniden açana kadar aramalar kaydedilmeyebilir.</string>
+    <string name="setup_background_come_back">JemRec’e dönün; kurulum kendiliğinden devam eder.</string>
+    <string name="setup_background_note">JemRec bu ayarın açık olup olmadığını göremez, bu yüzden yalnızca bir kez sorar. Sonra JemRec ayarlarından değiştirebilirsiniz.</string>
+    <string name="setup_background_not_now">Şimdi değil</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">“{developer_options}” menüsünü etkinleştirin</string>
+    <string name="setup_developer_text">Kulağa teknik geliyor ama öyle değil. Telefonunuzda hiçbir şey değişmez.</string>
+    <string name="setup_developer_step_tap">“{build_number}” satırını bulun ve yedi kez dokunun. Bazı telefonlarda bu satır “%1$s” veya “%2$s” bölümündedir ya da satırın adı “%3$s” olur.</string>
+    <string name="setup_developer_step_pin">İstenirse PIN kodunuzu girin.</string>
+    <string name="setup_developer_step_back">JemRec’e dönün; etkinleştirdiğinizi kendisi anlar.</string>
+    <string name="setup_developer_worked">Ekranda artık geliştirici olduğunuz yazarsa işlem tamamdır.</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">Bazı telefonlar “{developer_options}” menüsünün etkin olduğunu JemRec’e bildirmez. Sizde etkinse ve bu kart hâlâ duruyorsa “Zaten etkin” düğmesiyle devam edin.</string>
+    <string name="setup_developer_are_on">Zaten etkin</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">JemRec’i bu telefonla eşleyin</string>
+    <string name="setup_pairing_title_debugging">Hata ayıklamayı açın ve eşleyin</string>
+    <string name="setup_pairing_lost">JemRec artık “{wireless_debugging}” ile bağlanamıyor. Eşleme silindiğinde böyle olur.</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="one">JemRec ayarlarında “%2$s” açık değilse Android, eşleme yapıldıktan %1$s gün sonra onu siler.</item>
+        <item quantity="other">JemRec ayarlarında “%2$s” açık değilse Android, eşleme yapıldıktan %1$s gün sonra onu siler.</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">Aramaları kaydetmek için yeniden eşleyin. Kayıtlarınız ve ayarlarınız olduğu gibi kalır.</string>
+    <string name="setup_pairing_text">Android, eşleme kodunu küçük bir pencerede gösterir. Telefonun ayarlarından çıkarsanız bu pencere kapanır, bu yüzden kodu JemRec’in bildirimine yazarsınız.</string>
+    <string name="setup_pairing_wifi_first">Önce bir Wi-Fi ağına bağlanın: “{wireless_debugging}” yalnızca Wi-Fi varken açık kalır.</string>
+    <string name="setup_pairing_one_more_switch">Bu telefonda kurulumun tamamlanması için “{developer_options}” sayfasında bir ayarın daha açık olması gerekir: Uygulamalar bölümünün sonundaki “%1$s” (eski telefonlarda “%2$s”; yalnızca “%3$s” yazıyorsa onu kapatın). Bulamadınız mı? Telefonun dilini İngilizce yapın, ayarı açın, sonra dili eski hâline getirin. Kurulumdan sonra da ayarı böyle bırakın.</string>
+    <string name="setup_pairing_notifications_off">JemRec’in bildirimleri kapalı olduğu için kodu yazacağınız alan görünmüyor. Önce bildirimleri açın.</string>
+    <string name="setup_pairing_turn_on_notifications">Bildirimleri aç</string>
+    <string name="setup_pairing_step_open_all">Aşağıdaki “%1$s” düğmesine dokunun, “{wireless_debugging}” sayfasını açın (gerekirse telefonun ayarlarında aratın) ve “{pair_with_code}” seçeneğine dokunun. Kodun göründüğü pencereyi açık bırakın.</string>
+    <string name="setup_pairing_step_open">“{wireless_debugging}” sayfasını açın ve “{pair_with_code}” seçeneğine dokunun. Kodun göründüğü pencereyi açık bırakın.</string>
+    <string name="setup_pairing_step_code">Ekranın üstünden aşağı kaydırın, JemRec bildirimindeki “%1$s” düğmesine dokunun, altı haneli kodu yazıp gönderin.</string>
+    <string name="setup_pairing_step_done">Sonra ne yapacağınız bildirimde yazar. Ayarlardan biri kapandıysa yeniden açın; JemRec kendiliğinden bağlanır, yeni kod gerekmez. Bildirim kaybolunca her şey hazırdır: buraya dönün.</string>
+    <string name="setup_pairing_waiting">JemRec’in bildirimi şu anda bildirim panelinde. Görünmüyorsa ekranın üstünden yeniden aşağı kaydırın.</string>
+    <string name="setup_pairing_lasts">Bunu yalnızca bir kez yaparsınız; telefon yeniden başlatılsa da eşlemeyi unutmaz.</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="one">Telefon, yeniden başlatılsa da eşlemeyi %1$s gün boyunca unutmaz. JemRec ayarlarında “%2$s” açıksa süre sınırı yoktur.</item>
+        <item quantity="other">Telefon, yeniden başlatılsa da eşlemeyi %1$s gün boyunca unutmaz. JemRec ayarlarında “%2$s” açıksa süre sınırı yoktur.</item>
+    </plurals>
+    <string name="setup_pairing_show_again">Kod alanını yeniden göster</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">Aşağıdaki “%1$s” düğmesine dokunun ve “{developer_options}” menüsünü aratın; genellikle “%2$s” altındadır.</string>
+    <string name="setup_step_developer_under_either">Aşağıdaki “%1$s” düğmesine dokunun ve “{developer_options}” menüsünü aratın; genellikle “%2$s” veya “%3$s” altındadır.</string>
+    <string name="setup_step_developer_top">Aşağıdaki “%1$s” düğmesine dokunun ve “{developer_options}” menüsünü aratın; genellikle telefon ayarlarının ana listesindedir.</string>
+    <string name="setup_step_developer_missing">Bulamadınız mı? Önce etkinleştirin: “{about_phone}” sayfasını açın, ardından “{build_number}” satırına yedi kez dokunun.</string>
+    <string name="setup_step_both_off">“{usb_debugging}” ve “{wireless_debugging}” seçeneklerinin ikisini de açın; sırası önemli değil. Kablo gerekmez.</string>
+    <string name="setup_step_usb_off">“{usb_debugging}” seçeneğini de açın; “{wireless_debugging}” zaten açık. Kablo gerekmez.</string>
+    <string name="setup_step_wireless_off_usb_unknown">“{wireless_debugging}” seçeneğini açın; “{usb_debugging}” açık değilse onu da açın. Sırası önemli değil. Kablo gerekmez.</string>
+    <string name="setup_step_usb_unknown">“{usb_debugging}” seçeneğinin de açık olduğundan emin olun; “{wireless_debugging}” açık. Kablo gerekmez.</string>
+    <string name="setup_step_wireless_off">“{wireless_debugging}” seçeneğini de açın; “{usb_debugging}” zaten açık.</string>
+    <string name="setup_step_looks_on">Bir seçenek zaten açık görünüyorsa bir kez kapatıp açın.</string>
+    <string name="setup_step_usb_goes_off">Bazı telefonlar “{developer_options}” sayfası her açıldığında “{usb_debugging}” seçeneğini kapatır. O sayfaya döndüğünüzde yine kapalıysa yeniden açın.</string>
+    <string name="setup_step_allow_network">Bu ağa izin verip vermediğiniz sorulursa “%1$s” kutusunu işaretleyin.</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">Bağlantıyı tamamlayın</string>
+    <string name="setup_connect_text">Eşleme zaten yapıldı. JemRec’in bu telefona bir kez bağlanması yeterli; yeniden eşlemeniz gerekmez.</string>
+    <string name="setup_connect_step_stay">JemRec’in bağlanması için bu ayarların olduğu sayfada birkaç saniye bekleyin, sonra buraya dönün.</string>
+    <string name="setup_connect_refused">“{wireless_debugging}” yanıt veriyor ama JemRec’in bağlanmasına izin vermiyor. Eşleme silindiğinde böyle olur. Yeniden eşleyin; başka hiçbir şey kaybolmaz.</string>
+    <string name="setup_connect_nothing_answers">İki ayar da açık, ama bu telefonda “{wireless_debugging}” yanıt vermiyor.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">“{wireless_debugging}” açık, ama bu telefonda yanıt vermiyor.</string>
+    <string name="setup_connect_unproved">İki ayar da açık. JemRec “{wireless_debugging}” ile bağlanmayı denedi ve bir yanıt aldı, ama yanıtın bu telefondan geldiğini doğrulayamadı.</string>
+    <string name="setup_connect_unproved_usb_unknown">“{wireless_debugging}” açık. JemRec bağlanmayı denedi ve bir yanıt aldı, ama yanıtın bu telefondan geldiğini doğrulayamadı.</string>
+    <string name="setup_connect_off_and_on">Telefonun ayarlarında “{wireless_debugging}” seçeneğini kapatıp yeniden açın. JemRec siz o sayfadayken bağlanır; sonra buraya dönün.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">Telefonun ayarlarında “{wireless_debugging}” seçeneğini kapatıp yeniden açın ve “{usb_debugging}” seçeneğinin açık olduğundan emin olun. JemRec siz o sayfadayken bağlanır; sonra buraya dönün.</string>
+    <string name="setup_connect_not_reached">İki ayar da açık, ama JemRec şu anda bu telefona bağlanamadı. “%1$s” düğmesine dokunun.</string>
+    <string name="setup_connect_not_reached_usb_unknown">“{wireless_debugging}” açık, ama JemRec şu anda bu telefona bağlanamadı. “{usb_debugging}” seçeneğinin de açık olduğundan emin olun, sonra “%1$s” düğmesine dokunun.</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">Neredeyse bitti</string>
+    <string name="setup_finish_text">Eşleme tamam. JemRec şimdi kaydediciyi başlatıyor. Bu birkaç saniye sürer, sizin yapacağınız başka bir şey yok.</string>
+    <string name="setup_finish_failed">Eşleme tamam, ama kaydedici başlatılamadı: %1$s</string>
+    <string name="setup_finish_unknown">bir sorun çıktı</string>
+    <string name="setup_finish_lost_connection">JemRec’in bu telefonla bağlantısı koptu (%1$s). “{wireless_debugging}” seçeneğinin hâlâ açık olduğundan emin olun, sonra “%2$s” düğmesine dokunun.</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">Eşleme</string>
+    <string name="setup_pairing_notification_title">JemRec — eşleme</string>
+    <string name="setup_pairing_notification_short">Eşleme penceresini açın, sonra kodu buraya yazın.</string>
+    <string name="setup_pairing_notification_text">Telefonun ayarlarında “{wireless_debugging}” sayfasını açın ve “{pair_with_code}” seçeneğine dokunun. Sonra bildirim panelini o pencerenin üzerine indirip altı haneli kodu buraya yazın; pencereden çıkmanız gerekmez.</string>
+    <string name="setup_pairing_code_hint">6 haneli kod</string>
+    <string name="setup_enter_code">Kodu gir</string>
+    <string name="setup_pairing_under_way">Eşleniyor…</string>
+    <string name="setup_pairing_not_six_digits">Kod altı haneli olmalı. Tekrar deneyin.</string>
+    <string name="setup_pairing_no_dialog">Eşleme penceresi bulunamadı. Pencereyi telefonun ayarlarında açın ve yeniden “%1$s” düğmesine dokunun.</string>
+    <string name="setup_pairing_failed">Eşleme başarısız oldu. Yeni kod için pencereyi kapatıp yeniden açın ve tekrar deneyin.</string>
+    <string name="setup_pairing_timed_out">Eşleme çok uzun sürdü ve tamamlanmadı. Yeni kod için pencereyi kapatıp yeniden açın ve tekrar deneyin.</string>
+    <string name="setup_pairing_connect_timed_out">Eşleme tamam! Ama JemRec süresi içinde bağlanamadı. Kurulumu tamamlamak için JemRec’i yeniden açın; hangi ayarı açacağınızı söyler. Yeniden eşlemeniz gerekmez.</string>
+    <string name="setup_pairing_finish_timed_out">Eşleme tamam, ama kurulum çok uzun sürdü ve bitmedi. JemRec’i yeniden açın; kurulum kendiliğinden tamamlanır. Yeniden eşlemeniz gerekmez.</string>
+    <string name="setup_pairing_wrong">Bir sorun çıktı: %1$s</string>
+    <string name="setup_pairing_starting_recorder">Eşleme tamam. Kaydedici başlatılıyor…</string>
+    <string name="setup_pairing_recorder_failed">Eşleme tamam, ama kaydedici başlamadı. JemRec’i yeniden açın; kurulum kendiliğinden tamamlanır.</string>
+    <string name="setup_pairing_both_off">Eşleme tamam! “{developer_options}” sayfasında “{usb_debugging}” ve “{wireless_debugging}” seçeneklerini açın, sırası önemli değil. İkisi de açılır açılmaz JemRec bağlanır.</string>
+    <string name="setup_pairing_usb_off">Eşleme tamam! “{usb_debugging}” kendiliğinden kapandı, yeniden açın (“{wireless_debugging}” satırının birkaç satır üstünde). Bu sırada bağlanılıyor…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">Eşleme tamam! “{wireless_debugging}” kapalı, yeniden açın; “{usb_debugging}” açık değilse onu da açın. “{wireless_debugging}” açılır açılmaz JemRec bağlanır.</string>
+    <string name="setup_pairing_wireless_off">Eşleme tamam! “{wireless_debugging}” kendiliğinden kapandı, yeniden açın. Açılır açılmaz JemRec bağlanır.</string>
+    <string name="setup_pairing_connecting">Eşleme tamam. Bağlanılıyor…</string>
+    <string name="setup_pairing_connecting_usb_unknown">Eşleme tamam. Bağlanılıyor… Uzun sürerse “{usb_debugging}” seçeneğinin de açık olduğundan emin olun.</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">bildirimlerinize bakın, kodu oraya yazabilirsiniz</string>
+    <string name="setup_log_recorder_started">kaydedici başlatıldı</string>
+    <string name="setup_log_not_finished">kurulum tamamlanamadı: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">kaydedici başlatılamadı: birkaç saniyeliğine Wi-Fi ya da “Wi-Fi olmadan başlat” ayarının açtığı port gerekli</string>
+    <string name="phone_not_started_network">kaydedici başlatılamadı: Android bu Wi-Fi ağında “{wireless_debugging}” için izin vermedi</string>
+    <string name="phone_not_started_connect">kaydedici başlatılamadı: JemRec “{wireless_debugging}” ile bağlanamıyor, eşleme silinmiş olabilir</string>
+    <string name="phone_not_started_other">kaydedici bu ağda başlatılamadı</string>
+    <string name="phone_not_started_off">kaydedici başlatılamadı: JemRec kapalı veya kurulum tamamlanmadı</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec aramaları kaydetmiyor</string>
+    <string name="phone_down_wifi">Telefon birkaç saniyeliğine Wi-Fi’a bağlanana kadar aramalar kaydedilmeyecek. Herhangi bir ağ olur, internet gerekmez. Bağlanınca JemRec kendiliğinden yeniden başlar.</string>
+    <string name="phone_down_network">Android bu Wi-Fi ağında “{wireless_debugging}” için izin vermedi. Kaydedicinin yeniden başlaması için bu ayarın birkaç saniye açık olması gerekir. “%1$s” düğmesine dokunun, “%2$s” kutusunu işaretleyin ve “%3$s” düğmesine dokunun.</string>
+    <string name="phone_down_allow_wifi">Bu ağda izin ver</string>
+    <string name="phone_down_connect">JemRec “{wireless_debugging}” ile bağlanamıyor. Telefon eşlemeyi unutmuş olabilir. Yeniden eşlemek bir dakika sürer.</string>
+    <string name="phone_down_other">JemRec bu ağda kaydediciyi yeniden başlatamadı. JemRec’i açın veya başka bir Wi-Fi ağı deneyin.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec hâlâ kapalı</string>
+    <string name="phone_off_turn_on">Etkinleştir</string>
+    <string name="phone_off_calls">Aramalar kaydedilmiyor.</string>
+    <string name="phone_off_answering">Telesekreter de kapalı.</string>
+    <string name="phone_off_needs_wifi">JemRec’i etkinleştirmek için Wi-Fi gerekli.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec arka planda durduruldu</string>
+    <string name="phone_stopped_text">Bu telefon JemRec’i arka planda durdurdu, bu yüzden aramalar kaydedilmeyebilir.</string>
+    <string name="phone_held_back_title">JemRec’in arka planda çalışması engellendi</string>
+    <string name="phone_held_back_text">Bu telefon, JemRec’in kaydediciyi yeniden başlatmasını yaklaşık %1$s dk engelledi. Bu sürede bir arama kaydedilmemiş olabilir.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">Pil kullanımı: {restricted}</string>
+    <string name="phone_battery_ask_first_none">Android, pil kullanımı “{restricted}” olan uygulamaların arka planda çalışmasına izin vermez. Kaydedici durursa siz JemRec’i açana kadar yeniden başlamayabilir ve bu sürede aramalar kaydedilmez. Ayrıca JemRec, aramayı kaydedip kaydetmeyeceğini size soramaz, bu yüzden hiçbir arama kaydedilmez.</string>
+    <string name="phone_battery_ask_first_some">Android, pil kullanımı “{restricted}” olan uygulamaların arka planda çalışmasına izin vermez. Kaydedici durursa siz JemRec’i açana kadar yeniden başlamayabilir ve bu sürede aramalar kaydedilmez. JemRec’in kaydedip kaydetmeyeceğini size soramadığı aramalar da kaydedilmez.</string>
+    <string name="phone_battery_every_call">Android, pil kullanımı “{restricted}” olan uygulamaların arka planda çalışmasına izin vermez. Kaydedici durursa siz JemRec’i açana kadar yeniden başlamayabilir ve bu sürede aramalar kaydedilmez. Ayrıca her aramanın kayıt dosyası ancak siz JemRec’i açınca oluşturulur.</string>
+    <string name="phone_battery_some_calls">Android, pil kullanımı “{restricted}” olan uygulamaların arka planda çalışmasına izin vermez. Kaydedici durursa siz JemRec’i açana kadar yeniden başlamayabilir ve bu sürede aramalar kaydedilmez. Ayrıca bazı aramaların kayıt dosyası ancak siz JemRec’i açınca oluşturulur.</string>
+    <string name="phone_battery_no_calls">Android, pil kullanımı “{restricted}” olan uygulamaların arka planda çalışmasına izin vermez. Kaydedici durursa siz JemRec’i açana kadar yeniden başlamayabilir.</string>
+    <string name="phone_battery_do">“{app_info}” ekranındaki pil sayfasında JemRec’in arka planda çalışmasına izin verin.</string>
+    <string name="phone_battery_open">{app_info}</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">Telefon kilitlenince kaydedici duruyor</string>
+    <string name="phone_usb_set">“{no_data_transfer}” seçeneğine geç</string>
+    <string name="phone_usb_text">“{developer_options}” sayfasındaki “{default_usb}” ayarında %1$s seçili. Ekran kilidiniz olduğu için Android, telefon her kilitlendiğinde ve kilidi her açıldığında USB modunu değiştirir. Her değişiklik JemRec’in kaydedicisini durdurur ve kaydedici siz JemRec’i açana kadar yeniden başlamayabilir. Telefon kilitliyken yapılan aramalar kaydedilmeyebilir; görüşme sırasında telefonu kilitlerseniz kayıt kesilir. “{no_data_transfer}” seçiliyken bilgisayar, siz USB bildiriminden “{file_transfer}” seçeneğini seçene kadar telefonu yalnızca şarj eder.</string>
+    <string name="phone_usb_by_hand">Kendiniz ayarlamak için sırasıyla şunları açın: “{developer_options}”, “{default_usb}”, “{no_data_transfer}”.</string>
+    <string name="phone_usb_short">“{default_usb}” ayarında %1$s seçili: telefon kilitliyken aramalar kaydedilmeyebilir.</string>
+    <string name="phone_usb_mode_other">veri aktaran bir mod</string>
+    <string name="phone_usb_setting">“{default_usb}” ayarında “{no_data_transfer}” seçiliyor</string>
+    <string name="phone_usb_already">“{default_usb}” ayarında “{no_data_transfer}” zaten seçili</string>
+    <string name="phone_usb_busy">Görüşme sırasında veya kayıt dosyası oluşturulurken yapılamaz: biraz sonra tekrar deneyin</string>
+    <string name="phone_usb_not_changed">JemRec bu ayarı değiştiremedi: “{developer_options}” sayfasındaki “{default_usb}” ayarını siz değiştirin</string>
+    <string name="phone_usb_no_answer">JemRec’in kaydedicisi yanıt vermedi: biraz sonra tekrar deneyin</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android, JemRec’in hata ayıklama ayarlarını değiştirmesine izin vermedi.</string>
+    <string name="phone_grant_not_given">Android, hata ayıklama ayarlarını değiştirme iznini JemRec’e vermedi ve nedenini bildirmedi.</string>
+    <string name="phone_grant_one_more_switch">Bu telefonda önce bir ayarın daha açılması gerekiyor. “{developer_options}” sayfasında, Uygulamalar bölümünün sonundaki “%1$s” seçeneğini açın (eski telefonlarda “%2$s”; yalnızca “%3$s” yazıyorsa onu kapatın). Bulamadınız mı? Telefonun dilini İngilizce yapın, ayarı açın, sonra dili eski hâline getirin. Ardından “%4$s” düğmesine dokunun ve ayarı sonra da böyle bırakın.</string>
+    <string name="phone_grant_restart">“{developer_options}” sayfasında bu izin için gereken ayar zaten yapılmış. Telefonu yeniden başlatın, sonra Wi-Fi’a bağlıyken JemRec’i açıp “%1$s” düğmesine dokunun.</string>
+    <string name="phone_grant_xiaomi">“{developer_options}” sayfasında “%1$s” seçeneğini açın, sonra “%2$s” düğmesine dokunun.</string>
+    <string name="phone_grant_any_phone">Bazı telefonlarda bu izin için “{developer_options}” sayfasında bir seçenek bulunur: OPPO, OnePlus ve realme telefonlarda “%1$s” veya “%2$s”, Xiaomi telefonlarda “%3$s”. Bu telefonda hangisi varsa onu açın, sonra “%4$s” düğmesine dokunun.</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">JemRec’i bulup yanındaki düğmeyi açın; böylece JemRec korunan uygulamalara eklenir.</string>
+    <string name="phone_startup_do_manually">JemRec’i bulun, “%1$s” seçeneğini seçin ve altındaki ayarları açık bırakın.</string>
+    <string name="phone_startup_do_switch">JemRec’i bulup yanındaki düğmeyi açın.</string>
+    <string name="phone_startup_do_never_sleeping">Önce “%1$s”, sonra “%2$s” sayfasını açın ve JemRec’i ekleyin.</string>
+    <string name="phone_startup_do_any">JemRec’i bulun; kendiliğinden başlamasına ve arka planda çalışmasına izin verin.</string>
+    <string name="phone_startup_screen">Başlatma ayarları</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">Uygulama başlatma</string>
+    <string name="phone_menu_manage_manually">Manuel olarak yönet</string>
+    <string name="phone_menu_system_updates">Sistem ve güncellemeler</string>
+    <string name="phone_menu_autostart">Arka planda otomatik başlatma</string>
+    <string name="phone_menu_additional_xiaomi">Ek ayarlar</string>
+    <string name="phone_menu_usb_debugging_security">USB hata ayıklama (Güvenlik ayarları)</string>
+    <string name="phone_menu_os_version">OS sürümü</string>
+    <string name="phone_menu_startup_manager">Otomatik başlatma</string>
+    <string name="phone_menu_system_updates_oppo">Sistem &amp; güncellemeler</string>
+    <string name="phone_menu_additional_oppo">Ek ayarlar</string>
+    <string name="phone_menu_system_optimization">Sistem optimizasyonunu devre dışı bırak (Disable system optimization)</string>
+    <string name="phone_menu_disable_monitoring">İzin izlemeyi devre dışı bırak</string>
+    <string name="phone_menu_monitoring">İzin izleme (Permission monitoring)</string>
+    <string name="phone_menu_version">Sürüm</string>
+    <string name="phone_menu_background_startup">Background start-up</string>
+    <string name="phone_menu_battery">Pil</string>
+    <string name="phone_menu_background_limits">Arka plan kullanım sınırları</string>
+    <string name="phone_menu_never_sleeping">Hiç oto. uykuya geçirilmeyen uygulamalar</string>
+    <string name="phone_menu_software_information">Yazılım bilgileri</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <string name="phone_menu_allow">İzin ver</string>
+    <string name="phone_menu_always_allow">Bu ağda her zaman izin ver</string>
+    <string name="phone_menu_always_allow_network">Bu ağda her zaman izin ver</string>
+    <string name="phone_menu_use_folder">Bu klasörü kullan</string>
+</resources>

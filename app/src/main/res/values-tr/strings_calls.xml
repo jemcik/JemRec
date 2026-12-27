@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s sn</string>
+    <string name="calls_who_incoming">Gelen arama</string>
+    <string name="calls_who_outgoing">Giden arama</string>
+    <string name="calls_saved_text">Kaydedildi, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">%1$s parça hâlinde kaydedildi, %2$s</item>
+        <item quantity="other">%1$s parça hâlinde kaydedildi, %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">%1$s parça hâlinde kaydedildi, %2$s; parçalar arasında yaklaşık %3$s sn kaydedilmedi</item>
+        <item quantity="other">%1$s parça hâlinde kaydedildi, %2$s; parçalar arasında yaklaşık %3$s sn kaydedilmedi</item>
+    </plurals>
+    <string name="calls_action_play">Oynat</string>
+    <string name="calls_action_share">Paylaş</string>
+    <string name="calls_action_delete">Sil</string>
+    <string name="calls_action_undo">Geri al</string>
+    <string name="calls_action_self_test">Kayıt testi</string>
+    <string name="calls_locked_saved">Arama kaydedildi</string>
+    <string name="calls_locked_problem">Bir arama kaydını kontrol etmeniz gerekiyor</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">Yeni mesaj</string>
+    <string name="calls_message_title_from">Mesaj bırakan: %1$s</string>
+    <string name="calls_message_text">Mesajın süresi: %1$s</string>
+    <string name="calls_message_cut_short">Mesajın süresi: %1$s. Mesaj yarım kaldı: kayıt, arayan kapatmadan yaklaşık %2$s sn önce durdu</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">Kayıt erken durdu</string>
+    <string name="calls_early_text">%1$s, %2$s kaydedildi. Kayıt, arama bitmeden yaklaşık %3$s sn önce durdu: kaydedici durdurulmuş veya aramanın sesi alınamamış olabilir.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, %3$s parça hâlinde %2$s kaydedildi. Kayıt, arama bitmeden yaklaşık %4$s sn önce durdu: kaydedici durdurulmuş veya aramanın sesi alınamamış olabilir.</item>
+        <item quantity="other">%1$s, %3$s parça hâlinde %2$s kaydedildi. Kayıt, arama bitmeden yaklaşık %4$s sn önce durdu: kaydedici durdurulmuş veya aramanın sesi alınamamış olabilir.</item>
+    </plurals>
+    <string name="calls_early_silent">Kaydedilen kısımda ses yok.</string>
+    <string name="calls_early_last_call">Son aramanızın kaydı, arama bitmeden yaklaşık %1$s sn önce durdu, bu yüzden aramanın sonu kaydedilmedi: kaydedici durdurulmuş veya aramanın sesi alınamamış olabilir.</string>
+    <string name="calls_early_call_of">%1$s tarihli aramanızın kaydı, arama bitmeden yaklaşık %2$s sn önce durdu, bu yüzden aramanın sonu kaydedilmedi: kaydedici durdurulmuş veya aramanın sesi alınamamış olabilir.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">Arama kaydedildi ama ses yok</string>
+    <string name="calls_silent_text">%1$s, %2$s. Kayıtta ses yok.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %3$s parça hâlinde %2$s. Kayıtta ses yok.</item>
+        <item quantity="other">%1$s, %3$s parça hâlinde %2$s. Kayıtta ses yok.</item>
+    </plurals>
+    <string name="calls_silent_why">Wi-Fi üzerinden yapılan aramalarda böyle olabilir, bazı telefonlarda ise her aramada olur.</string>
+    <string name="calls_silent_why_mono">Wi-Fi üzerinden yapılan aramalarda böyle olabilir, bazı telefonlarda ise her aramada olur. O telefonlarda JemRec ayarlarının “Sorun giderme” bölümündeki “Mono arama kaydı” ayarı sesi geri getirebilir.</string>
+    <string name="calls_silent_self_test">Bu telefonda kaydın çalışıp çalışmadığını görmek için “Kayıt testi” düğmesine dokunun.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">Kayıt “Son silinenler” bölümüne taşındı. %1$s gün içinde geri yükleyebilirsiniz.</string>
+    <string name="calls_moved_both">Kaydın iki parçası da “Son silinenler” bölümüne taşındı. %1$s gün içinde geri yükleyebilirsiniz.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">Kaydın %1$s parçasının tümü “Son silinenler” bölümüne taşındı. %2$s gün içinde geri yükleyebilirsiniz.</item>
+        <item quantity="other">Kaydın %1$s parçasının tümü “Son silinenler” bölümüne taşındı. %2$s gün içinde geri yükleyebilirsiniz.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">Kaydın %2$s parçasından %1$s tanesi “Son silinenler” bölümüne taşındı. %3$s gün içinde geri yükleyebilirsiniz.</item>
+        <item quantity="other">Kaydın %2$s parçasından %1$s tanesi “Son silinenler” bölümüne taşındı. %3$s gün içinde geri yükleyebilirsiniz.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">Kalan %1$s parça için Android onayınızı istiyor: JemRec’in listesinden silin.</item>
+        <item quantity="other">Kalan %1$s parça için Android onayınızı istiyor: JemRec’in listesinden silin.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">%1$s parça silinemedi.</item>
+        <item quantity="other">%1$s parça silinemedi.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">Kayıt zaten “Son silinenler” bölümünde.</string>
+    <string name="calls_note_not_deleted">Kayıt silinemedi.</string>
+    <string name="calls_note_open_to_delete">Bu kaydı silmek için JemRec’i açın.</string>
+    <string name="calls_note_folder_unreachable">Kayıt geri yüklenemedi: bulunduğu klasöre erişilemiyor.</string>
+    <string name="calls_note_gone">Kayıt geri yüklenemedi: kalıcı olarak silinmiş.</string>
+    <string name="calls_note_part_gone">Kaydın tamamı geri yüklenemedi: bir kısmı kalıcı olarak silinmiş.</string>
+    <string name="calls_note_part_gone_rest_in_trash">Kaydın tamamı geri yüklenemedi: bir kısmı kalıcı olarak silinmiş, kalanı “Son silinenler” bölümünde.</string>
+    <string name="calls_note_open_for_it">Kaydı “Son silinenler” bölümünden geri yüklemek için JemRec’i açın.</string>
+    <string name="calls_note_open_for_rest">Kaydın kalanını “Son silinenler” bölümünden geri yüklemek için JemRec’i açın.</string>
+    <string name="calls_note_still_in_trash">Kayıt geri yüklenemedi. “Son silinenler” bölümünde duruyor.</string>
+    <string name="calls_note_rest_still_in_trash">Kaydın tamamı geri yüklenemedi: kalanı “Son silinenler” bölümünde.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">Arama kaydedilmedi</string>
+    <string name="calls_not_recorded_part_title">Aramanın bir kısmı kaydedilemedi</string>
+    <string name="calls_not_recorded_greeting_failed">Telesekreter bir aramayı yanıtladı ama karşılama mesajınızı dinletemediği için kapattı. JemRec ayarlarındaki “Telesekreter” sayfasında test araması yapın.</string>
+    <string name="calls_not_recorded_no_audio">Aramanın sesi alınamadı. Bazı telefonlar aramaların kaydedilmesine izin vermez.</string>
+    <string name="calls_not_saved_unreachable">Kaydediciye ulaşılamadı.</string>
+    <string name="calls_not_saved_nowhere">Kayıt dosyasını koyacak yer bulunamadı.</string>
+    <string name="calls_not_saved_not_written">Kayıt dosyası oluşturulamadı. Telefonda boş yer olup olmadığına bakın.</string>
+    <string name="calls_not_saved_unpublished">Kayıt dosyası oluşturulamadı.</string>
+    <string name="calls_not_saved_broke_off">Kayıt dosyası oluşturulurken bir sorun çıktı.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">%1$s arama kaydedilmedi</item>
+        <item quantity="other">%1$s arama kaydedilmedi</item>
+    </plurals>
+    <string name="calls_missed_more">…ve %1$s arama daha</string>
+    <string name="calls_missed_self_test">Nedenini öğrenmek için “Kayıt testi” düğmesine dokunun.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">Cevapsız arama</string>
+    <string name="calls_hung_up_title_from">Cevapsız arama: %1$s</string>
+    <string name="calls_hung_up_text">Karşılama mesajı çalarken kapattı, mesaj bırakmadı.</string>
+    <string name="calls_action_call_back">Geri ara</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">Bu arama kaydedilsin mi?</string>
+    <string name="calls_ask_text_incoming">Gelen arama sürüyor.</string>
+    <string name="calls_ask_text_outgoing">Giden arama sürüyor.</string>
+    <string name="calls_ask_text_app">%1$s araması sürüyor.</string>
+    <string name="calls_ask_text_app_other">Başka bir uygulamada arama sürüyor.</string>
+    <string name="calls_ask_record">Kaydet</string>
+    <string name="calls_ask_not_now">Şimdi değil</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">Arama kaydediliyor</string>
+    <string name="calls_now_recording_text">Bu görüşme kayda alınıyor</string>
+    <string name="calls_now_in_progress">Görüşme sürüyor</string>
+    <string name="calls_now_in_progress_text">JemRec bu arama için çalışıyor</string>
+    <string name="calls_now_stopped">Kayıt durdu</string>
+    <string name="calls_now_stopped_trying">Yeniden deneniyor. Aramanın bu kısmı kaydedilmiyor</string>
+    <string name="calls_now_stopped_for_good">Aramanın geri kalanı kaydedilmiyor</string>
+    <string name="calls_now_not_recording">Bu arama kaydedilmiyor</string>
+    <string name="calls_now_not_recording_tap_record">Bu andan itibaren kaydetmek için “Kaydet” düğmesine dokunun</string>
+    <string name="calls_now_not_recording_why">Nedenini görmek için dokunun</string>
+    <string name="calls_now_not_recording_phone_calls_off">Telefon aramalarının kaydı ayarlarda kapalı</string>
+    <string name="calls_now_not_recording_app_off">Bu uygulamadaki aramaların kaydı ayarlarda kapalı</string>
+    <string name="calls_now_message">Telesekreter mesaj alıyor</string>
+    <string name="calls_now_message_text">Karşılama mesajınız çalıyor, mikrofonunuz kapalı</string>
+    <string name="calls_now_testing">Telesekreter test ediliyor</string>
+    <string name="calls_now_testing_text">Arayana karşılama mesajınız dinletiliyor</string>
+    <string name="calls_action_talk">Görüşmeye katıl</string>
+    <string name="calls_action_hang_up">Aramayı bitir</string>
+    <string name="calls_now_cable">Kaydedici kontrol ediliyor</string>
+    <string name="calls_now_cable_text">USB kablosu takıldı veya çıkarıldı</string>
+    <string name="calls_now_checking">JemRec kontrol ediliyor</string>
+    <string name="calls_now_checking_text">Çalışmaya devam edip etmediğine bakılıyor</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">Aramadan sonra</string>
+    <string name="calls_channel_after_text">Az önce biten aramanın kaydı; “Oynat”, “Paylaş” ve “Sil” düğmeleriyle</string>
+    <string name="calls_channel_missed">Cevapsız aramalar</string>
+    <string name="calls_channel_missed_text">Telesekreterin yanıtladığı, arayanın karşılama mesajı çalarken kapattığı aramalar</string>
+    <string name="calls_channel_problems">Kayıt sorunları</string>
+    <string name="calls_channel_problems_text">Bir arama kaydedilmediğinde veya bir sorun JemRec’in kaydını durdurduğunda</string>
+    <string name="calls_channel_messages">Mesajlar</string>
+    <string name="calls_channel_messages_text">Telesekreterin aldığı mesaj; “Oynat”, “Paylaş” ve “Sil” düğmeleriyle</string>
+    <string name="calls_channel_messages_old">Eski mesajlar</string>
+    <string name="calls_channel_messages_old_text">JemRec 1.16 sürümünden önceki mesajlar, siz bildirim panelinden kaldırana kadar</string>
+    <string name="calls_channel_ask">Bu arama kaydedilsin mi?</string>
+    <string name="calls_channel_ask_text">Otomatik kayıt kapalıyken her aramanın başında sorulur</string>
+    <string name="calls_channel_now">Arama kaydı</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">Kayıt başka bir yerde</string>
+    <string name="calls_elsewhere_named">JemRec, seçtiğiniz “%1$s” klasörüne artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Bu aramanın kaydı %2$s klasöründe.</string>
+    <string name="calls_elsewhere_named_own_storage">JemRec, seçtiğiniz “%1$s” klasörüne artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Bu aramanın kaydı JemRec’in kendi depolama alanında.</string>
+    <string name="calls_elsewhere_unnamed">JemRec, seçtiğiniz klasöre artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Bu aramanın kaydı %1$s klasöründe.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">JemRec, seçtiğiniz klasöre artık erişemiyor. Klasör taşınmış veya silinmiş, bulunduğu SD kart veya USB bellek çıkarılmış ya da erişim izni geri alınmış olabilir. Bu aramanın kaydı JemRec’in kendi depolama alanında.</string>
+    <string name="calls_elsewhere_choose">Klasörü JemRec’te yeniden seçin.</string>
+    <string name="calls_action_choose_again">Yeniden seç</string>
+    <string name="calls_folder_chosen">seçtiğiniz klasör</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">Bilinmeyen numara</string>
+    <string name="calls_unnamed_contact">Adsız kişi</string>
+    <string name="calls_app_call">%1$s araması</string>
+    <string name="calls_app_call_other">Başka bir uygulamadaki arama</string>
+    <string name="calls_app_other">Başka uygulama</string>
+    <string name="calls_when_today">Bugün %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">Eski kayıtların burada görünmesi için ses dosyalarına erişim izni verin.</string>
+    <string name="calls_audio_access_12">Eski kayıtların burada görünmesi için fotoğraflara ve medyaya erişim izni verin: Android 12’de yalnızca ses dosyaları için ayrı bir izin yok.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">Mesaj</string>
+    <string name="calls_play_phone_call">Telefon araması</string>
+    <string name="calls_play_locked_title">Arama kaydı</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">imo, Bluetooth kulaklıkta sesi medya gibi çalarsa kayıt olmaz</string>
+    <string name="calls_app_note_imo_lite">imo Lite, sesi medya gibi çalarsa arama kaydedilmez</string>
+    <string name="calls_app_note_zoom">Zoom’da müzisyenler için orijinal ses açıksa kaydedilmeyebilir</string>
+    <string name="calls_app_note_wechat">Yayın/paylaşım sonrası yalnız sesiniz: telefonu yeniden başlatın</string>
+</resources>

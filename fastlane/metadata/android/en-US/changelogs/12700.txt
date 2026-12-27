@@ -1,0 +1,7 @@
+1.27: Turkish, German, French, Hindi and Indonesian. If your phone is in one of them, so is JemRec from now on, notifications too. English again: Settings, Language, on Android 13 and later; Android 12 follows the phone.
+
+Android 13 and 14: a sound starting or ending at the wrong moment no longer keeps the answering machine from answering, or hides a call that is up.
+
+OPPO, OnePlus, realme: setup names both menus Developer options may be in.
+
+A word is wrong or odd? Tell us on GitHub.

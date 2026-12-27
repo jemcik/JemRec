@@ -55,6 +55,7 @@ sourceSets {
             include("com/jemcik/jemrec/shell/Syncer.java")
             include("com/jemcik/jemrec/shell/Upsampler.java")
             include("com/jemcik/jemrec/shell/UsbDefault.java")
+            include("com/jemcik/jemrec/shell/WholeList.java")
             include("com/jemcik/jemrec/shell/Wire.java")
             include("com/jemcik/jemrec/shell/WirelessOff.java")
             // The daemon's own @Nullable, which these classes use (NullAway).

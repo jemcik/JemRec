@@ -1,0 +1,23 @@
+Hem telefon hem mesajlaşma uygulaması aramalarını kaydeder. Root, Shizuku, bilgisayar gerekmez; Android telefonunuz yeter.
+
+<b>Nasıl çalışır?</b> Android iki tarafın sesini yalnızca sisteme ve ADB shell kullanıcısına verir. JemRec içindeki ADB istemcisi, 127.0.0.1 üzerinden telefonun kablosuz hata ayıklamasıyla eşlenir. Hiçbir veri telefondan çıkmaz.
+
+ADB ile başlatılan shell yetkili kaydedici aramaları dosyaya yazar; iki uç da kimlik doğrular.
+
+<b>Kayıtlar</b> Recordings/JemRec klasöründedir: Ogg Opus, saati yaklaşık 12 MB, sesi kısıksa yükseltilir. Kayıt, arama yanıtlanınca başlar; yanıtlanmayan saklanmaz. “Otomatik kayıt” her aramayı kaydeder; kapalıyken bildirimle veya arama ekranındaki düğmeyle sorulur, siz “Kaydet” demeden kaydedilmez. Seçtiğiniz uygulamaların aramaları da iki taraflı kaydedilir (Android 14+): WhatsApp, Telegram, Viber, Signal, Meet, Google Voice, imo, Messenger, Zoom, WeChat, Jitsi, Teams. Telefon aramaları telefonun kendi kaydedicisine kalabilir. JemRec sessiz veya yarım kaydı, duran kaydediciyi, kapalı kaldığını, kaydedilmeyen aramayı, engel olan ayarı bildirir.
+
+<b>Dinleyin, bulun, saklayın.</b> Kayıt ses dalgasıyla oynatılır, iki kulakta da iki taraf duyulur; kulağa tutunca ses ahizeden gelir, ekran kapansa da sürer. “Aramalar” sekmesi her aramanın kaydını, yoksa nedenini gösterir; iki listede de arama kutusu var. Silinenler 30 gün bekler. Otomatik silme (başta kapalı) eski ve kısa kayıtları siler, sakladıklarınızı asla. Kimlerin kaydedileceğini ve dosya adını seçin: kişi, numara veya Honor Telefon uygulamasının oynatacağı ad. Ayarlar yeni telefona dosyayla geçer.
+
+<b>Üç tema:</b> Memo; cep tipi kayıt cihazı Deck; ses düzenleyici Multitrack; hepsi açık veya koyu. On iki dilde.
+
+<b>Telesekreter</b> başta kapalıdır. Yanıtlamadığınız telefon aramalarını yanıtlar (isterseniz tanımadıklarınızı hemen), hariç tuttuklarınızı yanıtlamaz. Mikrofon kapalıyken karşılamanızı veya bir ses dosyasını dinletir, mesajı saklar; arama cevapsız görünür. Acil durum aramasından sonra bir gün duraklar. Deneysel: sizde çalışıp çalışmadığını test araması gösterir.
+
+<b>Kurulum</b> bir kez elle iki iş ister: “Geliştirici seçenekleri”, sonra USB ve kablosuz hata ayıklama açılır (ColorOS, OxygenOS, realme UI: bir ayar daha); eşleme kodu JemRec bildirimine yazılır. Eşleme yeniden başlatınca silinmez; izin verirseniz 7 günlük Android sınırı da kalkar. JemRec’in kendiliğinden çalışmasına izin varsa kaydedici ilk Wi-Fi ağında yeniden başlar; kurulum sorar.
+
+<b>Neler açık kalır?</b> USB hata ayıklaması: kaydedici için gerekir, kapanırsa yeniden açılır. Kablosuz hata ayıklama yalnızca kaydedici başlatılırken açıktır; eşlenmiş bir bilgisayar o sırada Wi-Fi ile bağlanabilir. Banka uygulamaları için JemRec kapanırken isterseniz geliştirici seçeneklerini gizler veya tüm hata ayıklamayı kapatır. Kalıcı olarak kapatmak için JemRec’i kaldırın. “Wi-Fi olmadan başlat” (başta kapalı) telefon yeniden başlayana dek tüm ağlara hata ayıklama portu açar.
+
+<b>Gerekenler:</b> Android 12+ ve donanımı arama sesini veren telefon. İki tarafı da kaydedenler: Honor Magic 8 Pro, Galaxy S20, S23, M34, A17, LineageOS yüklü OnePlus. Yalnızca sizin sesiniz varsa “Mono arama kaydı” ayarını deneyin.
+
+<b>Arama kaydının sorumluluğu sizdedir.</b> Yasaların istediği onay ülkeye, eyalete göre değişir. JemRec sizin yerinize kimseyi uyarmaz.
+
+<b>İstemediği izinler:</b> RECORD_AUDIO, telefon durumu. INTERNET, tek adresi 127.0.0.1 olsa da her TCP bağlantısı için gerekir. READ_MEDIA_AUDIO (Android 12: READ_EXTERNAL_STORAGE) yalnızca yeniden yüklemeden önceki kayıtları listeler. READ_CALL_LOG ve READ_CONTACTS isteğe bağlı: kiminle konuştuğunuzu, kaydedilmeyen aramayı gösterir. MANAGE_ONGOING_CALLS: “Arama durumu takibi” açıkken kaydedici verir, yanıtlanan ve biten aramaları bildirir. SYSTEM_ALERT_WINDOW: arama ekranındaki düğme için, siz isteyene kadar kapalı. Bildirim erişimi: isterseniz hata ayıklama bildirimini gizler veya uygulamadan arayanın adını verir; başka işi yok.
