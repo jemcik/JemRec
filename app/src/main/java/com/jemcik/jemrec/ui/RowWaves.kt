@@ -10,8 +10,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jemcik.jemrec.recordings.Recording
@@ -88,11 +86,10 @@ internal fun rememberRowLevels(recording: Recording): List<Float>? {
  */
 @Composable
 internal fun MiniWave(levels: List<Float>, color: Color, modifier: Modifier = Modifier) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val loudness = remember(levels) { BarLoudness(levels) }
     Canvas(modifier) {
         val barPx = max(2.dp.toPx(), 2f)
         val gapPx = max(1.dp.toPx(), 1f)
-        drawBars(loudness.of(barCount(size.width, barPx, gapPx)), barPx, 2.dp.toPx(), size.height, rtl) { color }
+        drawBars(loudness.of(barCount(size.width, barPx, gapPx)), barPx, 2.dp.toPx(), size.height) { color }
     }
 }

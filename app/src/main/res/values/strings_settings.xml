@@ -144,7 +144,7 @@
     <string name="settings_names_about_new_only">New recordings only: the ones you have keep their names.</string>
     <!-- In the dialog, in red, over the button Allow. -->
     <string name="settings_names_ask_call_log">Needs your call log, to know who each call was with. Until then, recordings are named by date and time.</string>
-    <!-- In the dialog, in red. %1$s: a folder, Sounds/CallRecord. %2$s, %3$s: the buttons of Android's own folder picker (phone_menu_use_folder, phone_menu_allow). -->
+    <!-- In the dialog, in red. %1$s: a folder, Sounds/CallRecord. %2$s, %3$s: the buttons of Android's own folder picker (phone_menu_use_folder, phone_menu_allow_folder). -->
     <string name="settings_names_ask_folder">Recordings are not going to %1$s yet. Choose it, then tap %2$s and %3$s.</string>
     <!-- Button: opens Android's folder picker. -->
     <string name="settings_names_choose_folder">Choose the folder</string>

@@ -39,7 +39,8 @@ internal class ActionLog(private val state: MutableStateFlow<UiState>) {
      * In the log alone. In English, as Diagnostics is, so that what a user
      * sends can be read - but for setup, whose screen shows the last of the
      * log to the user (SetupScreen): what a step of it says is in
-     * JemRec's language. An error nobody foresaw is English there too
+     * JemRec's language, with the marks that keep a Hebrew line in order
+     * (text/ReadingOrder.kt). An error nobody foresaw is English there too
      * (Actions).
      *
      * Named `say` rather than `append` on purpose: inside a buildString block

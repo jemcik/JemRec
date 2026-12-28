@@ -51,12 +51,13 @@
     <string name="file_cancel">Annulla</string>
     <string name="file_import_yes">Importa</string>
     <string name="file_done">Fine</string>
+    <string name="file_change">%1$s → %2$s</string>
 
     <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
     <string name="file_automatic">Registra in automatico</string>
     <string name="file_phone_calls">Chiamate telefoniche</string>
     <string name="file_answer_after">Segreteria telefonica: risponde dopo</string>
-    <string name="file_answer_dnd">Segreteria telefonica: in modalità «{do_not_disturb}»</string>
+    <string name="file_answer_dnd">Segreteria telefonica: con «{do_not_disturb}» attiva</string>
     <string name="file_answer_strangers">Segreteria telefonica: numeri che non hai nei contatti</string>
     <string name="file_answer_longest">Segreteria telefonica: durata massima del messaggio</string>
     <string name="file_answer_beep">Segreteria telefonica: segnale acustico dopo il messaggio di benvenuto</string>

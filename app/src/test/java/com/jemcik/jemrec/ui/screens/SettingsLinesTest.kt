@@ -34,6 +34,7 @@ import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
 import com.jemcik.jemrec.text.SwitchedText
 import com.jemcik.jemrec.text.TextFiles
+import com.jemcik.jemrec.text.Words
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -156,6 +157,7 @@ class SettingsLinesTest : ScreenTest() {
             compose.waitForIdle()
             val lines = summaryLines()
             assertEquals("every line drawn", all, lines.size)
+            if (Words.language in TextFiles.RIGHT_TO_LEFT) assertEquals(emptyList<String>(), outOfOrder())
             long += lines.filter { it.second > 3 }.map { "$language, ${it.second}: ${it.first}" }
         }
         assertTrue("$look: past three lines:\n" + long.joinToString("\n"), long.isEmpty())

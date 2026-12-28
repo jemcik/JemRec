@@ -56,6 +56,7 @@ import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingStore
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.leftToRight
 import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
@@ -666,7 +667,7 @@ private fun FolderLostCard(state: UiState, choose: () -> Unit, useStandard: () -
     NoticeCard(
         title = words(R.string.home_folder_lost_title),
         text = sentences(
-            RecordingStore.nameOf(state.folder)?.let { words(R.string.home_folder_lost_named, it) }
+            RecordingStore.nameOf(state.folder)?.let { words(R.string.home_folder_lost_named, leftToRight(it)) }
                 ?: words(R.string.home_folder_lost_text),
             if (state.fileNames == FileNames.Format.HONOR) words(R.string.home_folder_lost_honor) else null,
         ),

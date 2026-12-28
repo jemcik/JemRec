@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-4497-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-4558-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -83,8 +83,9 @@ the phone sets itself up.
 [on YouTube](https://www.youtube.com/watch?v=rt25pZd8R9M), filmed on an Honor
 Magic 8 Pro.
 
-Then run **Settings → Diagnostics → Self-test**. It answers, in about a second,
-whether your phone hands over both sides of a call.
+Then run **Settings → Diagnostics → Self-test**. It says, in about a second,
+whether the recorder can open a call's audio; one short call, played back, tells
+whether your phone hands over both sides.
 
 The full manual, with what to do when a step misbehaves:
 [on the web](https://jemcik.github.io/JemRec/setup.html) or
@@ -190,7 +191,7 @@ screens.
 | **Open your banking app** | Some banking apps won't open while Developer options or debugging is on. Turning JemRec off can hide Developer options too, or switch all debugging off; turning it on puts back what it switched off - away from Wi-Fi too, with *Start without Wi-Fi*. Still off an hour later, a notification says so, with a button to turn it on. Settings → When JemRec is off. → [more](docs/ARCHITECTURE.md#off-and-debugging-with-it) |
 | **Take your settings along** | *Export settings* saves your choices to a small file, and *Import settings* takes them from one, on a new phone or after a reinstall, once you have seen what it would change. The people chosen in *Whose calls to record* go by phone number. Your recordings, the greeting, the answering machine's own switch and what Android asks you about on each phone stay behind: after an import JemRec lists what is left to do. → [more](docs/ARCHITECTURE.md#settings-to-a-file-and-back) |
 | **Three looks** | Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; Multitrack, a sound editor with a colour for each caller. Each light, dark or as the phone, in Settings → Theme. → [more](docs/ARCHITECTURE.md#three-looks) |
-| **Twelve languages** | English, Spanish, Portuguese (Brazil), Italian, German, French, Turkish, Ukrainian, Hindi, Indonesian, Simplified Chinese and Japanese: your phone's language if JemRec has it, or one of its own on Android 13+ (Settings → *Language*), with Android's menus by the names your phone gives them (in English by Android's own). → [more](docs/ARCHITECTURE.md#the-language) |
+| **Thirteen languages** | English, Spanish, Portuguese (Brazil), Italian, German, French, Turkish, Ukrainian, Hebrew, Hindi, Indonesian, Simplified Chinese and Japanese: your phone's language if JemRec has it, or one of its own on Android 13+ (Settings → *Language*), with Android's menus by the names your phone gives them (in English by Android's own). → [more](docs/ARCHITECTURE.md#the-language) |
 
 Recordings are Opus files in the phone's standard `Recordings/JemRec` folder,
 where any file manager or music app can open them - or in a folder you choose.
@@ -356,205 +357,36 @@ What is left out, and why, is in
 
 ## FAQ
 
+Short answers; the details are in [the manual](docs/SETUP.md).
+
+**Before you install**
+
 <details>
 <summary><b>Does it really record both sides?</b></summary>
 
 <br>
 
 Yes, where the phone's audio hardware hands both sides over - which it did on
-every phone above. One short call, played back, tells you for yours. In a
-messenger call each side has a channel of its own, you on the left and the
-other person on the right; a phone call has them so where the phone keeps the
-two apart, as the Honor does, and on others - a Pixel, by one report - both
-channels carry the same mix. On speakerphone, a messenger call's other person
-is heard on your side too: your side is the microphone, without the call app's
-echo cancellation. Where the phone gives your side quietly, as a POCO F1 did
-([#198](https://github.com/jemcik/JemRec/issues/198)), JemRec raises it, by up
-to 18 dB, also where you talk over the other person, wherever your voice can be
-told from theirs. Where the other person is much louder than your voice, raised
-or not, it brings them down toward it, by up to 18 dB, never more than 6 dB
-under the level a quiet voice is raised to. On speakerphone, the other
-person's voice coming back into your microphone within about a sixth of a
-second of their side, as on the phones measured, is brought down well under
-their own side once they have talked a few seconds; much later than that it is
-left about as it came. Where it comes back late enough to be heard as an echo,
-as at the earpiece of the phone measured, their side is moved to land on it
-once they have talked for up to about 15 seconds, so they are heard once. In a
-phone call the phone records with the two sides apart, as the Honor does, your
-voice is raised and the other person brought toward it the same way; where both
-channels carry one mix, nothing can be. And a recording that comes in quiet is
-made louder, toward the loudness recommended for speech (-18 LUFS), by up to
-15 dB, never so far that its peaks pass just under full scale, also with both
-sides in both ears, and holding back where its noise would pass a faint hiss;
-one that comes in loud enough throughout is left as it is.
-*Copy a report* says by how much.
-
-A phone call that comes out with only your voice may come out whole with
-Settings → Troubleshooting → *Phone calls in mono* switched on: then JemRec
-asks the phone for the call in mono, as BCR and ShizuCallRecorder do. On a
-OnePlus and a Galaxy, ShizuCallRecorder's users got both sides that way where
-stereo had lost the other person. Other phones are the other way round, so it is
-off unless you turn it on, and the Honor's two sides apart become one channel
-with it. A call that still comes out with one side - over Wi-Fi Calling, say -
-is worth an issue on GitHub: tap *Copy a report* in Diagnostics right after it
-and paste that in.
-
-Played in JemRec, both sides are in both ears, so one earbud hears the whole
-call; Settings → Playing → *Both sides in both ears* switched off plays each
-side in its own ear, as recorded. The file keeps them apart either way.
+every phone above. One short call, played back, tells you for yours. A call that
+comes in quiet is made louder, and so is your own voice where the two sides are
+kept apart.
+→ [How loud recordings are](docs/SETUP.md#how-loud-recordings-are)
 
 </details>
 
 <details>
-<summary><b>Does it record Google Meet?</b></summary>
+<summary><b>Which messengers does it record?</b></summary>
 
 <br>
 
-Yes, calls and meetings, both sides, on Android 14 or newer - once you switch
-Google Meet on under *Messenger calls*. Like the messengers, it is off until
-you do. Meet puts its calls through Android's own call service, and up to 0.21
-JemRec took them for phone calls and recorded every one, meetings included.
-Now a call is a phone call only when Android says the phone itself is in one.
-
-</details>
-
-<details>
-<summary><b>Does it record imo, Messenger, Google Voice, Zoom, WeChat, Jitsi Meet or Microsoft Teams?</b></summary>
-
-<br>
-
-On Android 14 or newer each has a switch under *Messenger calls*, off until
-you turn it on - imo with its HD and Lite builds too. Their users asked for
-them: Jitsi Meet and Microsoft Teams came in 1.17, the others in 1.12. Both
-sides are recorded, with the caller's name if you let JemRec read the app's
-call notification. Jitsi Meet's recordings
-carry no name: its notification says only that there is a meeting. An app that
-is only in a work profile has no switch: Android does not show it to JemRec.
-
-Where an app's code shows a way a recording can fail, Settings says so under
-its switch: imo may play a call over Bluetooth headphones as media sound,
-which is not recorded; Zoom may not be recorded with *Original sound for
-musicians* on; and after WeChat shares the phone's sound, in a live stream or
-a screen share, only your side is recorded until the phone restarts. If a call
-in an app you switched on is not recorded, *Copy a report* in Diagnostics says
-why - paste it into an issue on GitHub.
-
-</details>
-
-<details>
-<summary><b>Does it record Molly, Forkgram or another fork of a messenger?</b></summary>
-
-<br>
-
-No. *Messenger calls* has only each app's own builds, from the people who make
-it, and no forks or other unofficial builds. Telegram alone has many forks,
-and each would need an entry of its own in JemRec. A fork can also change, in
-any release, what JemRec relies on: the call notification it reads the
-caller's name from, and whether the app lets its call audio be recorded. The
-apps' own builds are recognised outside the Play Store too: Signal's APK from
-signal.org, Telegram's from telegram.org. More in
-[discussion #96](https://github.com/jemcik/JemRec/discussions/96).
-
-</details>
-
-<details>
-<summary><b>My phone already records phone calls. Can JemRec record only messenger calls?</b></summary>
-
-<br>
-
-Yes, since 1.24, on Android 14 or later, where messenger calls can be recorded:
-switch *Phone calls* off in Settings. JemRec then leaves phone calls alone - no
-recording, no question, no notification - and still records the messengers you
-switched on, or asks about them, as you set it. The Calls tab says *Phone calls
-off* beside a phone call it left alone, and the header says that only messenger
-calls are recorded. The answering machine has its own switch, and goes on
-answering; a call you take from it is not recorded from there on.
-
-It also keeps two recorders off one call, where either may lose a side or its
-sound - but for a call the answering machine takes. JemRec has not been tried
-beside a phone's own recorder.
-
-</details>
-
-<details>
-<summary><b>Will callers hear my greeting?</b></summary>
-
-<br>
-
-On the two phones we have tried it on, yes, and on a user's Redmi Note 10T with
-*Phone calls in mono* on. No app can play sound into a
-call, so the recorder does it as the shell: on the Honor, and on a Galaxy S23
-over VoLTE, through an output Android calls *in-call music*; on that S23 over
-Wi-Fi Calling through Android's call-screening route, picked for each call by
-the way it goes. Not every phone has either. Before you switch the answering machine on,
-its *Checks* tell you in a second whether yours does, and a *Test call*
-settles it for that kind of call: 2G, VoLTE and Wi-Fi Calling differ. If its
-recording stops, or nothing of the caller reaches it after your greeting, the test
-says so and names *Phone calls in mono* to try. Your
-microphone is muted while the greeting plays and the message is left, so the
-caller hears your greeting and nothing of your room.
-
-</details>
-
-<details>
-<summary><b>Can the greeting be an audio file?</b></summary>
-
-<br>
-
-Yes, since 1.22: in *Answering machine*, tap *Use an audio file* and choose an MP3,
-WAV, OGG or M4A from your phone, 30 seconds at most. JemRec makes a greeting of it,
-at the level of a recorded one, and keeps that copy, so you can delete the file. Over a
-phone call music sounds thin, because calls carry little above a voice. *Beep after your greeting* switches the beep off, if your
-greeting already says when to speak.
-
-</details>
-
-<details>
-<summary><b>Can unknown callers go straight to the answering machine?</b></summary>
-
-<br>
-
-Yes, since 1.20: in *Answering machine*, set *Numbers not in your contacts* to
-*At once*. Your phone may still ring for a moment, because JemRec is told of a call
-only as it starts to ring. Contacts ring as usual, and so do numbers you have called
-from this phone, while your call log still shows the call; hidden numbers count as
-unknown. JemRec needs your call log and contacts for this, and when it cannot tell who
-is calling, the phone rings as it does for everyone. Spam callers get your greeting
-too, and then know that the number is in use.
-
-</details>
-
-<details>
-<summary><b>Will I know someone called if they hang up during the greeting?</b></summary>
-
-<br>
-
-Yes. Since 1.16 JemRec posts *Missed call*, with *Call back* when the
-number is known, on its own *Missed calls* channel, with a sound and the
-light on, if your phone has one. And every call the answering machine took
-that you did not take over, message or not, is a missed call in your
-phone's call log, as it would be had the phone rung out: your dialer lists
-it with your other missed calls. A call you took over or hung up yourself,
-a test call, and one that lasted under a second stay answered. JemRec's
-Calls tab still says what came of each one: its message, **Hung up during
-the greeting**, **You hung up at the greeting** or **Greeting could not
-play**.
-
-</details>
-
-<details>
-<summary><b>Ask first's question goes before I can tap it</b></summary>
-
-<br>
-
-How long a pop-up stays is the phone's: Android itself keeps this one until you
-answer it, but some phones show pop-ups in a way of their own - a Galaxy on One
-UI's *Brief* pop-up style may take it away in seconds. Switch on Settings →
-Recording → *Record button over calls*: a button on the call's screen, locked
-phone or not, that stays until you answer it or the call ends, in place of the
-pop-up. Drag it up or down to where it is not in the way. And until the call
-ends, JemRec's own notification in the shade has *Record* too - after *Not now*
-as well.
+On Android 14 or newer: WhatsApp, Telegram, Signal, Viber, Google Meet, imo,
+Messenger, Google Voice, Zoom, WeChat, Jitsi Meet and Microsoft Teams. Each has
+its own switch in Settings → *Messenger calls*, off until you turn it on. Only
+the apps' own builds are there, [no
+forks](https://github.com/jemcik/JemRec/discussions/96) such as Molly or
+Forkgram. If your phone already records phone calls itself, switch *Phone calls*
+off, and JemRec records only messengers. → [Messenger
+calls](docs/SETUP.md#messenger-calls)
 
 </details>
 
@@ -563,70 +395,15 @@ as well.
 
 <br>
 
-Only to *start* the recorder: that is the one step that needs Wireless
-debugging, which Android runs over Wi-Fi. Once started, the recorder carries on
-with Wi-Fi off, on mobile data, anywhere. A reboot stops it, and the next few
-seconds of Wi-Fi bring it back by themselves (see
-[Get started](#get-started), step 3), once Android gets round to starting
-JemRec: five minutes after the unlock on a Galaxy S20 locked again at once.
-Unplugging the phone from a computer can stop it too, or on a Galaxy S20
-plugging it in (a charger does not), and so can choosing a USB mode with the
-cable in - file transfer on a Galaxy S23, charging only on an Honor; on Wi-Fi
-it is back within seconds, by itself. With the screen off, step 3 matters
-here as well: without it, an Honor's battery manager kept the recorder down for about four minutes in two
-tests of three, and 8.5 minutes in another. Until then nothing is recorded -
-the header says so, a notification says the phone held JemRec back the moment
-it lets JemRec run again, and one says the recorder is down if it stays down
-two minutes (silently during a call, and again with its sound after it).
-Ended during a call, the recorder is
-started again in the call where it can be, and records the rest of it as a
-second recording. And if When JemRec is off is set to *Turn all debugging off*,
-turning JemRec back on needs Wi-Fi too.
-
-**Settings → Start without Wi-Fi** takes the Wi-Fi away from all of that
-until the phone restarts: it opens a debugging port of its own, numbered once
-for your phone, which the recorder can be started over with no network at all. After a restart, the first start
-needs Wi-Fi once, as before. The cost is the open port, on every network the
-phone joins whenever USB debugging is on - unless *Turn all debugging off*
-goes with JemRec; see [Starting without
-Wi-Fi](docs/ARCHITECTURE.md#starting-without-wi-fi).
-
-</details>
-
-<details>
-<summary><b>Why aren't calls recorded while my phone is locked?</b></summary>
-
-<br>
-
-Most often, Developer options' **Default USB configuration**. With a PIN,
-pattern or password, Android switches USB to charging at every lock and back
-to that setting at every unlock; where it is a data mode, such as *File
-transfer*, each switch stops the debugging service the recorder runs under,
-and the recorder with it - on some phones until you open JemRec, or for 15
-minutes or more, until its next check
-([issue #131](https://github.com/jemcik/JemRec/issues/131)). Since 1.7 the
-home screen says so, with **Set to No data transfer**: one tap, and a lock no
-longer stops it. A phone plugged into a computer then only charges until you
-choose *File transfer* in its USB notification. A swipe lock, or no lock,
-does not do it: Android counts the phone as unlocked.
-
-Set to *No data transfer* already? Then the phone may be stopping JemRec in
-the background: see [Get started](#get-started), step 3.
-→ [A screen lock and the USB
-default](docs/ARCHITECTURE.md#a-screen-lock-and-the-usb-default)
-
-</details>
-
-<details>
-<summary><b>Why isn't it on Google Play?</b></summary>
-
-<br>
-
-Play removed call recorders in 2022 by forbidding the Accessibility API for
-recording, and no policy change since has re-opened the door. That is a
-distribution decision, not a technical one - the app itself never needed Play,
-and F-Droid asks only that a build be free software and reproducible from its
-source, which this one is. It never will be on Play.
+Only to *start* the recorder: that step uses Wireless debugging, which Android
+runs over Wi-Fi. After that it records anywhere, with Wi-Fi off too. Restarting
+the phone stops the recorder, and on some phones so does a computer's cable. On
+Wi-Fi it comes back by itself, usually in seconds, if the phone lets JemRec
+start in the background ([Get started](#get-started), step 3); if not, open
+JemRec once. Until then the header says it cannot record. *Start without Wi-Fi*,
+in Settings, removes the need for Wi-Fi until the phone restarts, at the price
+of an open debugging port. → [Start without
+Wi-Fi](docs/SETUP.md#start-without-wi-fi)
 
 </details>
 
@@ -635,41 +412,24 @@ source, which this one is. It never will be on Play.
 
 <br>
 
-No, by design. JemRec gets the shell's rights the way Shizuku does without
-root - from the phone's own Wireless debugging - but by itself, with no second
-app to keep running. When the recorder goes down, JemRec starts it again with
-its own pairing; it would need that pairing alongside Shizuku too, so Shizuku
-would be a second way in, with its own ways to fail, not a replacement. And
-JemRec switches Wireless debugging on only for the few seconds it takes to
-start the recorder. For a recorder built on Shizuku, there is
+No, by design. JemRec gets the same rights by itself, from the phone's own
+Wireless debugging, with no second app to keep running. For a recorder built on
+Shizuku, there is
 [ShizuCallRecorder](https://f-droid.org/packages/com.kitsumed.shizucallrecorder/).
 More in [discussion #155](https://github.com/jemcik/JemRec/discussions/155).
 
 </details>
 
 <details>
-<summary><b>How do I get a new version before F-Droid has it?</b></summary>
+<summary><b>Why isn't it on Google Play, and where do updates come from?</b></summary>
 
 <br>
 
-From [Releases](https://github.com/jemcik/JemRec/releases), here. F-Droid builds
-each release on its own machines and checks it against the APK there before
-publishing it, which takes some days: 0.30 reached F-Droid four days after its
-release. What it publishes is that same APK, signed by JemRec's own key, so the
-one from Releases installs over F-Droid's as an update - nothing lost, no
-pairing again - and the next one can come from either.
-
-- **What you have, and what is newest:** Settings → About shows this
-  version, and *Newest version* opens the newest release in your browser. Its
-  page has the APK; open the download, and allow your browser to install apps
-  if Android asks (see *Trouble installing?* above).
-- **To be told of each release:** an app that watches GitHub releases, such
-  as [Obtainium](https://github.com/ImranR98/Obtainium), installs updates from
-  the releases page and notifies you of new ones; or, with a GitHub account,
-  *Watch → Custom → Releases* on this repository.
-
-JemRec does not check for updates itself: it would have to reach the internet
-and be allowed to install apps, and it does neither.
+Play removed call recorders in 2022, by forbidding the Accessibility API for
+recording, and JemRec will never be there. New versions appear in
+[Releases](https://github.com/jemcik/JemRec/releases) first and on F-Droid some
+days later. Both have the same APK, so either updates the other. JemRec does not
+check for updates itself. → [Installing](docs/SETUP.md#installing)
 
 </details>
 
@@ -684,163 +444,54 @@ JemRec records what you tell it to and warns nobody on your behalf.
 
 </details>
 
+**Using it**
+
 <details>
-<summary><b>Where are my recordings, and what happens to them if I uninstall?</b></summary>
+<summary><b>Where are my recordings, and what if I uninstall or change phones?</b></summary>
 
 <br>
 
-In the phone's standard `Recordings/JemRec` folder (or the folder you chose),
-as Opus files any music app can play; Share can also convert one to `.m4a` for
-iPhones and Macs. An hour of calls takes about 12 MB; Settings → Saving →
-*Quality* has a smaller choice and two larger ones, for calls recorded from
-then on. They are yours rather than the app's, so they stay when
-JemRec is uninstalled - delete them first if you want them gone. Deleted ones
-wait in Recently deleted for 30 days. Installed again, JemRec shows them as
-they were, once you let it read them (it asks): each recording carries its own
-marks - a message, kept, who a messenger call was with - inside the file.
+In the phone's `Recordings/JemRec` folder, or one you chose, as Opus files any
+music app can play. They are yours rather than the app's: they stay when JemRec
+is uninstalled, and you can copy them to a new phone. Your settings go with the
+app, so save them first: *Export or import settings* takes most of them to a new
+phone, or back after a reinstall. → [Moving your
+settings](docs/SETUP.md#moving-your-settings)
 
 </details>
 
 <details>
-<summary><b>Which languages is JemRec in?</b></summary>
+<summary><b>Will the answering machine work on my phone?</b></summary>
 
 <br>
 
-Twelve: English, Ukrainian since 1.25, since 1.26 Spanish, Portuguese (Brazil), Italian,
-Simplified Chinese and Japanese, and since 1.27 German, French, Turkish, Hindi and
-Indonesian. It is in your phone's language if it has it, else in the next one of the
-phone's that it has, else in English. On Android 13 and later you can give it a
-language of its own: Settings → *Language*. On Android 12, which has no such setting,
-it follows the phone. This page, the manual and the reports you copy for GitHub are
-in English.
-[More](docs/ARCHITECTURE.md#the-language).
-
-A word is wrong, or nobody would say it like that? Tell us in an
-[issue](https://github.com/jemcik/JemRec/issues): the language and a screenshot
-are enough.
+Not every phone lets a greeting be played into a call. It worked on an Honor and
+a Galaxy S23, and on a user's Redmi Note 10T with *Phone calls in mono* on. Its
+*Checks* tell you in a second whether yours may, and a *Test call* settles it
+for that kind of call: 2G, VoLTE and Wi-Fi Calling differ. → [The answering
+machine](docs/SETUP.md#the-answering-machine)
 
 </details>
 
+**When something is wrong**
+
 <details>
-<summary><b>Can I move my settings to a new phone?</b></summary>
+<summary><b>Setup is stuck</b></summary>
 
 <br>
 
-Yes, since 1.23: Settings → *Export or import settings*. **Export settings** saves
-your choices to a small file, where you choose; **Import settings** opens it on the
-other phone, or on this one after a reinstall, and shows what it would change before
-anything does.
+On *Finish connecting*, turn Wireless debugging off and on again in Settings;
+JemRec connects while you are there. If the card says Wireless debugging turns
+JemRec away, tap *Pair again*.
 
-- **The people in Whose calls to record** go by phone number, and are looked for
-  among the new phone's contacts, so have those there first. For anyone not found,
-  the switch for numbers not in your contacts decides, and JemRec says which
-  numbers those are. With none of them found, *Whose calls to record* stays as it
-  was on that phone.
-- **The file** is plain text: which messengers you record and those people's phone
-  numbers are in it, no names and no recordings.
-- **Not in it:** your recordings, the greeting, the answering machine being on,
-  JemRec's pairing, and what Android asks you about on each phone, such as the
-  recordings folder. After an import JemRec lists what the old phone had and this
-  one does not.
+On *Android would not let JemRec change debugging settings*, the phone has a
+switch of its own for that, and the card names it: on OPPO, OnePlus and realme
+*Disable system optimization*, on Xiaomi *USB debugging (Security settings)*.
+Set it as the card says, leave it that way, and tap *Try again*.
 
-Your recordings are ordinary files: copy their folder to the new phone, into
-`Recordings/JemRec` or a folder you then choose in Settings → *Saving to*. In the
-first, JemRec asks to show them while its list is empty, so copy them before the
-first call.
-
-</details>
-
-<details>
-<summary><b>Is a call kept if my phone dies in the middle of it?</b></summary>
-
-<br>
-
-Up to a few seconds before it went off, since 1.13.5: the recorder puts what
-it has recorded on the phone's storage every 5 seconds, and JemRec saves it
-once the phone is on again and the recorder is back. Before, a battery that
-ran out or a crash mid-call could lose the whole call. On the emulator, cut
-12 seconds into a call and started again, 9.5 to 9.9 seconds were saved.
-More in [How JemRec works](docs/ARCHITECTURE.md#a-phone-that-dies-mid-call).
-
-</details>
-
-<details>
-<summary><b>Setup stays on Finish connecting</b></summary>
-
-<br>
-
-JemRec is paired, and now has to find the port Wireless debugging listens on -
-a new one each time it is switched on. Android announces it over mDNS, and
-sometimes gives the port from before Wireless debugging was last switched off
-and on, or none at all. Since 1.9 JemRec then looks for it among the phone's
-own local ports, which takes a second or a few, and sends each one it finds
-listening a short adb hello; nothing leaves the phone. Since 1.14 a port that
-answers but is not the phone's own shell - another app listening there - is
-passed over for the next. If the card says nothing answers for Wireless
-debugging, or that JemRec could not confirm what answers is this phone's own,
-turn it off and on again in Settings; JemRec connects while you are there. If it says Wireless debugging turns
-JemRec away, tap *Pair again*. Still stuck? Tap *Copy a report* on the card and
-paste it into [an issue](https://github.com/jemcik/JemRec/issues/new?template=bug.yml).
-
-</details>
-
-<details>
-<summary><b>Setup says Android would not let JemRec change debugging settings</b></summary>
-
-<br>
-
-Your phone refuses JemRec the one setting setup grants it until a switch of
-the phone's own is set, and the card names it. On an OPPO, OnePlus or realme
-phone it is *Disable system optimization*, the last switch in Developer
-options' Apps section (*Disable permission monitoring* on older ones; where it
-says just *Permission monitoring*, turn that off instead); some show it only
-in English, so if it is not there, set the phone's language to English, turn
-it on and set the language back. On a Xiaomi it is *USB
-debugging (Security settings)*. Then tap **Try again**. Setup does not finish
-without that setting: it is what lets JemRec turn Wireless debugging on to
-start its recorder, after a restart say. Leave it that way afterwards: the
-recorder needs it too, to switch Wireless debugging off again after each
-start, and to turn debugging off when JemRec is uninstalled. Reported from two OnePlus phones
-(issues #61 and #64); we have none to try it on.
-
-</details>
-
-<details>
-<summary><b>My banking app won't open while debugging is on</b></summary>
-
-<br>
-
-Choose in Settings → **When JemRec is off** what goes off with JemRec, then
-turn JemRec off - with the record button or the Quick Settings tile - before
-you open the bank:
-
-- **Hide Developer options**: Developer options go off. USB debugging stays on,
-  so JemRec keeps its recorder and turns back on instantly, anywhere.
-- **Turn all debugging off**: USB debugging goes off too, and the recorder with
-  it. Turning JemRec back on then needs Wi-Fi and takes about 15 seconds, and
-  the answering machine is off until then. Away from Wi-Fi, JemRec asks first -
-  unless **Start without Wi-Fi** is on (Settings → Debugging), or a computer
-  or another app opened a debugging port: then it comes back anywhere, on
-  mobile data or none, until the phone restarts.
-
-Try the first; if your bank still refuses, the second. Wireless debugging is
-off already while JemRec runs - JemRec switches it on only for the seconds it
-takes to start the recorder - and if you switched it on yourself, either
-choice switches it off too. With **Start without
-Wi-Fi** on, the first leaves its debugging port open while JemRec is off, which
-a bank may look for too; the second closes it. Turning JemRec back on puts back
-what it switched off.
-
-Forgot to turn it back on? An hour after you turned it off, a notification says
-**JemRec is still off**; its **Turn on** opens JemRec and turns it on. It comes
-once each time you turn JemRec off, and **Remind me**, on the same screen,
-switches it off.
-
-Measured on an Honor (Android 17): with
-Developer options and Wireless debugging off, the recorder ran on through Wi-Fi
-off and on, a locked screen and a call, recorded both sides. Our own banks open
-with debugging on, so we could not test one that refuses - if yours needed the
-second choice, or neither worked, say so in [issue #37](https://github.com/jemcik/JemRec/issues/37).
+Still stuck? Tap *Copy a report* on the card and paste it into [an
+issue](https://github.com/jemcik/JemRec/issues/new?template=bug.yml). → [If
+something goes wrong](docs/SETUP.md#if-something-goes-wrong)
 
 </details>
 
@@ -849,41 +500,73 @@ second choice, or neither worked, say so in [issue #37](https://github.com/jemci
 
 <br>
 
-Android forgets a debugging pairing 7 days after it is made, however often
-JemRec connects over Wireless debugging: those connections never renew it.
-(Ones made in adb's older way do - over a cable, or to *Start without
-Wi-Fi*'s port - by Android's source; not measured.) The recorder keeps
+Android forgets a debugging pairing 7 days after it is made. The recorder keeps
 recording, but the next time it has to start - after a restart, say - the phone
-turns JemRec away, and JemRec opens its pairing step and says why. Turn on
-*Keep JemRec paired* in Settings (setup asks about it) and Android keeps the
-pairing for good: it turns Android's pairing timeout off - *Disable adb
-authorization timeout* in Developer options, on phones that show it (an Honor
-does not) - which keeps a computer you allowed over a cable as well.
-Removed under *Wireless debugging → Paired devices*, a pairing is gone at once
-either way. → [Keeping the pairing](docs/ARCHITECTURE.md#keeping-the-pairing)
+turns JemRec away. Pair again as in setup: your recordings and settings stay as
+they are. Then turn on *Keep JemRec paired* in Settings, and Android keeps the
+pairing. → [Keeping the pairing](docs/SETUP.md#keeping-the-pairing)
 
 </details>
 
 <details>
-<summary><b>How do I turn debugging off for good?</b></summary>
+<summary><b>A recording has only my voice</b></summary>
 
 <br>
 
-Uninstall JemRec first. If the recorder is running, it notices the uninstall
-within a few minutes, puts back Android's pairing timeout if *Keep JemRec
-paired* turned it off, turns both debugging switches off and exits - on an
-OPPO, OnePlus or realme phone only while its *Disable system optimization*
-switch is set as setup asked, or they stay on for you to turn off. Either way, once JemRec is gone nothing
-turns them back on. To have it off only while JemRec is off, see the question
-above.
+Switch on Settings → Troubleshooting → *Phone calls in mono* and try another
+phone call: on some phones that brings the other person back. If it does not,
+switch it back off. Then, or if it was a messenger call, tap *Copy a report* in
+Diagnostics right after a call with only your voice, and paste it into [an
+issue](https://github.com/jemcik/JemRec/issues/new?template=bug.yml). Some
+phones hand the other side to no app at all, and that no app can fix. → [If
+something goes wrong](docs/SETUP.md#if-something-goes-wrong)
+
+</details>
+
+<details>
+<summary><b>Calls aren't recorded while my phone is locked</b></summary>
+
+<br>
+
+Most often it is Developer options' *Default USB configuration*. With a PIN,
+pattern or password, and that set to a data mode such as *File transfer*, every
+lock and unlock stops the recorder. The home screen then says so, and *Set to No
+data transfer* there fixes it with one tap; if you put that card away, set it
+yourself in Developer options. → [A screen lock and the USB
+default](docs/SETUP.md#a-screen-lock-and-the-usb-default)
+
+If that is not it, the phone may be stopping JemRec in the background: allow it
+in Settings → *Survive a restart*, if your phone has that row. → [Stopped in the
+background](docs/SETUP.md#stopped-in-the-background)
+
+</details>
+
+<details>
+<summary><b>My banking app won't open while debugging is on</b></summary>
+
+<br>
+
+In Settings → *When JemRec is off*, choose *Hide Developer options*, then turn
+JemRec off before you open the bank. If the bank still refuses, turn JemRec on,
+choose *Turn all debugging off*, and turn JemRec off again: a new choice applies
+only then. Turning it back on then needs Wi-Fi, unless *Start without Wi-Fi* is
+on. Either way, JemRec puts back what it switched off. Do turn it back on
+afterwards: while it is off, no call is recorded. If neither helps, say so in
+[issue #37](https://github.com/jemcik/JemRec/issues/37). → [Off, and debugging
+with it](docs/SETUP.md#off-and-debugging-with-it)
+
+To have debugging off for good, uninstall JemRec. Its recorder, if it is
+running, switches debugging off within a few minutes. If it is still on after
+that, switch it off yourself, and Developer options too: nothing turns them back
+on. → [Uninstalling](docs/SETUP.md#uninstalling)
 
 </details>
 
 Something else? Ask in [Discussions](https://github.com/jemcik/JemRec/discussions),
 where ideas go too. A call that came out wrong is worth
 [an issue](https://github.com/jemcik/JemRec/issues/new?template=bug.yml),
-with *Copy a report* from Diagnostics, tapped before the next call; stuck in
-setup, with the *Copy a report* on its card.
+with *Copy a report* from Diagnostics, tapped before the next call - and so is a
+word that is wrong in your language, with a screenshot.
 
 ## Support JemRec
 
@@ -897,7 +580,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 4497 tests, screenshots of the screens included
+    ./gradlew test              # 4558 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

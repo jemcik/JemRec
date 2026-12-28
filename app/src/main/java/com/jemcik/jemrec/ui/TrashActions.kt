@@ -11,6 +11,7 @@ import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.text.clauses
+import com.jemcik.jemrec.text.leftToRight
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,7 +60,7 @@ internal class TrashActions(
             is DeleteResult.NeedsConsent -> askAndroid(result.request, refused = RESTORE_CANCELLED)
             // A snackbar too, as Restore all's: the row stayed, and only
             // Diagnostics said why.
-            is DeleteResult.Failed -> log.tell(words(R.string.trash_could_not_restore, recording.name, "${result.error.message}"))
+            is DeleteResult.Failed -> log.tell(words(R.string.trash_could_not_restore, leftToRight(recording.name), "${result.error.message}"))
         }
         reading.now()
     }

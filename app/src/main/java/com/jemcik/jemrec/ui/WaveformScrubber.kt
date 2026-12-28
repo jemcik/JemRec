@@ -23,14 +23,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.Waveforms
@@ -70,7 +68,6 @@ internal fun WaveformScrubber(
     modifier: Modifier = Modifier,
     positionNow: () -> Int? = { null },
 ) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val duration by rememberUpdatedState(durationMs)
     val drag by rememberUpdatedState(onDrag)
     val seek by rememberUpdatedState(onSeek)
@@ -124,10 +121,7 @@ internal fun WaveformScrubber(
     }
 
     /** The time under [x], in a waveform [width] wide. */
-    fun timeAt(x: Float, width: Int): Int {
-        val share = (x / max(1, width)).coerceIn(0f, 1f)
-        return ((if (rtl) 1 - share else share) * duration).roundToInt()
-    }
+    fun timeAt(x: Float, width: Int): Int = ((x / max(1, width)).coerceIn(0f, 1f) * duration).roundToInt()
 
     Canvas(
         modifier
@@ -137,10 +131,10 @@ internal fun WaveformScrubber(
             // Its own layer: drawn again as the head moves, it records itself
             // again and not the card or LCD round it.
             .graphicsLayer()
-            .pointerInput(rtl, glide) {
+            .pointerInput(glide) {
                 detectTapGestures { goTo(timeAt(it.x, size.width)) }
             }
-            .pointerInput(rtl, glide) {
+            .pointerInput(glide) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragged.intValue = timeAt(it.x, size.width).also(drag) },
                     onDragEnd = {
@@ -178,10 +172,9 @@ internal fun WaveformScrubber(
         // this much.
         val inset = 6.dp.toPx()
         val share = if (durationMs > 0) drawn.floatValue / durationMs else 0f
-        val headAt = (if (rtl) 1 - share else share) * size.width
-        drawBars(loudness.of(barCount(size.width, barPx, gapPx)), barPx, 2.dp.toPx(), size.height - 2 * inset, rtl) { x ->
-            val isPlayed = if (rtl) x + barPx / 2 >= headAt else x + barPx / 2 <= headAt
-            if (isPlayed) played else rest
+        val headAt = share * size.width
+        drawBars(loudness.of(barCount(size.width, barPx, gapPx)), barPx, 2.dp.toPx(), size.height - 2 * inset) { x ->
+            if (x + barPx / 2 <= headAt) played else rest
         }
         val line = 2.dp.toPx()
         drawRoundRect(
@@ -353,24 +346,23 @@ internal fun barCount(width: Float, barPx: Float, gapPx: Float): Int =
 /**
  * [loudest] - a level a bar - as bars [barPx] wide spread over the whole
  * width, the last flush with its end, each centred and from [lowest] up to
- * [tallest] tall, in [colorAt] where it starts. Time runs the way the
- * player's does: right to left in a right-to-left language. The row's strip
- * and the player's waveform both: each drew its bars with a copy of this.
+ * [tallest] tall, in [colorAt] where it starts. Time runs from left to right
+ * in Hebrew too, as in every player there (LeftToRight; until 1.28 it was
+ * mirrored). The row's strip and the player's waveform both: each drew its
+ * bars with a copy of this.
  */
 internal inline fun DrawScope.drawBars(
     loudest: FloatArray,
     barPx: Float,
     lowest: Float,
     tallest: Float,
-    rtl: Boolean,
     colorAt: (x: Float) -> Color,
 ) {
     val count = loudest.size
     val step = if (count > 1) (size.width - barPx) / (count - 1) else 0f
     for (i in 0 until count) {
         val height = lowest + loudest[i] * (tallest - lowest)
-        val left = i * step
-        val x = if (rtl) size.width - left - barPx else left
+        val x = i * step
         drawRoundRect(
             color = colorAt(x),
             topLeft = Offset(x, (size.height - height) / 2),

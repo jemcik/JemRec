@@ -8,6 +8,7 @@ import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.AfterCall
+import com.jemcik.jemrec.text.leftToRight
 import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 
@@ -54,7 +55,7 @@ internal object FolderAccess {
             // The words before the lock, as the PendingIntents below (review
             // round 2): reached(), on the main thread, must not wait on what
             // another thread asks Android under it.
-            val folder = RecordingStore.nameOf(RecordingStore.describe(context))
+            val folder = RecordingStore.nameOf(RecordingStore.describe(context))?.let(::leftToRight)
             val found = when {
                 folder != null && where != null -> words(R.string.calls_elsewhere_named, folder, where)
                 folder != null -> words(R.string.calls_elsewhere_named_own_storage, folder)

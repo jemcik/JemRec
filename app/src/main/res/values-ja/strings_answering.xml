@@ -41,7 +41,7 @@
     <string name="answer_delay_title">応答までの時間</string>
     <string name="answer_delay_too_late">%1$s（携帯電話会社の留守番電話が、先に %2$s 秒で応答します）</string>
     <string name="answer_delay_text">呼び出し音が鳴り始めてから JemRec が応答するまでの時間です。携帯電話会社の留守番電話を使っている場合は、そちらの応答がこれより後になるように設定する必要があります。</string>
-    <string name="answer_dnd_title">「{do_not_disturb}」のとき</string>
+    <string name="answer_dnd_title">「{do_not_disturb}」がオンのとき</string>
     <string name="answer_dnd_text">「{do_not_disturb}」で呼び出し音が鳴らない電話に適用されます。呼び出し音が鳴るように設定してある相手からの電話は、いつもどおり鳴ります。</string>
     <string name="answer_dnd_text_strangers">連絡先にない番号には、どちらを選んでもすぐに応答します。</string>
     <string name="answer_dnd_two_rings">呼び出し音が 2 回鳴った後</string>

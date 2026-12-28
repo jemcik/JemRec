@@ -113,9 +113,10 @@ jobs:
           cache-cleanup: never
 
       # The site and the manual are made from tools/build_site.py, which reads
-      # the app's own header words: made again here, they must come out as
-      # committed - an edit to either side alone fails, as a screen's picture
-      # does (review, 2026-11-18). Standard library only, no dates written.
+      # the app's own header words and README's FAQ: made again here, they must
+      # come out as committed - an edit to either side alone fails, as a
+      # screen's picture does (review, 2026-11-18). Standard library only, no
+      # dates written.
       - name: The site as its source makes it
         run: |
           python3 tools/build_site.py

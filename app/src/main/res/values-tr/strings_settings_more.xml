@@ -49,6 +49,7 @@
     <string name="file_cancel">İptal</string>
     <string name="file_import_yes">İçe aktar</string>
     <string name="file_done">Bitti</string>
+    <string name="file_change">%1$s → %2$s</string>
 
     <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
     <string name="file_automatic">Otomatik kayıt</string>

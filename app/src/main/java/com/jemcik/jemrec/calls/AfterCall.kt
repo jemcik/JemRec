@@ -37,6 +37,7 @@ import com.jemcik.jemrec.recordings.WaveformCache
 import com.jemcik.jemrec.recordings.Waveforms
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.sentences
+import com.jemcik.jemrec.text.titled
 import com.jemcik.jemrec.text.words
 import kotlin.math.abs
 
@@ -621,7 +622,7 @@ internal object AfterCall {
                     gap > 0 -> counted(R.plurals.calls_saved_text_gap, parts, parts, length, gap)
                     else -> counted(R.plurals.calls_saved_text_parts, parts, parts, length)
                 }
-                builder.setContentTitle(who).setContentText(text)
+                builder.setContentTitle(titled(who)).setContentText(text)
                 // Whole when expanded: Android cuts the text to one line, and
                 // the parts' clause was past it (review round 2 of 1.4).
                 if (call.parts.isNotEmpty()) builder.setStyle(Notification.BigTextStyle().bigText(text))
@@ -933,7 +934,7 @@ internal object AfterCall {
             }
             val notification = Notification.Builder(context, channelFor(call))
                 .setSmallIcon(R.drawable.ic_notify_delete)
-                .setContentTitle(who(call))
+                .setContentTitle(titled(who(call)))
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setWhen(call.startMillis)

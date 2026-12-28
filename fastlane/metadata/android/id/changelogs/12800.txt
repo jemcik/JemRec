@@ -1,0 +1,3 @@
+1.28: JemRec kini juga berbahasa Ibrani.
+
+Jika nama penelepon ditulis dalam huruf Ibrani atau Arab, nama dan jamnya kini selalu tampil dalam urutan yang benar, juga di notifikasi.

@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The notification after a call JemRec recorded, and what its buttons do. "s" is seconds, short. "Recently deleted" is JemRec's own list of what was deleted, in Settings. -->
+    <string name="calls_length_seconds">%1$s שנ׳</string>
+    <string name="calls_who_incoming">שיחה נכנסת</string>
+    <string name="calls_who_outgoing">שיחה יוצאת</string>
+    <string name="calls_saved_text">השיחה הוקלטה, %1$s</string>
+    <plurals name="calls_saved_text_parts">
+        <item quantity="one">השיחה הוקלטה: %1$s חלק, %2$s</item>
+        <item quantity="two">השיחה הוקלטה: %1$s חלקים, ביחד %2$s</item>
+        <item quantity="other">השיחה הוקלטה: %1$s חלקים, ביחד %2$s</item>
+    </plurals>
+    <plurals name="calls_saved_text_gap">
+        <item quantity="one">השיחה הוקלטה: %1$s חלק, %2$s. בערך %3$s שנ׳ לא הוקלטו</item>
+        <item quantity="two">השיחה הוקלטה: %1$s חלקים, ביחד %2$s. בין החלקים לא הוקלטו בערך %3$s שנ׳</item>
+        <item quantity="other">השיחה הוקלטה: %1$s חלקים, ביחד %2$s. בין החלקים לא הוקלטו בערך %3$s שנ׳</item>
+    </plurals>
+    <string name="calls_action_play">השמעה</string>
+    <string name="calls_action_share">שיתוף</string>
+    <string name="calls_action_delete">מחיקה</string>
+    <string name="calls_action_undo">ביטול הפעולה</string>
+    <string name="calls_action_self_test">בדיקה עצמית</string>
+    <string name="calls_locked_saved">השיחה הוקלטה</string>
+    <string name="calls_locked_problem">יש בעיה בהקלטת שיחה</string>
+
+    <!-- The notification of a message a caller left on the answering machine. -->
+    <string name="calls_message_title">הודעה חדשה</string>
+    <string name="calls_message_title_from">הודעה מאת %1$s</string>
+    <string name="calls_message_text">אורך ההודעה: %1$s</string>
+    <string name="calls_message_cut_short">אורך ההודעה: %1$s. ההודעה נקטעה: ההקלטה נעצרה בערך %2$s שנ׳ לפני הניתוק</string>
+
+    <!-- A recording that stopped before its call ended. -->
+    <string name="calls_early_title">ההקלטה נעצרה באמצע השיחה</string>
+    <string name="calls_early_text">%1$s, הוקלטו %2$s. ההקלטה נעצרה בערך %3$s שנ׳ לפני סוף השיחה: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</string>
+    <plurals name="calls_early_text_parts">
+        <item quantity="one">%1$s, הוקלטו %2$s, חלקים: %3$s. ההקלטה נעצרה בערך %4$s שנ׳ לפני סוף השיחה: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</item>
+        <item quantity="two">%1$s, הוקלטו %2$s, חלקים: %3$s. ההקלטה נעצרה בערך %4$s שנ׳ לפני סוף השיחה: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</item>
+        <item quantity="other">%1$s, הוקלטו %2$s, חלקים: %3$s. ההקלטה נעצרה בערך %4$s שנ׳ לפני סוף השיחה: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</item>
+    </plurals>
+    <string name="calls_early_silent">גם במה שכן הוקלט לא נשמע קול.</string>
+    <string name="calls_early_last_call">ההקלטה של השיחה האחרונה שלך נעצרה בערך %1$s שנ׳ לפני סוף השיחה, ולכן החלק האחרון שלה לא הוקלט: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</string>
+    <string name="calls_early_call_of">ההקלטה של השיחה מתאריך %1$s נעצרה בערך %2$s שנ׳ לפני סוף השיחה, ולכן החלק האחרון שלה לא הוקלט: המקליט נעצר, או שלא היה אפשר לקלוט את האודיו של השיחה.</string>
+
+    <!-- A recording with no sound in it. Its text is made of two or three of these, one after another. -->
+    <string name="calls_silent_title">השיחה הוקלטה, אבל בלי קול</string>
+    <string name="calls_silent_text">%1$s, %2$s. לא נקלט קול.</string>
+    <plurals name="calls_silent_text_parts">
+        <item quantity="one">%1$s, %2$s, חלקים: %3$s. לא נקלט קול.</item>
+        <item quantity="two">%1$s, %2$s, חלקים: %3$s. לא נקלט קול.</item>
+        <item quantity="other">%1$s, %2$s, חלקים: %3$s. לא נקלט קול.</item>
+    </plurals>
+    <string name="calls_silent_why">זה קורה בשיחות ב-Wi-Fi, ובטלפונים מסוימים בכל שיחה.</string>
+    <string name="calls_silent_why_mono">זה קורה בשיחות ב-Wi-Fi, ובטלפונים מסוימים בכל שיחה. בטלפונים כאלה ההגדרה \'שיחות טלפון במונו\' (בהגדרות, תחת \'פתרון בעיות\') אולי תחזיר את הקול.</string>
+    <string name="calls_silent_self_test">הבדיקה העצמית תראה אם הטלפון הזה יכול להקליט.</string>
+
+    <!-- The notification once its Delete was tapped: beside an Undo button. %1$s: a number of days, always 30. -->
+    <string name="calls_moved_one">ההקלטה הועברה למסך \'נמחקו לאחרונה\', ואפשר לשחזר אותה משם במשך %1$s יום.</string>
+    <string name="calls_moved_both">שני חלקי ההקלטה הועברו למסך \'נמחקו לאחרונה\', ואפשר לשחזר אותם משם במשך %1$s יום.</string>
+    <plurals name="calls_moved_all">
+        <item quantity="one">חלק ההקלטה (%1$s) הועבר למסך \'נמחקו לאחרונה\', ואפשר לשחזר אותו משם במשך %2$s יום.</item>
+        <item quantity="two">כל חלקי ההקלטה (%1$s) הועברו למסך \'נמחקו לאחרונה\', ואפשר לשחזר אותם משם במשך %2$s יום.</item>
+        <item quantity="other">כל חלקי ההקלטה (%1$s) הועברו למסך \'נמחקו לאחרונה\', ואפשר לשחזר אותם משם במשך %2$s יום.</item>
+    </plurals>
+    <plurals name="calls_moved_some">
+        <item quantity="one">חלקי ההקלטה שהועברו למסך \'נמחקו לאחרונה\': %1$s מתוך %2$s. אפשר לשחזר משם במשך %3$s יום.</item>
+        <item quantity="two">חלקי ההקלטה שהועברו למסך \'נמחקו לאחרונה\': %1$s מתוך %2$s. אפשר לשחזר אותם משם במשך %3$s יום.</item>
+        <item quantity="other">חלקי ההקלטה שהועברו למסך \'נמחקו לאחרונה\': %1$s מתוך %2$s. אפשר לשחזר אותם משם במשך %3$s יום.</item>
+    </plurals>
+    <plurals name="calls_delete_needs_yes">
+        <item quantity="one">למחיקת חלק נוסף (%1$s) צריך אישור של Android: אפשר למחוק אותו מהרשימה באפליקציה.</item>
+        <item quantity="two">למחיקת עוד %1$s חלקים צריך אישור של Android: אפשר למחוק אותם מהרשימה באפליקציה.</item>
+        <item quantity="other">למחיקת עוד %1$s חלקים צריך אישור של Android: אפשר למחוק אותם מהרשימה באפליקציה.</item>
+    </plurals>
+    <plurals name="calls_delete_failed">
+        <item quantity="one">חלקים שלא נמחקו: %1$s.</item>
+        <item quantity="two">חלקים שלא נמחקו: %1$s.</item>
+        <item quantity="other">חלקים שלא נמחקו: %1$s.</item>
+    </plurals>
+    <string name="calls_note_in_trash_already">ההקלטה כבר נמצאת במסך \'נמחקו לאחרונה\'.</string>
+    <string name="calls_note_not_deleted">JemRec לא הצליח למחוק את ההקלטה.</string>
+    <string name="calls_note_open_to_delete">כדי למחוק את ההקלטה הזו, יש לפתוח את JemRec.</string>
+    <string name="calls_note_folder_unreachable">אי אפשר לשחזר את ההקלטה: אין גישה לתיקייה שלה.</string>
+    <string name="calls_note_gone">אי אפשר לשחזר את ההקלטה: היא נמחקה לצמיתות.</string>
+    <string name="calls_note_part_gone">אי אפשר לשחזר את כל ההקלטה: חלק ממנה נמחק לצמיתות.</string>
+    <string name="calls_note_part_gone_rest_in_trash">אי אפשר לשחזר את כל ההקלטה: חלק ממנה נמחק לצמיתות, והשאר נמצא במסך \'נמחקו לאחרונה\'.</string>
+    <string name="calls_note_open_for_it">כדי לשחזר את ההקלטה, יש לפתוח את JemRec ולעבור למסך \'נמחקו לאחרונה\'.</string>
+    <string name="calls_note_open_for_rest">כדי לשחזר את שאר ההקלטה, יש לפתוח את JemRec ולעבור למסך \'נמחקו לאחרונה\'.</string>
+    <string name="calls_note_still_in_trash">JemRec לא הצליח לשחזר את ההקלטה. היא נמצאת במסך \'נמחקו לאחרונה\'.</string>
+    <string name="calls_note_rest_still_in_trash">JemRec לא הצליח לשחזר את כל ההקלטה: השאר נמצא במסך \'נמחקו לאחרונה\'.</string>
+
+    <!-- A call that left no recording: a notification's title, and why under it. -->
+    <string name="calls_not_recorded_title">שיחה לא הוקלטה</string>
+    <string name="calls_not_recorded_part_title">חלק משיחה לא נשמר</string>
+    <string name="calls_not_recorded_greeting_failed">המשיבון ענה לשיחה, אבל לא הצליח להשמיע את הודעת הפתיחה, ולכן ניתק. כדאי לעשות שיחת ניסיון, במסך \'משיבון\' שבהגדרות.</string>
+    <string name="calls_not_recorded_no_audio">לא נקלט קול מהשיחה. יש טלפונים שלא מאפשרים להקליט שיחות.</string>
+    <string name="calls_not_saved_unreachable">JemRec לא הצליח להתחבר למקליט.</string>
+    <string name="calls_not_saved_nowhere">לא היה איפה לשמור את ההקלטה.</string>
+    <string name="calls_not_saved_not_written">JemRec לא הצליח לשמור את ההקלטה. כדאי לבדוק אם נשאר מקום באחסון.</string>
+    <string name="calls_not_saved_unpublished">JemRec לא הצליח לשמור את ההקלטה.</string>
+    <string name="calls_not_saved_broke_off">משהו השתבש בזמן שמירת ההקלטה.</string>
+
+    <!-- Calls found in the phone's call log with no recording: a notification's title. %1$s: how many. -->
+    <plurals name="calls_missed_title">
+        <item quantity="one">שיחות שלא הוקלטו: %1$s</item>
+        <item quantity="two">%1$s שיחות לא הוקלטו</item>
+        <item quantity="other">%1$s שיחות לא הוקלטו</item>
+    </plurals>
+    <string name="calls_missed_more">…ועוד %1$s</string>
+    <string name="calls_missed_self_test">הבדיקה העצמית תראה למה.</string>
+
+    <!-- A caller who hung up while the answering machine's greeting played: a notification. -->
+    <string name="calls_hung_up_title">שיחה שלא נענתה</string>
+    <string name="calls_hung_up_title_from">שיחה שלא נענתה מאת %1$s</string>
+    <string name="calls_hung_up_text">ניתקו בזמן הודעת הפתיחה. לא הושארה הודעה.</string>
+    <string name="calls_action_call_back">התקשרות חזרה</string>
+
+    <!-- The question at the start of a call, where JemRec asks before it records: a notification and a window. -->
+    <string name="calls_ask_title">להקליט את השיחה?</string>
+    <string name="calls_ask_text_incoming">שיחה נכנסת מתנהלת עכשיו.</string>
+    <string name="calls_ask_text_outgoing">שיחה יוצאת מתנהלת עכשיו.</string>
+    <string name="calls_ask_text_app">שיחת %1$s מתנהלת עכשיו.</string>
+    <string name="calls_ask_text_app_other">שיחה באפליקציה אחרת מתנהלת עכשיו.</string>
+    <string name="calls_ask_record">הקלטה</string>
+    <string name="calls_ask_not_now">לא עכשיו</string>
+
+    <!-- The notification that is up during a call: a title, and what it says of the call under it. -->
+    <string name="calls_now_recording">מקליט את השיחה</string>
+    <string name="calls_now_recording_text">השיחה הזו נשמרת</string>
+    <string name="calls_now_in_progress">שיחה מתנהלת</string>
+    <string name="calls_now_in_progress_text">JemRec מטפל בשיחה</string>
+    <string name="calls_now_stopped">ההקלטה נעצרה</string>
+    <string name="calls_now_stopped_trying">JemRec מנסה שוב - החלק הזה של השיחה לא מוקלט</string>
+    <string name="calls_now_stopped_for_good">המשך השיחה לא יוקלט</string>
+    <string name="calls_now_not_recording">השיחה הזו לא מוקלטת</string>
+    <string name="calls_now_not_recording_tap_record">כדי להקליט מעכשיו, יש ללחוץ על \'הקלטה\'</string>
+    <string name="calls_now_not_recording_why">לחיצה תראה למה</string>
+    <string name="calls_now_not_recording_phone_calls_off">הקלטת שיחות טלפון כבויה בהגדרות</string>
+    <string name="calls_now_not_recording_app_off">הקלטת שיחות מהאפליקציה הזו כבויה בהגדרות</string>
+    <string name="calls_now_message">המשיבון מקבל הודעה</string>
+    <string name="calls_now_message_text">הודעת הפתיחה מושמעת, והמיקרופון שלך מושתק</string>
+    <string name="calls_now_testing">שיחת ניסיון למשיבון</string>
+    <string name="calls_now_testing_text">הודעת הפתיחה מושמעת למי שהתקשר</string>
+    <string name="calls_action_talk">מענה לשיחה</string>
+    <string name="calls_action_hang_up">ניתוק</string>
+    <string name="calls_now_cable">בודק את המקליט</string>
+    <string name="calls_now_cable_text">כבל USB חובר או נותק</string>
+    <string name="calls_now_checking">JemRec בודק את עצמו</string>
+    <string name="calls_now_checking_text">כדי לוודא שהוא ממשיך לפעול</string>
+
+    <!-- The kinds of notification JemRec has, by name, and what each is for: on JemRec's page in Android's own settings. -->
+    <string name="calls_channel_after">אחרי שיחה</string>
+    <string name="calls_channel_after_text">ההקלטה של השיחה שהסתיימה, עם הלחצנים \'השמעה\', \'שיתוף\' ו\'מחיקה\'</string>
+    <string name="calls_channel_missed">שיחות שלא נענו</string>
+    <string name="calls_channel_missed_text">שיחה שהמשיבון ענה לה, ומי שהתקשר ניתק בזמן הודעת הפתיחה</string>
+    <string name="calls_channel_problems">בעיות בהקלטה</string>
+    <string name="calls_channel_problems_text">כששיחה לא הוקלטה, או כשמשהו מונע מ-JemRec להקליט</string>
+    <string name="calls_channel_messages">הודעות</string>
+    <string name="calls_channel_messages_text">הודעה שהושארה במשיבון, עם הלחצנים \'השמעה\', \'שיתוף\' ו\'מחיקה\'</string>
+    <string name="calls_channel_messages_old">הודעות קודמות</string>
+    <string name="calls_channel_messages_old_text">הודעות שהתקבלו לפני גרסה 1.16 של JemRec. הן נשארות כאן עד שמסירים אותן</string>
+    <string name="calls_channel_ask">להקליט את השיחה?</string>
+    <string name="calls_channel_ask_text">השאלה מופיעה בתחילת שיחה כשההקלטה האוטומטית כבויה</string>
+    <string name="calls_channel_now">הקלטת שיחות</string>
+
+    <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
+    <string name="calls_elsewhere_title">ההקלטה נשמרה במקום אחר</string>
+    <string name="calls_elsewhere_named">ל-JemRec כבר אין גישה לתיקייה שבחרת, %1$s: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה בתיקייה %2$s.</string>
+    <string name="calls_elsewhere_named_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת, %1$s: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפנימי של JemRec.</string>
+    <string name="calls_elsewhere_unnamed">ל-JemRec כבר אין גישה לתיקייה שבחרת: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה בתיקייה %1$s.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפנימי של JemRec.</string>
+    <string name="calls_elsewhere_choose">כדאי לבחור את התיקייה שוב ב-JemRec.</string>
+    <string name="calls_action_choose_again">בחירה מחדש</string>
+    <string name="calls_folder_chosen">התיקייה שבחרת</string>
+
+    <!-- A recording and a call in the lists. -->
+    <string name="calls_unknown_number">מספר חסוי</string>
+    <string name="calls_unnamed_contact">איש קשר בלי שם</string>
+    <string name="calls_app_call">שיחת %1$s</string>
+    <string name="calls_app_call_other">שיחה באפליקציה אחרת</string>
+    <string name="calls_app_other">אפליקציה אחרת</string>
+    <string name="calls_when_today">היום %1$s</string>
+    <string name="calls_size_mb">%1$s MB</string>
+    <string name="calls_size_kb">%1$s KB</string>
+    <string name="calls_size_b">%1$s B</string>
+    <string name="calls_audio_access">כדי להציג אותן, צריך לאשר גישה לקובצי אודיו.</string>
+    <string name="calls_audio_access_12">כדי להציג אותן, צריך לאשר גישה לתמונות ולמדיה: ב-Android 12 אי אפשר לאשר רק אודיו.</string>
+
+    <!-- A recording playing, as Android's media controls name it: what it is, before " · " and when it was. -->
+    <string name="calls_play_message">הודעה</string>
+    <string name="calls_play_phone_call">שיחת טלפון</string>
+    <string name="calls_play_locked_title">הקלטת שיחה</string>
+
+    <!-- In Settings, under an app in the list of messengers: why its calls may not be recorded. imo, imo Lite, Zoom and WeChat are apps. -->
+    <string name="calls_app_note_imo">עם אוזניות Bluetooth ייתכן ששיחה תושמע כמדיה ולא תוקלט</string>
+    <string name="calls_app_note_imo_lite">ייתכן ששיחה תושמע כמדיה ולא תוקלט</string>
+    <string name="calls_app_note_zoom">ייתכן ששיחות לא יוקלטו כשההגדרה Original sound for musicians מופעלת</string>
+    <string name="calls_app_note_wechat">אחרי שידור חי או שיתוף מסך מוקלט רק הצד שלך, עד להפעלה מחדש של הטלפון</string>
+</resources>

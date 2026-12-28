@@ -11,11 +11,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.text.Words
+import com.jemcik.jemrec.text.rightToLeft
 
 /**
  * The app's colours, in one place instead of two.
@@ -460,7 +464,14 @@ fun JemRecTheme(choice: LookChoice = LookChoice(), content: @Composable () -> Un
         LightDark.LIGHT -> false
         LightDark.DARK -> true
     }
-    CompositionLocalProvider(LocalDark provides dark, LocalLook provides choice.look, LocalLookChoice provides choice) {
+    // Mirrored by the language the text is in, not by the phone's: on a phone
+    // in Arabic alone JemRec is in English, and English laid out from right to
+    // left had its full stops at the front of the sentence (1.28).
+    val direction = if (Words.rightToLeft()) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(
+        LocalDark provides dark, LocalLook provides choice.look, LocalLookChoice provides choice,
+        LocalLayoutDirection provides direction,
+    ) {
         MaterialTheme(colorScheme = schemeFor(choice.look, dark), typography = typographyFor(choice.look), content = content)
     }
 }

@@ -5,6 +5,7 @@ import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.text.withoutMarks
 import com.jemcik.jemrec.text.words
 
 /*
@@ -212,12 +213,13 @@ internal fun filterRecordings(recordings: List<Recording>, narrowing: Recordings
 }
 
 /** What was typed to search for, its spaces plain. */
-private fun typed(query: String) = query.trim().replace('\u00A0', ' ')
+private fun typed(query: String) = query.withoutMarks().trim().replace('\u00A0', ' ')
 
 /** Whether [typed] is in this, case aside. A keyboard types a plain space,
  *  and a day has one no line breaks at in half of JemRec's languages
- *  ("23\u00A0dic", date_day): "23 dic" found nothing (1.26's review). */
-private fun String.says(typed: String) = replace('\u00A0', ' ').contains(typed, ignoreCase = true)
+ *  ("23\u00A0dic", date_day): "23 dic" found nothing (1.26's review). Nor does
+ *  one type the marks between a Hebrew day and its time. */
+private fun String.says(typed: String) = withoutMarks().replace('\u00A0', ' ').contains(typed, ignoreCase = true)
 
 /**
  * What the Calls tab is narrowed to: its chips and its search, apart from the

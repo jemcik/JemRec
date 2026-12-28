@@ -61,6 +61,14 @@ internal class TextFiles(private val folder: File) {
         /** Each translation's language. */
         val languages: List<String> by lazy { translations.keys.map(::languageOf) }
 
+        /** Those written from right to left. */
+        val RIGHT_TO_LEFT: Set<String> by lazy {
+            translations.filterValues { t ->
+                t.texts.getValue("language_name").first(Char::isLetter).let(Character::getDirectionality) in
+                    setOf(Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC)
+            }.keys.map(::languageOf).toSet().also { check("he" in it) }
+        }
+
         /** aapt's reading of a text: white space as one space unless in
          *  quotes, a backslash's escapes undone. */
         internal fun read(raw: String): String {

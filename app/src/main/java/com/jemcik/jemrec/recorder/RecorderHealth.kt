@@ -361,7 +361,7 @@ internal object RecorderHealth {
             Problem.NETWORK_NOT_ALLOWED ->
                 words(
                     R.string.phone_down_network, words(R.string.phone_down_allow_wifi),
-                    phoneName(R.string.phone_menu_always_allow_network), phoneName(R.string.phone_menu_allow),
+                    phoneName(R.string.phone_menu_always_allow_network), phoneName(R.string.phone_menu_allow_network),
                 ) to
                     (words(R.string.phone_down_allow_wifi) to DeepLink.intent(context, DeepLink.Kind.ALLOW_WIFI))
             Problem.CANNOT_CONNECT ->

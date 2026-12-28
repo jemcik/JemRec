@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
@@ -66,9 +67,11 @@ import com.jemcik.jemrec.system.AppLanguage
 import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.dotted
+import com.jemcik.jemrec.text.leftToRight
 import com.jemcik.jemrec.text.phoneName
 import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.strung
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.LocalLookChoice
@@ -405,7 +408,7 @@ fun SettingsScreen(
             row {
                 SettingsRow(
                     title = words(R.string.settings_folder_title),
-                    summary = state.folder,
+                    summary = leftToRight(state.folder),
                     icon = SettingsIcons.Folder,
                     onClick = { dialog = SettingsDialog.FOLDER },
                 )
@@ -655,7 +658,7 @@ fun SettingsScreen(
             row {
                 SettingsRow(
                     title = words(R.string.settings_version_title),
-                    summary = state.appVersion,
+                    summary = whole(state.appVersion),
                     icon = Icons.Filled.Info,
                 )
             }
@@ -1007,7 +1010,7 @@ private fun FolderDialog(state: UiState, change: () -> Unit, useDefault: () -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    state.folder,
+                    leftToRight(state.folder),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -1074,7 +1077,7 @@ private fun FileNamesDialog(
             // Free to wrap after a _ or an @, between the name's parts: with
             // no space in it, the number's example broke as "...123.o" over
             // "gg" (the screen tests, 360 dp, 2026-11-01).
-            example.replace("_", "_\u200B").replace("@", "@\u200B")
+            leftToRight(example.replace("_", "_\u200B").replace("@", "@\u200B"))
         },
         onChoose = vm::setFileNames,
         onDismiss = dismiss,
@@ -1103,7 +1106,7 @@ private fun FileNamesDialog(
                     Text(
                         words(
                             R.string.settings_names_ask_folder, FileNames.HONOR_FOLDER,
-                            phoneName(R.string.phone_menu_use_folder), phoneName(R.string.phone_menu_allow),
+                            phoneName(R.string.phone_menu_use_folder), phoneName(R.string.phone_menu_allow_folder),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
@@ -1188,7 +1191,7 @@ fun WhoseCallsScreen(
                 state.ruleChosen.forEach { chosen ->
                     row(key = chosen.key) {
                         SettingsRow(
-                            title = chosen.name,
+                            title = whole(chosen.name),
                             leading = { CallerAvatar(caller = chosen.name, photo = chosen.photo) },
                             trailing = {
                                 IconButton(
@@ -1424,7 +1427,9 @@ fun DiagnosticsScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Mo
                     )
                     .padding(12.dp),
                 fontFamily = lookMono(),
-                style = MaterialTheme.typography.bodySmall,
+                // Each entry by its own first letter: most are in English,
+                // what setup and a snackbar said in JemRec's language.
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                 overflow = TextOverflow.Clip,
             )
         }

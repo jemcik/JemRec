@@ -27,6 +27,7 @@ import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.dotted
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 
 /**
@@ -91,7 +92,7 @@ fun TrashScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier
                 CallerAvatar(caller = recording.caller, photo = recording.callerPhoto)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        recording.caller ?: recording.whenLabel,
+                        whole(recording.caller ?: recording.whenLabel),
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

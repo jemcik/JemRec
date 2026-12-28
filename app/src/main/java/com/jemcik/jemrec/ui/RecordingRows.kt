@@ -68,6 +68,7 @@ import com.jemcik.jemrec.R
 import com.jemcik.jemrec.playback.Output
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.appCall
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.DeckColors
 import com.jemcik.jemrec.ui.theme.JemRecColors
@@ -267,7 +268,7 @@ internal fun NameLine(label: String, favorite: Boolean, style: TextStyle) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            label,
+            whole(label),
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -615,20 +616,22 @@ private fun Seeker(
         val value = (dragging ?: state.positionMs).toFloat().coerceIn(range)
         val slider = remember(range) { SliderState(value, 0, range) }
         slider.value = value
-        Slider(
-            state = slider,
-            onValueChange = {
-                pending.value = it.toInt()
-                onDrag(it.toInt())
-            },
-            onValueChangeFinished = {
-                pending.value?.let { events.seekTo(it) }
-                pending.value = null
-                onDrag(null)
-            },
-            colors = SliderDefaults.colors(thumbColor = head, activeTrackColor = played, inactiveTrackColor = rest),
-            modifier = modifier,
-        )
+        LeftToRight {
+            Slider(
+                state = slider,
+                onValueChange = {
+                    pending.value = it.toInt()
+                    onDrag(it.toInt())
+                },
+                onValueChangeFinished = {
+                    pending.value?.let { events.seekTo(it) }
+                    pending.value = null
+                    onDrag(null)
+                },
+                colors = SliderDefaults.colors(thumbColor = head, activeTrackColor = played, inactiveTrackColor = rest),
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -804,7 +807,7 @@ private fun MemoRow(recording: Recording, day: Day, state: UiState, events: RowE
                     },
                 ) {
                     Text(
-                        clock(dragging ?: state.positionMs) + " / " + clock(state.durationMs),
+                        whole(clock(dragging ?: state.positionMs) + " / " + clock(state.durationMs)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
@@ -916,10 +919,13 @@ private fun DeckPlaying(recording: Recording, day: Day, state: UiState, events: 
                 .border(3.dp, c.bezel, lcdShape)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            // Where it is and what is left, as a recorder's counter does.
-            Row(Modifier.fillMaxWidth()) {
-                DeckClock(position, lcdText, c.ink, Modifier.weight(1f))
-                DeckClock((state.durationMs - position).coerceAtLeast(0), lcdText, c.ink, sign = "-")
+            // Where it is and what is left, as a recorder's counter does: at
+            // the waveform's two ends, which stay where they are in Hebrew.
+            LeftToRight {
+                Row(Modifier.fillMaxWidth()) {
+                    DeckClock(position, lcdText, c.ink, Modifier.weight(1f))
+                    DeckClock((state.durationMs - position).coerceAtLeast(0), lcdText, c.ink, sign = "-")
+                }
             }
             Seeker(
                 state, events, dragging, { dragging = it },
@@ -1080,7 +1086,7 @@ private fun MultitrackPlaying(recording: Recording, day: Day, state: UiState, ev
                 },
             ) {
                 Text(
-                    timecode(dragging ?: state.positionMs) + " / " + timecode(state.durationMs),
+                    whole(timecode(dragging ?: state.positionMs) + " / " + timecode(state.durationMs)),
                     fontFamily = LookFonts.mono,
                     fontSize = 12.sp,
                     color = c.text,

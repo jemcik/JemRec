@@ -20,6 +20,7 @@ import com.jemcik.jemrec.R
 import com.jemcik.jemrec.text.Dates
 import com.jemcik.jemrec.text.SwitchedText
 import com.jemcik.jemrec.text.TextFiles
+import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.AnswerUi
@@ -64,7 +65,7 @@ class OneLineTest : ScreenTest() {
         val found = (listOf(SwitchedText.Shown.English) + TextFiles.languages.map(SwitchedText.Shown::Translated)).flatMap { language ->
             switched!!.shown = language
             compose.waitForIdle()
-            wrong().distinct().map { "$language: $it" }
+            (wrong() + if (Words.language in TextFiles.RIGHT_TO_LEFT) outOfOrder() else emptyList()).distinct().map { "$language: $it" }
         }
         assertTrue(found.joinToString("\n", "\n"), found.isEmpty())
     }
@@ -151,7 +152,8 @@ class OneLineTest : ScreenTest() {
                     // header is as tall in every state of the recorder.
                     tall.zip(one).filter { (here, there) -> here > there * 1.5 && state.phoneCalls }.map { (here, there) -> "$name: a line ${here}px tall, $there in English" } +
                     // The state's own word shrinks to fit, and only so far.
-                    cutOff().map { "$name: cut off: ${it.second}" }
+                    cutOff().map { "$name: cut off: ${it.second}" } +
+                    if (Words.language in TextFiles.RIGHT_TO_LEFT) outOfOrder().map { "$name: $it" } else emptyList()
             }
         }
     }

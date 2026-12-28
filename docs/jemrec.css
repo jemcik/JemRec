@@ -1133,7 +1133,9 @@ main:not(.home) .chart { margin: 1.6rem 0; max-width: none; }
 .faq { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.6fr); gap: 1rem 3.5rem; align-items: start; }
 @media (max-width: 54rem) { .faq { grid-template-columns: minmax(0, 1fr); } }
 .faq details { border-bottom: 1px solid var(--line); }
-.faq details:first-child { border-top: 1px solid var(--line); }
+.faq h3 { margin: 1.8rem 0 .6rem; }
+.faq h3:first-child { margin-top: 0; }
+.faq h3 + details { border-top: 1px solid var(--line); }
 .faq summary {
   list-style: none; cursor: pointer; position: relative;
   padding: 1.05rem 2.4rem 1.05rem 0; font-weight: 600;

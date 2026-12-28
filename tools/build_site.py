@@ -1014,7 +1014,9 @@ main:not(.home) .chart { margin: 1.6rem 0; max-width: none; }
 .faq { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.6fr); gap: 1rem 3.5rem; align-items: start; }
 @media (max-width: 54rem) { .faq { grid-template-columns: minmax(0, 1fr); } }
 .faq details { border-bottom: 1px solid var(--line); }
-.faq details:first-child { border-top: 1px solid var(--line); }
+.faq h3 { margin: 1.8rem 0 .6rem; }
+.faq h3:first-child { margin-top: 0; }
+.faq h3 + details { border-top: 1px solid var(--line); }
 .faq summary {
   list-style: none; cursor: pointer; position: relative;
   padding: 1.05rem 2.4rem 1.05rem 0; font-weight: 600;
@@ -1601,9 +1603,9 @@ SETUP = [
     ("h2", "Installing"),
     ("p", "**The easy way is F-Droid**: install the F-Droid client, search for "
           "JemRec, and updates arrive like any other app's. The listing is at "
-          "`f-droid.org/packages/com.jemcik.jemrec`. None of the rest of this "
-          "section applies — F-Droid is an installer the phone already trusts "
-          "once you have allowed it."),
+          "`f-droid.org/packages/com.jemcik.jemrec`. Nothing about Play "
+          "Protect below applies — F-Droid is an installer the phone already "
+          "trusts once you have allowed it."),
     ("p", "**Or download the APK** from the project's **Releases** page and open "
           "it. Android asks whether to allow installing from whatever you opened "
           "it with — a browser, or a file manager — and that permission is "
@@ -1613,6 +1615,13 @@ SETUP = [
           "page byte for byte, and publishes this project's signed APK rather "
           "than one of their own — so whichever way you installed it, the other "
           "can update it in place, with no uninstall and no pairing again."),
+    ("p", "**A new version is on the Releases page first.** F-Droid publishes "
+          "it some days later: 0.30 took four. JemRec does not check for updates "
+          "itself. To be told of each release, use an app that watches GitHub, "
+          "such as Obtainium, or, with a GitHub account, *Watch → Custom → "
+          "Releases* on the project's page. **Settings → About** says which "
+          "version you have, and *Newest version* there opens the newest in your "
+          "browser."),
     ("p", "**Play Protect may object, and what it takes differs by phone.** It "
           "warns about apps it has not seen before, which is every app that is "
           "not on Google Play, so this is not a judgement about JemRec. Three "
@@ -1801,6 +1810,11 @@ SETUP = [
           "manager or music app can open, and which survives uninstalling the "
           "app. To use a different folder, open Settings and tap **Change** under "
           "*Saving to*."),
+    ("p", "**If the phone dies in the middle of a call** - an empty battery, a "
+          "crash - the call is kept up to a few seconds before, since 1.13.5: "
+          "every 5 seconds the recorder puts what it has on the phone's storage, "
+          "and JemRec saves it once the phone is on again and the recorder is "
+          "back."),
 
     ("h2", "Quality and size"),
     ("p", "An hour of calls takes about 12 MB at JemRec's **Standard** quality, "
@@ -1878,7 +1892,8 @@ SETUP = [
           "hold the button back; not tried on one."),
 
     ("p", "**Phone calls**, in Settings, is on unless you turn it off - for a phone "
-          "that records phone calls itself, where each would be kept twice. Off, "
+          "that records phone calls itself, where each would be kept twice, and "
+          "two recorders on one call may each lose a side or the sound. Off, "
           "JemRec leaves phone calls alone: no recording, no question, no "
           "notification. Messenger calls go on as set above, and so does the "
           "answering machine, by its own switch; a call you take from it is not "
@@ -1975,6 +1990,11 @@ SETUP = [
           "Telegram Beta are apps of their own, each with its own switch: "
           "*Telegram (telegram.org)* and *Telegram Beta*; so are *imo HD* and "
           "*imo Lite*."),
+    ("p", "Only the apps' own builds are listed, and no forks or other unofficial "
+          "ones, such as Molly or Forkgram: each would need an entry of its own, "
+          "and a fork can change in any release what JemRec relies on. An app's "
+          "own build is recognised from outside the Play Store too, such as "
+          "Signal's from signal.org."),
     ("p", "Where an app's own code shows a way a recording can fail, a line under "
           "its switch says so: imo may play a call over Bluetooth headphones as "
           "media sound, which is not recorded, and imo Lite may play one so too; "
@@ -2337,8 +2357,9 @@ SETUP = [
     ("h2", "The language"),
     ("p", "JemRec is in English, in Ukrainian since 1.25, since 1.26 in "
           "Spanish, Portuguese (Brazil), Italian, Simplified Chinese and "
-          "Japanese, and since 1.27 in German, French, Turkish, Hindi and "
-          "Indonesian. It is in the first of your phone's languages it has, else "
+          "Japanese, since 1.27 in German, French, Turkish, Hindi and "
+          "Indonesian, and since 1.28 in Hebrew, whose screens are read from "
+          "right to left. It is in the first of your phone's languages it has, else "
           "in English: Spanish, French or German of any country, and Portugal's "
           "Portuguese, get "
           "theirs; Traditional Chinese does not. In every language but English "
@@ -3004,11 +3025,11 @@ SETUP = [
           "it for a few seconds at each start; allowed without Always allow, "
           "Android asks again at the next one. If you tapped Cancel, the "
           "notification and the app's header offer to ask again."),
-    ("p", "**Recordings have only your voice.** Some "
-          "phones' audio hardware does not hand the other side to apps at all, "
-          "and the self-test says so plainly. If it passes, switch on **Phone "
-          "calls in mono**, in Settings → Troubleshooting, and try again: on "
-          "some phones that brings the other side back. If a call still comes out "
+    ("p", "**Recordings have only your voice.** Switch on **Phone calls in "
+          "mono**, in Settings → Troubleshooting, and try again: on some phones "
+          "that brings the other side back. If it does not, switch it back off: "
+          "some phones' audio hardware does not hand the other side to apps at "
+          "all. If a call still comes out "
           "with one side — over Wi-Fi Calling, say — tap **Copy a report** in "
           "Diagnostics right after "
           "that call and paste it into an issue on GitHub. It says which way the "
@@ -3030,7 +3051,10 @@ SETUP = [
     ("h2", "Uninstalling"),
     ("p", "Uninstall it however you like — long-press the icon, or Settings → "
           "Apps. Your settings go with it: to have them again later, export them "
-          "first (Moving your settings). There is nothing else to do."),
+          "first (Moving your settings). If the recorder is running, it does the "
+          "rest. If it is not, or on an OPPO, OnePlus or realme whose extra "
+          "switch (step 3) is no longer set, USB debugging stays on: switch it "
+          "off yourself."),
     ("p", "The recorder is a separate system process rather than part of the app, "
           "so removing the package does not stop it immediately. It checks every "
           "few minutes whether JemRec is still installed, and when it is not it "
@@ -3417,7 +3441,8 @@ def page(title: str, description: str, body: str, here: str, main_class: str = "
 # The README's story, told as a page: what it is, why it, how to start, what
 # it looks like, what it does, how it works, whether it works on your phone,
 # privacy, questions. The words are the README's wherever the README already
-# says the thing - two wordings of one fact is how one of them goes stale. The
+# says the thing - two wordings of one fact is how one of them goes stale -
+# and its questions are read from there (`faq`). The
 # deep design, which used to be most of this page, has a page of its own.
 # ---------------------------------------------------------------------------
 
@@ -3857,9 +3882,9 @@ FEATURES = [
      "Multitrack, a sound editor with a colour for each caller. Each light, dark "
      "or as the phone, in Settings &rarr; Theme.",
      "three-looks"),
-    ("Twelve languages",
+    ("Thirteen languages",
      "English, Spanish, Portuguese, Italian, German, French, Turkish, Ukrainian, "
-     "Hindi, Indonesian, Chinese (Simplified) and Japanese: "
+     "Hebrew, Hindi, Indonesian, Chinese (Simplified) and Japanese: "
      "your phone&rsquo;s, if JemRec has it, or one of its own on "
      "Android&nbsp;13 and later, in Settings &rarr; Language.",
      "the-language"),
@@ -3919,364 +3944,66 @@ PRIVACY_POINTS = [
      "back."),
 ]
 
-FAQ = [
-    ("Does it really record both sides?",
-     "Yes, where the phone&rsquo;s audio hardware hands both sides over &mdash; "
-     "which it did on every phone above. One short call, played back, tells you "
-     "for yours. In a messenger call each side has a channel of its own, "
-     "you on the left and the other person on the right; a phone call has them "
-     "so where the phone keeps the two apart, as the Honor does, and on others "
-     "&mdash; a Pixel, by one report &mdash; both channels carry the same mix. "
-     "On speakerphone, a messenger call&rsquo;s other person is "
-     "heard on your side too: your side is the microphone, without the "
-     "call app&rsquo;s echo cancellation. Where the phone gives your side "
-     "quietly, as a POCO F1 did, JemRec raises it, by up to 18 dB, also where "
-     "you talk over the other person, wherever your voice can be told from "
-     "theirs. Where the other person is much louder than your voice, raised or "
-     "not, it brings them down toward it, by up to 18 dB, never more than 6 dB "
-     "under the level a quiet voice is raised to. On speakerphone, the other "
-     "person&rsquo;s voice coming back into your microphone within about a "
-     "sixth of a second of their side, as on the phones measured, is brought "
-     "down well under their own side once they have talked a few seconds; much "
-     "later than that it is left about as it came. Where it comes back late "
-     "enough to be heard as an echo, as at the earpiece of the phone measured, "
-     "their side is moved to land on it once they have talked for up to about 15 seconds, "
-     "so they are heard once. In a phone call the phone records with the two "
-     "sides apart, as the Honor does, your voice is raised and the other person "
-     "brought toward it the same way; where both channels carry one mix, nothing "
-     "can be. And a recording that comes in quiet is made louder, toward the "
-     "loudness recommended for speech (-18 LUFS), by up to 15 dB, never so far "
-     "that its peaks pass just under full scale, also with both sides in both "
-     "ears, and holding back where its noise would pass a faint hiss; one that "
-     "comes in loud enough throughout is left as it is. "
-     "<em>Copy a report</em> says by how much. A phone call that comes out with only "
-     "your voice may come out whole with Settings &rarr; Troubleshooting &rarr; "
-     "<em>Phone calls in mono</em> switched on: then JemRec asks the phone for "
-     "the call in mono, as BCR and ShizuCallRecorder do. On a OnePlus and a "
-     "Galaxy, ShizuCallRecorder&rsquo;s users got both sides that way where "
-     "stereo had lost the other person. Other phones are the other way "
-     "round, so it is off unless you turn it on, and the Honor&rsquo;s two sides "
-     "apart become one channel with it. A call that still comes out with one "
-     "side &mdash; over Wi-Fi Calling, say &mdash; is worth an issue on GitHub: "
-     "tap <em>Copy a report</em> in Diagnostics right after it and paste that "
-     "in. Played in JemRec, both sides are in both ears, so one earbud hears "
-     "the whole call; Settings &rarr; Playing &rarr; <em>Both sides in both "
-     "ears</em> switched off plays each side in its own ear, as recorded. The "
-     "file keeps them apart either way."),
-    ("Does it record Google Meet?",
-     "Yes, calls and meetings, both sides, on Android 14 or newer &mdash; once "
-     "you switch Google Meet on under <em>Messenger calls</em>. Like the "
-     "messengers, it is off until you do. Meet puts its calls through "
-     "Android&rsquo;s own call service, and up to 0.21 JemRec took them for "
-     "phone calls and recorded every one, meetings included. Now a call is a "
-     "phone call only when Android says the phone itself is in one."),
-    ("Does it record imo, Messenger, Google Voice, Zoom, WeChat, Jitsi Meet or Microsoft Teams?",
-     "On Android 14 or newer each has a switch under <em>Messenger calls</em>, off "
-     "until you turn it on &mdash; imo with its HD and Lite builds too. Their "
-     "users asked for them: Jitsi Meet and Microsoft Teams came in 1.17, "
-     "the others in 1.12. Both sides are recorded, with the caller&rsquo;s name if "
-     "you let JemRec read the app&rsquo;s call notification. Jitsi "
-     "Meet&rsquo;s recordings carry no name: its notification says only that there is a meeting. An app that is only in "
-     "a work profile has no switch: Android does not show it to JemRec. Where an app&rsquo;s code shows a way a recording "
-     "can fail, Settings says so under its switch: imo may play a call over "
-     "Bluetooth headphones as media sound, which is not recorded; Zoom may not "
-     "be recorded with <em>Original sound for musicians</em> on; and after WeChat "
-     "shares the phone&rsquo;s sound, in a live stream or a screen share, only "
-     "your side is recorded until the phone restarts. If a call in an app you "
-     "switched on is not recorded, <em>Copy a report</em> in Diagnostics says "
-     "why &mdash; paste it into an issue on GitHub."),
-    ("Does it record Molly, Forkgram or another fork of a messenger?",
-     "No. <em>Messenger calls</em> has only each app&rsquo;s own builds, from "
-     "the people who make it, and no forks or other unofficial builds. "
-     "Telegram alone has many forks, and each would need an entry of its own "
-     "in JemRec. A fork can also change, in any release, what JemRec relies "
-     "on: the call notification it reads the caller&rsquo;s name from, and "
-     "whether the app lets its call audio be recorded. The apps&rsquo; own "
-     "builds are recognised outside the Play Store too: Signal&rsquo;s APK from "
-     "signal.org, Telegram&rsquo;s from telegram.org. More in "
-     "<a href=\"https://github.com/jemcik/JemRec/discussions/96\">discussion "
-     "#96</a>."),
-    ("Will callers hear my greeting?",
-     "On the two phones we have tried it on, yes, and on a user&rsquo;s Redmi "
-     "Note&nbsp;10T with <em>Phone calls in mono</em> on. No app can play sound into a "
-     "call, so the recorder does it as the shell: on the Honor, and on a Galaxy "
-     "S23 over VoLTE, through an output Android calls <em>in-call music</em>; on "
-     "that S23 over Wi-Fi Calling through Android's call-screening route, picked "
-     "for each call by the way it goes. Not every phone has either. Before you switch the "
-     "answering machine on, its <em>Checks</em> tell you in a second whether "
-     "yours does, and a <em>Test call</em> settles it for that kind of call: "
-     "2G, VoLTE and Wi-Fi Calling differ. If its recording stops, or nothing "
-     "of the caller reaches it after your greeting, the test says so and names "
-     "<em>Phone calls in mono</em> to try. Your microphone is muted while the "
-     "greeting plays and the message is left, so the caller hears your greeting "
-     "and nothing of your room."),
-    ("Can the greeting be an audio file?",
-     "Yes, since 1.22: in <em>Answering machine</em>, tap <em>Use an audio "
-     "file</em> and choose an MP3, WAV, OGG or M4A from your phone, 30 seconds "
-     "at most. JemRec makes a greeting of it, at the level of a recorded one, "
-     "and keeps that copy, so you can delete the file. Over a phone call music "
-     "sounds thin, because calls carry little above a voice. "
-     "<em>Beep after your greeting</em> switches the beep off, if "
-     "your greeting already says when to speak."),
-    ("Can unknown callers go straight to the answering machine?",
-     "Yes, since 1.20: in <em>Answering machine</em>, set <em>Numbers not in "
-     "your contacts</em> to <em>At once</em>. Your phone may still ring for a "
-     "moment, because JemRec is told of a call only as it starts to ring. "
-     "Contacts ring as usual, and so do numbers you have called from this "
-     "phone, while your call log still shows the call; hidden numbers count as "
-     "unknown. JemRec needs your call log and "
-     "contacts for this, and when it cannot tell who is calling, the phone "
-     "rings as it does for everyone. Spam callers get your greeting too, and "
-     "then know that the number is in use."),
-    ("Will I know someone called if they hang up during the greeting?",
-     "Yes. Since 1.16 JemRec posts <em>Missed call</em>, with <em>Call "
-     "back</em> when the number is known, on its own <em>Missed calls</em> "
-     "channel, with a sound and the light on, if your phone has one. And every "
-     "call the answering machine took that you did not take over, message or "
-     "not, is a missed call in your phone&rsquo;s call log, as it would be had "
-     "the phone rung out: your dialer lists it with your other missed calls. A "
-     "call you took over or hung up yourself, a test call, and one that lasted "
-     "under a second stay answered. JemRec&rsquo;s Calls tab still says what "
-     "came of each one: its message, <em>Hung up during the greeting</em>, "
-     "<em>You hung up at the greeting</em> or <em>Greeting could not "
-     "play</em>."),
-    ("Ask first&rsquo;s question goes before I can tap it",
-     "How long a pop-up stays is the phone&rsquo;s: Android itself keeps this one "
-     "until you answer it, but some phones show pop-ups in a way of their own "
-     "&mdash; a Galaxy on One UI&rsquo;s <em>Brief</em> pop-up style may take it "
-     "away in seconds. Switch on Settings &rarr; Recording &rarr; <em>Record "
-     "button over calls</em>: a button on the call&rsquo;s screen, locked phone "
-     "or not, that stays until you answer it or the call ends, in place of the "
-     "pop-up. Drag it up or down to where it is not in the way. And until the call ends, "
-     "JemRec&rsquo;s own notification in the shade has <em>Record</em> too "
-     "&mdash; after <em>Not now</em> as well."),
-    ("Why does it need Wi-Fi?",
-     "Only to <em>start</em> the recorder: that is the one step that needs "
-     "Wireless debugging, which Android runs over Wi-Fi. Once started, the "
-     "recorder carries on with Wi-Fi off, on mobile data, anywhere. A reboot "
-     "stops it, and the next few seconds of Wi-Fi bring it back by themselves "
-     "(see <a href=\"#get-started\">Get started</a>, step 3), once Android "
-     "gets round to starting JemRec: five minutes after the unlock on a Galaxy "
-     "S20 locked again at once. Unplugging the phone from a computer can stop "
-     "it too, or on a Galaxy S20 plugging it in (a charger does not), and so "
-     "can choosing a USB mode with the cable in &mdash; file transfer on a "
-     "Galaxy S23, charging only on an Honor; on Wi-Fi it is back within "
-     "seconds, by itself. With the screen off, step 3 matters "
-     "here as well: without it, an Honor&rsquo;s battery manager kept the "
-     "recorder down for about four minutes in two tests of three, and 8.5 "
-     "minutes in another. Until then nothing is recorded &mdash; the header says "
-     "so, a notification says the phone held JemRec back the moment it lets "
-     "JemRec run again, and one says the recorder is down if it stays down two "
-     "minutes (silently during a call, and again with its sound after it). "
-     "Ended during a call, the recorder is "
-     "started again in the call where it can be, and records the rest of it as "
-     "a second recording. And if When JemRec is off is set to <em>Turn all debugging "
-     "off</em>, turning JemRec back on needs Wi-Fi too. Settings &rarr; "
-     "<em>Start without Wi-Fi</em> takes the Wi-Fi away from all of that until "
-     "the phone restarts: it opens a debugging port of its own, which the recorder can "
-     "be started over with no network at all. After a restart, the first start "
-     "needs Wi-Fi once, as before. The cost is the open port, on every network "
-     "the phone joins whenever USB debugging is on &mdash; unless <em>Turn all "
-     "debugging off</em> goes with JemRec."),
-    ("Why aren&rsquo;t calls recorded while my phone is locked?",
-     "Most often, Developer options&rsquo; <strong>Default USB "
-     "configuration</strong>. With a PIN, pattern or password, Android switches "
-     "USB to charging at every lock and back to that setting at every unlock; "
-     "where it is a data mode, such as <em>File transfer</em>, each switch "
-     "stops the debugging service the recorder runs under, and the recorder "
-     "with it &mdash; on some phones until you open JemRec, or for 15 minutes "
-     "or more, until its next check (<a href=\"https://github.com/jemcik/JemRec/issues/131\">issue "
-     "#131</a>). Since 1.7 the home screen says so, with <strong>Set to No data "
-     "transfer</strong>: one tap, and a lock no longer stops it. A phone "
-     "plugged into a computer then only charges until you choose <em>File "
-     "transfer</em> in its USB notification. A swipe lock, or no lock, does "
-     "not do it: Android counts the phone as unlocked. Set to <em>No data "
-     "transfer</em> already? Then the phone may be stopping JemRec in the "
-     "background: see <a href=\"#get-started\">Get started</a>, step 3."),
-    ("Why isn&rsquo;t it on Google Play?",
-     "Play removed call recorders in 2022 by forbidding the Accessibility API "
-     "for recording, and no policy change since has re-opened the door. That is "
-     "a distribution decision, not a technical one &mdash; the app itself never "
-     "needed Play, and F-Droid asks only that a build be free software and "
-     "reproducible from its source, which this one is. It never will be on "
-     "Play."),
-    ("Will JemRec use Shizuku?",
-     "No, by design. JemRec gets the shell&rsquo;s rights the way Shizuku does "
-     "without root &mdash; from the phone&rsquo;s own Wireless debugging "
-     "&mdash; but by itself, with no second app to keep running. When the "
-     "recorder goes down, JemRec starts it again with its own pairing; it "
-     "would need that pairing alongside Shizuku too, so Shizuku would be a "
-     "second way in, with its own ways to fail, not a replacement. And "
-     "JemRec switches Wireless debugging on only for the few seconds it takes "
-     "to start the recorder. For a recorder built on Shizuku, there is "
-     "<a href=\"https://f-droid.org/packages/com.kitsumed.shizucallrecorder/\">"
-     "ShizuCallRecorder</a>. More in "
-     "<a href=\"https://github.com/jemcik/JemRec/discussions/155\">discussion "
-     "#155</a>."),
-    ("How do I get a new version before F-Droid has it?",
-     "From <a href=\"https://github.com/jemcik/JemRec/releases\">Releases</a> "
-     "on GitHub. F-Droid builds each release on its own machines and checks it "
-     "against the APK there before publishing it, which takes some days: 0.30 "
-     "reached F-Droid four days after its release. What it publishes is that "
-     "same APK, signed by JemRec&rsquo;s own key, so the one from Releases "
-     "installs over F-Droid&rsquo;s as an update &mdash; nothing lost, no "
-     "pairing again &mdash; and the next one can come from either. Settings "
-     "&rarr; About shows the version you have, and <em>Newest version</em> "
-     "opens the newest release in your browser; its page has the APK. To be "
-     "told of each release, an app that watches GitHub releases, such as "
-     "<a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>, "
-     "installs updates from the releases page and notifies you of new ones; "
-     "or, with a GitHub account, <em>Watch &rarr; Custom &rarr; Releases</em> "
-     "on JemRec&rsquo;s repository. JemRec does not check for updates itself: "
-     "it would have to reach the internet and be allowed to install apps, and "
-     "it does neither."),
-    ("Is recording calls legal?",
-     "It depends on where you and the other person are: some places need one "
-     "party&rsquo;s consent, some everyone&rsquo;s, some a spoken notice. That "
-     "is your responsibility; JemRec records what you tell it to and warns "
-     "nobody on your behalf."),
-    ("Where are my recordings, and what happens to them if I uninstall?",
-     "In the phone&rsquo;s standard <code>Recordings/JemRec</code> folder (or "
-     "the folder you chose), as Opus files any music app can play; Share can "
-     "also convert one to <code>.m4a</code> for iPhones and Macs. An hour of "
-     "calls takes about 12&nbsp;MB; Settings &rarr; Saving &rarr; "
-     "<em>Quality</em> has a smaller choice and two larger ones, for calls "
-     "recorded from then on. They are "
-     "yours rather than the app&rsquo;s, so they stay when JemRec is "
-     "uninstalled &mdash; delete them first if you want them gone. Deleted ones "
-     "wait in Recently deleted for 30 days. Installed again, JemRec shows them "
-     "as they were, once you let it read them (it asks): each recording "
-     "carries its own marks &mdash; a message, kept, who a messenger call was "
-     "with &mdash; inside the file."),
-    ("Which languages is JemRec in?",
-     "Twelve: English, Ukrainian since 1.25, since 1.26 Spanish, Portuguese "
-     "(Brazil), Italian, Simplified Chinese and Japanese, and since 1.27 "
-     "German, French, Turkish, Hindi and Indonesian. It is in your "
-     "phone&rsquo;s language if it has it, else in the next one of the "
-     "phone&rsquo;s that it has, else in English. On Android 13 and later you can "
-     "give it a language of its own: Settings &rarr; <em>Language</em>. On "
-     "Android 12, which has no such setting, it follows the phone. The website, "
-     "the manual and the reports you copy for GitHub are in English. A word is "
-     "wrong, or nobody would say it like that? An "
-     "<a href=\"https://github.com/jemcik/JemRec/issues\">issue on GitHub</a> "
-     "with the language and a screenshot is enough. "
-     "<a href=\"setup.html#the-language\">More in the manual</a>."),
-    ("Can I move my settings to a new phone?",
-     "Yes, since 1.23: Settings &rarr; <em>Export or import settings</em>. "
-     "<strong>Export settings</strong> saves your choices to a small file, where you "
-     "choose; <strong>Import settings</strong> opens it on the other phone, or on "
-     "this one after a reinstall, and shows what it would change before anything "
-     "does. The people in <em>Whose calls to record</em> go by phone number, and "
-     "are looked for among the new phone&rsquo;s contacts, so have those there "
-     "first. For anyone not found, the switch for numbers not in your contacts "
-     "decides, and JemRec says which numbers those are; with none of them found, "
-     "<em>Whose calls to record</em> stays as it was on that phone. The file is "
-     "plain text: which messengers you record and those people&rsquo;s phone "
-     "numbers are in it, no names and no recordings. Your recordings, the "
-     "greeting, the answering machine being on, JemRec&rsquo;s pairing and what "
-     "Android asks you about on each phone do not travel; after an import "
-     "JemRec lists what is left to do. <a href=\"setup.html#moving-your-settings\">More in the "
-     "manual</a>."),
-    ("My phone already records phone calls. Can JemRec record only messenger calls?",
-     "Yes, since 1.24, on Android 14 or later, where messenger calls can be "
-     "recorded: switch <em>Phone calls</em> off in Settings. JemRec then "
-     "leaves phone calls alone &mdash; no recording, no question, no notification "
-     "&mdash; and still records the messengers you switched on, or asks about "
-     "them, as you set it. The Calls tab says <em>Phone calls off</em> beside a "
-     "phone call it left alone, and the header says that only messenger calls are recorded. The "
-     "answering machine has its own switch, and goes on answering; a call you take "
-     "from it is not recorded from there on. It also keeps two recorders off one "
-     "call, where either may lose a side or its sound &mdash; but for a call the "
-     "answering machine takes. JemRec has not been tried "
-     "beside a phone&rsquo;s own recorder. <a href=\"setup.html#choosing-when-to-record\">More "
-     "in the manual</a>."),
-    ("Is a call kept if my phone dies in the middle of it?",
-     "Up to a few seconds before it went off, since 1.13.5: the recorder puts "
-     "what it has recorded on the phone&rsquo;s storage every 5 seconds, and "
-     "JemRec saves it once the phone is on again and the recorder is back. "
-     "Before, a battery that ran out or a crash mid-call could lose the whole "
-     "call. On the emulator, cut 12 seconds into a call and started again, 9.5 "
-     "to 9.9 seconds were saved."),
-    ("Setup stays on Finish connecting",
-     "JemRec is paired, and now has to find the port Wireless debugging listens "
-     "on &mdash; a new one each time it is switched on. Android announces it "
-     "over mDNS, and sometimes gives the port from before Wireless debugging was "
-     "last switched off and on, or none at all. Since 1.9 JemRec then looks for "
-     "it among the phone&rsquo;s own local ports, which takes a second or a "
-     "few, and sends each one it finds listening a short adb hello; nothing "
-     "leaves the phone. Since 1.14 a port that answers but is not the "
-     "phone&rsquo;s own shell &mdash; another app listening there &mdash; is "
-     "passed over for the next. If the card says nothing answers for Wireless "
-     "debugging, or that JemRec could not confirm what answers is this "
-     "phone&rsquo;s own, turn it off and on again in Settings; JemRec connects "
-     "while you are there. If it says Wireless debugging turns JemRec away, tap "
-     "<strong>Pair again</strong>. Still stuck? Tap <em>Copy a report</em> on the "
-     "card and paste it into "
-     "<a href=\"https://github.com/jemcik/JemRec/issues/new?template=bug.yml\">an issue</a>."),
-    ("Setup says Android would not let JemRec change debugging settings",
-     "Your phone refuses JemRec the one setting setup grants it until a switch "
-     "of the phone&rsquo;s own is set, and the card names it. On an OPPO, OnePlus "
-     "or realme phone it is <em>Disable system optimization</em>, the last "
-     "switch in Developer options&rsquo; Apps section (<em>Disable permission "
-     "monitoring</em> on older ones; where it says just <em>Permission "
-     "monitoring</em>, turn that off instead); some show it only in English, so if it "
-     "is not there, set the phone&rsquo;s language to English, turn it on and "
-     "set the language back. On a Xiaomi it is <em>USB debugging (Security "
-     "settings)</em>. Then tap <strong>Try again</strong>. Setup does not "
-     "finish without that setting: it is what lets JemRec turn Wireless "
-     "debugging on to start its recorder, after a restart say. Leave it that "
-     "way afterwards: the "
-     "recorder needs it too, to switch Wireless debugging off again after each "
-     "start, and to turn debugging off when JemRec is uninstalled. Reported from two OnePlus phones "
-     "(issues #61 and #64); we have none to try it on."),
-    ("My banking app won&rsquo;t open while debugging is on",
-     "Choose in Settings &rarr; <em>When JemRec is off</em> what goes off with "
-     "JemRec, then turn JemRec off &mdash; with the record button or the Quick "
-     "Settings tile &mdash; before you open the bank. <em>Hide Developer "
-     "options</em> switches Developer options off; USB "
-     "debugging stays on, so JemRec keeps its recorder and turns back on "
-     "instantly, anywhere. <em>Turn all debugging off</em> switches USB "
-     "debugging off too, and the recorder with it: turning JemRec back on then "
-     "needs Wi-Fi and takes about 15 seconds, the answering machine is off until "
-     "then, and away from Wi-Fi JemRec asks first &mdash; unless <em>Start "
-     "without Wi-Fi</em> is on (Settings &rarr; Debugging), or a computer or "
-     "another app opened a debugging port: then it comes back "
-     "anywhere, on mobile data or none, until the phone restarts. Try the "
-     "first; if your bank "
-     "still refuses, the second. Wireless debugging is off already while JemRec "
-     "runs &mdash; JemRec switches it on only for the seconds it takes to start "
-     "the recorder &mdash; and if you switched it on yourself, either choice "
-     "switches it off too. With <em>Start without Wi-Fi</em> on, the first "
-     "leaves its debugging port open while JemRec is off, which a bank may look "
-     "for too; the second closes it. Turning JemRec back on puts back what it "
-     "switched off. Left off for an hour, JemRec says so in a notification, "
-     "with <em>Turn on</em>; <em>Remind me</em>, on the same screen, switches "
-     "that off. Our own banks open with debugging on, so we could not test "
-     "one that refuses &mdash; if yours needed the second choice, or neither "
-     "worked, say so in <a href=\"https://github.com/jemcik/JemRec/issues/37\">"
-     "issue #37</a>."),
-    ("Why does JemRec ask me to pair again?",
-     "Android forgets a debugging pairing 7 days after it is made, however "
-     "often JemRec connects over Wireless debugging: those connections never "
-     "renew it (ones in adb&rsquo;s older way do, over a cable or to "
-     "<em>Start without Wi-Fi</em>&rsquo;s port, by Android&rsquo;s "
-     "source). The recorder keeps recording, but the next time "
-     "it has to start &mdash; after a restart, say &mdash; the phone turns "
-     "JemRec away, and JemRec opens its pairing step and says why. Turn on "
-     "<em>Keep JemRec paired</em> in Settings (setup asks about it) and "
-     "Android keeps the pairing for good: it turns Android&rsquo;s pairing "
-     "timeout off &mdash; <em>Disable adb authorization timeout</em> in "
-     "Developer options, on phones that show it (an Honor does not) &mdash; "
-     "which keeps a computer you allowed over a cable as well."),
-    ("How do I turn debugging off for good?",
-     "Uninstall JemRec first. If the recorder is running, it notices the "
-     "uninstall within a few minutes, puts back Android&rsquo;s pairing "
-     "timeout if <em>Keep JemRec paired</em> turned it off, turns both "
-     "debugging switches off and exits &mdash; on an OPPO, OnePlus or realme phone only while its "
-     "<em>Disable system optimization</em> switch is set as setup asked, or "
-     "they stay on for you to turn off. Either way, once JemRec is gone nothing turns them back on. To "
-     "have it off only while JemRec is off, see the question above."),
-]
+def _readme_html(text: str) -> str:
+    """A paragraph of README's FAQ as this page's HTML: its links lead to the
+    site's own pages, and one to a heading the manual does not have stops the
+    build. So does Markdown it does not know, which would come out as text."""
+    if re.search(r"^(?:[-*+] |\d+\. |[>|]|#{1,6} |```)", text, re.M) or "<" in text or "![" in text:
+        raise SystemExit(f"README's FAQ has Markdown this script does not read: {text[:60]}")
+    # GitHub's name for each heading of the manual, and the site's.
+    headings = {re.sub(r"[^\w\- ]", "", p.lower()).replace(" ", "-"): _anchor(p)
+                for kind, p in SETUP if kind in ("h2", "h3")}
+
+    def link(m):
+        words, to = m[1], m[2]
+        if to.startswith("docs/SETUP.md"):
+            anchor = to.partition("#")[2]
+            if anchor and anchor not in headings:
+                raise SystemExit(f"README's FAQ links to {to}: the manual has no such heading")
+            to = "setup.html" + (f"#{headings[anchor]}" if anchor else "")
+        elif not to.startswith(("https://", "#")):
+            raise SystemExit(f"README's FAQ links to {to}: say here where that is on the site")
+        return f'<a href="{to}">{words}</a>'
+
+    out = _inline_html(" ".join(text.split()))
+    out = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, out)
+    # The words alone: a tag and what is in <code> stay as they are.
+    parts = re.split(r"(<code>.*?</code>|<[^>]*>)", out)
+    parts[::2] = [p.replace("'", "&rsquo;").replace(" - ", " &mdash; ").replace("→", "&rarr;")
+                  for p in parts[::2]]
+    return "".join(parts)
+
+
+def faq() -> tuple:
+    """README's FAQ: what stands above the questions, the questions in their
+    groups, and what stands below. README has the words, and this page takes
+    them, so that the two cannot say different things."""
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    text = text.split("\n## FAQ\n", 1)[1].split("\n## ", 1)[0]
+    entry = re.compile(r"<details>\n<summary><b>(.+?)</b></summary>\n\n<br>\n\n(.+?)\n\n</details>", re.S)
+    around, questions = [], []
+    at = 0
+    entries = list(entry.finditer(text))
+    if len(entries) != text.count("<details>"):
+        raise SystemExit("README's FAQ is not laid out as this script reads it")
+    for m in entries + [None]:
+        for between in text[at:m.start() if m else len(text)].strip().split("\n\n"):
+            group = re.fullmatch(r"\*\*(.+)\*\*", between)
+            if group:
+                questions.append(f"<h3>{_readme_html(group[1])}</h3>")
+            elif between:
+                around.append(_readme_html(between))
+        if m:
+            at = m.end()
+            answer = "".join(f"<p>{_readme_html(p)}</p>" for p in m[2].split("\n\n"))
+            questions.append(f"<details><summary>{_readme_html(m[1])}</summary>"
+                             f"<div>{answer}</div></details>")
+    if len(around) != 2 or not entries:
+        raise SystemExit("README's FAQ is not laid out as this script reads it")
+    return around[0], "\n    ".join(questions), around[1]
+
+
+FAQ_ABOVE, FAQ_QUESTIONS, FAQ_BELOW = faq()
 
 
 def _tour() -> str:
@@ -4323,7 +4050,7 @@ FEATURE_ROWS = [
      ["Play, keep, clean up", "Name files your way"]),
     (shade, ["Hear about problems"]),
     (lambda: crop("answering", "The answering machine&rsquo;s settings"), ["Answering machine"]),
-    (trio, ["Three looks", "Twelve languages"]),
+    (trio, ["Three looks", "Thirteen languages"]),
     (lambda: crop("transfer", "What a settings file would change on this phone, before it does"), ["Take your settings along"]),
     (lambda: crop("whenoff", "When JemRec is off: its three choices, and Remind me"), ["Open your banking app"]),
 ]
@@ -4514,15 +4241,11 @@ INDEX_BODY = f"""
 <section class="column faq" id="faq">
   <div>
     <h2>Questions</h2>
-    <p class="intro">Something else? Ask in
-       <a href="{REPO}/discussions">Discussions</a>, where ideas go too. A call
-       that came out wrong is worth
-       <a href="{REPO}/issues/new?template=bug.yml">an issue</a>,
-       with <em>Copy a report</em> from Diagnostics, tapped before the next
-       call; stuck in setup, with the <em>Copy a report</em> on its card.</p>
+    <p class="intro">{FAQ_ABOVE}</p>
+    <p class="intro">{FAQ_BELOW}</p>
   </div>
   <div>
-    {"".join(f"<details><summary>{q}</summary><div><p>{a}</p></div></details>" for q, a in FAQ)}
+    {FAQ_QUESTIONS}
   </div>
 </section>
 
@@ -4537,6 +4260,10 @@ INDEX_BODY = f"""
      <a href="{DONATE}">support its development on Donatello</a>.</p>
 </section>
 """
+
+for _to in re.findall(r'href="#([^"]+)"', INDEX_BODY):
+    if f'id="{_to}"' not in INDEX_BODY:
+        raise SystemExit(f"the home page links to #{_to}, which it does not have")
 
 HOW_BODY = f"""
   <h1>How JemRec works</h1>

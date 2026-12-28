@@ -89,13 +89,18 @@ jobs:
       # github/codeql#22987 is not to be fixed soon. Its results about
       # variables the source declares stay: in Kotlin nothing else reports
       # them (Kotlin 2.4.21 planted, lint 32.5.3's checks read, 2026-12-05).
+      # And two queries' results in the code they cannot judge: the spacing
+      # query in Kotlin, where it takes the letters of `and` and of `A.` in
+      # `A.B` for spaces, and the useless null checks in the recorder that
+      # NullAway asks for (the tool's docstring says what goes with them,
+      # 2026-12-28).
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:java-kotlin
           output: sarif
           upload: failure-only
 
-      - name: Leave out the vendored ADB client's results and the Kotlin compiler's own variables
+      - name: Leave out the vendored ADB client's results, the Kotlin compiler's own variables and two queries out of place
         run: python3 tools/sarif_without.py sarif libadb/
 
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4

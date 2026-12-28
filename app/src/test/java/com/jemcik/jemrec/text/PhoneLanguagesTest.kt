@@ -5,6 +5,7 @@ import android.os.LocaleList
 import com.jemcik.jemrec.R
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,23 @@ class PhoneLanguagesTest {
         }
     }
 
+    /** Hebrew's folder has its old code too, and it counts two apart. */
+    @Test fun hebrew() {
+        for (phone in listOf("+iw-rIL", "+b+he+IL")) {
+            check(phone, "he", "\u200F\u206723\u00A0בדצמ׳\u2069, \u206616:02\u2069", "0 שיחות", "1 שיחה", "2 שיחות", "21 שיחות")
+            assertEquals(listOf("אחרי 1 יום", "אחרי 2 ימים", "אחרי 21 יום"), listOf(1, 2, 21).map { counted(R.plurals.settings_old_days, it) })
+        }
+    }
+
+    /** Arabic and Persian are read from the right as well, and JemRec has
+     *  neither: English. */
+    @Test fun arabicIsEnglish() {
+        for (phone in listOf("+ar-rEG", "+fa-rIR", "+ur-rPK")) {
+            check(phone, "en", "23 Dec, 16:02", "0 calls", "1 call", "2 calls", "21 calls")
+            assertFalse(phone, Words.rightToLeft())
+        }
+    }
+
     /** "And" with a space beside a Latin name, and none beside their own. */
     @Test fun chineseAndJapaneseLists() {
         for ((phone, latin, own) in listOf(
@@ -108,7 +126,7 @@ class PhoneLanguagesTest {
 
     /** The next of the phone's languages, where JemRec has none of the first. */
     @Test fun theNextOfThePhonesLanguages() {
-        for ((phone, language) in listOf("zh-TW,ja-JP" to "ja", "pl-PL,es-ES,en-US" to "es", "pl-PL,zh-HK" to "en")) {
+        for ((phone, language) in listOf("zh-TW,ja-JP" to "ja", "pl-PL,es-ES,en-US" to "es", "pl-PL,zh-HK" to "en", "ar-EG,he-IL" to "he")) {
             val app = RuntimeEnvironment.getApplication()
             @Suppress("DEPRECATION") // As the phone changes them, under the app.
             app.resources.updateConfiguration(

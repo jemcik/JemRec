@@ -260,7 +260,7 @@
 
     <string name="phone_down_title">JemRec is not recording calls</string>
     <string name="phone_down_wifi">Calls are not being recorded until the phone is on Wi-Fi for a few seconds. Any network will do - it does not need internet. JemRec restarts on its own.</string>
-    <!-- %1$s: this notification's button (phone_down_allow_wifi). %2$s, %3$s: the box and the button in Android's own question (phone_menu_always_allow_network, phone_menu_allow). -->
+    <!-- %1$s: this notification's button (phone_down_allow_wifi). %2$s, %3$s: the box and the button in Android's own question (phone_menu_always_allow_network, phone_menu_allow_network). -->
     <string name="phone_down_network">Android has not allowed {wireless_debugging} on this Wi-Fi, and JemRec needs it for a few seconds to restart the recorder. Tap %1$s, tick %2$s, and tap %3$s.</string>
     <!-- Button: Android asks again whether to allow this Wi-Fi network. -->
     <string name="phone_down_allow_wifi">Allow this Wi-Fi</string>
@@ -391,8 +391,11 @@
 
     <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
 
-    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <!-- The button in Android's question about a permission. -->
     <string name="phone_menu_allow">Allow</string>
+    <!-- The one in its question about debugging on this Wi-Fi network, and about a folder: most languages have one word for all three, Hebrew three. -->
+    <string name="phone_menu_allow_network">Allow</string>
+    <string name="phone_menu_allow_folder">Allow</string>
     <!-- The box in its question about debugging on this Wi-Fi network: phone_menu_always_allow_network, or the start of it. -->
     <string name="phone_menu_always_allow">Always allow</string>
     <string name="phone_menu_always_allow_network">Always allow on this network</string>

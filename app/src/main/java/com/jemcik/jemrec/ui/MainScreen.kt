@@ -466,7 +466,7 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                 ) {
                     // Only during setup, where there is no header rule to animate.
                     if (state.busy && !ready) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LeftToRight { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
                     }
 
                     if (!ready) {

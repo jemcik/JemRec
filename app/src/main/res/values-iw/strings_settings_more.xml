@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The question before JemRec is turned off, away from Wi-Fi: a dialog. -->
+    <string name="plan_off_title">לכבות את JemRec כשאין Wi-Fi?</string>
+    <string name="plan_off_text">בלי Wi-Fi אי אפשר יהיה להפעיל את JemRec שוב. עד שהטלפון יתחבר לרשת Wi-Fi, שיחות לא יוקלטו והמשיבון לא יפעל.</string>
+    <string name="plan_off_yes">כיבוי</string>
+    <string name="plan_off_cancel">ביטול</string>
+
+    <!-- Short answers at the foot of the screen to something just tapped in Settings. Each is shown with a capital first letter. -->
+    <string name="plan_tell_no_browser">אין בטלפון הזה דפדפן לפתיחת הדף</string>
+    <string name="plan_tell_overlay_choose">צריך לבחור את JemRec ברשימה ולתת לו הרשאה</string>
+    <string name="plan_tell_overlay_no_page">בטלפון הזה אין דף שבו אפשר לאשר את זה</string>
+    <string name="plan_tell_overlay_still_allowed">JemRec עדיין מורשה להופיע מעל אפליקציות אחרות. אפשר לבטל את זה בהגדרות של Android.</string>
+    <string name="plan_tell_contact_not_added">JemRec לא הצליח להוסיף את איש הקשר</string>
+    <string name="plan_tell_folder_not_kept">Android לא נתן ל-JemRec גישה קבועה לתיקייה הזו. ההקלטות ממשיכות להישמר במקום הקודם.</string>
+    <string name="plan_tell_tile_there">הלחצן כבר נמצא בחלונית ההגדרות המהירות</string>
+
+    <!-- The Export or import settings screen: its two rows, before a file is chosen. -->
+    <string name="file_export">ייצוא הגדרות</string>
+    <string name="file_export_text_people">שומר את הבחירות שלך בקובץ, עם מספרי הטלפון של האנשים שנבחרו בהגדרה \'את מי להקליט\'</string>
+    <string name="file_export_text_no_people">שומר את הבחירות שלך בקובץ. בלי מספרי טלפון: בהגדרה \'את מי להקליט\' לא נבחרו אנשים מסוימים</string>
+    <string name="file_export_text_nobody">שומר את הבחירות שלך בקובץ. בלי מספרי טלפון: רשימת האנשים בהגדרה \'את מי להקליט\' ריקה</string>
+    <string name="file_export_text_contacts_not_read">שומר את הבחירות שלך בקובץ, אבל בלי האנשים שבחרת: ל-JemRec אין גישה לאנשי הקשר</string>
+    <string name="file_export_not_saved">JemRec לא הצליח לשמור את הקובץ. כדאי לנסות לשמור אותו במקום אחר</string>
+    <string name="file_import">ייבוא הגדרות</string>
+    <string name="file_import_text">קודם תופיע רשימה של מה שישתנה</string>
+    <string name="file_import_not_read">JemRec לא הצליח לקרוא את הקובץ. כדאי להעתיק אותו לטלפון ולנסות שוב</string>
+    <string name="file_import_not_ours">זה לא קובץ הגדרות של JemRec</string>
+    <string name="file_import_newer">הקובץ נוצר בגרסה חדשה יותר של JemRec. קודם צריך לעדכן את JemRec בטלפון הזה</string>
+    <string name="file_footer">רוב ההגדרות עוברות עם הקובץ. לא עוברים: ההקלטות, הודעת הפתיחה, ההפעלה של המשיבון, ההתאמה של JemRec עם הטלפון וההרשאות שצריך לאשר מחדש בכל טלפון. אחרי הייבוא תופיע רשימה של מה שנשאר לעשות.</string>
+    <string name="file_tell_saved">ההגדרות נשמרו</string>
+    <string name="file_tell_saved_without_people">ההגדרות נשמרו, אבל בלי האנשים מההגדרה \'את מי להקליט\': ל-JemRec לא הייתה גישה לאנשי הקשר</string>
+    <string name="file_tell_not_saved">JemRec לא הצליח לשמור את קובץ ההגדרות</string>
+    <string name="file_tell_not_imported_yet">ההגדרות עדיין לא יובאו: משהו השתנה בינתיים בטלפון הזה</string>
+
+    <!-- The same screen with a file chosen: what it would change here, over the list of changes. -->
+    <plurals name="file_asking">
+        <item quantity="one">הגדרות שישתנו בטלפון הזה לפי הקובץ: %1$s.</item>
+        <item quantity="two">לפי הקובץ, %1$s הגדרות ישתנו בטלפון הזה.</item>
+        <item quantity="other">לפי הקובץ, %1$s הגדרות ישתנו בטלפון הזה.</item>
+    </plurals>
+    <string name="file_asking_nothing">הקובץ לא ישנה שום הגדרה נוספת בטלפון הזה.</string>
+    <string name="file_asking_again">משהו השתנה בינתיים בטלפון הזה. עכשיו אלה ההגדרות שישתנו לפי הקובץ.</string>
+    <string name="plan_allow_title">אישור גישה ליומן השיחות ולאנשי הקשר</string>
+    <plurals name="file_allow_text">
+        <item quantity="one">כדי למצוא באנשי הקשר את מי שבקובץ (%1$s), בשביל ההגדרה \'את מי להקליט\'. בלי גישה היא לא תשתנה</item>
+        <item quantity="two">כדי למצוא באנשי הקשר את %1$s האנשים שבקובץ, בשביל ההגדרה \'את מי להקליט\'. בלי גישה היא לא תשתנה</item>
+        <item quantity="other">כדי למצוא באנשי הקשר את %1$s האנשים שבקובץ, בשביל ההגדרה \'את מי להקליט\'. בלי גישה היא לא תשתנה</item>
+    </plurals>
+    <string name="file_cancel">ביטול</string>
+    <string name="file_import_yes">ייבוא</string>
+    <string name="file_done">סיום</string>
+
+    <!-- What a setting is now, and what the file would make it. The arrow points from the first to the second: in a language written from right to left it is ←. -->
+    <string name="file_change">%1$s ← %2$s</string>
+
+    <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
+    <string name="file_automatic">הקלטה אוטומטית</string>
+    <string name="file_phone_calls">שיחות טלפון</string>
+    <string name="file_answer_after">משיבון: מענה אחרי</string>
+    <string name="file_answer_dnd">משיבון: כשמצב \'{do_not_disturb}\' פועל</string>
+    <string name="file_answer_strangers">משיבון: מספרים שלא באנשי הקשר</string>
+    <string name="file_answer_longest">משיבון: אורך הודעה מרבי</string>
+    <string name="file_answer_beep">משיבון: צפצוף אחרי הודעת הפתיחה</string>
+    <string name="file_messengers">שיחות באפליקציות מסרים</string>
+    <string name="file_tracking">מעקב שיחות מדויק</string>
+    <string name="file_theme">עיצוב</string>
+    <string name="file_light_dark">בהיר או כהה</string>
+    <string name="file_play">השמעת הקלטות</string>
+    <string name="file_both_ears">שני הצדדים בשתי האוזניים</string>
+    <string name="file_names">שמות הקבצים</string>
+    <string name="file_quality">איכות</string>
+    <string name="file_delete_old">מחיקה אוטומטית של הקלטות ישנות</string>
+    <string name="file_delete_short">מחיקה אוטומטית של שיחות קצרות</string>
+    <string name="file_after_call">התראה אחרי כל שיחה</string>
+    <string name="file_when_off">כש-JemRec כבוי</string>
+    <string name="file_off_reminder">תזכורת כש-JemRec נשאר כבוי</string>
+
+    <!-- Their values, before and after an arrow. -->
+    <string name="file_on">מופעל</string>
+    <string name="file_off">כבוי</string>
+    <plurals name="file_seconds">
+        <item quantity="one">%1$s שנייה</item>
+        <item quantity="two">%1$s שניות</item>
+        <item quantity="other">%1$s שניות</item>
+    </plurals>
+    <plurals name="file_minutes">
+        <item quantity="one">%1$s דקה</item>
+        <item quantity="two">%1$s דקות</item>
+        <item quantity="other">%1$s דקות</item>
+    </plurals>
+    <string name="file_answer_no_limit">בלי הגבלה</string>
+    <string name="file_answer_two_rings">אחרי 2 צלצולים (בערך %1$s שניות)</string>
+    <string name="file_answer_same_delay">כמו בשאר השיחות</string>
+    <string name="file_answer_at_once">מיד</string>
+    <string name="file_messenger_not_here">%1$s (עדיין לא מותקנת בטלפון הזה)</string>
+
+    <!-- Under a setting's values: what else the change does. -->
+    <string name="file_tracking_note">גם המשיבון ייכבה</string>
+    <string name="file_delete_old_note">הקלטות ישנות יותר שכבר נמצאות בטלפון הזה יעברו למסך \'נמחקו לאחרונה\' למשך %1$s יום. הקלטות מוגנות יישארו</string>
+    <string name="file_delete_short_note">הקלטות קצרות יותר שכבר נמצאות בטלפון הזה יעברו למסך \'נמחקו לאחרונה\' למשך %1$s יום. הקלטות מוגנות יישארו</string>
+
+    <!-- What the file has that is of no use on this phone: a card each. Before the colon, the setting's name. -->
+    <string name="file_not_here_messengers">שיחות באפליקציות מסרים: כדי להקליט אותן צריך Android 14 ומעלה</string>
+    <string name="file_not_here_earpiece">השמעת הקלטות: בטלפון הזה אין אפרכסת</string>
+    <string name="file_not_here_honor">שמות הקבצים: אפליקציית הטלפון של Honor לא מותקנת בטלפון הזה</string>
+    <plurals name="plan_not_used">
+        <item quantity="one">הגדרה אחת (%1$s) בקובץ לא מתאימה לגרסה הזו של JemRec</item>
+        <item quantity="two">%1$s הגדרות בקובץ לא מתאימות לגרסה הזו של JemRec</item>
+        <item quantity="other">%1$s הגדרות בקובץ לא מתאימות לגרסה הזו של JemRec</item>
+    </plurals>
+    <string name="plan_held_nobody">ההגדרה \'את מי להקליט\' לא השתנתה כאן: אין בקובץ אנשים ש-JemRec יכול לחפש באנשי הקשר</string>
+    <plurals name="plan_held_left_out">
+        <item quantity="one">ההגדרה \'את מי להקליט\' לא השתנתה כאן: כשהקובץ נוצר, ל-JemRec לא הייתה גישה לאנשי הקשר, ולכן מי שנבחר אז (%1$s) לא נמצא בקובץ</item>
+        <item quantity="two">ההגדרה \'את מי להקליט\' לא השתנתה כאן: כשהקובץ נוצר, ל-JemRec לא הייתה גישה לאנשי הקשר, ולכן %1$s האנשים שנבחרו אז לא נמצאים בקובץ</item>
+        <item quantity="other">ההגדרה \'את מי להקליט\' לא השתנתה כאן: כשהקובץ נוצר, ל-JemRec לא הייתה גישה לאנשי הקשר, ולכן %1$s האנשים שנבחרו אז לא נמצאים בקובץ</item>
+    </plurals>
+    <string name="plan_held_contacts_not_read">ההגדרה \'את מי להקליט\' לא השתנתה כאן: ל-JemRec אין גישה לאנשי הקשר. צריך לאשר אותה ולייבא את הקובץ שוב</string>
+    <string name="plan_held_contacts_no_answer">ההגדרה \'את מי להקליט\' לא השתנתה כאן: JemRec לא הצליח לגשת לאנשי הקשר. כדאי לייבא את הקובץ שוב</string>
+    <string name="plan_held_person_not_here">ההגדרה \'את מי להקליט\' לא השתנתה כאן: מי שמופיע בקובץ לא נמצא באנשי הקשר שלך</string>
+    <string name="plan_held_people_not_here">ההגדרה \'את מי להקליט\' לא השתנתה כאן: אף אחד מהאנשים שבקובץ לא נמצא באנשי הקשר שלך</string>
+    <string name="plan_held_people_not_read">ההגדרה \'את מי להקליט\' לא השתנתה כאן: JemRec לא הצליח לבדוק באנשי הקשר את כל האנשים שבקובץ. כדאי לייבא את הקובץ שוב</string>
+
+    <!-- A change to Whose calls to record: the setting's name, over "what it is now → what it would be". -->
+    <string name="plan_rules_title">את מי להקליט</string>
+    <string name="plan_rules_nobody">את אף אחד</string>
+    <string name="plan_rules_other_people">%1$s, אבל לא אותם אנשים</string>
+    <string name="plan_rules_note_calls_off">כל עוד שיחות טלפון לא מוקלטות, זה קובע רק למי המשיבון עונה</string>
+    <string name="plan_rules_note_asks">כל עוד JemRec שואל על כל שיחה, זה קובע רק למי המשיבון עונה</string>
+    <string name="plan_person_other_number">בקובץ יש גם את המספר %1$s, שלא מופיע אצל איש הקשר הזה</string>
+    <plurals name="plan_person_other_numbers">
+        <item quantity="one">בקובץ יש גם את %1$s ועוד מספר אחד (%2$s) שלא מופיעים אצל איש הקשר הזה</item>
+        <item quantity="two">בקובץ יש גם את %1$s ועוד %2$s מספרים שלא מופיעים אצל איש הקשר הזה</item>
+        <item quantity="other">בקובץ יש גם את %1$s ועוד %2$s מספרים שלא מופיעים אצל איש הקשר הזה</item>
+    </plurals>
+    <string name="plan_person_not_here_recorded">המספר לא נמצא באנשי הקשר בטלפון הזה, ולכן שיחות עם המספר הזה יוקלטו</string>
+    <string name="plan_person_not_here_not_recorded">המספר לא נמצא באנשי הקשר בטלפון הזה, ולכן שיחות עם המספר הזה לא יוקלטו</string>
+    <string name="plan_person_not_here_answered">המספר לא נמצא באנשי הקשר בטלפון הזה, ולכן המשיבון יענה לו</string>
+    <string name="plan_person_not_here_not_answered">המספר לא נמצא באנשי הקשר בטלפון הזה, ולכן המשיבון לא יענה לו</string>
+    <string name="plan_person_taken_off">איש הקשר נבחר בטלפון הזה, אבל לא מופיע בקובץ: הוא יוסר מהרשימה</string>
+
+    <!-- The same screen after an import. -->
+    <plurals name="file_imported">
+        <item quantity="one">הגדרות שהשתנו: %1$s.</item>
+        <item quantity="two">%1$s הגדרות השתנו.</item>
+        <item quantity="other">%1$s הגדרות השתנו.</item>
+    </plurals>
+    <string name="file_imported_same">אין מה לשנות: ההגדרות בטלפון הזה כבר כמו בקובץ.</string>
+    <string name="file_imported_nothing">שום דבר לא השתנה.</string>
+    <string name="file_left_title">מה נשאר לעשות כאן</string>
+    <string name="plan_left_allow_rules">בשביל ההגדרה \'את מי להקליט\'</string>
+    <string name="plan_left_allow_file_names">בשביל ההגדרה \'שמות הקבצים\'</string>
+    <string name="plan_left_allow_machine">בשביל המשיבון</string>
+    <string name="plan_left_allow_several">בשביל %1$s</string>
+    <string name="plan_waits_rules">\'את מי להקליט\'</string>
+    <string name="plan_waits_file_names">\'שמות הקבצים\'</string>
+    <string name="plan_waits_machine">המשיבון</string>
+    <string name="plan_left_honor_folder">בחירת התיקייה %1$s</string>
+    <string name="plan_left_honor_folder_text">אפליקציית הטלפון של Honor משמיעה הקלטות רק מהתיקייה הזו</string>
+    <string name="plan_left_folder">בחירת תיקיית ההקלטות</string>
+    <string name="plan_left_folder_text">עד שתיבחר תיקייה, ההקלטות יישמרו בתיקיית ברירת המחדל, Recordings</string>
+    <string name="plan_left_people">בחירת האנשים בהגדרה \'את מי להקליט\'</string>
+    <string name="plan_left_people_text">עד שהם ייבחרו, ההגדרה תישאר כמו שהייתה בטלפון הזה</string>
+    <plurals name="plan_left_missing">
+        <item quantity="one">הוספת איש קשר שחסר (%1$s)</item>
+        <item quantity="two">הוספת %1$s אנשי קשר שחסרים</item>
+        <item quantity="other">הוספת %1$s אנשי קשר שחסרים</item>
+    </plurals>
+    <string name="plan_left_missing_text">%1$s. אחרי ההוספה, בהגדרה \'את מי להקליט\' צריך לבחור את מי שנוסף</string>
+    <string name="plan_left_missing_text_more">%1$s ועוד %2$s. אחרי ההוספה, בהגדרה \'את מי להקליט\' צריך לבחור את מי שנוסף</string>
+    <string name="plan_left_machine">הפעלת המשיבון</string>
+    <string name="plan_left_machine_no_greeting">קודם צריך להקליט הודעת פתיחה, או לבחור קובץ אודיו</string>
+    <string name="plan_left_machine_greeting">הודעת הפתיחה שלך כבר כאן</string>
+    <string name="plan_left_record_button">הפעלת \'לחצן הקלטה מעל מסך השיחה\'</string>
+    <string name="plan_left_record_button_text">Android דורש לאשר את זה בכל טלפון מחדש</string>
+    <string name="plan_left_caller_names">הפעלת \'הצגת השם של מי שהתקשר\'</string>
+    <string name="plan_left_caller_names_text">לשיחות באפליקציות מסרים. Android דורש לאשר את זה בכל טלפון מחדש</string>
+    <string name="plan_left_start_without_wifi">הפעלת ההגדרה \'הפעלה בלי Wi-Fi\'</string>
+    <string name="plan_left_start_without_wifi_text">ההגדרה פותחת פורט לניפוי באגים שנגיש מכל רשת, ולכן היא לא מופעלת בייבוא מקובץ</string>
+    <string name="plan_left_mono">\'שיחות טלפון במונו\', אם צריך</string>
+    <string name="plan_left_mono_text">כדאי להפעיל אם גם כאן שומעים רק אותך בהקלטות של שיחות טלפון</string>
+</resources>

@@ -54,8 +54,9 @@ internal object Dates {
         // getDefault() hands back a fresh copy each time, so compared by id.
         val zone = TimeZone.getDefault()
         val language = Words.language
-        val dayPattern = words(R.string.date_day)
-        val timePattern = words(R.string.date_time)
+        // Patterns, whose letters are no words to put in order: "d בMMM".
+        val dayPattern = words(R.string.date_day).withoutMarks()
+        val timePattern = words(R.string.date_time).withoutMarks()
         return formats.get()?.takeIf {
             it.zone.id == zone.id && it.language == language && it.dayPattern == dayPattern && it.timePattern == timePattern
         } ?: Formats(zone, language, dayPattern, timePattern).also(formats::set)
