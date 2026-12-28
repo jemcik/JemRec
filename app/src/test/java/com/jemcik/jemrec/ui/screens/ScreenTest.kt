@@ -205,6 +205,12 @@ abstract class ScreenTest {
             }
         }
         shownFontScale = fontScale
+        // The phone's own too: a dialog or a sheet is a window of its own, and
+        // takes its text size from the phone, not from the density given below.
+        if (fontScale != 1f) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            compose.activityRule.scenario.recreate()
+        }
         switched = SwitchedText(RuntimeEnvironment.getApplication(), Words.here()).also { Words.source = it }
         compose.setContent {
             val density = LocalDensity.current

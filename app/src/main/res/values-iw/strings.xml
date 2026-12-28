@@ -3,6 +3,7 @@
     <string name="language">he</string>
     <string name="language_name">עברית</string>
     <string name="date_day">d\u00A0בMMM</string>
+    <string name="date_day_and_year">d\u00A0בMMM\u00A0yyyy</string>
     <string name="date_time">HH:mm</string>
     <string name="date_day_and_time">%1$s, %2$s</string>
     <string name="playback_channel">השמעת הקלטה</string>

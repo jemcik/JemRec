@@ -51,7 +51,8 @@ this one is - or to check that it does what it says.
   [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
-  [both sides in both ears](#both-sides-in-both-ears) · [three looks](#three-looks) ·
+  [both sides in both ears](#both-sides-in-both-ears) ·
+  [a recording's details](#a-recordings-details) · [three looks](#three-looks) ·
   [the language](#the-language) ·
   [a tap while it checks](#a-tap-while-the-app-is-checking) · [one window](#one-window) ·
   [keeping and deleting](#keeping-deleting-and-cleaning-up) ·
@@ -6283,7 +6284,7 @@ check `raise_to_listen` sets the sensor through the emulator's console and has
 the debug build act as if there were an earpiece, so it holds all of this but
 the sound.
 
-**The button.** The button at the top right of the playing card shows where a
+**The button.** The loudspeaker button at the top right of the playing card shows where a
 recording plays - a loudspeaker, or an ear in the look's colour for on - and a
 tap moves the recording playing to the other, until the next one. The user
 picked it from three drawn (2026-11-15); the first, a phone handset, was
@@ -6407,6 +6408,58 @@ in one earpiece and the interlocutor in the other".
   app, mixed. The emulator check `both_ears` holds the wiring - the recording
   opening mixed, apart when switched off while it plays and on from where it
   was, and back; what the ears hear, an emulator cannot say.
+
+## A recording's details
+
+The ⓘ in the playing card's corner opens a sheet with what a recording is: who,
+which way and when, its length, size and sound, its file and folder. Asked for
+in discussion #194 (1.29). It is the last thing in the corner because it is
+always there: headphones going in take the earpiece button away, and move
+nothing. Two other recorders have the same - CallRecorder an ⓘ in its bar,
+Ever-Call-Recorder an item in a row's menu, each to a dialog (their source, read
+2026-12-28).
+
+- **What the list knows is up at once**; the file is asked only for its sound,
+  off the main thread, as a cloud's folder may take seconds to give its first
+  bytes. Its first page and no more (`SoundFacts`): the header, OpusHead, is alone
+  on it (RFC 7845, 3). bcr-gui made its player ready to show a recording, which
+  took about a minute for an hour's call (its issues 130 and 162). For a file
+  that is gone, out of reach or not Opus the sound *Could not be read*, and the
+  rest stands.
+- **The bitrate is an average**, the size over the length, and is said to be:
+  the quality a recording was made at is not in its file, and the two differ -
+  23.4 kbps for a phone call at 32, where Opus gives quiet stretches fewer bits,
+  129.4 for one at 128 (above, [Quality and size](#quality-and-size)). The kHz is
+  the rate the encoder was given, which is what OpusHead holds; at 0,
+  "unspecified" (RFC 7845, 5.1), it is left out.
+- **Nothing guessed.** A messenger call whose app did not say which way it went
+  has no direction there, as its row has no arrow. The rows did guess for two
+  kinds of file until 1.29. Another app's, in a folder the user chose, was drawn
+  as a phone call made, and the Phone chip kept it. One named for Honor's Phone
+  app had the arrow of a call made where nothing had noted its direction.
+  Neither has it now (`Recording.phoneCall`, `directionKnown`). A name that only
+  begins with a date and time, as other recorders' do, is another app's too: each
+  of JemRec's says a direction, an app or a number (`FileNames.Parsed.ours`).
+  Until 1.29 auto-delete, which leaves other apps' files alone, took such a one
+  for JemRec's, and so did the pass over old recordings' pages ([Quality and
+  size](#quality-and-size)), which writes to them. What is matched to a call by
+  its time alone still is: with a call made about then in the call log, such a
+  file's row says with whom, and the Calls tab may take it for that call's
+  recording (`CallHistory.classify`). The media controls call it a phone call
+  (`PlaybackTitles`).
+- **On the Calls tab it is that call's.** Without exact call tracking two calls
+  may share one recording (call waiting): who, which way and when are those of
+  the row the player is open under, the rest the recording's (`forCall`, which
+  left the first caller's number until 1.29).
+- **The sheet stays as it was opened** when its recording is deleted or renamed
+  meanwhile, as Share's does, and playing goes on under it. In another language
+  it closes: the size and the name an app's call goes by were said in the old
+  one. It opens whole: Material stops a sheet at half the screen to keep its top
+  actions near, and this one has none.
+
+Checked by the emulator check `recording_details`: the length against Android's
+media index, the rest against the file itself, from both tabs, and with the file
+spoilt under the open player.
 
 ## Three looks
 
@@ -6849,8 +6902,9 @@ the window again from its saved state with a view model made new
 - **Auto-delete** - off until you choose. It removes recordings older than 30
   days, 90 days, 6 months or a year, and calls shorter than 5, 10 or 30
   seconds - wrong numbers, hang-ups. A short call is caught as it is saved,
-  so it never gets a notification. What auto-delete removes goes to Recently
-  deleted like anything else. The pass, and Recently deleted's 30 days, run
+  so it never gets a notification. Only names JemRec gives
+  (`FileNames.Parsed.ours`): another app's file in a chosen folder is left
+  alone. What auto-delete removes goes to Recently deleted like anything else. The pass, and Recently deleted's 30 days, run
   once a day at most in a keep-alive run, so they wait with it: for a
   network, which its runs ask for ([Coming back without
   you](#coming-back-without-you)), and under the Battery setting

@@ -216,6 +216,19 @@
     <string name="share_cancel">İptal</string>
     <string name="share_converting">.m4a biçimine dönüştürülüyor…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Süre</string>
+    <string name="details_size">Boyut</string>
+    <string name="details_sound">Ses</string>
+    <string name="details_file">Dosya</string>
+    <string name="details_folder">Klasör</string>
+    <string name="details_mono">mono</string>
+    <string name="details_stereo">stereo</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">ortalama yaklaşık %1$s\u00A0kbps</string>
+    <string name="details_unread">Dosya okunamadı</string>
+    <string name="details_own_storage">JemRec’in kendi depolama alanı</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Oynat</string>
     <string name="row_selected">Seçili</string>
@@ -230,6 +243,7 @@
     <string name="row_kept">Saklanıyor. Saklamayı bırakmak için dokunun</string>
     <string name="row_keep">Sakla: otomatik silinmez</string>
     <string name="row_share">Paylaş</string>
+    <string name="row_details">Ayrıntılar</string>
     <string name="row_on_earpiece">Ses ahizeden geliyor. Hoparlöre geçmek için dokunun</string>
     <string name="row_on_speaker">Ses hoparlörden geliyor. Ahizeye geçmek için dokunun</string>
     <string name="row_collapse">Oynatıcıyı daralt</string>

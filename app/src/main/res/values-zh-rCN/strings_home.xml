@@ -211,6 +211,19 @@
     <string name="share_cancel">取消</string>
     <string name="share_converting">正在转换为 .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">时长</string>
+    <string name="details_size">大小</string>
+    <string name="details_sound">音频</string>
+    <string name="details_file">文件名</string>
+    <string name="details_folder">文件夹</string>
+    <string name="details_mono">单声道</string>
+    <string name="details_stereo">立体声</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">平均约 %1$s\u00A0kbps</string>
+    <string name="details_unread">无法读取文件</string>
+    <string name="details_own_storage">JemRec 专属存储空间</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">播放</string>
     <string name="row_selected">已选中</string>
@@ -225,6 +238,7 @@
     <string name="row_kept">已保留，点按可取消保留</string>
     <string name="row_keep">保留：不会自动删除</string>
     <string name="row_share">分享</string>
+    <string name="row_details">详情</string>
     <string name="row_on_earpiece">正在用听筒播放，点按切换到扬声器</string>
     <string name="row_on_speaker">正在用扬声器播放，点按切换到听筒</string>
     <string name="row_collapse">收起播放器</string>

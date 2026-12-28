@@ -394,6 +394,8 @@ data class UiState(
     val confirmingEmptyTrash: Boolean = false,
     /** The recording whose share format is being chosen, if the sheet is open. */
     val shareChoice: Recording? = null,
+    /** The recording whose details are open, if the sheet is. */
+    val details: RecordingDetails? = null,
     /** True while a recording is being transcoded to .m4a for sharing - the
      *  spinner the user waits on before the share sheet appears. */
     val converting: Boolean = false,

@@ -1,0 +1,5 @@
+1.29: i dettagli di ogni registrazione.
+
+Tocca ⓘ nel lettore per vedere con chi e quando hai parlato, la durata, le dimensioni, il formato audio, il nome del file e la cartella.
+
+Un file della tua cartella non registrato da JemRec non appare più come una chiamata in uscita e non viene mai eliminato automaticamente.

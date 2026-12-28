@@ -272,6 +272,7 @@ class FileNamesTest {
     @Test fun aNameAProviderMadeWhenTheOneAskedWasTakenReadsAsTheOneAsked() {
         // " (1)" before the extension: what Android's file providers add.
         assertEquals(FileNames.parse("20261020_165705_in.ogg"), FileNames.parse("20261020_165705_in (1).ogg"))
+        assertEquals(FileNames.parse("20261020_165705_in.ogg"), FileNames.parse("20261020_165705_in (1) (1).ogg"))
         assertEquals(FileNames.parse("20261020_203501_in_viber.ogg"), FileNames.parse("20261020_203501_in_viber (1).ogg"))
         assertEquals(FileNames.parse("20261020_203501_viber.ogg"), FileNames.parse("20261020_203501_viber (2).ogg"))
         assertEquals(

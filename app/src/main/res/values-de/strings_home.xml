@@ -216,6 +216,19 @@
     <string name="share_cancel">Abbrechen</string>
     <string name="share_converting">Wird in .m4a umgewandelt…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Dauer</string>
+    <string name="details_size">Größe</string>
+    <string name="details_sound">Audio</string>
+    <string name="details_file">Datei</string>
+    <string name="details_folder">Ordner</string>
+    <string name="details_mono">Mono</string>
+    <string name="details_stereo">Stereo</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">durchschnittlich etwa %1$s\u00A0kbit/\u2060s</string>
+    <string name="details_unread">Die Datei konnte nicht gelesen werden</string>
+    <string name="details_own_storage">App-Speicher von JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Abspielen</string>
     <string name="row_selected">Ausgewählt</string>
@@ -230,6 +243,7 @@
     <string name="row_kept">Wird behalten – tippen, um die Markierung zu entfernen</string>
     <string name="row_keep">Behalten: nie automatisch löschen</string>
     <string name="row_share">Teilen</string>
+    <string name="row_details">Details</string>
     <string name="row_on_earpiece">Läuft über die Hörmuschel – für den Lautsprecher tippen</string>
     <string name="row_on_speaker">Läuft über den Lautsprecher – für die Hörmuschel tippen</string>
     <string name="row_collapse">Player einklappen</string>

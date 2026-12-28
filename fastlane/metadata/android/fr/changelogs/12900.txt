@@ -1,0 +1,5 @@
+1.29 : les détails de chaque enregistrement.
+
+Appuyez sur ⓘ dans le lecteur pour voir avec qui et quand vous avez parlé, la durée, la taille, le format audio, le nom du fichier et le dossier.
+
+Un fichier de votre dossier qui ne vient pas de JemRec ne s’affiche plus comme un appel sortant et n’est jamais supprimé automatiquement.

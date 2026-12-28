@@ -1,0 +1,5 @@
+1.29: detail setiap rekaman.
+
+Ketuk ⓘ di pemutar untuk melihat dengan siapa dan kapan panggilannya, durasi, ukuran, format audio, nama file, dan foldernya.
+
+File di folder Anda yang bukan rekaman JemRec kini tidak lagi tampil seperti panggilan keluar dan tidak akan dihapus otomatis.

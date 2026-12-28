@@ -211,6 +211,19 @@
     <string name="share_cancel">Batal</string>
     <string name="share_converting">Mengonversi ke .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Durasi</string>
+    <string name="details_size">Ukuran</string>
+    <string name="details_sound">Audio</string>
+    <string name="details_file">File</string>
+    <string name="details_folder">Folder</string>
+    <string name="details_mono">mono</string>
+    <string name="details_stereo">stereo</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">rata-rata sekitar %1$s\u00A0kbps</string>
+    <string name="details_unread">File tidak dapat dibaca</string>
+    <string name="details_own_storage">Penyimpanan khusus JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Putar</string>
     <string name="row_selected">Dipilih</string>
@@ -225,6 +238,7 @@
     <string name="row_kept">Disimpan permanen - ketuk untuk membatalkan</string>
     <string name="row_keep">Simpan permanen: tidak dihapus otomatis</string>
     <string name="row_share">Bagikan</string>
+    <string name="row_details">Detail</string>
     <string name="row_on_earpiece">Diputar lewat earpiece - ketuk untuk pindah ke speaker</string>
     <string name="row_on_speaker">Diputar lewat speaker - ketuk untuk pindah ke earpiece</string>
     <string name="row_collapse">Ciutkan pemutar</string>

@@ -221,6 +221,19 @@
     <string name="share_cancel">Annuler</string>
     <string name="share_converting">Conversion en .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Durée</string>
+    <string name="details_size">Taille</string>
+    <string name="details_sound">Audio</string>
+    <string name="details_file">Fichier</string>
+    <string name="details_folder">Dossier</string>
+    <string name="details_mono">mono</string>
+    <string name="details_stereo">stéréo</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">environ %1$s\u00A0kbit/\u2060s en moyenne</string>
+    <string name="details_unread">Impossible d’ouvrir le fichier</string>
+    <string name="details_own_storage">Espace de stockage propre à JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Écouter</string>
     <string name="row_selected">Sélectionné</string>
@@ -235,6 +248,7 @@
     <string name="row_kept">Conservé\u00A0: appuyez pour ne plus le conserver</string>
     <string name="row_keep">Conserver\u00A0: ne sera jamais supprimé automatiquement</string>
     <string name="row_share">Partager</string>
+    <string name="row_details">Détails</string>
     <string name="row_on_earpiece">Lecture dans l’écouteur\u00A0: appuyez pour passer au haut-parleur</string>
     <string name="row_on_speaker">Lecture sur le haut-parleur\u00A0: appuyez pour passer à l’écouteur</string>
     <string name="row_collapse">Réduire le lecteur</string>

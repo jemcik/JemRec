@@ -49,10 +49,11 @@ class OldRecordingPagesTest {
     }
 
     @Test fun aFileThatIsNotOneOfOursIsLeftAlone() {
-        val other = File(dir, "voice note.ogg").apply { writeBytes(OggSamples.recording()) }
-        val before = other.readBytes()
+        // The second as other recorders name theirs, by the time alone.
+        val others = listOf("voice note.ogg", "20261021_160200.ogg").map { name -> File(dir, name).apply { writeBytes(OggSamples.recording()) } }
+        val before = others.map { it.readBytes() }
         OldRecordingPages.runIfDue(app)
-        assertArrayEquals(before, other.readBytes())
+        others.forEachIndexed { i, other -> assertArrayEquals(other.name, before[i], other.readBytes()) }
     }
 
     @Test fun itRunsUntilItHasBeenThroughThemAll() {

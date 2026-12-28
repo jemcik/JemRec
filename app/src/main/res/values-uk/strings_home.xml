@@ -226,6 +226,19 @@
     <string name="share_cancel">Скасувати</string>
     <string name="share_converting">Перетворення в .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Тривалість</string>
+    <string name="details_size">Розмір</string>
+    <string name="details_sound">Звук</string>
+    <string name="details_file">Файл</string>
+    <string name="details_folder">Папка</string>
+    <string name="details_mono">моно</string>
+    <string name="details_stereo">стерео</string>
+    <string name="details_khz">%1$s\u00A0кГц</string>
+    <string name="details_kbps">у середньому близько %1$s\u00A0кбіт/\u2060с</string>
+    <string name="details_unread">Не вдалося прочитати файл</string>
+    <string name="details_own_storage">Пам’ять додатка JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Відтворити</string>
     <string name="row_selected">Вибрано</string>
@@ -240,6 +253,7 @@
     <string name="row_kept">Захищено від автовидалення – торкніться, щоб зняти захист</string>
     <string name="row_keep">Захистити від автовидалення</string>
     <string name="row_share">Поділитися</string>
+    <string name="row_details">Деталі</string>
     <string name="row_on_earpiece">Звук у розмовному динаміку – торкніться, щоб увімкнути гучномовець</string>
     <string name="row_on_speaker">Звук через гучномовець – торкніться, щоб увімкнути розмовний динамік</string>
     <string name="row_collapse">Згорнути програвач</string>

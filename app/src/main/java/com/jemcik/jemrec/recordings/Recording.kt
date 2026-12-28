@@ -54,6 +54,13 @@ data class Recording(
     /** How long the call was, in milliseconds; 0 when it could not be read.
      *  [durationLabel] is what is shown; this is what auto-delete compares. */
     val durationMillis: Long = 0,
+    /** Its size as its place gives it, in bytes; 0 where it does not say.
+     *  [sizeLabel] is what is shown; this is what the average bitrate is
+     *  worked out from (SoundFacts). */
+    val sizeBytes: Long = 0,
+    /** [incoming] was said by more than the name: noted as it was saved, or
+     *  by the call log (RecordingMarks.withDirections, the Calls tab). */
+    val directionSaid: Boolean = false,
     /** Marked to keep: never auto-deleted. See RecordingMarks. */
     val kept: Boolean = false,
     /** A message the answering machine took. See RecordingMarks. */
@@ -84,7 +91,7 @@ data class Recording(
     data class PartOf(val index: Int, val of: Int)
 
     /** When the call was, read from the name in any of its formats (see
-     *  FileNames.parse); null if the name is not one of ours. Parsed once per
+     *  FileNames.parse); null if the name holds no time. Parsed once per
      *  instance: the list groups and sorts every row by it. The wall clock
      *  where it was recorded, read in the zone the phone is in now: right to
      *  show, hours off to match by after travel ([matchedStart]). */
@@ -105,12 +112,21 @@ data class Recording(
      *  number. Read once: the list asks it of every row more than once. */
     internal val parsedName: FileNames.Parsed? by lazy { FileNames.parse(name) }
 
-    /** The messenger a call was in - "Viber" - or null for a phone call. */
+    /** The messenger a call was in - "Viber" - or null: a phone call, or a
+     *  file that says nothing of one ([phoneCall]). */
     val app: String? get() = parsedName?.app?.let(VoipApps::labelForTag)
 
+    /** A call over the phone network: named by JemRec for no messenger, or
+     *  noted as a call when it was saved and renamed since. Another app's file
+     *  in the chosen folder says nothing of a call. */
+    val phoneCall: Boolean get() = parsedName?.let { it.app == null && (it.ours || directionSaid) } ?: false
+
     /** Whether [incoming] is known. A messenger call whose app did not say
-     *  which way it went shows no arrow rather than a guessed one. */
-    val directionKnown: Boolean get() = parsedName?.let { it.app == null || it.incoming != null } ?: true
+     *  which way it went shows no arrow rather than a guessed one. Nor does a
+     *  file JemRec did not name, nor one in a format that does not say
+     *  (Honor's) where nothing noted it: until 1.29 both had the arrow of a
+     *  call made, which is only what [incoming] is until something says. */
+    val directionKnown: Boolean get() = parsedName?.let { it.incoming != null || (it.app == null && directionSaid) } ?: false
 
     /** Whoever the call was with takes the headline when it is known, so the
      *  time steps down into the subtitle rather than being dropped. */
@@ -225,6 +241,7 @@ internal object Recordings {
             durationLabel = duration(durationMillis),
             sizeLabel = size(sizeBytes),
             durationMillis = durationMillis.coerceAtLeast(0),
+            sizeBytes = sizeBytes.coerceAtLeast(0),
         )
     }
 

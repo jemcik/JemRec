@@ -4,6 +4,9 @@ import com.jemcik.jemrec.contract.Repo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Every translation against the English, so that a text forgotten, a number
@@ -58,7 +61,7 @@ class TranslationsTest {
             setOf("one", "many", "other"), "«»",
             sameOnPurpose = setOf(
                 "header_mark_auto", "header_mark_months", "header_mark_days", "header_short_days",
-                "calls_length_seconds", "answer_take_time", "answer_heard_no", "answer_sim_unnamed",
+                "calls_length_seconds", "answer_take_time", "answer_heard_no", "answer_sim_unnamed", "details_mono",
             ),
         ),
         "values-pt-rBR" to Rules(
@@ -72,7 +75,7 @@ class TranslationsTest {
                 "header_mark_delete_after", "header_short_days", "calls_length_seconds", "answer_take_time",
                 "answer_result_and_cleared", "filter_quoted", "menu_webcam",
                 "phone_menu_system_optimization", "phone_menu_disable_monitoring",
-                "phone_menu_monitoring", "phone_menu_background_startup",
+                "phone_menu_monitoring", "phone_menu_background_startup", "details_mono",
             ),
         ),
         "values-it" to Rules(
@@ -82,6 +85,7 @@ class TranslationsTest {
             sameOnPurpose = setOf(
                 "header_mark_auto", "header_mark_months", "calls_length_seconds", "answer_take_time",
                 "answer_heard_no", "answer_sim_unnamed", "answer_record_stop", "answer_result_and_cleared",
+                "details_file", "details_mono", "details_stereo",
                 "menu_webcam", "phone_menu_monitoring",
                 "phone_menu_background_startup",
             ),
@@ -91,7 +95,7 @@ class TranslationsTest {
             // Android's page of apps shown over others.
             quotedOtherwise = setOf("Diğer uygulamaların üzerinde göster"),
             // Android's own Turkish leaves "tethering" as it is; vivo's switch, whose Turkish name no source gives.
-            sameOnPurpose = setOf("menu_usb_tethering", "phone_menu_background_startup"),
+            sameOnPurpose = setOf("menu_usb_tethering", "phone_menu_background_startup", "details_mono", "details_stereo"),
         ),
         "values-hi" to Rules(setOf("one", "other"), "“”", latinLetters = false),
         "values-de" to Rules(
@@ -101,7 +105,7 @@ class TranslationsTest {
             sameOnPurpose = setOf(
                 "header_mark_auto", "header_mark_months", "calls_length_seconds", "answer_take_time",
                 "answer_sim_unnamed", "answer_result_and_cleared", "settings_group_debugging", "settings_theme_system", "menu_system", "menu_webcam",
-                "phone_menu_version",
+                "phone_menu_version", "row_details",
             ),
         ),
         "values-fr" to Rules(
@@ -110,7 +114,7 @@ class TranslationsTest {
             sameOnPurpose = setOf(
                 "header_mark_auto", "list_multi_clips", "row_message", "filter_messages",
                 "calls_play_message", "calls_channel_messages", "answer_messages_title",
-                "answer_minutes", "file_minutes", "answer_sim_unnamed", "answer_result_and_cleared", "menu_webcam", "phone_menu_version",
+                "answer_minutes", "file_minutes", "answer_sim_unnamed", "answer_result_and_cleared", "menu_webcam", "phone_menu_version", "details_mono",
             ),
         ),
         "values-in" to Rules(
@@ -118,7 +122,7 @@ class TranslationsTest {
             // Android's page of apps shown over others, and Zoom's setting,
             // which Zoom has only in English.
             quotedOtherwise = setOf("Tampilkan di atas aplikasi lain", "Original sound for musicians"),
-            sameOnPurpose = setOf("header_mark_auto", "menu_webcam", "settings_play_earpiece"),
+            sameOnPurpose = setOf("header_mark_auto", "menu_webcam", "settings_play_earpiece", "details_file", "details_folder", "details_mono", "details_stereo"),
         ),
         "values-iw" to Rules(
             setOf("one", "two", "other"), "''",
@@ -141,7 +145,7 @@ class TranslationsTest {
 
     /** Latin words a text in other letters may have: names, and what has no other form. */
     private val latinWords = setOf(
-        "JemRec", "Android", "Wi-Fi", "WI-FI", "WLAN", "MB", "KB", "B", "kbps", "OS", "USB", "GitHub", "Bluetooth", "ADB", "adb", "PIN", "SIM", "VoLTE", "G", "REC", "ON", "OFF",
+        "JemRec", "Android", "Wi-Fi", "WI-FI", "WLAN", "MB", "KB", "B", "kbps", "kHz", "OS", "USB", "GitHub", "Bluetooth", "ADB", "adb", "PIN", "SIM", "VoLTE", "G", "REC", "ON", "OFF",
         "WhatsApp", "Telegram", "Viber", "Google", "Meet", "imo", "Lite", "Zoom", "WeChat",
         "Honor", "OPPO", "OnePlus", "realme", "Xiaomi", "Galaxy", "S23", "iPhone", "Mac", "Windows",
         "MP3", "WAV", "M4A", "OGG", "m4a", "ogg",
@@ -391,6 +395,25 @@ class TranslationsTest {
 
     private fun badlySpaced(text: String) =
         Regex("""(^|[^\u00A0?!])[;?!»]|(^|[^\u00A0\ds]):|(?<=[\ds]):(?![\d%])|«[^\u00A0]|\u202F""").containsMatchIn(text)
+
+    /** The details' last words of the sound wrap, and "kbit/s" is one word: in
+     *  Multitrack's French a line ended in "24 kbit/". */
+    @Test fun theBitratesUnitStaysOnOneLine() {
+        eachTranslation { name, t ->
+            val text = t.texts.getValue("details_kbps")
+            assertTrue("$name: $text", '\u00A0' in text && !Regex("/(?!\u2060)").containsMatchIn(text))
+        }
+    }
+
+    /** A pattern's letters are the formatter's: one that is a word's own, not
+     *  between quotes, would throw as the details open. */
+    @Test fun theDateWithItsYearIsAPattern() {
+        eachTranslation { name, t ->
+            val locale = Locale.forLanguageTag(t.texts.getValue("language"))
+            val day = SimpleDateFormat(t.texts.getValue("date_day_and_year").replace("\\'", "'"), locale).format(Date(1_792_800_000_000L))
+            assertTrue("$name: $day", "2026" in day && ' ' !in day && Regex("(?<!\\d)\\d{1,2}(?!\\d)").containsMatchIn(day))
+        }
+    }
 
     /** Android takes a bare apostrophe for a quote: "\'" or "’". */
     @Test fun apostrophesAreEscaped() {

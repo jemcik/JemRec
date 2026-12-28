@@ -414,8 +414,11 @@ internal object RecordingMarks {
         val noted = Directions.all(context)
         return recordings.map { recording ->
             if (recording.parsedName?.incoming != null) return@map recording
-            val incoming = noted[recording.name] ?: callers[recording.name]?.incoming ?: return@map recording
-            recording.copy(incoming = incoming)
+            // Another app's file is matched to a call by its time alone, and
+            // as one made, which [Recording.incoming] is until something says.
+            val logged = callers[recording.name]?.incoming?.takeIf { recording.parsedName?.ours == true }
+            val incoming = noted[recording.name] ?: logged ?: return@map recording
+            recording.copy(incoming = incoming, directionSaid = true)
         }
     }
 }

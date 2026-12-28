@@ -1,0 +1,5 @@
+1.29: her kaydın ayrıntıları.
+
+Oynatıcıda ⓘ simgesine dokunarak kiminle ve ne zaman konuştuğunuzu, süreyi, boyutu, ses biçimini, dosya adını ve klasörü görebilirsiniz.
+
+Klasörünüzdeki, JemRec’in kaydetmediği dosyalar artık giden arama gibi görünmüyor ve hiçbir zaman otomatik silinmiyor.

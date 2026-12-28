@@ -216,6 +216,19 @@
     <string name="share_cancel">रद्द करें</string>
     <string name="share_converting">.m4a में बदली जा रही है…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">अवधि</string>
+    <string name="details_size">साइज़</string>
+    <string name="details_sound">ऑडियो</string>
+    <string name="details_file">फ़ाइल</string>
+    <string name="details_folder">फ़ोल्डर</string>
+    <string name="details_mono">मोनो</string>
+    <string name="details_stereo">स्टीरियो</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">औसतन करीब %1$s\u00A0kbps</string>
+    <string name="details_unread">फ़ाइल नहीं पढ़ी जा सकी</string>
+    <string name="details_own_storage">JemRec का अपना स्टोरेज</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">चलाएं</string>
     <string name="row_selected">चुनी गई है</string>
@@ -230,6 +243,7 @@
     <string name="row_kept">संभालकर रखी गई - यह निशान हटाने के लिए टैप करें</string>
     <string name="row_keep">संभालकर रखें: कभी अपने-आप नहीं मिटेगी</string>
     <string name="row_share">शेयर करें</string>
+    <string name="row_details">जानकारी</string>
     <string name="row_on_earpiece">ईयरपीस पर चल रही है - स्पीकर के लिए टैप करें</string>
     <string name="row_on_speaker">स्पीकर पर चल रही है - ईयरपीस के लिए टैप करें</string>
     <string name="row_collapse">प्लेयर छोटा करें</string>

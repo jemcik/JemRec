@@ -20,11 +20,12 @@ import com.jemcik.jemrec.text.words
  */
 
 /** The source a list can be narrowed to besides a messenger's tag: a phone
- *  call - one with no messenger in its name. */
+ *  call (Recording.phoneCall). */
 const val PHONE_SOURCE = "phone"
 
-/** How [recording]'s call came: a messenger's tag, or [PHONE_SOURCE]. */
-fun sourceOf(recording: Recording): String = recording.parsedName?.app ?: PHONE_SOURCE
+/** How [recording]'s call came: a messenger's tag, or [PHONE_SOURCE]; null
+ *  for another app's file, which says nothing of a call. */
+fun sourceOf(recording: Recording): String? = if (recording.phoneCall) PHONE_SOURCE else recording.parsedName?.app
 
 /** What a chip narrows by. In this order on screen: search, then who, how
  *  the call came, kept, messages, what became of it. Search first, so it is

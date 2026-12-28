@@ -1923,7 +1923,7 @@ class BehaviourTest : ScreenTest() {
         // Memo's header used to fold away as the list scrolled, and once - on
         // the Honor, 2026-10-23 - the fold took every scroll for itself and
         // the list never moved. One height now: a swipe moves the list only.
-        val many = Fixtures.recordings() + Fixtures.recordings().mapIndexed { i, r -> r.copy(name = "more-$i-" + r.name) }
+        val many = Fixtures.recordings() + Fixtures.recordings().map { r -> r.copy(name = r.name.replaceFirst("2026", "2025")) }
         val vm = viewModel(Fixtures.ready().copy(recordings = many))
         showApp(vm)
         repeat(3) { compose.onRoot().performTouchInput { swipeUp(startY = bottom - 10f, endY = centerY - 100f) } }

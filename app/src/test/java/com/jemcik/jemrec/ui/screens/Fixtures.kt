@@ -40,17 +40,20 @@ object Fixtures {
         favorite: Boolean = false,
         kept: Boolean = false,
         whenLabel: String = "",
-    ) = Recording(
+    ) = duration.split(":").fold(0) { all, part -> all * 60 + part.toInt() }.let { seconds -> Recording(
         name = "${stamp}_${if (incoming) "in" else "out"}${app?.let { "_$it" } ?: ""}.ogg",
         uri = Uri.parse("jemrec-test://$stamp"),
         whenLabel = whenLabel,
         incoming = incoming,
         durationLabel = duration,
-        sizeLabel = "1.2 MB",
+        // At 24 kbps, a phone call's own average at Standard.
+        sizeLabel = "%.1f MB".format(Locale.US, seconds * 3_000 / 1_048_576.0),
+        sizeBytes = seconds * 3_000L,
+        durationMillis = seconds * 1_000L,
         caller = caller,
         callerFavorite = favorite,
         kept = kept,
-    )
+    ) }
 
     fun recordings(): List<Recording> = listOf(
         recording("20261021_160200", true, "Olivia Bennett", "4:12", favorite = true, kept = true),

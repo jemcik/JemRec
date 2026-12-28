@@ -183,14 +183,16 @@ fun CallsScreen(
 
 /**
  * [this] recording, as the row of [call] shows it: the call's own name,
- * photo, star, direction and time, as the Calls tab's rows always showed. A
- * call that came in during another's recording (call waiting) shares that
+ * number, photo, star, direction and time, as the Calls tab's rows always
+ * showed. A call that came in during another's recording (call waiting) shares that
  * recording, and drawn as the recording, its row repeated the first caller.
  */
 internal fun Recording.forCall(call: CallHistory.Call): Recording = copy(
     caller = call.label,
+    number = call.number,
     callerPhoto = call.photo,
     callerFavorite = call.favorite,
     incoming = call.incoming,
+    directionSaid = true,
     shownAt = call.at,
 )
