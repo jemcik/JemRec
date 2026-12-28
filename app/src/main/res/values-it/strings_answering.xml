@@ -49,7 +49,7 @@
     <string name="answer_delay_title">Risponde dopo</string>
     <string name="answer_delay_too_late">%1$s. La segreteria dell’operatore risponde prima, dopo %2$s secondi</string>
     <string name="answer_delay_text">Per quanto tempo squilla il telefono prima che risponda JemRec. La segreteria dell’operatore, se ce l’hai, deve aspettare di più.</string>
-    <string name="answer_dnd_title">In modalità «{do_not_disturb}»</string>
+    <string name="answer_dnd_title">Con «{do_not_disturb}» attiva</string>
     <string name="answer_dnd_text">Per le chiamate che «{do_not_disturb}» silenzierebbe. Quelle che lascia passare squillano come sempre.</string>
     <string name="answer_dnd_text_strangers">Ai numeri che non hai nei contatti la segreteria risponde subito in ogni caso.</string>
     <string name="answer_dnd_two_rings">Dopo 2 squilli</string>

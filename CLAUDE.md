@@ -94,15 +94,18 @@ Wireless debugging and starts a recorder that runs as the shell user
 
 They must all say the same thing; a feature is not done until they do.
 
-- `README.md`: the "What you can do" table, the FAQ, the phones table, the
-  privacy and permission lines, the tests badge and the developer section's
-  test count.
+- `README.md`: the "What you can do" table, the phones table, the privacy and
+  permission lines, the tests badge and the developer section's test count.
+  The FAQ only where one of its answers is no longer true: it is for what most
+  people ask, a few lines each with a link to the manual, and a feature's
+  details go in the manual (2026-12-28: 25 answers had become half of README).
 - `tools/build_site.py`, then run it: the home page's feature rows (`FEATURES`,
-  `FEATURE_ROWS`, with a picture for a new row), FAQ and "Will it
-  work on your phone?", `HOW_BODY`, the manual (`SETUP` blocks: its own
-  section, Settings, the Calls tab's statuses, the notifications table) and
-  the privacy policy (`PRIVACY_DATA`: its words, and the chips that sum them
-  up) for any new data kept or network asked.
+  `FEATURE_ROWS`, with a picture for a new row) and "Will it work on your
+  phone?", `HOW_BODY`, the manual (`SETUP` blocks: its own section, Settings,
+  the Calls tab's statuses, the notifications table) and the privacy policy
+  (`PRIVACY_DATA`: its words, and the chips that sum them up) for any new data
+  kept or network asked. The site's FAQ is README's, read by the script: run
+  it after an FAQ edit too.
 - `docs/ARCHITECTURE.md`: a section of its own, the contents line, the
   permission table if one changes.
 - `docs/DEVELOPMENT.md` and `tools/README.md`: test counts, emulator checks.

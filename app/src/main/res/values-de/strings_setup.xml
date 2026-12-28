@@ -253,8 +253,11 @@
 
     <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
 
-    <!-- The button in Android's question about a permission, a folder or a network. -->
+    <!-- The button in Android's question about a permission. -->
     <string name="phone_menu_allow">Zulassen</string>
+    <!-- The one in its question about debugging on this Wi-Fi network, and about a folder: most languages have one word for all three, Hebrew three. -->
+    <string name="phone_menu_allow_network">Zulassen</string>
+    <string name="phone_menu_allow_folder">Zulassen</string>
     <string name="phone_menu_always_allow">Immer in diesem Netzwerk zulassen</string>
     <string name="phone_menu_always_allow_network">Immer in diesem Netzwerk zulassen</string>
     <string name="phone_menu_use_folder">Diesen Ordner verwenden</string>

@@ -2638,6 +2638,42 @@ class DataCallRefused(unittest.TestCase):
         except AssertionError as e:
             self.assertEqual(self.fault(e, self.REFUSED)[0], "data_call_refused")
 
+    def door_wait(self, reached):
+        """The error of a wait on the door whose time is up, [reached] saying
+        whether any way to the emulator answers then."""
+        with unittest.mock.patch.object(ec, "reach", lambda: reached):
+            with self.assertRaises(TimeoutError) as raised:
+                ec.wait_on_door(lambda: None, 0, "adbd on JemRec's own number")
+        return raised.exception
+
+    def test_a_wait_on_the_door_with_no_way_left_is_named(self):
+        # start_without_wifi, the Android 12 AVD, 2026-12-28: adbd was asked
+        # onto JemRec's number, and the wait's own words were all it said.
+        error = self.door_wait(reached=False)
+        self.assertIn("adbd on JemRec's own number", str(error))
+        self.assertEqual(self.fault(error, self.REFUSED)[0], "data_call_refused")
+        # Mobile data up: the door's loss is someone else's.
+        self.assertIsNone(self.fault(error, self.SET_UP))
+
+    def test_a_wait_on_the_door_with_a_way_left_is_the_apps_failure(self):
+        # adbd never moved, or is on another number that is followed: whatever
+        # the radio said.
+        error = self.door_wait(reached=True)
+        self.assertEqual(str(error), "adbd on JemRec's own number")
+        self.assertIsNone(self.fault(error, self.REFUSED))
+
+    def test_a_wait_on_the_door_gives_what_it_waited_for(self):
+        self.assertEqual(ec.wait_on_door(lambda: "62282", 1, "adbd on JemRec's own number"), "62282")
+
+    def test_each_check_that_moves_adbd_waits_on_the_door(self):
+        import inspect
+        moves = [check for check in ec.CHECKS if "    follow_port(" in inspect.getsource(check)]
+        self.assertGreaterEqual(len(moves), 3)
+        for check in moves:
+            with self.subTest(check.__name__):
+                after = inspect.getsource(check).split("    follow_port(", 1)[1]
+                self.assertIn("wait_on_door(", after)
+
     def test_a_hang_with_data_refused_is_not_adb_lost(self):
         asked = []
         hung = subprocess.TimeoutExpired(["adb", "-s", "127.0.0.1:50001", "shell", "dumpsys"], 120)

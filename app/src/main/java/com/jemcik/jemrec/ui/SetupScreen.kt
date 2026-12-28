@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.adb.AdbTransport
@@ -160,7 +161,9 @@ fun SetupScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier
                     // It took the oldest, from when they came last.
                     state.log.trim().split("\n\n").take(2).joinToString("\n\n"),
                     modifier = Modifier.padding(12.dp).fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall,
+                    // Each entry by its own first letter: most are in English,
+                    // what setup and a snackbar said in JemRec's language.
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                 )
             }
         }

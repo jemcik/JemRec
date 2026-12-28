@@ -2,6 +2,9 @@ package com.jemcik.jemrec.playback
 
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.appCall
+import com.jemcik.jemrec.text.ordered
+import com.jemcik.jemrec.text.titled
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 
 /** What the system's media controls call a recording. Apart from
@@ -23,7 +26,7 @@ internal object PlaybackTitles {
             app != null -> appCall(app)
             else -> words(R.string.calls_play_phone_call)
         }
-        return if (caller != null) Titles(caller, "$kind · $whenLabel") else Titles(kind, whenLabel)
+        return if (caller != null) Titles(titled(caller), ordered("${whole(kind)} · ${whole(whenLabel)}")) else Titles(kind, whenLabel)
     }
 
     /** What the controls show now: the user's choice (2026-10-23) - the name

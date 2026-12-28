@@ -120,6 +120,14 @@ class TranslationsTest {
             quotedOtherwise = setOf("Tampilkan di atas aplikasi lain", "Original sound for musicians"),
             sameOnPurpose = setOf("header_mark_auto", "menu_webcam", "settings_play_earpiece"),
         ),
+        "values-iw" to Rules(
+            setOf("one", "two", "other"), "''",
+            // Android's page of apps shown over others, and its Quick Settings.
+            quotedOtherwise = setOf("הצגה מעל אפליקציות אחרות", "הגדרות מהירות"),
+            // vivo's switch, whose Hebrew name no source gives.
+            sameOnPurpose = setOf("phone_menu_background_startup"),
+            latinLetters = false,
+        ),
     )
 
     private fun rulesOf(name: String) = rules[name] ?: error("Say what $name is held to, above")
@@ -137,6 +145,8 @@ class TranslationsTest {
         "WhatsApp", "Telegram", "Viber", "Google", "Meet", "imo", "Lite", "Zoom", "WeChat",
         "Honor", "OPPO", "OnePlus", "realme", "Xiaomi", "Galaxy", "S23", "iPhone", "Mac", "Windows",
         "MP3", "WAV", "M4A", "OGG", "m4a", "ogg",
+        // "Build number" in Android's own Hebrew.
+        "Build",
         // Folders on the phone.
         "Recordings", "Sounds", "CallRecord",
         // The switches some makers' phones show in English, beside the translation.
@@ -332,6 +342,42 @@ class TranslationsTest {
 
     private fun ending(text: String) =
         Regex("""(%\d\${'$'}s|\{\w+\})[”’]?(['’]\p{L}|\p{L}| (de|da|te|ta|mi|mı|mu|mü|ki)(?!\p{L}))""").containsMatchIn(text)
+
+    /**
+     * Hebrew: "in", "to", "the", "and" are one letter written together with the
+     * next word, and with a hyphen before a Latin one: "בגלקסי", "ב-WhatsApp". A
+     * place holds either, so none stands on one; a word does ("בשעה %1$s").
+     */
+    @Test fun noHebrewLetterStandsOnAPlace() {
+        for (text in listOf("ב%1\$s", "ל-%1\$s", "שיחה מ-%1\$s", "ב'{system}'", "וב-{system}", "(ל%1\$s)", "ל\u05BE%1\$s")) assertTrue(text, prefixed(text))
+        for (text in listOf("בשעה %1\$s", "של %1\$s", "'{system}'", "%1\$s, %2\$s", "אל '%1\$s'", "- %1\$s")) assertTrue(text, !prefixed(text))
+        val t = TextFiles.translations["values-iw"] ?: return
+        assertEquals(emptyList<String>(), all(t).filter { prefixed(it.second) }.map { "${it.first}: ${it.second}" })
+    }
+
+    private fun prefixed(text: String) =
+        Regex("""(?<!\p{IsHebrew})[בלמהושכ]{1,3}[-\u05BE'״]*(%\d\${'$'}s|\{\w+\})""").containsMatchIn(text)
+
+    /**
+     * Hebrew: two Latin words, or a Latin word and a number, over a comma or
+     * the end of a sentence are drawn as one Latin piece, from left to right,
+     * and the second is read first. A Hebrew word between them keeps them
+     * apart. (A place is kept whole by itself, ReadingOrder.kt - but for a
+     * number, which has nothing round it: "ב-Android: 3" was drawn "Android: 3-ב".) Nor is any
+     * mark that has no look of its own in a text: the code puts them there.
+     */
+    @Test fun hebrewKeepsLatinWordsApart() {
+        for (text in listOf("ב-JemRec, Android 13", "ב-Wi-Fi. JemRec יפעל", "Android - 12 דקות", "ב-Android: %1\$s")) assertTrue(text, runTogether(text))
+        for (text in listOf("Android 13", "Wi-Fi", "JemRec, גם Android", "%1\$s, Android", "Android %1\$s", "Android של %1\$s", "WhatsApp (imo)", "16:02")) assertTrue(text, !runTogether(text))
+        val t = TextFiles.translations["values-iw"] ?: return
+        val texts = all(t).filter { "menu_" !in it.first && !it.first.startsWith("date_") }
+        assertEquals(emptyList<String>(), texts.filter { runTogether(it.second) }.map { "${it.first}: ${it.second}" })
+        assertEquals(emptyList<String>(), texts.filter { (_, text) -> text.any { it in '\u200E'..'\u200F' || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' } }.map { it.first })
+    }
+
+    private fun runTogether(text: String) =
+        Regex("""[A-Za-z]['״)]*(?:[,.;:!?]\s*| - | · )1""").containsMatchIn(text.replace(place, "1").replace(token, "ה")) ||
+            Regex("""[A-Za-z0-9]['״)]*(?:[,.;:!?]\s+| - | · )['״(]*[A-Za-z0-9]""").containsMatchIn(text.replace(place, "ה").replace(token, "ה"))
 
     /** French: a space that does not break before : ; ? ! and inside « », or a
      *  line begins with the mark alone. U+00A0, which JemRec's fonts have; not

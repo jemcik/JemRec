@@ -8,7 +8,7 @@ Per ADB startet die App den Aufnahmedienst, der mit Shell-Rechten jeden Anruf sp
 
 <b>Abspielen, finden, behalten.</b> Du siehst die Wellenform und hörst beide Stimmen auf beiden Ohren, am Ohr über die Hörmuschel, auch wenn der Bildschirm aus ist. Der Tab „Anrufe“ zeigt zu jedem Anruf die Aufnahme oder warum sie fehlt; beide Listen haben eine Suche. Gelöschtes bleibt noch 30 Tage. Automatisches Löschen, anfangs aus, entfernt alte und kurze Aufnahmen, nie, was du behältst. Zeichne nur bestimmte Personen auf und benenne Dateien nach Name, Nummer oder für Honors Telefon-App. Einstellungen ziehen per Datei aufs neue Handy um.
 
-<b>Drei Designs</b>: Memo, Deck (Diktiergerät) und Multitrack (Audio-Editor), hell oder dunkel. In zwölf Sprachen.
+<b>Drei Designs</b>: Memo, Deck (Diktiergerät) und Multitrack (Audio-Editor), hell oder dunkel. In dreizehn Sprachen.
 
 <b>Anrufbeantworter</b>, anfangs aus: Er nimmt Telefonanrufe an, wenn du nicht rangehst (bei Fremden auf Wunsch sofort), außer von ausgenommenen Personen, spielt bei stummem Mikrofon deine Ansage oder eine Audiodatei ab und speichert die Nachricht; der Anruf gilt als verpasst. Nach einem Notruf pausiert er einen Tag. Experimentell: Ob es klappt, zeigt ein Testanruf.
 

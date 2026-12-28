@@ -14,9 +14,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.recordings.FileNames
+import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.ByHand
@@ -90,7 +92,7 @@ class SettingsFileScreenTest : ScreenTest() {
             FilePerson("+380931234567", "Not in this phone's contacts, so calls with this number are not recorded"),
         ),
         peopleLine = "Calls with these contacts are recorded",
-        notUsed = listOf("1 setting in the file is not one this version of JemRec can use"),
+        notUsed = ONE_NOT_USED,
         left = LeftByHand(people = 3, missing = listOf("+380931234567")),
     )
 
@@ -195,7 +197,7 @@ class SettingsFileScreenTest : ScreenTest() {
     /** "Already" only where all of the file was used: beside a line saying
      *  what was not, it was untrue (1.23's review). */
     @Test fun nothingChangedIsNotTheSameAsNothingToChange() {
-        screen(SettingsFileUi(imported = 0, notUsed = listOf("1 setting in the file is not one this version of JemRec can use")))
+        screen(SettingsFileUi(imported = 0, notUsed = ONE_NOT_USED))
         compose.onNodeWithText("Nothing was changed.").assertIsDisplayed()
     }
 
@@ -460,4 +462,10 @@ class SettingsFileScreenTest : ScreenTest() {
         val outcome = setting.outcome(app, value ?: !(now as Boolean)) as SettingsFile.Outcome.Changes
         return outcome.change.to
     }
+}
+
+/** What the plan says of a setting it cannot use, in the language read now. */
+private val ONE_NOT_USED = object : AbstractList<String>() {
+    override val size = 1
+    override fun get(index: Int) = counted(R.plurals.plan_not_used, 1)
 }

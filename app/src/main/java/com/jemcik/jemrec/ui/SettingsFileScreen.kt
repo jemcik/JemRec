@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.text.counted
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 
 /**
@@ -132,7 +133,7 @@ private fun Asking(file: SettingsFileUi, vm: MainViewModel, askForCallLog: () ->
                 row(key = change.title) {
                     SettingsRow(
                         title = change.title,
-                        summary = "${change.from} → ${change.to}" + change.note?.let { "\n$it" }.orEmpty(),
+                        summary = words(R.string.file_change, change.from, change.to) + change.note?.let { "\n$it" }.orEmpty(),
                         summaryColor = if (change.alarm) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -146,7 +147,7 @@ private fun Asking(file: SettingsFileUi, vm: MainViewModel, askForCallLog: () ->
             file.people.forEachIndexed { i, person ->
                 row(key = "$i ${person.name}") {
                     SettingsRow(
-                        title = person.name,
+                        title = whole(person.name),
                         summary = person.note,
                         leading = { CallerAvatar(caller = person.name, photo = null) },
                     )

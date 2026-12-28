@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.Dates
 import com.jemcik.jemrec.text.sentences
+import com.jemcik.jemrec.text.whole
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.delay
 
@@ -640,6 +642,7 @@ private fun TestDialog(pausedUntil: Long?, beep: Boolean, start: (Boolean, Strin
                         else -> null
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    textStyle = LocalTextStyle.current.asTyped(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -681,7 +684,7 @@ private fun CarrierDialog(a: AnswerUi, vm: MainViewModel, dismiss: () -> Unit) {
 }
 
 private fun simLabel(a: AnswerUi, id: String): String =
-    a.sims.firstOrNull { it.first == id }?.second ?: words(R.string.answer_sim_unnamed)
+    a.sims.firstOrNull { it.first == id }?.second?.let(::whole) ?: words(R.string.answer_sim_unnamed)
 
 private fun seconds(s: Int): String = when {
     s >= 60 && s % 60 == 0 -> counted(R.plurals.answer_minutes, s / 60)

@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4497 JVM tests, no device needed - 3520 for the app, 965 for the daemon and
+4558 JVM tests, no device needed - 3581 for the app, 965 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -497,7 +497,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 349 tests cover the picks it would have made for releases on main (1.10
+Those 362 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -733,9 +733,12 @@ ends the run, every check reported:
   adb may be gone or hung with the door: the RIL's last answer to a setup,
   as the keeper last heard it, is a refusal - not the try's own window:
   Telephony's retries were up to 2 min 7 s apart in that boot. Only for a
-  failure a lost data call explains: adb through the door gone or hung, or
-  `wifi_back`'s kick waiting for a network; a framework restart check's own
-  cleanup is refused after a failure of its own. The repair: the AVD booted
+  failure a lost data call explains: adb through the door gone or hung, a
+  wait for adbd on a port only the door reaches that ends with no way to the
+  emulator left (`wait_on_door`; not named until 2026-12-28, when
+  `start_without_wifi` failed so), or `wifi_back`'s kick waiting for a
+  network; a framework restart check's own cleanup is refused after a
+  failure of its own. The repair: the AVD booted
   afresh, and mobile data connected within 60 s, or the run ends there.
   Airplane mode off and on, and the modem's data off and on, brought none
   back in that probe.
@@ -1457,10 +1460,14 @@ saved whole; its notifications, the channels' names in Android's settings and
 the screens are in the language of now. In between, from 1.26, home's header is
 read on a phone in each other language: Mexico's Spanish, Portugal's
 Portuguese, Italian, Japanese, Singapore's Chinese, from 1.27 Turkish, Austria's
-German, Canada's French, Hindi, Indonesian - and Taiwan's Chinese, which gets
-English. From Android 13 it is JemRec's own
+German, Canada's French, Hindi, Indonesian, from 1.28 Hebrew - and Taiwan's Chinese,
+which gets English. From Android 13 it is JemRec's own
 language that changes, on 12 the phone's, which a small probe run as the shell
 sets (`LanguageProbe`).
+And JemRec in Hebrew, read from right to left (`right_to_left`, 1.28): Settings'
+button is on the left, a caller's number has the mark that keeps it whole in the
+notification after a call, and a tap three quarters along the waveform goes to
+three quarters of the call, not to one.
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
 page's position where its last packet ends, the last page marked - read from
 its bytes without the app's code, and every recording this install owns so
@@ -1503,7 +1510,9 @@ Then the tests say what is wrong with it:
   needs and has not, a place (`%1$s`) or a menu's token lost or added, a text left
   in English, a screen or setting named in a sentence otherwise than on the
   screen itself. And what is one language's own: no Turkish ending on a place,
-  French's space before : ; ? ! that no line breaks at.
+  French's space before : ; ? ! that no line breaks at, no one-letter Hebrew word
+  on a place, and no two Latin words side by side over a comma in Hebrew, where
+  the second is read first.
 - The screen tests draw each screen a second and a third time, before they are
   done with it: with every text in marks, where one with none is text left in the
   code, and in each translation, where a row's supporting text keeps to three
@@ -1519,6 +1528,14 @@ Then the tests say what is wrong with it:
   1.27 measures Memo in a wider font as well, as Memo draws in the phone's own:
   on the Honor four of its lines took two (2026-12-27). It also tries every text
   size from 100 to 220%, where a tab lost its last letter at a few of them.
+- A language written from right to left (Hebrew, 1.28) mirrors the screens by itself:
+  the letters of its `language_name` say so, to the app and to the tests. Every screen
+  read in it is measured as it is drawn (`DrawnOrder`): the letters of each
+  phone number, time, size, file and Latin name run from left to right, and the
+  parts of a line follow each other from the right. A value put into a text is
+  kept whole by the code ([Right to left](ARCHITECTURE.md#the-language)); one
+  drawn with no text round it takes `whole()`, a path `leftToRight()`. No
+  invisible mark is written into a translation.
 - `TextInCodeTest` looks for text given straight to a screen, a notification or a
   message, and for two texts joined in the code by a space or a comma;
   `TextCallsTest`, that each call gives its text the values it has places for,
@@ -1680,7 +1697,13 @@ listing to its lengths (`ListingLimitsTest`).
   declares: in Kotlin nothing else reports one never read - Kotlin 2.4.21
   warned on neither of two planted, and lint has no such check - while Error
   Prone's `UnusedVariable` fails the daemon's check on one (both planted,
-  2026-12-05).
+  2026-12-05). And it takes out two queries' results in the code they cannot
+  judge: whitespace-contradicts-precedence in Kotlin, where the query takes the
+  letters of `and`, or the `A.` of `A.B`, for spaces, and useless-null-check in
+  the daemon, where NullAway asks for the checks it calls useless. All 25 and
+  all 3 on main were that (2026-12-28), and until then such alerts were
+  dismissed by hand, again whenever a line changed. Elsewhere both stay on;
+  what goes unseen with them is in the tool.
 - **The app's pure code, alone.** `./gradlew :pure-tests:test`, part of
   `./gradlew test` and so of CI, compiles the app's files listed in
   `app/pure-tests/build.gradle.kts` - those that use nothing of Android -

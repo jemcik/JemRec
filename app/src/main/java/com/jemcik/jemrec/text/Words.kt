@@ -41,6 +41,9 @@ object Words {
          *  the phone is in ([phoneName]). */
         fun phoneName(@StringRes id: Int): String = text(id, emptyArray())
 
+        /** Whether the phone's own language is read from right to left. */
+        fun phoneRightToLeft(): Boolean = false
+
         /** The phone's languages may have changed: asked for again. */
         fun phoneChanged() = Unit
 
@@ -73,6 +76,11 @@ object Words {
         }
     }
 
+    /** Whether a notification with no letter to go by is laid out from the
+     *  right: by the phone's language, whatever JemRec's ([ordered]). Not in
+     *  a report's English, which has no marks in it. */
+    internal fun phoneRightToLeft(): Boolean = inEnglish.get() == null && here().phoneRightToLeft()
+
     internal fun here(): Source =
         inEnglish.get() ?: checkNotNull(source) { "No text yet: JemRecApp sets it; a test off the phone takes the EnglishText rule" }
 
@@ -85,13 +93,17 @@ object Words {
     val locale: Locale get() = Locale.forLanguageTag(language)
 }
 
-/** The text [id], its places filled with [args] and Android's menus by name. */
-fun words(@StringRes id: Int, vararg args: Any): String = Menu.fill(Words.here().text(id, args))
+/** The text [id], its places filled with [args] and Android's menus by name,
+ *  each kept in its own order ([whole]). */
+fun words(@StringRes id: Int, vararg args: Any): String = ordered(Menu.fill(Words.here().text(id, wholeOnes(args))))
 
 /** The text [id] for [n] things - "1 call", "5 calls" - as the language counts
  *  them. [n] fills the first place unless other [args] are given. */
 fun counted(@PluralsRes id: Int, n: Int, vararg args: Any): String =
-    Menu.fill(Words.here().counted(id, n, if (args.isEmpty()) arrayOf(n) else args))
+    ordered(Menu.fill(Words.here().counted(id, n, if (args.isEmpty()) arrayOf(n) else wholeOnes(args))))
+
+private fun wholeOnes(args: Array<out Any>): Array<out Any> =
+    if (args.none { it is String }) args else Array(args.size) { i -> args[i].let { if (it is String) whole(it) else it } }
 
 /**
  * The name [id] of a menu, a switch or a button of the phone's that has no
@@ -140,6 +152,8 @@ private class AppWords(private val app: Context) : Words.Source {
     /** But in English JemRec's own, as [Menu.shown]. */
     override fun phoneName(id: Int): String =
         if (text(R.string.language, emptyArray()) == "en") text(id, emptyArray()) else menus.own(id)
+
+    override fun phoneRightToLeft(): Boolean = menus.rightToLeft()
 
     override fun phoneChanged() = menus.phoneChanged()
 }
@@ -190,7 +204,7 @@ fun capitalFirst(text: String): String = text.replaceFirstChar { it.titlecase(Wo
 /** [items] in one line, a dot between: "21 Oct, 16:02 · 4:12". The dot stays
  *  with the words before it: in French and German, whose lines are longer, a
  *  second line began with one (the trash's pictures, 2026-12-26). */
-fun dotted(items: List<String>): String = items.joinToString("\u00A0· ")
+fun dotted(items: List<String>): String = ordered(items.joinToString("\u00A0· ", transform = ::whole))
 
 /** [items] one after another: "a, b, c". */
 fun strung(items: List<String>): String =

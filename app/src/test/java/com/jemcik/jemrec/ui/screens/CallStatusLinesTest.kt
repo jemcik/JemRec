@@ -11,6 +11,7 @@ import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.text.SwitchedText
 import com.jemcik.jemrec.text.TextFiles
+import com.jemcik.jemrec.text.Words
 import com.jemcik.jemrec.ui.CallRow
 import com.jemcik.jemrec.ui.Day
 import com.jemcik.jemrec.ui.theme.Look
@@ -46,7 +47,7 @@ class CallStatusLinesTest : ScreenTest() {
         val cut = (listOf(SwitchedText.Shown.English) + TextFiles.languages.map(SwitchedText.Shown::Translated)).flatMap { language ->
             switched!!.shown = language
             compose.waitForIdle()
-            cutOff().map { "$language: ${it.second}" }
+            (cutOff().map { it.second } + if (Words.language in TextFiles.RIGHT_TO_LEFT) outOfOrder() else emptyList()).map { "$language: $it" }
         }
         assertTrue("$look at $fontScale, cut off:\n" + cut.joinToString("\n"), cut.isEmpty())
     }

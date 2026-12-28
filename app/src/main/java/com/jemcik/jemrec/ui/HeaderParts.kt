@@ -272,22 +272,24 @@ internal fun SegmentChase(ink: Color, modifier: Modifier = Modifier, count: Int 
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
         label = "chase-at",
     )
-    Row(
-        modifier.clearAndSetSemantics { },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { i ->
-            // Lit while the moving block, four segments long, is over it -
-            // read in the layer, so a frame is a redraw: read here, every
-            // frame composed every segment again.
-            Box(
-                Modifier
-                    .width(7.dp)
-                    .height(7.dp)
-                    .graphicsLayer { alpha = if ((at - i + count) % count < 4f) 1f else 0.13f }
-                    .drawBehind { drawRoundRect(ink, cornerRadius = CornerRadius(1.dp.toPx())) },
-            )
+    LeftToRight {
+        Row(
+            modifier.clearAndSetSemantics { },
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(count) { i ->
+                // Lit while the moving block, four segments long, is over it -
+                // read in the layer, so a frame is a redraw: read here, every
+                // frame composed every segment again.
+                Box(
+                    Modifier
+                        .width(7.dp)
+                        .height(7.dp)
+                        .graphicsLayer { alpha = if ((at - i + count) % count < 4f) 1f else 0.13f }
+                        .drawBehind { drawRoundRect(ink, cornerRadius = CornerRadius(1.dp.toPx())) },
+                )
+            }
         }
     }
 }

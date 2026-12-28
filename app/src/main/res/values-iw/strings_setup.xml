@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Setup: the screen's heading ===== -->
+    <string name="setup_title">הגדרת JemRec</string>
+    <string name="setup_intro">כמה שלבים קצרים, כולם בטלפון הזה.</string>
+    <string name="setup_title_one_question">שאלה אחת אליך</string>
+    <string name="setup_intro_one_question">השאלה הזו חדשה, ו-JemRec שואל אותה פעם אחת בלבד.</string>
+    <string name="setup_checking">בודק…</string>
+
+    <!-- ===== Setup: buttons on several cards. Other texts name them, and take the name from here. ===== -->
+
+    <!-- Button: opens the phone's Settings app. -->
+    <string name="setup_open_settings">פתיחת ההגדרות</string>
+    <string name="setup_try_again">ניסיון נוסף</string>
+    <string name="setup_pair_again">התאמה מחדש</string>
+    <string name="setup_copy_report">העתקת דוח</string>
+    <string name="setup_report_copied">הדוח הועתק</string>
+    <string name="setup_tap_below">יש ללחוץ על \'%1$s\' למטה.</string>
+
+    <!-- ===== Setup: Allow permissions ===== -->
+    <string name="setup_permissions_title">אישור הרשאות</string>
+    <string name="setup_permissions_text">יש ללחוץ על \'%1$s\' למטה, ואז על \'%2$s\' בכל שאלה ש-Android שואל.</string>
+    <string name="setup_permissions_why">עם ההרשאות האלה JemRec יכול להראות לך ששיחה מוקלטת, ולמצוא הקלטות שעשה בעבר. הוא אף פעם לא משתמש במיקרופון.</string>
+    <string name="setup_permissions_allow">אישור</string>
+
+    <!-- ===== Setup: USB debugging stays on, and whether to hide Android's notification about it ===== -->
+    <string name="setup_debugging_title">ההגדרה \'{usb_debugging}\' נשארת מופעלת</string>
+    <string name="setup_debugging_text">JemRec מקליט דרך כלי ניפוי הבאגים של Android, ולכן ההגדרה \'{usb_debugging}\' נשארת מופעלת כל עוד הוא מותקן. אם מכבים אותה, JemRec מפעיל אותה שוב. ההגדרה \'{wireless_debugging}\' מופעלת רק בכמה השניות שבהן JemRec מפעיל את המקליט. אם הפעלת אותה בעצמך, JemRec לא יכבה אותה.</string>
+    <string name="setup_debugging_risk">כשההגדרה \'{usb_debugging}\' מופעלת, מחשב שכבר אישרת בעבר יכול להתחבר לטלפון בכבל. כשההגדרה \'{wireless_debugging}\' מופעלת, מחשב שבוצעה איתו התאמה יכול להתחבר דרך אותה רשת Wi-Fi. כדי לכבות את ניפוי הבאגים לתמיד, קודם צריך להסיר את JemRec.</string>
+    <string name="setup_debugging_question">בכל פעם ש-JemRec מתחבר כדי להפעיל את המקליט, וגם כל עוד הטלפון מחובר בכבל למחשב, מופיעה התראה של Android. להסתיר אותה?</string>
+    <string name="setup_debugging_hidden_note">אם ההתראה תוסתר, שום דבר על המסך לא יזכיר לך שניפוי הבאגים מופעל. אפשר לשנות את זה אחר כך בהגדרות של JemRec.</string>
+    <string name="setup_debugging_keep">להשאיר אותה</string>
+    <string name="setup_debugging_hide">להסתיר אותה</string>
+
+    <!-- ===== Setup: Keep JemRec paired ===== -->
+
+    <!-- The card's title, and the name of the same setting in JemRec's Settings: keep both the same. -->
+    <string name="setup_keep_paired_title">התאמה קבועה של JemRec</string>
+    <plurals name="setup_keep_paired_text">
+        <item quantity="one">Android מוחק את ההתאמה של JemRec אחרי %1$s יום. גם אז השיחות מוקלטות, אבל בפעם הבאה שהמקליט יצטרך להתחיל מחדש - למשל אחרי הפעלה מחדש של הטלפון - יהיה צריך לבצע את ההתאמה שוב.</item>
+        <item quantity="two">Android מוחק את ההתאמה של JemRec אחרי %1$s ימים. גם אז השיחות מוקלטות, אבל בפעם הבאה שהמקליט יצטרך להתחיל מחדש - למשל אחרי הפעלה מחדש של הטלפון - יהיה צריך לבצע את ההתאמה שוב.</item>
+        <item quantity="other">Android מוחק את ההתאמה של JemRec אחרי %1$s ימים. גם אז השיחות מוקלטות, אבל בפעם הבאה שהמקליט יצטרך להתחיל מחדש - למשל אחרי הפעלה מחדש של הטלפון - יהיה צריך לבצע את ההתאמה שוב.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec יכול לבטל את הגבלת הזמן של ההתאמות ב-Android (ההגדרה \'{adb_timeout}\', בטלפונים שבהם היא מופיעה במסך \'{developer_options}\'). אז שום התאמה לא תימחק, וגם לא האישור שנתת למחשב בשביל \'{usb_debugging}\'. אפשר לשנות את זה אחר כך בהגדרות של JemRec.</string>
+    <string name="setup_keep_paired_no">להשאיר כמו שזה</string>
+    <string name="setup_keep_paired_yes">התאמה קבועה</string>
+
+    <!-- ===== Setup: Let JemRec keep running. Its middle step is the phone maker's (phone_startup_do_...) ===== -->
+    <string name="setup_background_title">לאפשר ל-JemRec להמשיך לפעול</string>
+    <string name="setup_background_text">הטלפון הזה יכול לעצור אפליקציות ברקע כדי לחסוך בסוללה. אם הוא יעצור את JemRec, ייתכן ששיחות לא יוקלטו עד שהאפליקציה תיפתח שוב.</string>
+    <string name="setup_background_come_back">לחזור אל JemRec - הוא ימשיך לשלב הבא מעצמו.</string>
+    <string name="setup_background_note">JemRec לא יכול לבדוק את ההגדרה הזו, ולכן הוא שואל עליה רק פעם אחת. אפשר לשנות אותה אחר כך דרך ההגדרות של JemRec.</string>
+    <string name="setup_background_not_now">לא עכשיו</string>
+
+    <!-- ===== Setup: Turn on Developer options ===== -->
+    <string name="setup_developer_title">הפעלת \'{developer_options}\'</string>
+    <string name="setup_developer_text">זה נשמע טכני, אבל זה פשוט, ושום דבר בטלפון שלך לא משתנה.</string>
+    <string name="setup_developer_step_tap">למצוא את \'{build_number}\' וללחוץ על השורה הזו שבע פעמים. בטלפונים מסוימים היא נמצאת במסך \'%1$s\' או במסך \'%2$s\', או שהיא נקראת \'%3$s\'.</string>
+    <string name="setup_developer_step_pin">להזין את קוד הנעילה של הטלפון, אם הוא מבקש אותו.</string>
+    <string name="setup_developer_step_back">לחזור אל JemRec - הוא יזהה את השינוי לבד.</string>
+    <string name="setup_developer_worked">אם הופיעה הודעה שמעכשיו יש לך הרשאות פיתוח, זה הצליח.</string>
+    <string name="setup_developer_open">{about_phone}</string>
+    <string name="setup_developer_hidden">יש טלפונים שלא מדווחים ל-JemRec שההגדרה \'{developer_options}\' מופעלת. אם היא כבר מופעלת אצלך והכרטיס הזה עדיין מופיע, אפשר להמשיך.</string>
+    <string name="setup_developer_are_on">זה כבר מופעל</string>
+
+    <!-- ===== Setup: pairing ===== -->
+    <string name="setup_pairing_title">התאמה עם הטלפון הזה</string>
+    <string name="setup_pairing_title_debugging">הפעלת ניפוי באגים והתאמה</string>
+    <string name="setup_pairing_lost">JemRec כבר לא יכול להתחבר דרך \'{wireless_debugging}\'. זה מה שקורה כשההתאמה נמחקת.</string>
+    <plurals name="setup_pairing_lost_why">
+        <item quantity="one">Android מוחק את ההתאמה אחרי %1$s יום, אלא אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+        <item quantity="two">Android מוחק את ההתאמה אחרי %1$s ימים, אלא אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+        <item quantity="other">Android מוחק את ההתאמה אחרי %1$s ימים, אלא אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+    </plurals>
+    <string name="setup_pairing_lost_do">כדי להקליט שיחות צריך לבצע התאמה מחדש. ההקלטות וההגדרות שלך יישארו כמו שהן.</string>
+    <string name="setup_pairing_text">Android מציג את קוד ההתאמה בחלון קטן, שנסגר אם יוצאים מהגדרות הטלפון. לכן מקלידים את הקוד בהתראה של JemRec.</string>
+    <string name="setup_pairing_wifi_first">קודם צריך להתחבר ל-Wi-Fi: בלי זה ההגדרה \'{wireless_debugging}\' לא נשארת מופעלת.</string>
+    <string name="setup_pairing_one_more_switch">בטלפון הזה צריך להפעיל עוד מתג אחד כדי ש-JemRec יוכל לסיים את תהליך ההגדרה. גם הוא במסך \'{developer_options}\': \'%1$s\', בסוף הקטע של האפליקציות (בטלפונים ישנים יותר: \'%2$s\'. אם כתוב שם רק \'%3$s\', צריך דווקא לכבות אותו). המתג לא מופיע? יש להעביר את שפת הטלפון לאנגלית, להפעיל אותו, ואז להחזיר את השפה. אחר כך צריך להשאיר אותו כך.</string>
+    <string name="setup_pairing_notifications_off">ההתראות של JemRec כבויות, ולכן אין איפה להקליד את הקוד. קודם צריך להפעיל אותן.</string>
+    <string name="setup_pairing_turn_on_notifications">הפעלת ההתראות</string>
+    <string name="setup_pairing_step_open_all">יש ללחוץ על \'%1$s\' למטה, לפתוח את \'{wireless_debugging}\' (אפשר למצוא את זה בחיפוש בהגדרות הטלפון) וללחוץ על \'{pair_with_code}\'. את החלון עם הקוד משאירים פתוח.</string>
+    <string name="setup_pairing_step_open">לפתוח את \'{wireless_debugging}\' וללחוץ על \'{pair_with_code}\'. את החלון עם הקוד משאירים פתוח.</string>
+    <string name="setup_pairing_step_code">להחליק למטה מהחלק העליון של המסך, ללחוץ על \'%1$s\' בהתראה של JemRec, להקליד את שש הספרות ולשלוח.</string>
+    <string name="setup_pairing_step_done">בהתראה כתוב מה השלב הבא. אם אחד המתגים כבה, צריך להפעיל אותו שוב - JemRec יתחבר מעצמו, בלי קוד חדש. כשההתראה נעלמת הכול מוכן, ואפשר לחזור לכאן.</string>
+    <string name="setup_pairing_waiting">ההתראה של JemRec כבר מופיעה - אם היא נעלמה מהמסך, אפשר להחליק שוב למטה.</string>
+    <string name="setup_pairing_lasts">את ההתאמה מבצעים רק פעם אחת. הטלפון זוכר אותה גם אחרי הפעלה מחדש.</string>
+    <plurals name="setup_pairing_lasts_days">
+        <item quantity="one">הטלפון זוכר את ההתאמה גם אחרי הפעלה מחדש, במשך %1$s יום - או לתמיד, אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+        <item quantity="two">הטלפון זוכר את ההתאמה גם אחרי הפעלה מחדש, במשך %1$s ימים - או לתמיד, אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+        <item quantity="other">הטלפון זוכר את ההתאמה גם אחרי הפעלה מחדש, במשך %1$s ימים - או לתמיד, אם ההגדרה \'%2$s\' מופעלת ב-JemRec.</item>
+    </plurals>
+    <string name="setup_pairing_show_again">הצגה מחדש של שדה הקוד</string>
+
+    <!-- ===== Setup: steps in the phone's Settings, on the pairing and the connecting card ===== -->
+
+    <!-- A step, where Developer options is in a menu. %1$s: the button (setup_open_settings); %2$s: the menu's name ("System", phone_menu_system_updates and the like). -->
+    <string name="setup_step_developer_under">יש ללחוץ על \'%1$s\' למטה ולחפש את \'{developer_options}\' - בדרך כלל זה נמצא בתפריט \'%2$s\'.</string>
+    <string name="setup_step_developer_under_either">יש ללחוץ על \'%1$s\' למטה ולחפש את \'{developer_options}\' - בדרך כלל זה נמצא בתפריט \'%2$s\' או בתפריט \'%3$s\'.</string>
+    <string name="setup_step_developer_top">יש ללחוץ על \'%1$s\' למטה ולחפש את \'{developer_options}\' - בדרך כלל זה נמצא ברשימה הראשית של הגדרות הטלפון.</string>
+    <string name="setup_step_developer_missing">לא מופיע שם? קודם צריך להפעיל את זה: במסך \'{about_phone}\' יש ללחוץ שבע פעמים על \'{build_number}\'.</string>
+    <string name="setup_step_both_off">להפעיל גם את \'{usb_debugging}\' וגם את \'{wireless_debugging}\', לא משנה באיזה סדר. לא צריך כבל.</string>
+    <string name="setup_step_usb_off">להפעיל גם את \'{usb_debugging}\'. ההגדרה \'{wireless_debugging}\' כבר מופעלת. לא צריך כבל.</string>
+    <string name="setup_step_wireless_off_usb_unknown">להפעיל את \'{wireless_debugging}\', וגם את \'{usb_debugging}\' אם זה עדיין כבוי, לא משנה באיזה סדר. לא צריך כבל.</string>
+    <string name="setup_step_usb_unknown">לבדוק שגם ההגדרה \'{usb_debugging}\' מופעלת. ההגדרה \'{wireless_debugging}\' כבר מופעלת. לא צריך כבל.</string>
+    <string name="setup_step_wireless_off">להפעיל גם את \'{wireless_debugging}\'. ההגדרה \'{usb_debugging}\' כבר מופעלת.</string>
+    <string name="setup_step_looks_on">אם נראה שאחד המתגים כבר מופעל, יש לכבות אותו פעם אחת ולהפעיל אותו שוב.</string>
+    <string name="setup_step_usb_goes_off">בטלפונים מסוימים ההגדרה \'{usb_debugging}\' נכבית בכל פעם שפותחים את המסך \'{developer_options}\'. אם חזרת לשם והיא שוב כבויה, צריך להפעיל אותה שוב.</string>
+    <string name="setup_step_allow_network">אם הטלפון שואל אם לאשר את הרשת הזו, יש לסמן \'%1$s\'.</string>
+
+    <!-- ===== Setup: Finish connecting ===== -->
+    <string name="setup_connect_title">נשאר רק להתחבר</string>
+    <string name="setup_connect_text">ההתאמה כבר בוצעה, ולא צריך לבצע אותה שוב. JemRec רק צריך להתחבר לטלפון הזה פעם אחת.</string>
+    <string name="setup_connect_step_stay">להישאר שם כמה שניות, עד ש-JemRec יתחבר, ואז לחזור לכאן.</string>
+    <string name="setup_connect_refused">ההגדרה \'{wireless_debugging}\' מופעלת, אבל JemRec לא מורשה להתחבר. זה מה שקורה כשההתאמה נמחקת. צריך לבצע התאמה מחדש, ושום דבר אחר לא יימחק.</string>
+    <string name="setup_connect_nothing_answers">שני המתגים מופעלים, אבל JemRec לא מוצא בטלפון הזה את החיבור של \'{wireless_debugging}\'.</string>
+    <string name="setup_connect_nothing_answers_usb_unknown">ההגדרה \'{wireless_debugging}\' מופעלת, אבל JemRec לא מוצא בטלפון הזה את החיבור שלה.</string>
+    <string name="setup_connect_unproved">שני המתגים מופעלים, ונמצא חיבור של \'{wireless_debugging}\', אבל JemRec לא הצליח לוודא שזה החיבור של הטלפון הזה.</string>
+    <string name="setup_connect_unproved_usb_unknown">ההגדרה \'{wireless_debugging}\' מופעלת, ונמצא חיבור שלה, אבל JemRec לא הצליח לוודא שזה החיבור של הטלפון הזה.</string>
+    <string name="setup_connect_off_and_on">בהגדרות הטלפון יש לכבות את ההגדרה \'{wireless_debugging}\' ולהפעיל אותה שוב. JemRec יתחבר בינתיים, ואז אפשר לחזור לכאן.</string>
+    <string name="setup_connect_off_and_on_usb_unknown">בהגדרות הטלפון יש לכבות את ההגדרה \'{wireless_debugging}\' ולהפעיל אותה שוב, ולבדוק שההגדרה \'{usb_debugging}\' מופעלת. JemRec יתחבר בינתיים, ואז אפשר לחזור לכאן.</string>
+    <string name="setup_connect_not_reached">שני המתגים מופעלים, אבל JemRec לא הצליח עכשיו להתחבר לטלפון הזה. יש ללחוץ על \'%1$s\'.</string>
+    <string name="setup_connect_not_reached_usb_unknown">ההגדרה \'{wireless_debugging}\' מופעלת, אבל JemRec לא הצליח עכשיו להתחבר לטלפון הזה. יש לבדוק שגם ההגדרה \'{usb_debugging}\' מופעלת, ואז ללחוץ על \'%1$s\'.</string>
+
+    <!-- ===== Setup: Almost done ===== -->
+    <string name="setup_finish_title">כמעט סיימנו</string>
+    <string name="setup_finish_text">ההתאמה בוצעה, ועכשיו JemRec מפעיל את המקליט. זה לוקח כמה שניות, ולא צריך לעשות שום דבר נוסף.</string>
+    <string name="setup_finish_failed">ההתאמה בוצעה, אבל המקליט לא הופעל: %1$s</string>
+    <string name="setup_finish_unknown">משהו השתבש</string>
+    <string name="setup_finish_lost_connection">החיבור של JemRec לטלפון הזה נותק (%1$s). יש לבדוק שההגדרה \'{wireless_debugging}\' עדיין מופעלת, ואז ללחוץ על \'%2$s\'.</string>
+
+    <!-- ===== Setup: the pairing notification ===== -->
+
+    <!-- The notification channel's name, in the phone's list of JemRec's notifications. -->
+    <string name="setup_pairing_channel">התאמה</string>
+    <string name="setup_pairing_notification_title">JemRec - התאמה</string>
+    <string name="setup_pairing_notification_short">יש לפתוח את חלון ההתאמה, ואז להקליד כאן את הקוד.</string>
+    <string name="setup_pairing_notification_text">בהגדרות הטלפון יש לפתוח את \'{wireless_debugging}\' וללחוץ על \'{pair_with_code}\'. אחר כך להחליק מלמעלה למטה כדי לפתוח את לוח ההתראות מעל החלון, ולהקליד כאן את שש הספרות - בלי לצאת מהחלון עם הקוד.</string>
+    <string name="setup_pairing_code_hint">קוד בן 6 ספרות</string>
+    <string name="setup_enter_code">הזנת הקוד</string>
+    <string name="setup_pairing_under_way">מבצע התאמה…</string>
+    <string name="setup_pairing_not_six_digits">צריך להקליד שש ספרות. כדאי לנסות שוב.</string>
+    <string name="setup_pairing_no_dialog">חלון ההתאמה לא נמצא. יש לפתוח אותו בהגדרות הטלפון, וללחוץ שוב על \'%1$s\'.</string>
+    <string name="setup_pairing_failed">ההתאמה נכשלה. יש לפתוח שוב את חלון ההתאמה כדי לקבל קוד חדש, ולנסות שוב.</string>
+    <string name="setup_pairing_timed_out">ההתאמה לא הסתיימה בזמן. יש לפתוח שוב את חלון ההתאמה כדי לקבל קוד חדש, ולנסות שוב.</string>
+    <string name="setup_pairing_connect_timed_out">ההתאמה בוצעה! אבל JemRec לא הצליח להתחבר בזמן. כדי לסיים, יש לפתוח את JemRec שוב, ושם יהיה כתוב איזה מתג להפעיל. לא צריך לבצע התאמה שוב.</string>
+    <string name="setup_pairing_finish_timed_out">ההתאמה בוצעה, אבל תהליך ההגדרה לא הסתיים בזמן. יש לפתוח את JemRec שוב, והתהליך יסתיים מעצמו. לא צריך לבצע התאמה שוב.</string>
+    <string name="setup_pairing_wrong">משהו השתבש: %1$s</string>
+    <string name="setup_pairing_starting_recorder">ההתאמה בוצעה. מפעיל את המקליט…</string>
+    <string name="setup_pairing_recorder_failed">ההתאמה בוצעה, אבל המקליט לא התחיל לפעול. יש לפתוח את JemRec שוב, ותהליך ההגדרה יסתיים מעצמו.</string>
+    <string name="setup_pairing_both_off">ההתאמה בוצעה! במסך \'{developer_options}\' יש להפעיל גם את \'{usb_debugging}\' וגם את \'{wireless_debugging}\', לא משנה באיזה סדר. JemRec יתחבר ברגע ששני המתגים יהיו מופעלים.</string>
+    <string name="setup_pairing_usb_off">ההתאמה בוצעה! ההגדרה \'{usb_debugging}\' נכבתה מעצמה, וצריך להפעיל אותה שוב (כמה שורות מעל \'{wireless_debugging}\'). בינתיים JemRec מתחבר…</string>
+    <string name="setup_pairing_wireless_off_usb_unknown">ההתאמה בוצעה! ההגדרה \'{wireless_debugging}\' כבויה. צריך להפעיל אותה שוב, ו-JemRec יתחבר מיד. יש לבדוק שגם ההגדרה \'{usb_debugging}\' מופעלת.</string>
+    <string name="setup_pairing_wireless_off">ההתאמה בוצעה! ההגדרה \'{wireless_debugging}\' נכבתה מעצמה, וצריך להפעיל אותה שוב. JemRec יתחבר מיד כשהיא תופעל.</string>
+    <string name="setup_pairing_connecting">ההתאמה בוצעה. מתחבר…</string>
+    <string name="setup_pairing_connecting_usb_unknown">ההתאמה בוצעה. מתחבר… אם זה נמשך הרבה זמן, כדאי לבדוק שגם ההגדרה \'{usb_debugging}\' מופעלת.</string>
+
+    <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
+    <string name="setup_log_check_notifications">אפשר להקליד את הקוד בהתראה של JemRec</string>
+    <string name="setup_log_recorder_started">המקליט התחיל לפעול</string>
+    <string name="setup_log_not_finished">תהליך ההגדרה לא הסתיים: %1$s</string>
+
+    <!-- ===== The recorder could not be started, and why. Alone at the foot of the screen, where JemRec makes its first letter a capital. ===== -->
+
+    <!-- "Start without Wi-Fi": the name of a setting of JemRec's. "Port": a network port. -->
+    <string name="phone_not_started_wifi">המקליט לא הופעל: צריך Wi-Fi לכמה שניות, או את הפורט של \'הפעלה בלי Wi-Fi\'</string>
+    <string name="phone_not_started_network">המקליט לא הופעל: Android עדיין לא אישר את \'{wireless_debugging}\' ברשת ה-Wi-Fi הזו</string>
+    <string name="phone_not_started_connect">המקליט לא הופעל: JemRec לא מצליח להתחבר דרך \'{wireless_debugging}\' - אולי ההתאמה נמחקה</string>
+    <string name="phone_not_started_other">המקליט לא הופעל: ההפעלה לא הצליחה ברשת הזו</string>
+    <string name="phone_not_started_off">המקליט לא הופעל: JemRec כבוי, או שתהליך ההגדרה שלו לא הסתיים</string>
+
+    <!-- ===== Notification: the recorder is down ===== -->
+    <string name="phone_down_title">JemRec לא מקליט שיחות</string>
+    <string name="phone_down_wifi">שיחות לא יוקלטו עד שהטלפון יתחבר ל-Wi-Fi לכמה שניות. כל רשת מתאימה, גם בלי אינטרנט. JemRec יחזור לפעול מעצמו.</string>
+    <string name="phone_down_network">Android עדיין לא אישר את \'{wireless_debugging}\' ברשת ה-Wi-Fi הזו, ו-JemRec צריך את זה לכמה שניות כדי להפעיל שוב את המקליט. יש ללחוץ על \'%1$s\', לסמן \'%2$s\' וללחוץ על \'%3$s\'.</string>
+    <string name="phone_down_allow_wifi">אישור הרשת הזו</string>
+    <string name="phone_down_connect">JemRec לא מצליח להתחבר דרך \'{wireless_debugging}\'. ייתכן שההתאמה נמחקה מהטלפון. התאמה מחדש לוקחת דקה.</string>
+    <string name="phone_down_other">JemRec לא הצליח להפעיל שוב את המקליט ברשת הזו. כדאי לפתוח את JemRec, או לנסות רשת Wi-Fi אחרת.</string>
+
+    <!-- ===== Notification: JemRec was switched off an hour ago ===== -->
+    <string name="phone_off_title">JemRec עדיין כבוי</string>
+    <string name="phone_off_turn_on">הפעלה</string>
+    <string name="phone_off_calls">שיחות לא מוקלטות.</string>
+    <string name="phone_off_answering">גם המשיבון כבוי.</string>
+    <string name="phone_off_needs_wifi">כדי להפעיל את JemRec צריך Wi-Fi.</string>
+
+    <!-- ===== Notification: the phone stopped JemRec, or held it back. After each text: setup_tap_below, then phone_startup_do_... ===== -->
+    <string name="phone_stopped_title">JemRec נעצר ברקע</string>
+    <string name="phone_stopped_text">הטלפון עצר את JemRec ברקע, ולכן ייתכן ששיחות לא יוקלטו.</string>
+    <string name="phone_held_back_title">הטלפון עיכב את JemRec ברקע</string>
+    <string name="phone_held_back_text">הטלפון עיכב את הפעלת המקליט של JemRec למשך %1$s דק׳ בערך, ולכן ייתכן ששיחה לא הוקלטה.</string>
+
+    <!-- ===== Battery: the phone's battery setting for JemRec is "Restricted". A card on home, and a notification. ===== -->
+    <string name="phone_battery_title">השימוש בסוללה: {restricted}</string>
+    <string name="phone_battery_ask_first_none">Android לא נותן לאפליקציה לפעול ברקע כשהגדרת השימוש שלה בסוללה היא \'{restricted}\'. אם המקליט נעצר, ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח, ובינתיים שיחות לא יוקלטו. חוץ מזה, JemRec לא יכול לשאול על שום שיחה, ולכן אף אחת לא מוקלטת.</string>
+    <string name="phone_battery_ask_first_some">Android לא נותן לאפליקציה לפעול ברקע כשהגדרת השימוש שלה בסוללה היא \'{restricted}\'. אם המקליט נעצר, ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח, ובינתיים שיחות לא יוקלטו. חוץ מזה, שיחות ש-JemRec לא יכול לשאול עליהן לא מוקלטות.</string>
+    <string name="phone_battery_every_call">Android לא נותן לאפליקציה לפעול ברקע כשהגדרת השימוש שלה בסוללה היא \'{restricted}\'. אם המקליט נעצר, ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח, ובינתיים שיחות לא יוקלטו. חוץ מזה, כל שיחה נשמרת רק כשפותחים את JemRec.</string>
+    <string name="phone_battery_some_calls">Android לא נותן לאפליקציה לפעול ברקע כשהגדרת השימוש שלה בסוללה היא \'{restricted}\'. אם המקליט נעצר, ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח, ובינתיים שיחות לא יוקלטו. חוץ מזה, חלק מהשיחות נשמרות רק כשפותחים את JemRec.</string>
+    <string name="phone_battery_no_calls">Android לא נותן לאפליקציה לפעול ברקע כשהגדרת השימוש שלה בסוללה היא \'{restricted}\'. אם המקליט נעצר, ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח.</string>
+    <string name="phone_battery_do">יש לאשר ל-JemRec לפעול ברקע, בדף הסוללה של המסך \'{app_info}\'.</string>
+    <string name="phone_battery_open">פתיחת {app_info}</string>
+
+    <!-- ===== USB: what the phone does with a USB cable stops the recorder at every lock. A card on home, and a notification. ===== -->
+    <string name="phone_usb_title">נעילת הטלפון עוצרת את המקליט</string>
+    <string name="phone_usb_set">בחירת \'{no_data_transfer}\'</string>
+    <string name="phone_usb_text">ההגדרה \'{default_usb}\' במסך \'{developer_options}\' היא עכשיו: %1$s. כשיש לטלפון נעילת מסך, Android מחליף את מצב ה-USB בכל נעילה ובכל ביטול נעילה, וכל החלפה כזו עוצרת את המקליט של JemRec. ייתכן שהוא לא יחזור לפעול עד ש-JemRec ייפתח. שיחות בזמן שהטלפון נעול אולי לא יוקלטו, ונעילה באמצע שיחה קוטעת את ההקלטה. עם \'{no_data_transfer}\', מחשב רק יטען את הטלפון, עד שבוחרים \'{file_transfer}\' בהתראת ה-USB.</string>
+    <string name="phone_usb_by_hand">כדי לשנות את זה ידנית: במסך \'{developer_options}\', בהגדרה \'{default_usb}\', לבחור \'{no_data_transfer}\'.</string>
+    <string name="phone_usb_short">ההגדרה \'{default_usb}\' היא: %1$s. שיחות בזמן שהטלפון נעול אולי לא יוקלטו.</string>
+    <string name="phone_usb_mode_other">מצב של העברת נתונים</string>
+    <string name="phone_usb_setting">משנה את \'{default_usb}\' לאפשרות \'{no_data_transfer}\'</string>
+    <string name="phone_usb_already">ההגדרה \'{default_usb}\' היא כבר \'{no_data_transfer}\'</string>
+    <string name="phone_usb_busy">אי אפשר בזמן שיחה או בזמן שמירת הקלטה: כדאי לנסות שוב עוד רגע</string>
+    <string name="phone_usb_not_changed">JemRec לא הצליח לשנות את זה: אפשר לשנות במסך \'{developer_options}\', בהגדרה \'{default_usb}\'</string>
+    <string name="phone_usb_no_answer">המקליט של JemRec לא הגיב: כדאי לנסות שוב עוד רגע</string>
+
+    <!-- ===== Android would not give JemRec a permission. After "...did not work:" in setup_finish_failed: one of the first two, then one of the other four. ===== -->
+    <string name="phone_grant_refused">Android לא נתן ל-JemRec לשנות את ההגדרות של ניפוי הבאגים.</string>
+    <string name="phone_grant_not_given">JemRec לא קיבל מ-Android הרשאה לשנות את ההגדרות של ניפוי הבאגים, והסיבה לא ידועה.</string>
+    <string name="phone_grant_one_more_switch">בטלפון הזה צריך להפעיל קודם עוד מתג אחד. במסך \'{developer_options}\' יש להפעיל את \'%1$s\', בסוף הקטע של האפליקציות (בטלפונים ישנים יותר: \'%2$s\'. אם כתוב שם רק \'%3$s\', צריך דווקא לכבות אותו). המתג לא מופיע? יש להעביר את שפת הטלפון לאנגלית, להפעיל אותו, ואז להחזיר את השפה. אחר כך יש ללחוץ על \'%4$s\', ולהשאיר את המתג כך.</string>
+    <string name="phone_grant_restart">המתג של ההרשאה הזו במסך \'{developer_options}\' כבר במצב הנכון. עכשיו נשאר להפעיל מחדש את הטלפון, לפתוח את JemRec כשיש Wi-Fi וללחוץ על \'%1$s\'.</string>
+    <string name="phone_grant_xiaomi">יש להפעיל את \'%1$s\' במסך \'{developer_options}\', ואז ללחוץ על \'%2$s\'.</string>
+    <string name="phone_grant_any_phone">בטלפונים מסוימים יש מתג להרשאה הזו במסך \'{developer_options}\': \'%1$s\' או \'%2$s\' בטלפונים של OPPO, של OnePlus ושל realme, ובטלפונים של Xiaomi: \'%3$s\'. יש להפעיל את המתג שקיים בטלפון הזה, ואז ללחוץ על \'%4$s\'.</string>
+
+    <!-- ===== What to do on the phone maker's screen that lets apps start and run by themselves. A step in setup, and the end of a notification. ===== -->
+
+    <!-- Older Huawei phones, whose screen is called Protected apps. -->
+    <string name="phone_startup_do_protected">שם צריך למצוא את JemRec ולהפעיל את המתג שלו, כדי שהאפליקציה תהיה מוגנת.</string>
+    <string name="phone_startup_do_manually">שם צריך למצוא את JemRec, להעביר אותו למצב \'%1$s\' ולהשאיר את כל המתגים שלו מופעלים.</string>
+    <string name="phone_startup_do_switch">שם צריך למצוא את JemRec ולהפעיל את המתג שלו.</string>
+    <string name="phone_startup_do_never_sleeping">שם צריך לפתוח את \'%1$s\', אחר כך את \'%2$s\', ולהוסיף את JemRec.</string>
+    <string name="phone_startup_do_any">שם צריך למצוא את JemRec ולאשר לו להתחיל מעצמו ולפעול ברקע.</string>
+    <string name="phone_startup_screen">הגדרות הפעלה אוטומטית</string>
+
+    <!-- ===== Phone makers' own menus. Each should read as that maker's phone has it in this language. ===== -->
+
+    <!-- Honor and Huawei: the screen where an app may start by itself. -->
+    <string name="phone_menu_app_launch">הפעלת יישום</string>
+    <string name="phone_menu_manage_manually">נהל באופן ידני</string>
+    <string name="phone_menu_system_updates">מערכת ועדכונים</string>
+    <string name="phone_menu_autostart">הפעלה אוטומטית ברקע</string>
+    <string name="phone_menu_additional_xiaomi">הגדרות נוספות</string>
+    <string name="phone_menu_usb_debugging_security">ניפוי שגיאות USB (הגדרות אבטחה)</string>
+    <string name="phone_menu_os_version">גרסת מערכת הפעלה</string>
+    <string name="phone_menu_startup_manager">מנהל אתחול (Startup manager)</string>
+    <string name="phone_menu_system_updates_oppo">מערכת ועדכון (System &amp; update)</string>
+    <string name="phone_menu_additional_oppo">הגדרות נוספות</string>
+    <string name="phone_menu_system_optimization">השבתת אופטימיזציית המערכת (Disable system optimization)</string>
+    <string name="phone_menu_disable_monitoring">השבתת ניטור הרשאות (Disable permission monitoring)</string>
+    <string name="phone_menu_monitoring">ניטור הרשאות (Permission monitoring)</string>
+    <string name="phone_menu_version">גרסה</string>
+    <string name="phone_menu_background_startup">Background start-up</string>
+    <string name="phone_menu_battery">סוללה</string>
+    <string name="phone_menu_background_limits">מגבלות שימוש ברקע</string>
+    <string name="phone_menu_never_sleeping">לעולם אין להפעיל אפליקציות שינה אוטומטית</string>
+    <string name="phone_menu_software_information">פרטי תוכנה</string>
+
+    <!-- ===== Buttons and rows of Android's own questions and pages. Each should read as Android has it in this language. ===== -->
+
+    <!-- The button in Android's question about a permission. -->
+    <string name="phone_menu_allow">יש אישור</string>
+    <string name="phone_menu_allow_network">אישור</string>
+    <string name="phone_menu_allow_folder">כן, זה בסדר</string>
+    <string name="phone_menu_always_allow">לאשר תמיד</string>
+    <string name="phone_menu_always_allow_network">לאשר תמיד ברשת הזו</string>
+    <string name="phone_menu_use_folder">שימוש בתיקייה הזו</string>
+</resources>

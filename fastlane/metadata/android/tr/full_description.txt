@@ -8,7 +8,7 @@ ADB ile başlatılan shell yetkili kaydedici aramaları dosyaya yazar; iki uç d
 
 <b>Dinleyin, bulun, saklayın.</b> Kayıt ses dalgasıyla oynatılır, iki kulakta da iki taraf duyulur; kulağa tutunca ses ahizeden gelir, ekran kapansa da sürer. “Aramalar” sekmesi her aramanın kaydını, yoksa nedenini gösterir; iki listede de arama kutusu var. Silinenler 30 gün bekler. Otomatik silme (başta kapalı) eski ve kısa kayıtları siler, sakladıklarınızı asla. Kimlerin kaydedileceğini ve dosya adını seçin: kişi, numara veya Honor Telefon uygulamasının oynatacağı ad. Ayarlar yeni telefona dosyayla geçer.
 
-<b>Üç tema:</b> Memo; cep tipi kayıt cihazı Deck; ses düzenleyici Multitrack; hepsi açık veya koyu. On iki dilde.
+<b>Üç tema:</b> Memo; cep tipi kayıt cihazı Deck; ses düzenleyici Multitrack; hepsi açık veya koyu. On üç dilde.
 
 <b>Telesekreter</b> başta kapalıdır. Yanıtlamadığınız telefon aramalarını yanıtlar (isterseniz tanımadıklarınızı hemen), hariç tuttuklarınızı yanıtlamaz. Mikrofon kapalıyken karşılamanızı veya bir ses dosyasını dinletir, mesajı saklar; arama cevapsız görünür. Acil durum aramasından sonra bir gün duraklar. Deneysel: sizde çalışıp çalışmadığını test araması gösterir.
 

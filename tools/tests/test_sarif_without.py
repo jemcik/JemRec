@@ -79,6 +79,53 @@ class WithoutCompilerMade(unittest.TestCase):
         self.assertEqual(out["runs"][0]["results"], [none, empty, odd, tail])
 
 
+class WithoutOutOfPlace(unittest.TestCase):
+    """Two queries in the code they cannot judge: spacing in Kotlin, null
+    checks in the recorder that NullAway asks for. Elsewhere they stay."""
+    SPACING = "java/whitespace-contradicts-precedence"
+    NULL_CHECK = "java/useless-null-check"
+    KOTLIN = "app/src/main/java/com/jemcik/jemrec/system/UsbDefault.kt"
+    RECORDER = "shellserver/src/com/jemcik/jemrec/shell/Calls.java"
+
+    def left(self, *results):
+        out, gone = sw.without_out_of_place(sarif(*results))
+        return out["runs"][0]["results"], gone
+
+    def test_they_go_where_they_are_wrong(self):
+        # Alerts 175, 176 and 172.
+        kept, gone = self.left(result(self.SPACING, self.KOTLIN), result(self.SPACING, self.KOTLIN),
+                               result(self.NULL_CHECK, self.RECORDER))
+        self.assertEqual(kept, [])
+        self.assertEqual(gone, {self.SPACING: 2, self.NULL_CHECK: 1})
+
+    def test_kotlin_is_kotlin_in_any_folder_and_a_dotted_path_the_same_path(self):
+        kept, gone = self.left(result(self.SPACING, "probes/src/A.kt"), result(self.NULL_CHECK, "./" + self.RECORDER))
+        self.assertEqual(kept, [])
+        self.assertEqual(sum(gone.values()), 2)
+
+    def test_they_stay_everywhere_else(self):
+        stay = [result(self.SPACING, self.RECORDER), result(self.NULL_CHECK, self.KOTLIN),
+                # scrcpy's file in the recorder: NullAway does not read it.
+                result(self.NULL_CHECK, "shellserver/src/com/genymobile/scrcpy/util/IO.java"),
+                # Nor any other folder that only begins or ends like its own.
+                result(self.NULL_CHECK, "shellserver/src/com/jemcik/jemrec/Other.java"),
+                result(self.NULL_CHECK, "shellserver/src/com/jemcik/jemrec/shellother/A.java"),
+                result(self.NULL_CHECK, "shellserver/tests/com/jemcik/jemrec/shell/CallsTest.java"),
+                result(self.SPACING, "app/build.gradle.kts"),
+                result(self.SPACING, "app/src/main/java/A.kt.java")]
+        kept, gone = self.left(*stay)
+        self.assertEqual(kept, stay)
+        self.assertEqual(sum(gone.values()), 0)
+
+    def test_other_queries_stay_in_those_files(self):
+        stay = [result("java/log-injection", self.KOTLIN), result("java/toctou-race-condition", self.RECORDER)]
+        self.assertEqual(self.left(*stay)[0], stay)
+
+    def test_a_result_it_cannot_place_is_kept(self):
+        stay = [{"ruleId": self.SPACING, "message": {"text": "no location"}}, {"message": {"text": "no rule"}}]
+        self.assertEqual(self.left(*stay)[0], stay)
+
+
 class Without(unittest.TestCase):
     def test_the_folders_results_go_and_the_apps_stay(self):
         app = result("java/insecure-trustmanager", "app/src/main/java/com/jemcik/jemrec/adb/AdbTransport.kt")
@@ -104,8 +151,9 @@ class Without(unittest.TestCase):
         runs = {"version": "2.1.0", "runs": [{"results": None}, {"tool": {}}]}
         out, gone = sw.without(runs, sw.folders_of(["libadb"]))
         out, made = sw.without_compiler_made(out)
+        out, wrong = sw.without_out_of_place(out)
         self.assertEqual(out["runs"], [{"results": None}, {"tool": {}}])
-        self.assertEqual(sum(gone.values()) + sum(made.values()), 0)
+        self.assertEqual(sum(gone.values()) + sum(made.values()) + sum(wrong.values()), 0)
 
     def test_a_dotted_path_is_read_as_the_same_path(self):
         out, gone = sw.without(sarif(result("r", "./libadb/A.java")), sw.folders_of(["libadb"]))
@@ -120,7 +168,8 @@ class Main(unittest.TestCase):
             with open(path, "w") as f:
                 json.dump(sarif(result("a", "app/A.kt"), result("b", "libadb/B.java"),
                                 unread("Variable 'Unknown tmp0_other_with_cast' is never read."),
-                                unread("Variable 'int plantA' is never read.")), f)
+                                unread("Variable 'int plantA' is never read."),
+                                result("java/whitespace-contradicts-precedence", "app/A.kt")), f)
             said = io.StringIO()
             with contextlib.redirect_stdout(said):
                 self.assertEqual(sw.main(["sarif_without.py", folder, "libadb/"]), 0)
@@ -131,6 +180,8 @@ class Main(unittest.TestCase):
             self.assertIn("java.sarif: 1 result(s) in libadb/ taken out (b 1)", said.getvalue())
             self.assertIn("java.sarif: 1 result(s) about the Kotlin compiler's own variables taken out "
                           "(java/local-variable-is-never-read 1)", said.getvalue())
+            self.assertIn("java.sarif: 1 result(s) of queries that cannot judge the file taken out "
+                          "(java/whitespace-contradicts-precedence 1)", said.getvalue())
 
     def test_none_said_as_none(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -140,6 +191,7 @@ class Main(unittest.TestCase):
             with contextlib.redirect_stdout(said):
                 self.assertEqual(sw.main(["sarif_without.py", folder, "libadb/"]), 0)
             self.assertIn("compiler's own variables taken out (none)", said.getvalue())
+            self.assertIn("cannot judge the file taken out (none)", said.getvalue())
 
     def test_too_few_arguments_say_the_usage(self):
         said = io.StringIO()

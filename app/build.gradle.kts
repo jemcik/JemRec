@@ -147,12 +147,13 @@ android {
     // Polish, then Ukrainian showed the test app in English for one library
     // word in Polish (12 and 17 AVDs, 2026-12-23). A new language goes here,
     // and into a values folder of its own (docs/DEVELOPMENT.md). Indonesian's
-    // is "in", the code of before 1989, which is the one Android looks for.
+    // is "in" and Hebrew's "iw", the codes of before 1989, which are the ones
+    // Android looks for.
     // generateLocaleConfig writes the list Android 13 and later offer on
     // JemRec's own language page, from those folders.
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "uk", "es", "it", "ja", "pt-rBR", "zh-rCN", "tr", "de", "fr", "hi", "in")
+        localeFilters += listOf("en", "uk", "es", "it", "ja", "pt-rBR", "zh-rCN", "tr", "de", "fr", "hi", "in", "iw")
     }
 
     // Lint as a gate, not noise. Until 0.21 it ran on every build with its

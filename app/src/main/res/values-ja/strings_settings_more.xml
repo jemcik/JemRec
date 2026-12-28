@@ -47,12 +47,13 @@
     <string name="file_cancel">キャンセル</string>
     <string name="file_import_yes">読み込む</string>
     <string name="file_done">完了</string>
+    <string name="file_change">%1$s → %2$s</string>
 
     <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
     <string name="file_automatic">自動録音</string>
     <string name="file_phone_calls">通常の電話を録音</string>
     <string name="file_answer_after">留守番電話：応答までの時間</string>
-    <string name="file_answer_dnd">留守番電話：「{do_not_disturb}」のとき</string>
+    <string name="file_answer_dnd">留守番電話：「{do_not_disturb}」がオンのとき</string>
     <string name="file_answer_strangers">留守番電話：連絡先にない番号</string>
     <string name="file_answer_longest">留守番電話：伝言の最長時間</string>
     <string name="file_answer_beep">留守番電話：応答メッセージの後に発信音</string>

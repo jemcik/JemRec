@@ -573,7 +573,7 @@ private fun SearchField(query: String, open: Boolean, onQuery: (String) -> Unit,
             .focusRequester(focus),
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
-        ),
+        ).asTyped(),
         lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         interactionSource = searchInteraction,

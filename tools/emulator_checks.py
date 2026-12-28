@@ -191,6 +191,10 @@ through the real app and daemon, checking what each one leaves behind:
               screens in the language of now (1.25); then home's header in
               each other language, by a phone that gets it (1.26); from 13
               JemRec's own language, on 12 the phone's
+  right-to-left  JemRec in Hebrew: Settings' button on the left, a caller's
+              number whole in the notification after a call, and a tap three
+              quarters along the waveform from its left end plays from three
+              quarters of the call (1.28)
   recently-deleted  a recording deleted is brought back by Restore all in
               Recently deleted; deleted again, Delete all for good removes
               it, from Android's own trash as well, its file with it
@@ -472,6 +476,9 @@ STRANGER_OUT = "5551234"  # dialled; no contact
 # call to it there made it a number the user had called (16, 2026-12-19).
 NEVER_CALLED = "5557766"
 CALLER_ID = ("3034997111", "NIST Radio Station WWV")  # issue #30's call
+# Rings in for right_to_left alone: with its plus, which Hebrew's own order put
+# at the other end. A number of digits and nothing else reads right without help.
+WITH_A_PLUS = "+447700900461"
 # A contact, made here as "TestNumbered": a number Android takes for a valid US
 # one (libphonenumber's own example), so it can be given its +1.
 NUMBERED = ("2015550123", "TestNumbered")
@@ -863,6 +870,21 @@ def reach():
             serial = away
             return True
     return False
+
+
+def wait_on_door(predicate, timeout, what, step=0.5):
+    """wait_for adbd on a number only the door reaches (follow_port). Such a
+    wait asks again in silence, so its error had its own words alone: with
+    no way to the emulator left, it says that too, in the words DATA_NEEDED
+    looks for - only then is the radio's last answer read for a refusal.
+    start_without_wifi failed without them on the Android 12 AVD,
+    2026-12-28, mobile data refused, and the fault was not named."""
+    try:
+        return wait_for(predicate, timeout, what, step)
+    except TimeoutError as e:
+        if not reach():
+            raise TimeoutError(f"{what}: no adb to the emulator, by either way") from e
+        raise
 
 
 def connect_app():
@@ -6015,12 +6037,12 @@ def channel_names():
 # A phone's languages, and the folder JemRec's text for them is in: the first
 # one's own, or the one Android takes for a region JemRec has no text of its
 # own for. Taiwan's Chinese is in other characters and Polish is none of
-# JemRec's: the phone's next language, or English. Indonesian is "id", and its
-# folder has the code Android still looks for. No two neighbours in the same
-# one, or the second would pass on the first's screen.
+# JemRec's: the phone's next language, or English. Indonesian is "id" and Hebrew
+# "he", and their folders have the codes Android still looks for. No two
+# neighbours in the same one, or the second would pass on the first's screen.
 PHONES_IN = (("es-MX", "values-es"), ("pt-PT", "values-pt-rBR"), ("it-IT", "values-it"),
              ("tr-TR", "values-tr"), ("de-AT", "values-de"), ("fr-CA", "values-fr"),
-             ("hi-IN", "values-hi"), ("id-ID", "values-in"),
+             ("hi-IN", "values-hi"), ("id-ID", "values-in"), ("he-IL", "values-iw"),
              ("ja-JP", "values-ja"), ("zh-SG", "values-zh-rCN"), ("zh-TW", "values"),
              ("zh-TW,ja-JP", "values-ja"), ("pl-PL,es-ES", "values-es"))
 
@@ -6113,6 +6135,85 @@ def language():
         quietly(set_language, "")
         sh(f"am force-stop {PKG}")
     return f"{saved_as}; its notification, the channels and the screens in Ukrainian, home in every other language, then English again from no process"
+
+
+# Unicode's marks that keep a name, a number or a time whole in a line of
+# Hebrew (text/ReadingOrder.kt), and nothing anybody sees.
+ORDER_MARKS = re.compile("[\u200e\u200f\u2066-\u2069]")
+
+
+def right_to_left():
+    """JemRec in Hebrew, its screens mirrored and what runs with time not:
+    Settings' button is on the left, the notification after a call names the
+    caller's number with the mark that keeps it whole - without it Android
+    showed "+44 7700" as "7700 44+" - and a tap three quarters along
+    the waveform from its left end goes to three quarters of the call. Mirrored
+    with the rest, it went to one quarter. What the letters look like is the
+    screen tests' to say (DrawnOrder)."""
+    def text(name):
+        return app_words("values-iw", name)
+
+    def node(label):
+        return next((n for n in re.findall(r"<node [^>]*>", ui()) if text(label) in labels(n)), None)
+
+    try:
+        set_language("he-IL")
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        ready = text("header_say_auto")
+        wait_for(lambda: header_says(ready), 20, "home's header in Hebrew")
+        width = int(re.findall(r"(\d+)x\d+", sh("wm size"))[-1])
+        gear = wait_for(lambda: node("home_open_settings"), 15, "Settings' button")
+        assert bounds(gear)[2] <= width / 2, f"Settings' button is at {bounds(gear)} of {width}"
+        past_recent_end()
+        sh("logcat -c")
+        ring_in(WITH_A_PLUS, ring_s=2, talk_s=16)
+        saved_as = exact("_in_")
+        _, seconds, name = saved()
+
+        def titled():
+            # JemRec's own alone: the phone app's for the call has the number too.
+            shade = sh("dumpsys notification --noredact").split("NotificationRecord(")
+            titles = [re.search(r"android\.title=String \((.*)\)", n) for n in shade if f" pkg={PKG} " in n.split("\n")[0]]
+            return next((t.group(1) for t in titles if t and WITH_A_PLUS[1:] in digits(t.group(1))), None)
+        title = wait_for(titled, 20, "the notification after the call, with the caller's number")
+        assert title.startswith("\u200e+"), f"the number has no mark before it: {title!r}"
+
+        # Its row, read without the marks as the other checks read one.
+        sh(f"am start -W -n {PKG}/.MainActivity")
+
+        def played():
+            row = recording_row(WITH_A_PLUS[1:], name, seconds, ORDER_MARKS.sub("", ui()))
+            if row is None:
+                return False
+            x1, y1, x2, y2 = bounds(row)
+            sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+            # A tap can be lost as the list settles (play_row).
+            try:
+                return wait_for(lambda: session_is("PLAYING"), 4, "the recording to play")
+            except TimeoutError:
+                return False
+        wait_for(played, 30, "the recording to play at a tap on its row")
+        sh("input keyevent KEYCODE_MEDIA_PAUSE")
+        wait_for(lambda: session_is("PAUSED"), 10, "it to pause")
+        x1, y1, x2, y2 = bounds(wait_for(lambda: node("row_position"), 15, "the waveform"))
+        wanted = seconds * 750
+
+        def position():
+            now = session()
+            return now[1] if now else None
+        before = wait_for(session, 10, "the player's position")[1]
+        assert before < wanted - 3000, f"at {before / 1000:.1f} s before the tap already"
+        sh(f"input tap {x1 + (x2 - x1) * 3 // 4} {(y1 + y2) // 2}")
+        wait_for(lambda: (at := position()) is not None and abs(at - wanted) < 1500, 10,
+                 f"a tap three quarters along to go to {wanted / 1000:.1f} s of {seconds:.1f}")
+        at = wait_for(session, 10, "the player's position")[1] / 1000
+    finally:
+        quietly(end_any_call)
+        quietly(set_language, "")
+        sh(f"am force-stop {PKG}")
+    return f"{saved_as}; Settings on the left, {ORDER_MARKS.sub('', title)} whole, three quarters along at {at:.1f} s of {seconds:.1f}"
 
 
 def process_death():
@@ -12090,7 +12191,7 @@ def start_without_wifi():
                 # adbd restarts for it, onto JemRec's number: adb follows.
                 return wait_for(lambda: adb_ready() and port() == str(own), 30, "")
 
-            wait_for(lambda: _quietly(opened), 90, "adbd's classic door on JemRec's number", step=0)
+            wait_on_door(lambda: _quietly(opened), 90, "adbd's classic door on JemRec's number", step=0)
             wait_for(recorder_answers, 60, "the recorder back after adbd's restart")
             # Not adbd's own answer, which its restart can cut off (on the Honor
             # and the 17 AVD, 2026-10-28): the property read back after it.
@@ -12352,7 +12453,7 @@ def port_number_own():
             diag_cut_off("check")
             return wait_for(lambda: adb_ready() and port() == str(own), 30, "")
 
-        wait_for(lambda: _quietly(opened), 90, "adbd on JemRec's own number", step=0)
+        wait_on_door(lambda: _quietly(opened), 90, "adbd on JemRec's own number", step=0)
         wait_for(recorder_answers, 60, "the recorder back after adbd's restart")
         assert f"revive: port {own} opened" in revive_since(log_before), "the app never opened its port"
 
@@ -12413,7 +12514,7 @@ def port_other_used():
     follow_port(other, own)
     try:
         adb("tcpip", str(other), timeout=30)
-        wait_for(lambda: adb_ready() and port() == str(other), 60, f"the port set by adb tcpip {other}")
+        wait_on_door(lambda: adb_ready() and port() == str(other), 60, f"the port set by adb tcpip {other}")
         # No cable on an emulator to have the recorder looked at after adbd's
         # restart (CableWatch, on a phone): revives asked for.
         _revived_until_up("the recorder back after adbd's restart")
@@ -12963,7 +13064,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           answer_after_emergency, answer_takeover_ask_first, phone_calls_off, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file, language,
+          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file, language, right_to_left,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -13069,11 +13170,11 @@ TAGS = {
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
              "killed_mid_save", "reinstall",
              "early_end", "power_cut"),
-    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "language", "notifications_off", "newest_version",
+    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
-    # What only the language check reads, or reads of a file whose own tags are
+    # What only the two language checks read, or read of a file whose own tags are
     # another's: the text, the notifications said again in another language.
-    "language": ("language",),
+    "language": ("language", "right_to_left"),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -13120,7 +13221,7 @@ VERSIONED = {
     # files' until 15 (BlockCodec.untrimmed, PlainSound).
     "greeting_file": (33, 35),
     # JemRec's own language from 13, the phone's on 12 (its own read).
-    "language": (33,),
+    "language": (33,), "right_to_left": (33,),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a
@@ -14973,7 +15074,7 @@ def data_connected(registry):
 
 # The numbers the checks ring in from: what a call the modem kept as it was
 # answered is from (ring_in's callers).
-RINGS_IN = (STRANGER_IN, CONTACT)
+RINGS_IN = (STRANGER_IN, CONTACT, WITH_A_PLUS)
 
 
 def cancel_rings_in():

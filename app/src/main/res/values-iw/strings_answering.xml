@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Lengths of time, used on their own ("20 seconds" as a choice) and at the start of a line ("6 seconds. Tap to play it"). A greeting can be 1 second long, so a translation needs its right form for 1 (the English "1 seconds" is as it was before the move). -->
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$s שנייה</item>
+        <item quantity="two">%1$s שניות</item>
+        <item quantity="other">%1$s שניות</item>
+    </plurals>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$s דקה</item>
+        <item quantity="two">%1$s דקות</item>
+        <item quantity="other">%1$s דקות</item>
+    </plurals>
+    <string name="answer_take_time">%1$s שנ׳</string>
+    <string name="answer_day_and_time">%1$s בשעה %2$s</string>
+
+    <!-- The switch at the top of the answering machine's screen, and the line under it. -->
+    <string name="answer_title">משיבון</string>
+    <string name="answer_off">כבוי</string>
+    <string name="answer_on_paused">מושהה אחרי שיחת חירום, עד %1$s</string>
+    <plurals name="answer_on_strangers">
+        <item quantity="one">למי שלא באנשי הקשר עונה מיד, ולשאר אחרי %1$s שנייה</item>
+        <item quantity="two">למי שלא באנשי הקשר עונה מיד, ולשאר אחרי %1$s שניות</item>
+        <item quantity="other">למי שלא באנשי הקשר עונה מיד, ולשאר אחרי %1$s שניות</item>
+    </plurals>
+    <plurals name="answer_on_after">
+        <item quantity="one">עונה לשיחות טלפון שלא ענית להן, אחרי %1$s שנייה</item>
+        <item quantity="two">עונה לשיחות טלפון שלא ענית להן, אחרי %1$s שניות</item>
+        <item quantity="other">עונה לשיחות טלפון שלא ענית להן, אחרי %1$s שניות</item>
+    </plurals>
+    <string name="answer_blocked_run_checks">קודם צריך להריץ את הבדיקות שבהמשך המסך</string>
+    <string name="answer_blocked_checks_failed">הטלפון הזה לא עבר את הבדיקות שבהמשך המסך</string>
+    <string name="answer_blocked_call_tracking">צריך להפעיל \'מעקב שיחות מדויק\' בהגדרות</string>
+    <string name="answer_blocked_no_greeting">קודם צריך להוסיף הודעת פתיחה</string>
+
+    <!-- A row while the machine is paused after the user called an emergency number, so that a call back rings. A tap ends the pause early. -->
+    <string name="answer_resume_row_title">החזרת המשיבון לפעולה</string>
+    <string name="answer_resume_row_text">אחרי חיוג למספר חירום המשיבון מושהה ליממה</string>
+    <string name="answer_resume_title">להחזיר את המשיבון לפעולה?</string>
+    <string name="answer_resume_text">התקשרת למספר חירום. אם יחזרו אליך משם ולא תהיה לך אפשרות לענות מיד, המשיבון יענה להם עם הודעת הפתיחה שלך, במקום שהטלפון ימשיך לצלצל.</string>
+    <string name="answer_resume_ends">ההשהיה תסתיים מעצמה בתאריך %1$s.</string>
+    <string name="answer_resume_yes">החזרה לפעולה</string>
+    <string name="answer_resume_no">להשאיר מושהה</string>
+
+    <!-- The settings under "When it answers". -->
+    <string name="answer_when_heading">מתי המשיבון עונה</string>
+    <string name="answer_when_note">למי המשיבון עונה? את זה קובעת ההגדרה \'את מי להקליט\' במסך \'הגדרות\'.</string>
+    <string name="answer_delay_title">מענה אחרי</string>
+    <string name="answer_delay_too_late">%1$s - התא הקולי של חברת הסלולר עונה קודם, אחרי %2$s שניות</string>
+    <string name="answer_delay_text">כמה זמן הטלפון מצלצל לפני ש-JemRec עונה. אם יש לך תא קולי של חברת הסלולר, הוא צריך לענות מאוחר יותר.</string>
+    <string name="answer_dnd_title">כשמצב \'{do_not_disturb}\' פועל</string>
+    <string name="answer_dnd_text">לשיחות שמושתקות במצב \'{do_not_disturb}\'. שיחות שהמצב הזה לא משתיק מצלצלות כרגיל.</string>
+    <string name="answer_dnd_text_strangers">למי שלא באנשי הקשר המשיבון עונה מיד בכל מקרה.</string>
+    <string name="answer_dnd_two_rings">אחרי 2 צלצולים</string>
+    <string name="answer_dnd_two_rings_choice">אחרי 2 צלצולים (בערך %1$s שניות)</string>
+    <string name="answer_same_delay">כמו בשאר השיחות</string>
+    <string name="answer_at_once">מיד</string>
+    <string name="answer_strangers_title">מספרים שלא באנשי הקשר</string>
+    <string name="answer_strangers_text">גם מספרים חסויים. אם נבחר \'מיד\', ייתכן שהטלפון עדיין יצלצל לרגע. מספרים שכבר התקשרת אליהם מצלצלים כרגיל. גם בשיחות ספאם תושמע הודעת הפתיחה שלך.</string>
+    <string name="answer_strangers_left_out">המשיבון לא עונה להם, לפי ההגדרה \'את מי להקליט\'</string>
+    <string name="answer_strangers_needs">צריך לאשר גישה ליומן השיחות ולאנשי הקשר. עד אז, כמו בשאר השיחות.</string>
+    <string name="answer_strangers_needs_nobody">צריך לאשר גישה ליומן השיחות ולאנשי הקשר. עד אז המשיבון לא יענה להם.</string>
+    <string name="answer_strangers_left_out_text">כרגע המשיבון לא עונה להם, לפי ההגדרה \'את מי להקליט\'.</string>
+    <string name="answer_strangers_needs_text">צריך לאשר גישה ליומן השיחות ולאנשי הקשר, כדי לדעת מי מתקשר. עד אז הטלפון יצלצל לפני המענה כמו בשאר השיחות.</string>
+    <string name="answer_strangers_needs_nobody_text">צריך לאשר גישה ליומן השיחות ולאנשי הקשר, כדי לדעת מי מתקשר. עד אז המשיבון לא יענה לאף אחד.</string>
+    <string name="answer_strangers_allow">אישור הגישה</string>
+    <string name="answer_sim_title">כרטיס ה-SIM למענה</string>
+    <string name="answer_sim_both">שני כרטיסי ה-SIM</string>
+    <string name="answer_sim_unnamed">כרטיס SIM</string>
+    <string name="answer_longest_title">אורך הודעה מרבי</string>
+    <string name="answer_longest_value">%1$s, ואז המשיבון מנתק</string>
+    <string name="answer_longest_value_no_limit">בלי הגבלה - המשיבון מנתק אחרי %1$s שניות של שקט</string>
+    <string name="answer_longest_text_beep">כמה זמן אפשר לדבר אחרי הצפצוף, לפני ש-JemRec מנתק ושומר את ההודעה.</string>
+    <string name="answer_longest_text_greeting">כמה זמן אפשר לדבר אחרי הודעת הפתיחה, לפני ש-JemRec מנתק ושומר את ההודעה.</string>
+    <string name="answer_longest_text_no_limit">כשנבחר \'בלי הגבלה\', המשיבון מחכה עד שמי שהתקשר ינתק או יפסיק לדבר.</string>
+    <string name="answer_no_limit">בלי הגבלה</string>
+    <string name="answer_no_limit_title">לקבל הודעות בלי הגבלת אורך?</string>
+    <string name="answer_no_limit_text">ההודעה נמשכת עד שמי שהתקשר מנתק, או עד שיש %1$s שניות של שקט. בינתיים הטלפון שלך נמצא בשיחה הזו: אי אפשר להתקשר בלי לנתק אותה, ושיחות אחרות ממתינות. אם יש רעש אצל מי שהתקשר, ייתכן שלא יזוהה שקט אף פעם, וההודעה תימשך עד הניתוק.</string>
+    <string name="answer_no_limit_yes">בלי הגבלה</string>
+    <string name="answer_no_limit_no">ביטול</string>
+
+    <!-- The greeting: what callers hear. -->
+    <string name="answer_greeting_heading">הודעת פתיחה</string>
+    <string name="answer_greeting_recording">מקליט את הודעת הפתיחה שלך</string>
+    <string name="answer_greeting_yours">הודעת הפתיחה שלך</string>
+    <string name="answer_greeting_none">עדיין אין הודעת פתיחה</string>
+    <string name="answer_greeting_speak">אפשר לדבר. בסוף צריך ללחוץ על \'עצירה\' (עד %1$s שניות).</string>
+    <string name="answer_greeting_waiting">מחכה למקליט…</string>
+    <string name="answer_greeting_playing">%1$s. מושמעת עכשיו - לחיצה לעצירה</string>
+    <string name="answer_greeting_play">%1$s. לחיצה להשמעה</string>
+    <string name="answer_greeting_add">אפשר להקליט מה ישמע מי שמתקשר, או להשתמש בקובץ אודיו</string>
+    <string name="answer_file_title">שימוש בקובץ אודיו</string>
+    <string name="answer_file_reading">קורא את הקובץ…</string>
+    <string name="answer_file_kinds">MP3 או WAV או OGG או M4A, עד %1$s שניות</string>
+    <string name="answer_beep_title">צפצוף אחרי הודעת הפתיחה</string>
+    <string name="answer_beep_on">כדי שמי שמתקשר יידע מתי לדבר</string>
+    <string name="answer_beep_off">מי שמתקשר שומע רק את הודעת הפתיחה</string>
+    <string name="answer_record">הקלטה</string>
+    <string name="answer_record_again">הקלטה מחדש</string>
+    <string name="answer_record_stop">עצירה</string>
+    <string name="answer_greeting_delete">מחיקה</string>
+
+    <!-- Why a recorded greeting ("the take") was not kept, in the line under the greeting. -->
+    <string name="answer_take_no_start">המקליט לא הצליח להתחיל להקליט. כדאי לבדוק שהוא פועל.</string>
+    <string name="answer_take_in_call">אי אפשר בזמן שיחה, כי המיקרופון תפוס. אפשר להקליט את הודעת הפתיחה אחרי השיחה.</string>
+    <string name="answer_take_call_stuck">המקליט חושב שיש שיחה עכשיו, אבל אין. כדאי להריץ \'בדיקה עצמית\' במסך \'אבחון\'.</string>
+    <string name="answer_take_cut_by_call">ההקלטה של הודעת הפתיחה נקטעה בגלל שיחה ולא נשמרה. אפשר להקליט שוב אחרי השיחה.</string>
+    <string name="answer_take_empty">שום דבר לא הוקלט. כדאי לנסות שוב.</string>
+    <string name="answer_take_not_sent">הודעת הפתיחה לא התקבלה מהמקליט. כדאי לנסות שוב.</string>
+    <string name="answer_take_silent">לא נשמע כלום. צריך להחזיק את הטלפון כמו בשיחה, ולדבר.</string>
+    <string name="answer_take_too_short">זה קצר מדי להודעת פתיחה. כדאי לנסות שוב.</string>
+    <string name="answer_take_too_long">זה ארוך מדי להודעת פתיחה. כדאי לנסות שוב.</string>
+    <string name="answer_file_busy">JemRec עדיין היה באמצע הכנה של הודעת פתיחה אחרת. צריך לבחור את הקובץ שוב.</string>
+    <string name="answer_file_silent">לא שומעים כלום בקובץ הזה.</string>
+    <string name="answer_file_too_short">הקובץ הזה קצר מדי להודעת פתיחה.</string>
+    <string name="answer_file_too_long">הקובץ הזה ארוך מדי: מותר עד %1$s שניות.</string>
+    <string name="answer_file_not_audio">הטלפון הזה לא יכול להשמיע את הקובץ. כדאי לנסות קובץ MP3 או WAV.</string>
+    <string name="answer_file_too_big">הקובץ הזה גדול מדי: הודעת פתיחה יכולה להימשך עד %1$s שניות.</string>
+    <string name="answer_file_unreadable">JemRec לא הצליח לקרוא את הקובץ. כדאי להעתיק אותו לטלפון ולנסות שוב.</string>
+    <string name="answer_greeting_not_saved">JemRec לא הצליח לשמור את הודעת הפתיחה. כדאי לבדוק אם נשאר מקום באחסון של הטלפון.</string>
+
+    <!-- Finding out whether the machine works on this phone. -->
+    <string name="answer_test_heading">בדיקה בטלפון הזה</string>
+    <string name="answer_checks_title">בדיקות</string>
+    <string name="answer_checks_running">בודק…</string>
+    <string name="answer_checks_not_run">עדיין לא בוצעו - לחיצה להתחלה</string>
+    <string name="answer_checks_passed">הבדיקות עברו בהצלחה: הטלפון הזה יכול להשמיע הודעת פתיחה בשיחה. רק שיחת ניסיון תראה את זה בוודאות.</string>
+    <string name="answer_checks_no_mute">הטלפון הזה לא מאפשר למקליט להשתיק את המיקרופון שלך, ולכן מי שמתקשר ישמע מה קורה סביבך.</string>
+    <string name="answer_checks_no_calls">בטלפון הזה המקליט לא יכול לדעת אם יש שיחה באפליקציה אחרת, ולכן הוא לא יענה אף פעם.</string>
+    <string name="answer_checks_no_permission">למקליט חסרה הרשאה שהוא צריך בטלפון הזה.</string>
+    <string name="answer_checks_no_output">בטלפון הזה אין דרך להשמיע הודעת פתיחה בשיחה: מערכת השמע שלו לא מאפשרת להשמיע אודיו לתוך שיחה.</string>
+
+    <!-- A row, and the title of its dialog: a call made to try the machine. -->
+    <string name="answer_test_title">שיחת ניסיון</string>
+    <string name="answer_test_preparing">מכין את המקליט…</string>
+    <string name="answer_test_calling">מחייג…</string>
+    <string name="answer_test_asking">בודק עם המקליט איך זה הלך…</string>
+    <string name="answer_test_waiting">מחכה שמישהו יתקשר, עד השעה %1$s</string>
+    <string name="answer_test_playing">ניסיון - הודעת הפתיחה מושמעת בשיחה</string>
+    <string name="answer_test_none">עדיין לא בוצעה בטלפון הזה</string>
+    <string name="answer_result_works">הצליחה עם %1$s</string>
+    <string name="answer_result_likely">כמעט בטוח שהצליחה עם %1$s</string>
+    <string name="answer_result_fails">נכשלה עם %1$s</string>
+    <string name="answer_result_unfinished">הניסיון עם %1$s לא הסתיים</string>
+    <string name="answer_result_unfinished_many">הניסיונות עם %1$s לא הסתיימו</string>
+    <string name="answer_result_more">%1$s; %2$s</string>
+    <string name="answer_type_wifi_calling">שיחות ב-Wi-Fi</string>
+    <string name="answer_type_unknown">סוג שיחה לא ידוע</string>
+    <string name="answer_cleared_volte">תוצאת הניסיון ב-VoLTE נמחקה בעדכון: כדאי לנסות שוב</string>
+    <string name="answer_cleared_all">תוצאות הניסיונות נמחקו בעדכון: כדאי לנסות שוב</string>
+    <string name="answer_result_and_cleared">%1$s. %2$s</string>
+
+    <!-- The test call's dialog. With a beep after the greeting, and without one. The caller hears a short tone, the greeting, then the beep. -->
+    <string name="answer_test_text_beep">הכי טוב שמישהו יתקשר אליך. לשיחה הראשונה בשלוש הדקות הקרובות, לא משנה ממי, המשיבון יענה עם צליל קצר, הודעת הפתיחה שלך וצפצוף - ואחר כך תופיע כאן השאלה אם הודעת הפתיחה נשמעה בצד השני. כדאי לבקש שיגידו כמה מילים אחרי הצפצוף שבסוף, לא אחרי הצליל שלפני הודעת הפתיחה: כך בודקים שגם הודעה תוקלט.</string>
+    <string name="answer_test_text_no_beep">הכי טוב שמישהו יתקשר אליך. לשיחה הראשונה בשלוש הדקות הקרובות, לא משנה ממי, המשיבון יענה עם צליל קצר והודעת הפתיחה שלך - ואחר כך תופיע כאן השאלה אם הודעת הפתיחה נשמעה בצד השני. כדאי לבקש שיגידו כמה מילים אחרי שהודעת הפתיחה נגמרת, לא אחרי הצליל שלפניה: כך בודקים שגם הודעה תוקלט.</string>
+    <string name="answer_test_text_paused">החל מתאריך %1$s, יממה אחרי שיחת החירום שלך, אפשר יהיה לעשות שוב ניסיון שבו מישהו מתקשר אליך. עד אז ייתכן ששיחה נכנסת היא משירותי החירום שחוזרים אליך.</string>
+    <string name="answer_test_text_number">אפשר גם ש-JemRec יתקשר למספר שיש בו מענה אוטומטי, למשל מוקד השירות של חברת הסלולר, ויבדוק מה שאפשר.</string>
+    <string name="answer_test_number">לאיזה מספר להתקשר</string>
+    <string name="answer_test_number_code">אי אפשר להתקשר לקוד שמסתיים בסולמית (#)</string>
+    <string name="answer_test_number_emergency">אי אפשר להשתמש כאן במספר חירום</string>
+    <string name="answer_test_by_someone">מישהו יתקשר אליי</string>
+    <string name="answer_test_by_number">חיוג למספר</string>
+
+    <!-- The question after a test call. -->
+    <string name="answer_heard_title">הודעת הפתיחה נשמעה בצד השני?</string>
+    <string name="answer_heard_text">יש לענות \'כן\' רק אם שמעו את כולה, מההתחלה, ולא שמעו קולות מהסביבה של הטלפון הזה.</string>
+    <string name="answer_heard_yes">כן</string>
+    <string name="answer_heard_no">לא</string>
+
+    <!-- A row shown only when a test found that a caller's message would not be recorded. -->
+    <string name="answer_messages_title">הודעות</string>
+    <string name="answer_messages_stopped">בניסיון עם %1$s ההקלטה נעצרה.</string>
+    <string name="answer_messages_silent">בניסיון עם %1$s לא הוקלט קול אחרי הודעת הפתיחה.</string>
+    <string name="answer_messages_stopped_no_mono">בניסיון עם %1$s ההקלטה נעצרה, והטלפון הזה לא הצליח להקליט במונו.</string>
+    <string name="answer_messages_silent_no_mono">בניסיון עם %1$s לא הוקלט קול אחרי הודעת הפתיחה, והטלפון הזה לא הצליח להקליט במונו.</string>
+    <string name="answer_messages_mono_not_used">ההגדרה \'שיחות טלפון במונו\' לא תעזור כאן.</string>
+    <string name="answer_messages_mono_on">כדאי להפעיל את \'שיחות טלפון במונו\' ולנסות שוב.</string>
+    <string name="answer_messages_mono_off">כדאי לכבות את \'שיחות טלפון במונו\' ולנסות שוב.</string>
+    <string name="answer_messages_if_spoke_mono_on">אם מישהו דיבר, כדאי להפעיל את \'שיחות טלפון במונו\'.</string>
+    <string name="answer_messages_if_spoke_mono_off">אם מישהו דיבר, כדאי לכבות את \'שיחות טלפון במונו\'.</string>
+
+    <!-- A row, and the title of its dialog: the mobile operator's own voicemail, which may answer before JemRec. -->
+    <string name="answer_carrier_title">התא הקולי של חברת הסלולר</string>
+    <string name="answer_carrier_asking">בודק מול חברת הסלולר… זה לוקח כמה שניות</string>
+    <string name="answer_carrier_not_asked">בלחיצה אפשר לבדוק מול חברת הסלולר מתי התא הקולי שלה עונה</string>
+    <string name="answer_carrier_off">כבוי: שום דבר לא עונה לפני JemRec</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">עונה לשיחות שלא נענו אחרי %1$s שנייה</item>
+        <item quantity="two">עונה לשיחות שלא נענו אחרי %1$s שניות</item>
+        <item quantity="other">עונה לשיחות שלא נענו אחרי %1$s שניות</item>
+    </plurals>
+    <string name="answer_carrier_unknown">לא התקבלה תשובה מחברת הסלולר</string>
+    <string name="answer_carrier_text">התא הקולי של חברת הסלולר עונה לשיחות שאף אחד לא ענה להן, אחרי זמן שהחברה קבעה. JemRec צריך לענות לפניו.</string>
+    <string name="answer_carrier_text_ask">JemRec יכול לבדוק מול חברת הסלולר מה הזמן הזה.</string>
+    <string name="answer_carrier_text_wait">JemRec יכול לבדוק מול חברת הסלולר מה הזמן הזה, ולהאריך אותו למקסימום שהיא מאפשרת, 30 שניות. התא הקולי שלה עדיין יענה לשיחות ש-JemRec לא ענה להן. זו הגדרה של חברת הסלולר, ולכן היא תישאר גם אחרי הסרת JemRec.</string>
+    <string name="answer_carrier_wait">הארכה ל-30 שניות</string>
+    <string name="answer_carrier_ask">בדיקה מול החברה</string>
+    <string name="answer_carrier_close">סגירה</string>
+
+    <!-- A row: copies a technical report, in English, to paste on GitHub. -->
+    <string name="answer_report_title">העתקת דוח</string>
+    <string name="answer_report_text">על הטלפון הזה ועל תוצאות הניסיונות, להדבקה בפנייה ב-GitHub</string>
+
+    <!-- The explanation at the foot of the screen. The first begins one of two ways: with a beep after the greeting, and without one. -->
+    <string name="answer_about_plays_beep">כשהמשיבון עונה, המיקרופון שלך מושתק, ומי שהתקשר שומע את הודעת הפתיחה ואז צפצוף.</string>
+    <string name="answer_about_plays">כשהמשיבון עונה, המיקרופון שלך מושתק, ומי שהתקשר שומע את הודעת הפתיחה.</string>
+    <string name="answer_about_message">ההודעה שמשאירים לך נשמרת כמו כל הקלטה, עם סימון של הודעה, ומגיעה אליך התראה. גם בזמן שמשאירים את ההודעה אפשר לענות: בלחיצה על \'מענה לשיחה\' בהתראה, או בביטול ההשתקה במסך השיחה.</string>
+    <string name="answer_about_which_calls">המשיבון עונה רק לשיחות טלפון - לא לשיחות ב-WhatsApp, ב-Telegram, ב-Viber או ב-Google Meet. הוא לא עונה כשיש כבר שיחה אחרת, שיחה באפליקציית מסרים או פגישה, כשהטלפון בנדידה, וגם לא במשך יממה אחרי חיוג למספר חירום. אם JemRec לא יכול לדעת מי מתקשר, הטלפון ממשיך לצלצל.</string>
+    <string name="answer_about_experimental">הודעת הפתיחה שלך מוקלטת כמו השיחות, דרך המקליט, ולכן JemRec אף פעם לא צריך הרשאה להשתמש במיקרופון. זו תכונה ניסיונית: היא נבדקה בשני טלפונים, Honor בשיחות 2G ומכשיר Galaxy S23 בשיחות ב-Wi-Fi. שיחת הניסיון שכאן תראה אם היא עובדת גם בטלפון שלך.</string>
+
+    <!-- The answering machine's row in Settings: how it is set, in a few words. -->
+    <string name="answer_summary_paused">מושהה אחרי שיחת חירום</string>
+    <string name="answer_summary_unavailable">לא זמין בטלפון הזה</string>
+    <string name="answer_summary_needs_tracking">כבוי - צריך \'מעקב שיחות מדויק\'</string>
+    <plurals name="answer_summary_after">
+        <item quantity="one">אחרי %1$s שנייה</item>
+        <item quantity="two">אחרי %1$s שניות</item>
+        <item quantity="other">אחרי %1$s שניות</item>
+    </plurals>
+    <plurals name="answer_summary_after_cleared">
+        <item quantity="one">אחרי %1$s שנייה - כדאי לנסות שוב אחרי העדכון</item>
+        <item quantity="two">אחרי %1$s שניות - כדאי לנסות שוב אחרי העדכון</item>
+        <item quantity="other">אחרי %1$s שניות - כדאי לנסות שוב אחרי העדכון</item>
+    </plurals>
+    <plurals name="answer_summary_after_untested">
+        <item quantity="one">אחרי %1$s שנייה - עדיין לא נוסה בטלפון הזה</item>
+        <item quantity="two">אחרי %1$s שניות - עדיין לא נוסה בטלפון הזה</item>
+        <item quantity="other">אחרי %1$s שניות - עדיין לא נוסה בטלפון הזה</item>
+    </plurals>
+    <plurals name="answer_summary_strangers">
+        <item quantity="one">אחרי %1$s שנייה, ולמי שלא באנשי הקשר מיד</item>
+        <item quantity="two">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד</item>
+        <item quantity="other">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_cleared">
+        <item quantity="one">אחרי %1$s שנייה, ולמי שלא באנשי הקשר מיד - כדאי לנסות שוב אחרי העדכון</item>
+        <item quantity="two">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד - כדאי לנסות שוב אחרי העדכון</item>
+        <item quantity="other">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד - כדאי לנסות שוב אחרי העדכון</item>
+    </plurals>
+    <plurals name="answer_summary_strangers_untested">
+        <item quantity="one">אחרי %1$s שנייה, ולמי שלא באנשי הקשר מיד - עדיין לא נוסה בטלפון הזה</item>
+        <item quantity="two">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד - עדיין לא נוסה בטלפון הזה</item>
+        <item quantity="other">אחרי %1$s שניות, ולמי שלא באנשי הקשר מיד - עדיין לא נוסה בטלפון הזה</item>
+    </plurals>
+
+    <!-- Short messages at the bottom of the screen, most of them after a tap there. The first letter is made a capital when shown: begin with a small one. -->
+    <string name="answer_told_settings_later">הגדרות המשיבון יגיעו למקליט בבדיקה הבאה של JemRec, בדרך כלל תוך 15 דקות</string>
+    <string name="answer_told_greeting_later">הודעת הפתיחה החדשה תגיע למקליט בבדיקה הבאה של JemRec, בדרך כלל תוך 15 דקות</string>
+    <string name="answer_told_greeting_once_on">הודעת הפתיחה החדשה תגיע למקליט כשהמשיבון יופעל</string>
+    <string name="answer_told_greeting_drop_later">הודעת הפתיחה תימחק מהמקליט בבדיקה הבאה של JemRec, בדרך כלל תוך 15 דקות</string>
+    <string name="answer_told_checks_need_recorder">הבדיקות של המשיבון אפשריות רק כשהמקליט פועל</string>
+    <string name="answer_told_no_test_paused">אין שיחות ניסיון במשך יממה אחרי שיחת חירום - אלא אם מחזירים את המשיבון לפעולה כבר עכשיו</string>
+    <string name="answer_told_no_test_emergency">JemRec אף פעם לא מתקשר למספר חירום בשביל ניסיון</string>
+    <string name="answer_told_test_arming">שיחת ניסיון כבר בהכנה</string>
+    <string name="answer_told_test_read_first">קודם נבדקות התוצאות של שיחת הניסיון האחרונה; מיד אחר כך אפשר להתחיל חדשה</string>
+    <string name="answer_told_test_bad_number">אי אפשר לחייג למספר הזה</string>
+    <string name="answer_told_test_no_greeting">הודעת הפתיחה שלך עדיין לא הגיעה למקליט - אפשר לנסות שוב עוד רגע</string>
+    <string name="answer_told_test_busy">שיחת הניסיון האחרונה עדיין נמשכת</string>
+    <string name="answer_told_test_unanswered_incoming">המקליט לא הגיב, אבל אולי הניסיון בכל זאת מוכן: ייתכן שהמשיבון יענה לשיחה בשלוש הדקות הקרובות עם הודעת הפתיחה שלך, בלי שתופיע תוצאה</string>
+    <string name="answer_told_test_unanswered_outgoing">המקליט לא הגיב, אבל אולי הוא בכל זאת מתקשר עכשיו; תוצאה לא תופיע</string>
+    <string name="answer_told_test_not_armed">המקליט לא הצליח להכין שיחת ניסיון</string>
+    <string name="answer_told_test_restarted">המקליט הופעל מחדש, ולכן אין עכשיו שיחת ניסיון מוכנה</string>
+    <string name="answer_told_test_gone">למקליט כבר אין מידע על שיחת הניסיון הזו</string>
+    <string name="answer_told_test_no_call">לא הגיעה שיחת ניסיון</string>
+    <string name="answer_told_test_recording_stopped">ההקלטה נעצרה בזמן שיחת הניסיון, ולכן הודעות עלולות להיקטע או לא להישמר</string>
+    <string name="answer_told_test_not_muted">המיקרופון לא נשאר מושתק, ולכן מי שמתקשר ישמע מה קורה סביבך</string>
+    <string name="answer_told_test_other_way">הודעת הפתיחה לא נשמעה בשיחה; בניסיון הבא JemRec ישמיע אותה בדרך אחרת</string>
+    <string name="answer_told_carrier_no_answer">לא התקבלה תשובה מהמקליט; כדאי לבדוק שוב מול חברת הסלולר אם השינוי נקלט</string>
+    <string name="answer_told_carrier_off">התא הקולי של חברת הסלולר כבוי, ולכן לא היה מה לשנות</string>
+    <string name="answer_told_carrier_unreadable">JemRec לא הצליח לקרוא את הגדרות הפניית השיחות של הטלפון, ולכן שום דבר לא השתנה</string>
+    <string name="answer_told_carrier_did_not_say">חברת הסלולר לא מסרה מתי התא הקולי שלה עונה, ולכן שום דבר לא השתנה</string>
+    <string name="answer_told_carrier_timeout">לא התקבלה תשובה בזמן</string>
+    <string name="answer_told_carrier_fixed_dialing">ההגדרה של מספרי חיוג קבועים בטלפון לא אפשרה את השינוי</string>
+    <string name="answer_told_carrier_not_taken">השינוי הזה לא אפשרי בטלפון הזה או אצל חברת הסלולר</string>
+    <string name="answer_told_carrier_no_reason">השינוי לא נקלט, והסיבה לא ידועה</string>
+    <string name="answer_told_carrier_recorder">המקליט לא הצליח לבצע את השינוי בטלפון הזה</string>
+</resources>

@@ -42,6 +42,7 @@ internal object EarpieceIcons {
         "M3,9v6h4l5,5V4L7,9H3zM10,8.83v6.34L7.83,13H5v-2h2.83L10,8.83zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05" +
             "c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06" +
             "c4.01,-0.91 7,-4.49 7,-8.77 0,-4.28 -2.99,-7.86 -7,-8.77z",
+        mirrored = true,
     )
 
     val Ear: ImageVector = pathIcon(
@@ -70,15 +71,18 @@ internal object CallIcons {
 /**
  * A 24dp icon from one of Material's path strings - for the few icons the app
  * draws itself (here, and SettingsIcons) rather than pulling in
- * material-icons-extended.
+ * material-icons-extended. [mirrored] in a right-to-left language where
+ * Material's own is: "autoMirrored" in the Android files of
+ * google/material-design-icons (read 2026-12-27).
  */
-internal fun pathIcon(name: String, path: String): ImageVector =
+internal fun pathIcon(name: String, path: String, mirrored: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = mirrored,
     ).addPath(
         pathData = PathParser().parsePathString(path).toNodes(),
         // Tinted by whoever draws it; black is only the mask.

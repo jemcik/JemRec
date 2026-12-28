@@ -8,7 +8,7 @@ Lancé par ADB, un enregistreur aux droits du shell écrit chaque appel dans un 
 
 <b>Écouter, retrouver, garder.</b> Forme d’onde, deux voix dans chaque oreille, écouteur près de l’oreille, lecture écran éteint. « Appels » montre chaque appel, son enregistrement ou pourquoi il manque ; recherche dans les deux listes. Un enregistrement supprimé attend 30 jours. La suppression automatique, désactivée par défaut, vise les anciens et les courts, jamais les conservés. Choisissez qui enregistrer et le nom des fichiers : contact, numéro ou celui que lit l’appli Téléphone d’Honor. Un fichier transfère vos paramètres sur un autre téléphone.
 
-<b>Trois thèmes,</b> clairs ou sombres : Memo ; Deck, magnétophone de poche ; Multitrack, éditeur audio. 12 langues.
+<b>Trois thèmes,</b> clairs ou sombres : Memo ; Deck, magnétophone de poche ; Multitrack, éditeur audio. 13 langues.
 
 <b>Le répondeur,</b> désactivé par défaut, prend les appels téléphoniques sans réponse (inconnus tout de suite, en option), sauf ceux que vous excluez. Micro coupé, il diffuse votre annonce ou un fichier audio et garde le message ; l’appel est noté comme manqué. Pause de 24 h après un appel d’urgence. Expérimental : un appel de test dit s’il marche chez vous.
 

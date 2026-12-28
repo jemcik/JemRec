@@ -8,7 +8,7 @@ Lewat ADB, JemRec menjalankan perekam (daemon shell) yang menulis panggilan ke f
 
 <b>Memutar, mencari, menyimpan.</b> Rekaman tampil sebagai gelombang suara, kedua suara di kedua telinga, lewat earpiece saat ponsel di telinga, dan lanjut saat layar mati. Tab “Panggilan” memuat tiap panggilan: rekamannya, atau alasan tidak direkam; kedua daftar bisa dicari. Yang dihapus bisa dipulihkan selama 30 hari. Hapus otomatis, awalnya nonaktif, membuang rekaman lama dan singkat, bukan yang disimpan permanen. Rekam orang tertentu saja; namai file dengan penelepon, nomor, atau format aplikasi Telepon Honor. Setelan pindah ke ponsel baru lewat file.
 
-<b>Tiga tema</b>, terang atau gelap: Memo; Deck, perekam saku; Multitrack, editor suara. Dalam 12 bahasa.
+<b>Tiga tema</b>, terang atau gelap: Memo; Deck, perekam saku; Multitrack, editor suara. Dalam 13 bahasa.
 
 <b>Mesin penjawab</b>, awalnya nonaktif, menjawab panggilan telepon yang tidak Anda angkat (nomor di luar kontak bisa langsung), selain dari orang yang dikecualikan. Salam Anda atau file audio diputar, mikrofon dibisukan, pesan disimpan; panggilannya tercatat tak terjawab. Dijeda sehari usai panggilan darurat. Eksperimental: cek dengan panggilan tes.
 

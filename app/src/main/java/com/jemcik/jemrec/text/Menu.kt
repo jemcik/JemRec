@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
+import android.text.TextUtils
+import android.view.View
 import androidx.annotation.StringRes
 import com.jemcik.jemrec.R
 
@@ -18,8 +20,10 @@ import com.jemcik.jemrec.R
  * said where the phone gives none: in the phone's language too ([phoneName]).
  * [ids] are its labels in the phone's Settings app, looked at in order. Makers
  * rename menus: on the Honor (Android 17, 2026-12-23) «Номер збірки» where
- * Android has «Номер складання», and the row that opens Developer options has
- * a label of the maker's own, before Android's here.
+ * Android has «Номер складання». The row that opens Developer options has a
+ * label of the maker's own there, and so has Do Not Disturb: that phone's copy
+ * of Android's label for it says "Interruptions", and its screen says Do Not
+ * Disturb (2026-12-28). The maker's stand before Android's here.
  */
 enum class Menu(@param:StringRes internal val own: Int, internal vararg val ids: String) {
     WIRELESS_DEBUGGING(R.string.menu_wireless_debugging, "enable_adb_wireless"),
@@ -38,7 +42,7 @@ enum class Menu(@param:StringRes internal val own: Int, internal vararg val ids:
     ABOUT_PHONE(R.string.menu_about_phone, "about_settings"),
     PERMISSIONS(R.string.menu_permissions, "permissions_label"),
     RESTRICTED(R.string.menu_restricted, "manager_battery_usage_restricted_title"),
-    DO_NOT_DISTURB(R.string.menu_do_not_disturb, "zen_mode_settings_title"),
+    DO_NOT_DISTURB(R.string.menu_do_not_disturb, "enable_disturbing_settings", "zen_mode_settings_title"),
     ;
 
     /** As the text names it: "{wireless_debugging}". */
@@ -48,7 +52,7 @@ enum class Menu(@param:StringRes internal val own: Int, internal vararg val ids:
         /** [text] with each menu's token as its name. */
         internal fun fill(text: String): String {
             if ('{' !in text) return text
-            return entries.fold(text) { t, menu -> if (menu.token in t) t.replace(menu.token, menu.shown()) else t }
+            return entries.fold(text) { t, menu -> if (menu.token in t) t.replace(menu.token, whole(menu.shown())) else t }
         }
     }
 
@@ -88,6 +92,10 @@ internal class PhoneMenus(private val context: Context) {
 
     @Synchronized
     private fun languages(): LocaleList = languages ?: phonesLanguages().also { languages = it }
+
+    /** Whether the phone's first language is written from right to left. */
+    fun rightToLeft(): Boolean =
+        languages().let { !it.isEmpty && TextUtils.getLayoutDirectionFromLocale(it[0]) == View.LAYOUT_DIRECTION_RTL }
 
     fun name(menu: Menu): String? = now().names[menu]
 

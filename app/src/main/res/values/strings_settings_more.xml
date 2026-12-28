@@ -64,6 +64,9 @@
     <string name="file_import_yes">Import</string>
     <string name="file_done">Done</string>
 
+    <!-- What a setting is now, and what the file would make it. The arrow points from the first to the second: in a language written from right to left it is ←. -->
+    <string name="file_change">%1$s → %2$s</string>
+
     <!-- The settings a file can change, by the names they have in Settings; each stands over "what it is now → what it would be". "Answering machine:" is the page the setting is on. -->
     <string name="file_automatic">Automatic recording</string>
     <!-- Whether the phone's own calls are recorded: on or off. -->

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_wireless_debugging">ניפוי באגים אלחוטי</string>
+    <string name="menu_usb_debugging">ניפוי באגים ב-USB</string>
+    <string name="menu_developer_options">אפשרויות למפתחים</string>
+    <string name="menu_pair_with_code">התאמת מכשיר באמצעות קוד התאמה</string>
+    <string name="menu_default_usb">ברירת המחדל של תצורת USB</string>
+    <string name="menu_no_data_transfer">אם אין העברת נתונים</string>
+    <string name="menu_file_transfer">העברת קבצים</string>
+    <string name="menu_usb_tethering">שיתוף אינטרנט ב-USB</string>
+    <string name="menu_webcam">מצלמת אינטרנט</string>
+    <string name="menu_adb_timeout">השבתה של זמן קצוב לתפוגה של הרשאת adb</string>
+    <string name="menu_system">מערכת</string>
+    <string name="menu_app_info">פרטי האפליקציה</string>
+    <string name="menu_build_number">מספר Build</string>
+    <string name="menu_about_phone">מידע על הטלפון</string>
+    <string name="menu_permissions">הרשאות</string>
+    <string name="menu_restricted">מוגבל</string>
+    <string name="menu_do_not_disturb">נא לא להפריע</string>
+</resources>

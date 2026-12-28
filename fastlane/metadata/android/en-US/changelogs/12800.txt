@@ -1,0 +1,5 @@
+1.28: Hebrew. If your phone is in it, so is JemRec from now on, read from right to left, notifications too. English again: Settings, Language, on Android 13 and later; Android 12 follows the phone.
+
+A caller's name in Hebrew or Arabic: the name and the times after it now stand in the right order in a line of any language, in notifications too.
+
+A word is wrong or odd? Tell us on GitHub.

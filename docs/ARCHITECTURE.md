@@ -6501,8 +6501,8 @@ only from medium height up in their example; the width is where the room is.
 ## The language
 
 JemRec is in English, from 1.25 in Ukrainian, from 1.26 in Spanish, Portuguese
-(Brazil), Italian, Simplified Chinese and Japanese, and from 1.27 in German, French,
-Turkish, Hindi and Indonesian. It is in the first of the
+(Brazil), Italian, Simplified Chinese and Japanese, from 1.27 in German, French,
+Turkish, Hindi and Indonesian, and from 1.28 in Hebrew. It is in the first of the
 phone's languages it has, else in English; on Android 13 and later Settings →
 *Language* opens Android's own page for it, where JemRec can have one of its
 own ([app languages](https://developer.android.com/guide/topics/resources/app-languages)).
@@ -6521,10 +6521,11 @@ counts and dates, and the emulator check `language` opens JemRec on a phone of
 each. 1.26's five are the ones users asked for (#78, #146, #175), and so is Turkish
 ([#203](https://github.com/jemcik/JemRec/discussions/203)).
 
-Indonesian is `id`, and its folder `values-in`: Android looks for the code the
-language had until 1989. Tried first alone (2026-12-26): with JemRec's own language
-set to `id-ID`, `in-ID` or `id` its texts are there on Android 16 and 17, counted
-right, and Android's own page lists the language.
+Indonesian is `id`, and its folder `values-in`; Hebrew is `he`, and its folder
+`values-iw`: Android looks for the codes the languages had until 1989. Indonesian was
+tried first alone (2026-12-26): with JemRec's own language set to `id-ID`, `in-ID` or
+`id` its texts are there on Android 16 and 17, counted right, and Android's own page
+lists the language.
 
 **One function.** Every text is in `res/values/strings*.xml`, and all code -
 screens, notifications, plain functions - reads it through `words(id, ...)` and
@@ -6567,10 +6568,12 @@ log. A search finds a name by any of the four letters.
 one has a token, `{wireless_debugging}`, and `Menu` puts the name in: read from
 the phone's own Settings app, in the language the phone is in, and Android's
 official one (AOSP) where that has none. Makers rename them: the Honor
-(Android 17) has «Номер збірки» for Android's «Номер складання», and a label of
-its own for the row that opens Developer options. The phone's language is asked of
-`LocaleManager` from Android 13, and on 12 of the system's own resources: an
-app's there have the app's language first. Reading them takes no
+(Android 17) has «Номер збірки» for Android's «Номер складання», and labels of
+its own for the row that opens Developer options and for Do Not Disturb. Its copy
+of Android's label for that one still says "Interruptions", which is not what its
+screen says (2026-12-28), so a maker's label is looked up first. The phone's
+language is asked of `LocaleManager` from Android 13, and on 12 of the system's
+own resources: an app's there have the app's language first. Reading them takes no
 permission and no `<queries>` entry (the four emulators and the Honor,
 2026-12-23). In English the names are the ones JemRec always wrote. A maker's own
 menus - App launch, Autostart - and the buttons of Android's questions are in no
@@ -6579,8 +6582,10 @@ maker's words where a source for them was found. Honor's are read from the phone
 itself: in Spanish, Portuguese and Italian it shows other names than the makers'
 support pages and guides do (MagicOS 11, 2026-12-26). 1.27's five languages have
 Honor's from support pages and other apps' translations. A name no source gives has
-the English one after it, in brackets, or is the English one alone. All of them are
-said in the phone's language too
+the English one after it, in brackets, or is the English one alone. The button Allow
+is three texts, for a permission, a Wi-Fi network and a folder: Android's Hebrew has
+another word on each (AOSP main, read 2026-12-27), the other languages one for all.
+All of these are said in the phone's language too
 (`phoneName`): on the Honor in English, JemRec in Ukrainian sent the user to
 «Запуск додатків», a menu that phone calls "App launch" (2026-12-25).
 
@@ -6621,7 +6626,63 @@ writes it there.
 font in their place. JetBrains Mono comes first (`VariableChain` in
 `ui/theme/LookColors.kt`), as it does for Deck's labels (`EngravedChain`), whose
 Share Tech Mono has no Cyrillic and lacks five of Turkish's letters. Hindi's are in
-none of the four and come from the phone.
+none of the four and come from the phone, and so do Hebrew's.
+
+**Right to left** (Hebrew, 1.28). Which way the screens are laid out goes with the
+language of the text (`Words.rightToLeft()`, by the letters of `language_name`), and
+not with the phone's: on a phone in Arabic, which JemRec is not in, the
+text is English, and its screens are English's. Compose mirrors the rest by itself -
+rows, paddings, the arrow back, corners. What it does not know was tried first, with
+Hebrew letters in place of every text (about 190 pictures of the screens, 2026-12-27),
+and is these:
+
+- *What runs with time stays from left to right:* the waveform, the slider before it,
+  the clocks at its ends, the bar that moves while setup works, Deck's running block
+  (`LeftToRight`). So
+  [Material 3](https://m3.material.io/foundations/layout/bidirectionality-rtl) has it
+  for Hebrew by name: timelines, media controls and linear progress keep their direction. Its play
+  button stands with the card's other parts, at the card's start: there is no "next"
+  beside it whose side would say a direction. CallVault mirrored its waveform for Arabic
+  at first, and then turned it back (madkongo/CallVault, read 2026-12-27).
+- *A value keeps its own order in a line of the other.* Android orders a line by its
+  letters, so in Hebrew "+44 7700 900461" was drawn "900461 7700 44+", and in English a
+  line that began with a Hebrew or an Arabic name had its times the wrong way round
+  and before the name, until 1.28. `whole()` puts Unicode's isolates round such a value
+  ([UAX #9](https://www.unicode.org/reports/tr9/)); `words()`, `counted()`, `dotted()`
+  and the menus' names do so to every value by themselves, and what is drawn with no
+  text round it - a row's name, the clock, a folder - asks for it. In a language
+  written from left to right, nothing but a value with a Hebrew or an Arabic letter gets
+  any. A path or a file's name runs from left to right, each part after the one before
+  it, whatever letters they are in (`leftToRight()`).
+- *A text of ours reads its own way in a notification too* (`ordered()`). A screen goes by
+  JemRec's language. A notification goes by the first letter that is in no isolate, and
+  where there is none by the phone's language (AOSP `TextDirectionHeuristics`). So a
+  Hebrew text whose first letter is Latin, "JemRec", or that has none outside an isolate,
+  gets a mark in front: without it, JemRec in Hebrew on a phone in English had the second
+  of two sentences first. In English on a phone in Arabic or Hebrew, a text with no
+  letter gets the mark for the other way, and so does a caller's number that is a
+  notification's whole title (`titled()`): it was "900461 7700 44+" there before 1.28
+  too. A name that is a title gets none - it goes by its own letters, and one watch app
+  drew Signal's isolates as squares
+  ([coredevices/mobileapp#60](https://github.com/coredevices/mobileapp/issues/60)). `ordered()`
+  also keeps a number before its unit: "12 MB" was drawn "MB 12".
+- *No translation holds a mark*, and a test says so: the code puts them. They are for
+  showing alone: none is in a file's name, the settings file, logcat or a report, and a
+  search looks past them. What a contact's name or number brought along from a paste is
+  taken out where it would undo them. Diagnostics' log, which keeps what a snackbar and
+  setup said, has them, and lays each entry out by its own first letter. A field where
+  something is typed has none, or a copy would take one along: its line goes by what is
+  typed, and stands where the screen's lines begin (`asTyped()`).
+- *Icons that point or read a way* are mirrored where Material's own are
+  (`autoMirrored`): a speaker, a chat, call merge, open in new, undo, send, missed call.
+  The arrows of a call's direction were drawn for both ways since 1.14.
+
+An arrow between two values ("90 days → Never", in the list of what a settings
+file changes) is a text of the language's, "←" in Hebrew: an arrow character does not turn
+round by itself. The button over a call stays at the right edge of the screen, at the
+height it was left at: Android takes no window's gravity for a side of the text's
+(AOSP `Gravity.apply`, 12 and 16). The screen tests read their screens in Hebrew too, but for the
+few that hold the clock, and measure where each letter was drawn (`DrawnOrder`).
 
 How a language is added, and what checks a translation:
 [docs/DEVELOPMENT.md](DEVELOPMENT.md#adding-a-language).

@@ -1,0 +1,3 @@
+1.28: JemRec también en hebreo.
+
+Si el nombre de quien llama está escrito en hebreo o en árabe, el nombre y la hora ya aparecen siempre en el orden correcto, también en las notificaciones.
