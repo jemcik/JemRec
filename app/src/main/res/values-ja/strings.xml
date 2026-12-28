@@ -3,6 +3,7 @@
     <string name="language">ja</string>
     <string name="language_name">日本語</string>
     <string name="date_day">M月d日</string>
+    <string name="date_day_and_year">yyyy年M月d日</string>
     <string name="date_time">HH:mm</string>
     <string name="date_day_and_time">%1$s %2$s</string>
     <string name="playback_channel">録音の再生</string>

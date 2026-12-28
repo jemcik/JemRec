@@ -1,0 +1,5 @@
+1.29: los detalles de cada grabación.
+
+Toca ⓘ en el reproductor para ver con quién y cuándo fue la llamada, la duración, el tamaño, el formato de audio, el nombre del archivo y la carpeta.
+
+Los archivos de tu carpeta que no grabó JemRec ya no aparecen como llamadas salientes ni se eliminan nunca automáticamente.

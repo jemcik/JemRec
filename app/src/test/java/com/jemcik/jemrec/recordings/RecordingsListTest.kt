@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.recordings
 
 import android.provider.MediaStore
+import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.recordings.FakeStorage.appFile
 import com.jemcik.jemrec.recordings.FakeStorage.appUri
 import org.junit.After
@@ -240,8 +241,29 @@ class RecordingsListTest {
         assertEquals(0L, foreign.durationMillis)
         assertEquals("1023 B", foreign.sizeLabel)
         assertTrue(foreign.incoming)
+        // But no arrow or phone is drawn for it: nothing says it was a call.
+        assertFalse(foreign.directionKnown)
+        assertFalse(foreign.phoneCall)
+        // Nor for another recorder's, named by its time alone.
+        val dated = Recordings.describe("20261021_160200 memo.ogg", uri, 1024, 0)
+        assertFalse(dated.directionKnown)
+        assertFalse(dated.phoneCall)
+        // Nor where the call log has a call made about then, which says no
+        // more; noted as it was saved, it is JemRec's own, renamed since.
+        val logged = mapOf(dated.name to CallLogLookup.Caller("Priya Shah", photo = null, incoming = false))
+        assertFalse(RecordingMarks.withDirections(app, listOf(dated), logged).single().phoneCall)
+        RecordingMarks.Directions.note(app, dated.name, incoming = false)
+        assertTrue(RecordingMarks.withDirections(app, listOf(dated)).single().phoneCall)
+        assertTrue(ours.directionKnown)
+        assertTrue(ours.phoneCall)
+        assertEquals(1_572_864L, ours.sizeBytes)
         // Honor's names do not say which way: outgoing until something says.
-        assertFalse(Recordings.describe("Priya Shah@+447700900123_20261020223141.ogg", uri, 1024, 0).incoming)
+        val honors = Recordings.describe("Priya Shah@+447700900123_20261020223141.ogg", uri, 1024, 0)
+        assertFalse(honors.incoming)
+        assertFalse(honors.directionKnown)
+        assertTrue(honors.phoneCall)
+        RecordingMarks.Directions.note(app, honors.name, incoming = false)
+        assertTrue(RecordingMarks.withDirections(app, listOf(honors)).single().directionKnown)
         assertEquals("1 KB", Recordings.describe("x.ogg", uri, 1024, 0).sizeLabel)
     }
 

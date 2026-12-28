@@ -221,6 +221,19 @@
     <string name="share_cancel">ביטול</string>
     <string name="share_converting">ממיר לפורמט M4A…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">משך</string>
+    <string name="details_size">גודל</string>
+    <string name="details_sound">אודיו</string>
+    <string name="details_file">קובץ</string>
+    <string name="details_folder">תיקייה</string>
+    <string name="details_mono">מונו</string>
+    <string name="details_stereo">סטריאו</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">בערך %1$s\u00A0kbps בממוצע</string>
+    <string name="details_unread">JemRec לא הצליח לקרוא את הקובץ</string>
+    <string name="details_own_storage">האחסון הפרטי של JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">השמעה</string>
     <string name="row_selected">נבחרה</string>
@@ -235,6 +248,7 @@
     <string name="row_kept">מוגנת מפני מחיקה אוטומטית - לחיצה לביטול ההגנה</string>
     <string name="row_keep">הגנה מפני מחיקה אוטומטית</string>
     <string name="row_share">שיתוף</string>
+    <string name="row_details">פרטים</string>
     <string name="row_on_earpiece">מושמעת באפרכסת - לחיצה למעבר לרמקול</string>
     <string name="row_on_speaker">מושמעת ברמקול - לחיצה למעבר לאפרכסת</string>
     <string name="row_collapse">כיווץ הנגן</string>

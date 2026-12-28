@@ -28,7 +28,7 @@ import java.nio.ByteBuffer
  * 2026-11-18) - then never again,
  * as everything saved since is written so (OggPages.join). A recording
  * already marked is passed over after a look at its last page. Only
- * JemRec's own - a name it gives (FileNames.parse), an .ogg - and only one
+ * JemRec's own - a name it gives (FileNames.Parsed.ours), an .ogg - and only one
  * this install may write: after a reinstall Android counts the old
  * install's files as nobody's, and those play as they did. Recently deleted
  * ones too, which may come back.
@@ -62,7 +62,7 @@ internal object OldRecordingPages {
                 Log.i(TAG, "pages: $mended recording(s) given Ogg Opus positions; the rest next time")
                 return
             }
-            if (!recording.name.endsWith(".${RecordingStore.EXTENSION}") || FileNames.parse(recording.name) == null) continue
+            if (!recording.name.endsWith(".${RecordingStore.EXTENSION}") || FileNames.parse(recording.name)?.ours != true) continue
             if (Waveforms.isBeingWritten(recording.name)) continue
             val pfd = runCatching { recording.location.change(context) }.getOrNull()
             if (pfd == null) {

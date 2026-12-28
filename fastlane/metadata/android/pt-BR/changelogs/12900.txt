@@ -1,0 +1,5 @@
+1.29: os detalhes de cada gravação.
+
+Toque em ⓘ no player para ver com quem e quando foi a chamada, a duração, o tamanho, o formato do áudio, o nome do arquivo e a pasta.
+
+Um arquivo da sua pasta que não foi gravado pelo JemRec não aparece mais como uma chamada realizada e nunca é excluído automaticamente.

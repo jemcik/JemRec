@@ -78,7 +78,9 @@ class RetentionTest {
         // The chosen folder can be a shared one: a 3-second voice note or a
         // ringtone there is short too, and none of auto-delete's business.
         val foreign = rec(daysAgo = 1, seconds = 3, name = "voice-note.ogg")
+        // Nor is another recorder's, though its name begins with a time.
+        val dated = rec(daysAgo = 40, seconds = 3, name = "20260911_101010.ogg")
         val ours = rec(daysAgo = 1, seconds = 3)
-        assertEquals(listOf(ours), select(listOf(foreign, ours), minSeconds = 10))
+        assertEquals(listOf(ours), select(listOf(foreign, dated, ours), maxAgeDays = 30, minSeconds = 10))
     }
 }

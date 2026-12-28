@@ -157,7 +157,7 @@ object FileNames {
 
     /** Whether a caller's name is only [number] written out: no letters, and
      *  its digits the number's - "+38 050 123 45 67" for +380501234567. */
-    private fun isTheNumber(who: String, number: String): Boolean =
+    internal fun isTheNumber(who: String, number: String): Boolean =
         who.none { it.isLetter() } && who.filter { it.isDigit() } == number.filter { it.isDigit() }
 
     /**
@@ -254,7 +254,12 @@ object FileNames {
         val number: String? = null,
         /** A messenger call's app, by tag (VoipApps); null for a phone call. */
         val app: String? = null,
-    )
+    ) {
+        /** Whether it is a name JemRec gives: since 0.1 each has said a
+         *  direction, an app or a number. Another app's
+         *  "20261021_160200.ogg" says when, and nothing of a call. */
+        val ours: Boolean get() = incoming != null || app != null || number != null
+    }
 
     /** A messenger call's name. Pure. */
     internal fun buildVoip(format: Format, startedAt: Long, incoming: Boolean?, tag: String, caller: String?): String {
@@ -273,9 +278,10 @@ object FileNames {
 
 
     /** What a provider adds to a name that is taken (RecordingStore.Target.name). */
-    private val TAKEN = Regex(""" \(\d+\)$""")
+    private val TAKEN = Regex("""( \(\d+\))+$""")
 
-    /** Read a recording's name back, in any of the formats; null if it is not one. Pure. */
+    /** Read a recording's name back, in any of the formats; null if it holds
+     *  no time. Another app's may hold one: [Parsed.ours]. Pure. */
     internal fun parse(name: String): Parsed? {
         // A name its place had to change says the same of its call. Honor's
         // has its time last, so the addition is cut first.

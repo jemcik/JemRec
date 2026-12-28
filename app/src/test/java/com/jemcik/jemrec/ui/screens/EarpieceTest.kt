@@ -36,7 +36,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
-/** The player's earpiece button in each look, and Settings' "Raise to
+/** The player's earpiece and Details buttons in each look, and Settings' "Raise to
  *  listen". */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -64,6 +64,10 @@ class EarpieceTest : ScreenTest() {
         }
 
         override fun share(recording: Recording) = Unit
+        override fun details(recording: Recording) {
+            asked += "details ${recording.name}"
+        }
+
         override fun startSelecting(recording: Recording) = Unit
         override fun toggleSelected(recording: Recording) = Unit
     }
@@ -85,6 +89,19 @@ class EarpieceTest : ScreenTest() {
     @Test fun decksPlayerOffersTheEarpiece() = aTapAsksForTheEarpiece(Look.DECK)
 
     @Test fun multitracksPlayerOffersTheEarpiece() = aTapAsksForTheEarpiece(Look.MULTITRACK)
+
+    /** The same of Details beside it, in each look. */
+    private fun aTapAsksForTheDetails(look: Look) {
+        player(Fixtures.playing(), look)
+        compose.onNodeWithContentDescription("Details").performClick()
+        assertEquals(listOf("details ${Fixtures.recordings().first().name}"), asked)
+    }
+
+    @Test fun memosPlayerOpensTheDetails() = aTapAsksForTheDetails(Look.MEMO)
+
+    @Test fun decksPlayerOpensTheDetails() = aTapAsksForTheDetails(Look.DECK)
+
+    @Test fun multitracksPlayerOpensTheDetails() = aTapAsksForTheDetails(Look.MULTITRACK)
 
     @Test fun atTheEarpieceATapAsksForTheSpeaker() {
         player(Fixtures.playing(earpiece = true), Look.MEMO)

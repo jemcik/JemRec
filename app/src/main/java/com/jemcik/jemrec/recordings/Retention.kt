@@ -67,7 +67,9 @@ object Retention {
         // JemRec's own recordings only. The chosen folder can be a shared
         // one - Download, Music - and a ringtone or a voice note there is
         // short too; its name is not a recording's, so it is left alone.
-        if (r.parsedName == null) return@filter false
+        // Until 1.29 a name that began with a date and time, as other
+        // recorders' do ("20261021_160200.ogg"), was taken for one of ours.
+        if (r.parsedName?.ours != true) return@filter false
         val old = maxAgeDays > 0 &&
             r.startedAtMillis?.let { now - it > maxAgeDays * DAY_MS } == true
         // Not a message, nor one of a call's parts - see dropIfTooShort.

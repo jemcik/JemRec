@@ -40,7 +40,6 @@ data class PlacesAnswered(
         is AppFile -> true
         is MediaStoreItem -> standard
         is FolderDocument -> folder && (!treeRead || tree != null && underTree(location.uri, tree))
-        else -> all
     }
 
     /** By a place as [placeOf] wrote it - on a notification's link, in the

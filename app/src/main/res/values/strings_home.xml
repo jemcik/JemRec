@@ -286,6 +286,30 @@
     <string name="share_cancel">Cancel</string>
     <string name="share_converting">Converting to .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <!-- Over how long the recording is: "4:12". -->
+    <string name="details_length">Length</string>
+    <!-- Over the file's size: "0.7 MB". -->
+    <string name="details_size">Size</string>
+    <!-- Over what the sound is recorded in: "Opus, stereo, 48 kHz, about 24 kbps on average". -->
+    <string name="details_sound">Sound</string>
+    <!-- Over the file's name. -->
+    <string name="details_file">File</string>
+    <!-- Over the name of the folder the file is in. -->
+    <string name="details_folder">Folder</string>
+    <!-- After "Opus, ": the sound has one channel. -->
+    <string name="details_mono">mono</string>
+    <!-- After "Opus, ": the sound has two channels. -->
+    <string name="details_stereo">stereo</string>
+    <!-- The sound's sample rate. %1$s: "48". -->
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <!-- The sound's bitrate, worked out from the file's size and length, so an average. %1$s: "24". Last in "Opus, stereo, 48 kHz, about 24 kbps on average". The unit stays on one line: U+2060 after the slash of "kbit/s". -->
+    <string name="details_kbps">about %1$s\u00A0kbps on average</string>
+    <!-- Under "Sound", in place of what it is: the file is gone, out of reach, or of another kind. -->
+    <string name="details_unread">Could not be read</string>
+    <!-- Under "Folder": the app's private files, which no other app sees. -->
+    <string name="details_own_storage">JemRec\'s own storage</string>
+
     <!-- A row in the lists. -->
     <!-- What a tap on a row does, read out. -->
     <string name="row_play_action">Play</string>
@@ -309,6 +333,8 @@
     <string name="row_kept">Kept - tap to stop keeping</string>
     <string name="row_keep">Keep: never auto-delete</string>
     <string name="row_share">Share</string>
+    <!-- A button in the player, read out: it opens what is known of the recording. -->
+    <string name="row_details">Details</string>
     <string name="row_on_earpiece">Playing through the earpiece - tap for the loudspeaker</string>
     <string name="row_on_speaker">Playing through the loudspeaker - tap for the earpiece</string>
     <string name="row_collapse">Collapse player</string>

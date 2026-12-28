@@ -221,6 +221,19 @@
     <string name="share_cancel">Cancelar</string>
     <string name="share_converting">Convirtiendo a .m4a…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">Duración</string>
+    <string name="details_size">Tamaño</string>
+    <string name="details_sound">Audio</string>
+    <string name="details_file">Archivo</string>
+    <string name="details_folder">Carpeta</string>
+    <string name="details_mono">mono</string>
+    <string name="details_stereo">estéreo</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">unos %1$s\u00A0kbps en promedio</string>
+    <string name="details_unread">No se pudo leer el archivo</string>
+    <string name="details_own_storage">Almacenamiento privado de JemRec</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">Reproducir</string>
     <string name="row_selected">Seleccionada</string>
@@ -235,6 +248,7 @@
     <string name="row_kept">Conservada: toca para dejar de conservarla</string>
     <string name="row_keep">Conservar: no se eliminará automáticamente</string>
     <string name="row_share">Compartir</string>
+    <string name="row_details">Detalles</string>
     <string name="row_on_earpiece">Suena por el auricular: toca para usar el altavoz</string>
     <string name="row_on_speaker">Suena por el altavoz: toca para usar el auricular</string>
     <string name="row_collapse">Contraer el reproductor</string>

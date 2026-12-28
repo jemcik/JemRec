@@ -2231,7 +2231,7 @@ SETUP = [
           "on a phone that leaves its screen on, such as an Honor on its side, "
           "JemRec blacks out its own and takes no touch until you lower it. "
           "Lower the phone and it goes back to the loudspeaker, playing on. The "
-          "button at the top right of the player shows where it plays - a "
+          "loudspeaker button at the top right of the player shows where it plays - a "
           "loudspeaker or an ear - and a tap moves it to the other, for that "
           "recording, without raising the phone. With headphones in, the "
           "recording plays in them and the button is not there. **Settings → "
@@ -2239,6 +2239,15 @@ SETUP = [
           "phone whose sensor a hand keeps setting off; the loudspeaker with the "
           "earpiece at your ear, as above; or the earpiece, never switched to "
           "the loudspeaker by itself."),
+    ("p", "**What a recording is.** The ⓘ in the player's top right corner, on "
+          "either tab, opens its details: who the call was with and when, which "
+          "way it went, how long the recording is, its size, its sound, and the "
+          "names of its file and folder. The kbps there is an average, worked "
+          "out from the size and the length, so it is seldom exactly the "
+          "quality you chose. At Smallest and Standard it is lower, as quiet "
+          "stretches take less: a phone call recorded at Standard, 32 kbps, came "
+          "to 23 in our test. At High and Highest it is about the number you "
+          "chose."),
     ("p", "**Finding a recording.** The chips above the list narrow it: "
           "favourites, the phone or a messenger, kept, messages. The magnifier "
           "opens a search by name, number or time. Chips of one kind add up - "
@@ -2862,6 +2871,8 @@ SETUP = [
         "year; calls shorter than 5, 10 or 30 seconds - a recording of only part of "
         "a call, the recorder started again in it or stopped early, is not taken "
         "for a short call (after a reinstall, where the file itself says so). "
+        "A file whose name is not one JemRec gives, such as another app's, is "
+        "left alone. "
         "Kept recordings are never "
         "touched, and whatever is removed waits in Recently deleted.",
         "**Recently deleted** — what has been deleted in the last 30 days, with "
@@ -3839,7 +3850,9 @@ FEATURES = [
      "A call plays as its waveform, to see where people talk, with both sides "
      "in both ears &mdash; one earbud is enough &mdash; and plays on with "
      "the screen off, under the phone&rsquo;s media controls; held to your ear, "
-     "it moves to the earpiece and the screen goes dark, as in a call. A keep "
+     "it moves to the earpiece and the screen goes dark, as in a call. The "
+     "player&rsquo;s &#9432; says what a recording is: who and when, its "
+     "length, size, sound, file and folder. A keep "
      "mark, a 30-day Recently deleted, and auto-delete for old or very short "
      "ones.",
      "playing-sharing-and-deleting"),

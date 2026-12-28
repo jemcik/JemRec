@@ -6873,6 +6873,91 @@ def marks(key):
     return set(re.findall(r"<string>(.*?)</string>", m.group(1), re.S)) if m else set()
 
 
+def recording_details():
+    """The player's Details: the length held against Android's media index,
+    the rest against the file itself - its name and folder, its size, and what
+    its own first page says of its sound (OpusHead). From the Recordings tab,
+    then from the Calls tab, where the same player is that call's. Then the file spoilt under the open
+    player - its first four bytes, which make it Ogg - and Details asked
+    again: the sound could not be read, and the rest stands. Put back after,
+    for the checks that play it (played_recording). On the phone the app reads
+    the file through MediaStore; Robolectric's tests have a stand-in there
+    (DetailsTest)."""
+    seconds, name = played_recording()
+    path = f"{RECORDINGS}/{name}"
+    size = int(sh(f"stat -c %s '{path}'").strip())
+    millis = wait_for(lambda: media_row(name), 10, "the recording in Android's media index")[1]
+    first = head(name)
+    at = first.index(b"OpusHead")
+    channels, rate = first[at + 9], int.from_bytes(first[at + 12:at + 16], "little")
+    kbps = math.floor(size * 8 / millis + 0.5)
+
+    def sheet():
+        """The sheet's lines, each by what stands over it, and under "" those
+        above them; None while it is not up, or its file not yet read."""
+        texts = [" ".join(html.unescape(t).split()) for t in re.findall(r' text="([^"]+)"', ui())]
+        names = ("Length", "Size", "Sound", "File", "Folder")
+        if any(n not in texts for n in names) or "\u2026" in texts:
+            return None
+        return {n: texts[texts.index(n) + 1] for n in names} | {"": " | ".join(texts[:texts.index("Length")])}
+
+    def calls_open():
+        """The Calls tab the one selected, and a player on it."""
+        x = ui()
+        nodes = re.findall(r"<node [^>]*>", x)
+        word = next((bounds(n) for n in nodes if "Calls" in labels(n)), None)
+        return word is not None and on_screen("Details", x) and any(
+            a <= word[0] and b <= word[1] and c >= word[2] and d >= word[3]
+            for a, b, c, d in (bounds(n) for n in nodes if 'selected="true"' in n))
+
+    def closed():
+        sh("input keyevent KEYCODE_BACK")
+        wait_for(lambda: on_screen("Details"), 10, "the player again as Back closes the sheet")
+
+    must = {
+        "Length": f"{millis // 60000}:{millis // 1000 % 60:02d}",
+        "Size": f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{size // 1024} KB",
+        "Sound": f"Opus, {'stereo' if channels == 2 else 'mono'}, {rate // 1000} kHz, about {kbps} kbps on average",
+        "File": name,
+        "Folder": RECORDINGS.removeprefix("/sdcard/"),
+    }
+    mode = "conv=notrunc bs=1 count=4 2>/dev/null"
+    try:
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        wait_for(lambda: play_row(STRANGER_OUT, name, seconds), 30, "the recording to play from its row")
+        said = tap_until("Details", sheet, 20, "the details, from Recordings")
+        above = said.pop("")
+        assert said == must, f"Details says {said}, the file {must}"
+        # The number is the title, as nobody is saved under it.
+        assert STRANGER_OUT in digits(above) and "Phone call" in above and "Outgoing" in above and \
+            f"{name[:4]}, {name[9:11]}:{name[11:13]}" in above, f"above them it says {above}"
+        closed()
+        tap_until("Calls", calls_open, 20, "the Calls tab, the player open on it")
+        said = tap_until("Details", sheet, 20, "the details, from Calls")
+        above = said.pop("")
+        assert said == must, f"from the Calls tab it says {said}, the file {must}"
+        assert STRANGER_OUT in digits(above) and "Outgoing" in above, f"from the Calls tab, above them: {above}"
+        closed()
+        # Nobody's to play until it is whole again.
+        PLAYED.pop("call", None)
+        sh(f"dd if=/dev/zero of='{path}' {mode}")
+        assert not head(name).startswith(b"OggS"), "the file was not spoilt"
+        spoilt = tap_until("Details", sheet, 20, "the details of a file that cannot be read")
+        spoilt.pop("")
+        assert spoilt == must | {"Sound": "Could not be read"}, f"with the file spoilt it says {spoilt}"
+        closed()
+    finally:
+        quietly(sh, f"printf OggS | dd of='{path}' {mode}")
+        sh(f"am force-stop {PKG}")
+    assert head(name) == first, "the recording was not put back as it was"
+    wait_for(lambda: (media_row(name) or (0, 0))[1] == millis, 20, "Android's media index with the recording's length again")
+    PLAYED["call"] = (seconds, name)
+    return f"{must['Sound']}, {must['Size']}, from both tabs; the file spoilt: could not be read"
+
+
 def reinstall():
     """A message, kept from its row, is shown as a kept message again after
     the app is uninstalled and installed again: the marks are in the file
@@ -13064,7 +13149,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           answer_after_emergency, answer_takeover_ask_first, phone_calls_off, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death, settings_file, language, right_to_left,
+          background_playback, both_ears, raise_to_listen, seek_preroll, recording_details, one_window, search_field, process_death, settings_file, language, right_to_left,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -13168,9 +13253,9 @@ TAGS = {
     "ask": ("answer_takeover_ask_first", "phone_calls_off", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
-             "killed_mid_save", "reinstall",
+             "killed_mid_save", "recording_details", "reinstall",
              "early_end", "power_cut"),
-    "screens": ("looks", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
+    "screens": ("looks", "recording_details", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
     # What only the two language checks read, or read of a file whose own tags are
     # another's: the text, the notifications said again in another language.

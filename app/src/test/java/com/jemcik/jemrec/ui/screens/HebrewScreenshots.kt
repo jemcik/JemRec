@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnswerDiagnostics
 import com.jemcik.jemrec.calls.CallButton.Face
+import com.jemcik.jemrec.recordings.SoundFacts
 import com.jemcik.jemrec.text.Dates
 import com.jemcik.jemrec.text.counted
 import com.jemcik.jemrec.text.strung
@@ -16,6 +17,7 @@ import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.CallButtonPill
 import com.jemcik.jemrec.ui.FilePerson
+import com.jemcik.jemrec.ui.RecordingDetails
 import com.jemcik.jemrec.ui.Screen
 import com.jemcik.jemrec.ui.SettingsChange
 import com.jemcik.jemrec.ui.SettingsFileUi
@@ -62,6 +64,13 @@ class HebrewScreenshots : TranslatedScreenshots("he") {
     @Test fun largeText() {
         drawn(playing, fontScale = 2f)
         snap("he-large-text")
+    }
+
+    /** The number, the file and the folder each in their own order. */
+    @Test fun details() {
+        val dana = playing.recordings[1].copy(number = "+972501234567")
+        drawn(playing.copy(details = RecordingDetails(dana, read = true, sound = SoundFacts(2, 48_000))))
+        snapWithDialog("he-details")
     }
 
     @Test fun selected() {

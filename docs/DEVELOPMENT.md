@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4558 JVM tests, no device needed - 3581 for the app, 965 for the daemon and
+4593 JVM tests, no device needed - 3616 for the app, 965 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1068,7 +1068,11 @@ is finished by JemRec's own way in; the list's search opened with the
 keyboard up, the call's own number keeping its row, a word no recording has
 leaving *No matches*, Clear bringing the row back with the keyboard still
 up, and six turns of the phone keeping the words and the keyboard, the next
-word typed at their end (`search_field`, 1.14); a
+word typed at their end (`search_field`, 1.14); a recording's
+details from the player on both tabs, its length held against Android's media
+index, its size and sound against the file itself, then with the file spoilt
+under the open player, its sound not read and the rest still there
+(`recording_details`, 1.29); a
 deleted recording
 brought back by Restore all in Recently deleted, its notification gone with it
 as it went there, then deleted again and gone

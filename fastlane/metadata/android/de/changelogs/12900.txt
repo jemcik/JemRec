@@ -1,0 +1,5 @@
+1.29: Details zu jeder Aufnahme.
+
+Tippe im Player auf ⓘ: Du siehst, mit wem und wann du telefoniert hast, dazu Dauer, Größe, Audioformat, Dateiname und Ordner.
+
+Eine Datei in deinem Ordner, die nicht von JemRec stammt, sieht nicht mehr wie ein ausgehender Anruf aus und wird nie automatisch gelöscht.

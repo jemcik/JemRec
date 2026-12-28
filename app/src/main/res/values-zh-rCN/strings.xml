@@ -3,6 +3,7 @@
     <string name="language">zh-CN</string>
     <string name="language_name">简体中文</string>
     <string name="date_day">M月d日</string>
+    <string name="date_day_and_year">yyyy年M月d日</string>
     <string name="date_time">HH:mm</string>
     <string name="date_day_and_time">%1$s %2$s</string>
     <string name="playback_channel">播放录音</string>

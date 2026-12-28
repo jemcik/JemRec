@@ -211,6 +211,19 @@
     <string name="share_cancel">キャンセル</string>
     <string name="share_converting">.m4a に変換中…</string>
 
+    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_length">録音時間</string>
+    <string name="details_size">サイズ</string>
+    <string name="details_sound">音声</string>
+    <string name="details_file">ファイル名</string>
+    <string name="details_folder">フォルダ</string>
+    <string name="details_mono">モノラル</string>
+    <string name="details_stereo">ステレオ</string>
+    <string name="details_khz">%1$s\u00A0kHz</string>
+    <string name="details_kbps">平均約 %1$s\u00A0kbps</string>
+    <string name="details_unread">ファイルを読み取れませんでした</string>
+    <string name="details_own_storage">JemRec 専用の保存領域</string>
+
     <!-- A row in the lists. -->
     <string name="row_play_action">再生</string>
     <string name="row_selected">選択済み</string>
@@ -225,6 +238,7 @@
     <string name="row_kept">保護済み。タップで解除</string>
     <string name="row_keep">保護して、自動削除されないようにする</string>
     <string name="row_share">共有</string>
+    <string name="row_details">詳細</string>
     <string name="row_on_earpiece">受話口で再生中。タップでスピーカーに切り替え</string>
     <string name="row_on_speaker">スピーカーで再生中。タップで受話口に切り替え</string>
     <string name="row_collapse">プレーヤーを折りたたむ</string>

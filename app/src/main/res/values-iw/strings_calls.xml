@@ -166,9 +166,9 @@
     <!-- The folder the user chose for recordings can no longer be reached: a notification. -->
     <string name="calls_elsewhere_title">ההקלטה נשמרה במקום אחר</string>
     <string name="calls_elsewhere_named">ל-JemRec כבר אין גישה לתיקייה שבחרת, %1$s: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה בתיקייה %2$s.</string>
-    <string name="calls_elsewhere_named_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת, %1$s: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפנימי של JemRec.</string>
+    <string name="calls_elsewhere_named_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת, %1$s: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפרטי של JemRec.</string>
     <string name="calls_elsewhere_unnamed">ל-JemRec כבר אין גישה לתיקייה שבחרת: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה בתיקייה %1$s.</string>
-    <string name="calls_elsewhere_unnamed_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפנימי של JemRec.</string>
+    <string name="calls_elsewhere_unnamed_own_storage">ל-JemRec כבר אין גישה לתיקייה שבחרת: אולי היא הועברה או נמחקה, אולי הוצא כרטיס הזיכרון או התקן ה-USB שהיא נמצאת בו, ואולי הגישה אליה בוטלה. לכן השיחה הזו נשמרה באחסון הפרטי של JemRec.</string>
     <string name="calls_elsewhere_choose">כדאי לבחור את התיקייה שוב ב-JemRec.</string>
     <string name="calls_action_choose_again">בחירה מחדש</string>
     <string name="calls_folder_chosen">התיקייה שבחרת</string>

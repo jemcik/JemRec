@@ -36,7 +36,7 @@ class CallRowsTest {
         // Call waiting: B came in during A's recording, and shares it.
         val a = Recording(
             name = "20261021_160200_in.ogg", uri = uri, whenLabel = "", incoming = true,
-            durationLabel = "4:12", sizeLabel = "1.2 MB", caller = "Olivia Bennett", callerFavorite = true,
+            durationLabel = "4:12", sizeLabel = "1.2 MB", caller = "Olivia Bennett", callerFavorite = true, number = "+442079460958",
         )
         val b = call(Kind.OUTGOING, label = "Marcus Chen", at = a.startedAtMillis!! + 60_000, recording = a)
         val shown = a.forCall(b)
@@ -44,6 +44,9 @@ class CallRowsTest {
         assertFalse(shown.incoming)
         assertFalse(shown.callerFavorite)
         assertEquals(b.at, shown.shownAt)
+        // The number too: Details would have put A's under B's name (1.29).
+        assertEquals(b.number, shown.number)
+        assertTrue(shown.directionKnown)
         // The same file, to play, keep and share.
         assertEquals(a.name, shown.name)
         assertEquals(a.uri, shown.uri)

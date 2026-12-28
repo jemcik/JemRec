@@ -136,6 +136,9 @@ class MainViewModel @JvmOverloads constructor(
     /** Share's question, and what it hands to Android's share sheet. */
     private val sharing = Sharing(app, viewModelScope, _state, log)
 
+    /** What a recording is, for its sheet. */
+    private val details = Details(app, viewModelScope, _state)
+
     /** Waveforms worked out for the list's rows while the screen is up. */
     private val fill = WaveformFill(app, viewModelScope, _state)
 
@@ -304,6 +307,7 @@ class MainViewModel @JvmOverloads constructor(
                 askingToTurnOff = false, shareChoice = null,
             )
         }
+        details.dismiss()
         settingsFile.left()
         viewModelScope.launch {
             val app = getApplication<Application>()
@@ -469,6 +473,9 @@ class MainViewModel @JvmOverloads constructor(
             shownIn = now
             answer.languageChanged()
             settingsFile.languageChanged()
+            // Its size, "Viber call", and a time that is a title are the
+            // list's, as they were at the tap.
+            details.dismiss()
         }
         recorder.watchPairing()
         playback.shown()
@@ -513,6 +520,11 @@ class MainViewModel @JvmOverloads constructor(
     fun shareUniversal(recording: Recording) = sharing.shareUniversal(recording)
 
     fun cancelConversion() = sharing.cancelConversion()
+
+    /** The player's ⓘ (Details). */
+    override fun details(recording: Recording) = details.open(recording)
+
+    fun dismissDetails() = details.dismiss()
 
     /** Back out of the trash, as it was (TrashActions). */
     fun restore(recording: Recording) = trash.restore(recording)

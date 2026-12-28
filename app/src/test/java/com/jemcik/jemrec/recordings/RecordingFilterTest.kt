@@ -5,6 +5,7 @@ import com.jemcik.jemrec.ui.PHONE_SOURCE
 import com.jemcik.jemrec.ui.RecordingsNarrowing
 import com.jemcik.jemrec.ui.filterRecordings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito
 import java.util.Calendar
@@ -123,6 +124,9 @@ class KeptFilterTest {
         // Two sources: calls that came either way - a second can only widen.
         assertEquals(listOf(whatsapp.name, telegram.name), names("whatsapp", "telegram"))
         assertEquals(list.map { it.name }, names())
+        // A file someone else put in the chosen folder came no way at all.
+        val foreign = listOf(rec("music.ogg", kept = false), rec("20261021_160200.ogg", kept = false))
+        assertTrue(filterRecordings(foreign, RecordingsNarrowing(sources = setOf(PHONE_SOURCE))).isEmpty())
         // Still narrowed by the other chips: none of these is kept.
         assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(kept = true, sources = setOf("whatsapp", "telegram"))))
     }
