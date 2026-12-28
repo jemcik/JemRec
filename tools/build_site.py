@@ -3755,8 +3755,8 @@ WHY = [
      "The phone pairs with its own Wireless debugging and sets itself up in a "
      "few minutes &mdash; once, if you let JemRec keep the pairing."),
     ("lock", "Nothing leaves your phone",
-     "No account, no cloud, no analytics. The only network JemRec uses is the "
-     "phone talking to itself."),
+     "No account, no cloud, no analytics. JemRec never uses the internet: it "
+     "connects only to the phone itself."),
     ("bell", "It tells you when something is wrong",
      "A recording that came out silent, a recorder that is down, a call that "
      "went by unrecorded &mdash; each gets a notification, so you do not find "
@@ -3932,8 +3932,9 @@ PRIVACY_POINTS = [
      "The recorder needs it; Wireless debugging is on only for the seconds "
      "JemRec takes to start the recorder, unless you switch it on yourself. "
      "While JemRec is off they can go too (Settings &rarr; When JemRec is off). "
-     "While Wireless debugging is on, a computer you have paired can connect "
-     "over the same Wi-Fi, so now and then check <em>Wireless debugging &rarr; "
+     "While Wireless debugging is on, the phone announces it on that Wi-Fi "
+     "under a name with its serial number, and a computer you have paired can "
+     "connect over it, so now and then check <em>Wireless debugging &rarr; "
      "Paired devices</em> &mdash; with <em>Keep JemRec paired</em> on, Android forgets "
      "none by itself. With <em>Start without Wi-Fi</em> on, its debugging port "
      "is open too, to every network the phone joins, and announced there by the "
@@ -4803,7 +4804,7 @@ PRIVACY_BODY = f"""
   <p class="muted">Last updated: December 2026.</p>
 
   <h2>What it collects</h2>
-  <p><strong>Nothing is sent anywhere.</strong> There is no backend to send it to.
+  <p><strong>Nothing.</strong> There is no backend to send it to.
      The developer cannot see your recordings, your contacts, your call history,
      or that you use the app at all.</p>
 
@@ -4830,14 +4831,23 @@ PRIVACY_BODY = f"""
      kept.</p>
 
   <h2>Network use</h2>
-  <p>The app holds the <code>INTERNET</code> permission and uses no network. Android
-     requires that permission for <em>any</em> TCP socket, including one to
-     <code>127.0.0.1</code>, and the app&rsquo;s two sockets are both to the phone
-     itself: pairing with the phone&rsquo;s own Wireless debugging during setup, and
-     talking to its recorder afterwards. Neither reaches your router, let alone the
-     internet. Its background checks ask Android to run only while the phone
+  <p>The app holds the <code>INTERNET</code> permission and never uses the
+     internet. Android requires that permission for <em>any</em> TCP socket,
+     including one to <code>127.0.0.1</code>, and the app connects only there, to
+     the phone itself: to the phone&rsquo;s own debugging, to pair with it during
+     setup and to start the recorder, and to the recorder afterwards. None of
+     these connections reaches your router, let alone the internet.</p>
+  <p>One thing can be seen on your Wi-Fi. The recorder is started over the
+     phone&rsquo;s Wireless debugging, on during setup and after that only for the
+     seconds a start takes, unless you switch it on yourself. While it is on,
+     Android announces it on the Wi-Fi the phone has joined, under a name with
+     the phone&rsquo;s serial number, and JemRec asks Android to look that
+     announcement up, to learn which port to use. Both hold nothing about your
+     calls, recordings or contacts, and neither is sent to the internet.</p>
+  <p>JemRec&rsquo;s background checks ask Android to run only while the phone
      has a network - Android lets an app left idle for long reach even
-     <code>127.0.0.1</code> only then - and send nothing over it; with
+     <code>127.0.0.1</code> only then - and use it for nothing but that lookup,
+     when the recorder has to be started again; with
      <em>Start without Wi-Fi</em> on, the steady one asks for none, as its
      port needs none, and the others none once that port is open and the
      phone has no network.</p>
