@@ -42,8 +42,8 @@ the phone sets itself up.
 - **No root, no computer, no second app.** The phone pairs with its own
   Wireless debugging and sets itself up in a few minutes - once, if you let
   JemRec keep the pairing.
-- **Nothing leaves your phone.** No account, no cloud, no analytics. The only
-  network JemRec uses is the phone talking to itself.
+- **Nothing leaves your phone.** No account, no cloud, no analytics. JemRec
+  never uses the internet: it connects only to the phone itself.
 - **It tells you when something is wrong.** A recording that came out silent,
   a recorder that is down, a call that went by unrecorded - each gets a
   notification, so you do not find out on the day you need the call.
@@ -309,8 +309,9 @@ recording stops, or nothing of them reaches it, the test says so and names
   recorder**, unless you switch it on yourself. While JemRec is off, they can
   go too (Settings → When JemRec is off). While USB debugging is on, a computer
   you have authorised before can connect over a cable; while Wireless debugging
-  is on, one you have paired with the phone can connect over the same Wi-Fi;
-  an unpaired one cannot. Now and then, check *Wireless debugging →
+  is on, the phone announces it on that Wi-Fi under a name with its serial
+  number, and one you have paired with the phone can connect over it; an
+  unpaired one cannot. Now and then, check *Wireless debugging →
   Paired devices* and remove anything you do not recognise. With *Keep JemRec
   paired*, which setup asks about, Android forgets no pairing - a computer's
   you allowed over a cable neither - until you turn it off in Settings; Start

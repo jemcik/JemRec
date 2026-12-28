@@ -41,7 +41,7 @@
   <p class="muted">Last updated: December 2026.</p>
 
   <h2>What it collects</h2>
-  <p><strong>Nothing is sent anywhere.</strong> There is no backend to send it to.
+  <p><strong>Nothing.</strong> There is no backend to send it to.
      The developer cannot see your recordings, your contacts, your call history,
      or that you use the app at all.</p>
 
@@ -89,14 +89,23 @@
      kept.</p>
 
   <h2>Network use</h2>
-  <p>The app holds the <code>INTERNET</code> permission and uses no network. Android
-     requires that permission for <em>any</em> TCP socket, including one to
-     <code>127.0.0.1</code>, and the app&rsquo;s two sockets are both to the phone
-     itself: pairing with the phone&rsquo;s own Wireless debugging during setup, and
-     talking to its recorder afterwards. Neither reaches your router, let alone the
-     internet. Its background checks ask Android to run only while the phone
+  <p>The app holds the <code>INTERNET</code> permission and never uses the
+     internet. Android requires that permission for <em>any</em> TCP socket,
+     including one to <code>127.0.0.1</code>, and the app connects only there, to
+     the phone itself: to the phone&rsquo;s own debugging, to pair with it during
+     setup and to start the recorder, and to the recorder afterwards. None of
+     these connections reaches your router, let alone the internet.</p>
+  <p>One thing can be seen on your Wi-Fi. The recorder is started over the
+     phone&rsquo;s Wireless debugging, on during setup and after that only for the
+     seconds a start takes, unless you switch it on yourself. While it is on,
+     Android announces it on the Wi-Fi the phone has joined, under a name with
+     the phone&rsquo;s serial number, and JemRec asks Android to look that
+     announcement up, to learn which port to use. Both hold nothing about your
+     calls, recordings or contacts, and neither is sent to the internet.</p>
+  <p>JemRec&rsquo;s background checks ask Android to run only while the phone
      has a network - Android lets an app left idle for long reach even
-     <code>127.0.0.1</code> only then - and send nothing over it; with
+     <code>127.0.0.1</code> only then - and use it for nothing but that lookup,
+     when the recorder has to be started again; with
      <em>Start without Wi-Fi</em> on, the steady one asks for none, as its
      port needs none, and the others none once that port is open and the
      phone has no network.</p>
