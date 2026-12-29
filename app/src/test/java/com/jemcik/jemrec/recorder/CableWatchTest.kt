@@ -1,12 +1,14 @@
 package com.jemcik.jemrec.recorder
 
 import com.jemcik.jemrec.adb.AdbTransport
+import com.jemcik.jemrec.adb.AdbdCheck
 import com.jemcik.jemrec.adb.LoopbackProbe
 import com.jemcik.jemrec.adb.WirelessConnect
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.CaptureDaemon.WirelessStep
 import com.jemcik.jemrec.recorder.CableWatch.Step
 import com.jemcik.jemrec.system.AdbdState
+import com.jemcik.jemrec.system.GlobalSettings.Reading
 import com.jemcik.jemrec.system.SystemProperty
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -79,8 +81,8 @@ class CableWatchTest {
      *  most, and the switch cycle, at most twice, are counted in every
      *  attempt - a margin of about half an hour over what the sum leaves
      *  out: the start past its 30 s, each pass's opening look, the
-     *  recorder's commands after a start, a second watch's revives on the
-     *  same lock (1.14's third review of fixes, A n1). */
+     *  recorder's other commands after a start, a second watch's revives on
+     *  the same lock (1.14's third review of fixes, A n1). */
     @Test fun thePhoneIsKeptAwakeForTheWholeWatchAndEveryAttempt() {
         // libadb's connect on one port, to its timeout.
         val libadb = AdbTransport.CONNECT_TIMEOUT_S * 1_000L
@@ -117,13 +119,19 @@ class CableWatchTest {
         // start.
         val start = 30_000L
         val confirmed = 5 * 600L + 5 * 600L
+        // Where the phone hides Wireless debugging (Android 17 QPR2): the
+        // look for its server, both looks in one budget (ServerLook), and,
+        // started while off, the recorder asked for its off
+        // (DebugSwitchesOff.afterRecorderStarted): a connect and a 10 s read.
+        val server = LoopbackProbe.BUDGET_MS + AdbdCheck.CONNECT_MS + AdbdCheck.ANSWER_MS
+        val hiddenOff = 11_500L
         // adbd waited for, nothing found, the switch cycled, a second
         // connect, the start, and the guard after the off
         // (Revive.askWirelessOff).
-        val firstPass = Revive.ADBD_START_MS + notFound + cycle + connect + start +
+        val firstPass = Revive.ADBD_START_MS + server + notFound + cycle + connect + start + hiddenOff +
             Revive.OFF_GUARD_MS + Revive.OFF_ADBD_SETTLE_MS + confirmed
         // The off took the recorder: switched on, connected, started again.
-        val again = Revive.ADBD_SETTLE_MS + connect + start
+        val again = server + Revive.ADBD_SETTLE_MS + connect + start + hiddenOff
         // A port change: adbd restarted, waited for, connected on the port
         // three times, then switched on and the connect three times
         // (PortChange.changePort).
@@ -137,42 +145,42 @@ class CableWatchTest {
         val worst = CableWatch.WATCH_MS + confirmed + lockWait +
             CableWatch.ATTEMPTS * attempt + (CableWatch.ATTEMPTS - 1) * CableWatch.RETRY_MS
         assertTrue("$worst ms of work, ${CableWatch.AWAKE_MS} ms awake", CableWatch.AWAKE_MS >= worst)
-        // The KDoc's "about 72 minutes".
-        assertEquals(72L, (worst + 30_000) / 60_000)
+        // The KDoc's "just under 75 minutes".
+        assertEquals(75L, (worst + 30_000) / 60_000)
     }
 
     @Test fun aCableThatStoppedAdbdHasWirelessDebuggingSwitchedOffAndOn() {
         // On the Honor it read 1 with adbd stopped; only off-and-on started it.
-        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, on = true, onWifi = true))
-        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, on = false, onWifi = true))
+        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, wireless = Reading.ON, onWifi = true))
+        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, wireless = Reading.OFF, onWifi = true))
         // Off Wi-Fi too, on Start without Wi-Fi's port: the switch going on
         // is what has Android start adbd, Wi-Fi or not.
-        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, on = true, onWifi = false))
+        assertEquals(WirelessStep.CYCLE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, wireless = Reading.ON, onWifi = false))
     }
 
     @Test fun otherwiseWirelessDebuggingIsOnlyTurnedOnWhenOff() {
         // Off: a reboot leaves it so on some phones.
-        assertEquals(WirelessStep.TURN_ON, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = false, onWifi = true))
+        assertEquals(WirelessStep.TURN_ON, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.OFF, onWifi = true))
         // On, with nothing advertised, may be a Wi-Fi Android has not allowed:
         // switching it again would put Android's question up unasked.
-        assertEquals(WirelessStep.LEAVE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = true, onWifi = true))
+        assertEquals(WirelessStep.LEAVE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.ON, onWifi = true))
         // Off where Android refused it on this Wi-Fi: Android 12 keeps it off
         // after Cancel, and switching it on again asked again at every revive
         // (the 12 AVD, 2026-10-28) - left to the Allow this Wi-Fi button.
         assertEquals(
             WirelessStep.LEAVE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = false, onWifi = true, refused = true),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.OFF, onWifi = true, refused = true),
         )
         // A cable's stopped adbd is still started: there is nothing else to.
         assertEquals(
             WirelessStep.CYCLE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, on = false, onWifi = true, refused = true),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = true, wireless = Reading.OFF, onWifi = true, refused = true),
         )
     }
 
     @Test fun offWifiWirelessDebuggingIsNotTurnedOnForNothing() {
         // On the port, there is no Wi-Fi for it to come on over.
-        assertEquals(WirelessStep.LEAVE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = false, onWifi = false))
+        assertEquals(WirelessStep.LEAVE, CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.OFF, onWifi = false))
     }
 
     @Test fun aGapUnderAMinuteWasNotHeldBack() {

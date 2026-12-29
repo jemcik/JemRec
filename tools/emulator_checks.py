@@ -1144,11 +1144,11 @@ def set_up(apk):
     # out, as on 2026-10-26; early_end's file filling the storage; a look
     # other than Memo, whose words the checks read (review, 2026-11-18).
     set_prefs(off_mode=None, look="MEMO", light_dark="PHONE")
-    # And developer_options_read's and debugging_off_hidden's: the debug hide
-    # (kept across starts, in the diag preferences) and the word, which left
-    # on would have every later check read both settings as 0 (1.18.3's
-    # review round 1).
-    diag("hidesettings", "--ez", "on", "false")
+    # And developer_options_read's, debugging_off_hidden's and
+    # users_wireless_hidden's: the debug hides (kept across starts, in the
+    # diag preferences) and the word, which left on would have every later
+    # check read the settings as 0 (1.18.3's review round 1).
+    diag("hidesettings", "--ez", "on", "false", "--ez", "wireless", "false")
     set_prefs(setup_dev_options_confirmed=None)
     su("rm -f /data/local/tmp/jemrec-fill")
     allow_wifi()
@@ -9472,6 +9472,89 @@ def wireless_between_starts():
         start_recorder_after()
 
 
+def users_wireless_hidden():
+    """The user's Wireless debugging left on by a start that cannot read its
+    switch (#244, 1.29.2, tmp/issue-244/PLAN.md). Android 17 QPR2 tells an app
+    it is off, until the app has seen it change: so JemRec's process is ended
+    first (`am kill`), as Android ends one for memory and a restart does -
+    without it the 17 image tells the truth, and wireless_between_starts
+    passed there with the fault in. The emulators before 17 do not hide it,
+    and there the debug build does (hidesettings). Port 5555 shut to the app,
+    so that only Wireless debugging starts the recorder. Off first, and the
+    recorder and the process gone: no server found, so it is switched on, and
+    off after the start, as on every phone - which leaves no earlier start's
+    note of it as JemRec's either. Then on, from the shell, and both gone
+    again: the start finds adbd's server, leaves the switch, and does not ask
+    the recorder to switch it off. 1.29.1 switched it on as its own and it
+    went off."""
+    assert _wifi_allowed(), "the AVD's Wi-Fi is not allowed for Wireless debugging (set_up's allow_wifi)"
+    hides = int(sh("getprop ro.build.version.sdk").strip()) >= 37
+    start_recorder()
+    uid = re.search(r"(?:userId|appId)=(\d+)", sh(f"dumpsys package {PKG}")).group(1)
+    rule = f"OUTPUT -p tcp --dport 5555 -m owner --uid-owner {uid} -j REJECT"
+
+    def started(what):
+        """The recorder brought back by a process of JemRec's that has read
+        nothing yet: what its revive logged."""
+        diag("disconnect")
+        log_before = revive_log()
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        app = sh(f"pidof {PKG}").strip()
+
+        def ended():
+            # Asked again while it works: `am kill` leaves one that is in use.
+            sh(f"am kill {PKG}")
+            return not app or sh(f"pidof {PKG}").strip() != app
+        wait_for(ended, 20, "JemRec's process ended")
+        sh("pkill -f '[c]om.jemcik.jemrec.shell.Main'")
+        wait_for(lambda: daemon_pid() is None, 10, "the recorder gone")
+        diag("check", wait=120)
+        text = revive_since(log_before)
+        assert "revive: recorder up (connect CONNECTED)" in text, \
+            f"{what}: the recorder did not come back over Wireless debugging: " + " | ".join(text.splitlines()[-4:])
+        assert "revive: Wireless debugging cannot be read" in text, f"{what}: the switch was read: nothing was tested"
+        return log_before
+
+    su(f"iptables -I {rule}")
+    try:
+        if not hides:
+            diag("hidesettings", "--ez", "wireless", "true")
+        sh("settings put global adb_wifi_enabled 0")
+        wait_for(lambda: global_setting("adb_wifi_enabled") == "0" and not _tls_ports(), 15, "Wireless debugging off")
+        log_off = started("off")
+        text = revive_since(log_off)
+        assert "its server does not answer" in text, "a server was found with the switch off"
+        assert "revive: Wireless debugging TURN_ON" in text, "the revive did not switch Wireless debugging on"
+        wait_for(lambda: global_setting("adb_wifi_enabled") == "0", 15, "Wireless debugging off again after the start")
+        assert "revive: Wireless debugging off - the recorder says SWITCHED_OFF" in revive_since(log_off), \
+            "the recorder was not the one to switch it off"
+        # Its own words: a connect on 5555, shut to the app here, may say
+        # "Connection refused".
+        assert "Android refused Wireless debugging" not in revive_since(log_off), \
+            "a switch that went on was taken for a refusal"
+
+        sh("settings put global adb_wifi_enabled 1")
+        wait_for(lambda: global_setting("adb_wifi_enabled") == "1", 10, "Wireless debugging on")
+        _answer_questions(allow=True)
+        wait_for(_tls_ports, 15, "adbd's Wireless debugging port")
+        log_user = started("on")
+        text = revive_since(log_user)
+        assert "its server answers: it is on" in text, "the server of a switch that is on was not found"
+        assert "revive: Wireless debugging LEAVE" in text, "the user's Wireless debugging was switched"
+        time.sleep(6)
+        assert "the recorder says" not in revive_since(log_user), "the recorder was asked to switch the user's off"
+        assert global_setting("adb_wifi_enabled") == "1", "the user's Wireless debugging went off"
+        return (f"hidden by {'Android' if hides else 'the debug build'}: off, switched on for the start and off again "
+                "after; the user's found by adbd's server and left on")
+    finally:
+        quietly(su, f"iptables -D {rule}")
+        if not hides:
+            quietly(diag, "hidesettings", "--ez", "wireless", "false")
+        quietly(sh, "settings put global adb_wifi_enabled 0")
+        start_recorder_after()
+
+
 def _last_usb_state():
     """The extras of the newest USB_STATE in Android's broadcast history, by
     its enqueue time - a dump may list a queue's records apart from another's
@@ -13260,7 +13343,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
           framework_restart_message, framework_restart_own_call, unlocking_start,
-          wireless_between_starts, mdns_silent, usb_mode,
+          wireless_between_starts, users_wireless_hidden, mdns_silent, usb_mode,
           usb_default_lock, ask_button,
           refused_grant,
           listener_grant, keep_paired, pairing_card,
@@ -13350,9 +13433,11 @@ TAGS = {
                "settings_drift",
                "background", "update_not_a_kill", "stopped_early", "doze", "battery_restricted", "wifi_back", "messenger_recorder_lost",
                "message_recorder_lost", "framework_restart_reads", "framework_restart_message",
-               "framework_restart_own_call", "unlocking_start"),
+               "framework_restart_own_call", "unlocking_start",
+               # The revive's own rules for Wireless debugging, its files' tag.
+               "wireless_between_starts", "users_wireless_hidden"),
     "debugging": ("allow_this_wifi", "framework_restart_reads", "framework_restart_message",
-                  "framework_restart_own_call", "wireless_between_starts", "mdns_silent", "usb_mode", "usb_default_lock",
+                  "framework_restart_own_call", "wireless_between_starts", "users_wireless_hidden", "mdns_silent", "usb_mode", "usb_default_lock",
                   "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used",
                   "port_note_stale",
                   "session_proof", "keep_paired", "listener_grant", "refused_grant", "pairing_card", "debugging_off",
@@ -13396,6 +13481,8 @@ VERSIONED = {
     "app_call_in_front": (34,), "app_call_ringing": (34, 35),
     "app_call_not_listed": (35,),
     "messenger_recorder_lost": (34,), "decoder_pause": (34,), "wireless_between_starts": (34,),
+    # Hidden by Android itself on 17 (its own read), by the debug build before.
+    "users_wireless_hidden": (37,),
     "usb_mode": (34,), "new_messengers": (34,), "phone_calls_off": (34,), "notifications_off": (33, 34), "start_without_wifi": (33,),
     # battery_restricted: a messenger's call from 14 (its own read), and
     # JobScheduler's dump, which says it by version: a job's line adds its

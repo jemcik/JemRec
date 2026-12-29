@@ -56,6 +56,7 @@ class DebugSwitchesOffRecorderTest {
         helpers.forEach { it.join(12_000) }
         recorder.close()
         GlobalSettings.actAsHidden = false
+        GlobalSettings.actAsWirelessHidden = false
         Prefs.of(context).edit().remove(GlobalSettings.KEY_USER_SAYS_ON).commit()
     }
 
@@ -66,6 +67,87 @@ class DebugSwitchesOffRecorderTest {
         GlobalSettings.actAsHidden = true
         Setup.confirmDeveloperOptions(context)
         assertEquals(GlobalSettings.Reading.UNKNOWN, GlobalSettings.read(context, USB))
+    }
+
+    /** Android 17 QPR2, which hides Wireless debugging too (#244): the
+     *  recorder, the shell, reads it, and answers [reply] to its off. */
+    private fun hidesWireless(reply: String?) {
+        GlobalSettings.actAsWirelessHidden = true
+        if (reply != null) recorder.replies["I"] = reply
+        recorder.replies["O"] = "OFF CANCELLED"
+        recorder.stall = { key ->
+            if (key == "I" && reply == "WIRELESS off") TestPhone.put(context, WIFI, 0)
+        }
+    }
+
+    private fun wirelessRecorded() = DebugSwitch.WIRELESS_DEBUGGING in DebugSwitchesOff.switchedOff(context)
+
+    /** On where it was on, and only there: the recorder says which. Taken
+     *  for on whenever hidden, On would switch on for good a Wireless
+     *  debugging that was off - and JemRec keeps it off between starts. */
+    @Test fun aHiddenWirelessDebuggingIsRecordedOnlyWhereTheRecorderFoundItOn() = runBlocking {
+        hidesWireless("WIRELESS off")
+        DebugSwitchesOff.switchOff(context)
+        assertEquals("I", heard().first().first)
+        assertTrue(wirelessRecorded())
+        assertEquals(0, get(WIFI))
+    }
+
+    @Test fun aHiddenWirelessDebuggingFoundOffIsNotPutBackOn() = runBlocking {
+        TestPhone.put(context, WIFI, 0)
+        hidesWireless("WIRELESS already-off")
+        DebugSwitchesOff.switchOff(context)
+        assertFalse(wirelessRecorded())
+
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(0, get(WIFI))
+        assertEquals(1, get(DEV))
+    }
+
+    /** The recorder could not write it, and says it is on: the app does. */
+    @Test fun aHiddenWirelessDebuggingTheRecorderCouldNotSwitchOffIsWrittenByTheApp() = runBlocking {
+        hidesWireless("WIRELESS refused")
+        DebugSwitchesOff.switchOff(context)
+        assertTrue(wirelessRecorded())
+        assertEquals(0, get(WIFI))
+    }
+
+    /** No answer: off all the same, and not recorded - was it on is not
+     *  known. */
+    @Test fun aHiddenWirelessDebuggingNoOneCouldReadGoesOffAndIsNotRecorded() = runBlocking {
+        for (reply in listOf(null, "WIRELESS usb-off", "WIRELESS unread")) {
+            TestPhone.put(context, WIFI, 1)
+            hidesWireless(reply)
+            DebugSwitchesOff.switchOff(context)
+            assertFalse("$reply", wirelessRecorded())
+            assertEquals("$reply", 0, get(WIFI))
+        }
+    }
+
+    /** JemRec's own is never recorded, hidden or not (toRecord). */
+    @Test fun aHiddenWirelessDebuggingOfJemRecsIsNotRecorded() = runBlocking {
+        NetworkRevive.noteJemRecs(context)
+        hidesWireless("WIRELESS off")
+        DebugSwitchesOff.switchOff(context)
+        assertFalse(wirelessRecorded())
+        assertEquals(0, get(WIFI))
+    }
+
+    /** Hide Developer options, and a start while off: the user's found on
+     *  goes off and is recorded, one that is off is not. */
+    @Test fun aHiddenWirelessDebuggingFoundOnAfterAStartWhileOffIsRecorded() = runBlocking {
+        DebugSwitchesOff.setMode(context, OffMode.HIDE_DEVELOPER_OPTIONS)
+        TestPhone.put(context, WIFI, 0)
+        hidesWireless("WIRELESS already-off")
+        DebugSwitchesOff.switchOff(context)
+        DebugSwitchesOff.afterRecorderStarted(context)
+        assertFalse(wirelessRecorded())
+
+        TestPhone.put(context, WIFI, 1)
+        hidesWireless("WIRELESS off")
+        DebugSwitchesOff.afterRecorderStarted(context)
+        assertTrue(wirelessRecorded())
+        assertEquals(0, get(WIFI))
     }
 
     private fun pending() = Prefs.of(context).getBoolean("debug_off_pending", false)

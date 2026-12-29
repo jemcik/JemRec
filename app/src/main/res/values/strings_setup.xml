@@ -238,6 +238,7 @@
     <string name="setup_pairing_wireless_off">Paired! {wireless_debugging} switched itself off - turn it on again. I connect the moment it is on.</string>
     <string name="setup_pairing_connecting">Paired. Connecting…</string>
     <string name="setup_pairing_connecting_usb_unknown">Paired. Connecting… If this takes long, check that {usb_debugging} is on too.</string>
+    <string name="setup_pairing_connecting_unknown">Paired. Connecting… If this takes long, check that {wireless_debugging} and {usb_debugging} are on.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
 

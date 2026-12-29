@@ -11,6 +11,7 @@ import com.jemcik.jemrec.capture.TestPhone
 import com.jemcik.jemrec.capture.TestPhone.DEV
 import com.jemcik.jemrec.capture.TestPhone.USB
 import com.jemcik.jemrec.capture.TestPhone.WIFI
+import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -125,5 +126,34 @@ class OffCutShortTest {
         // Seen off, nothing is left pending.
         DebugSwitchesOff.finishOffLeftUndone(context)
         assertEquals(false, Prefs.of(context).getBoolean("debug_off_pending", false))
+    }
+
+    /** Where the phone hides Wireless debugging (Android 17 QPR2) the
+     *  recorder is asked for it too: cut short there, the rest is recorded
+     *  and pending already, or nothing would finish the off. */
+    @Test fun anOffCutShortWhileTheRecorderWasAskedForAHiddenSwitchIsLeftToBeFinished() = runBlocking {
+        GlobalSettings.actAsWirelessHidden = true
+        try {
+            val asked = CompletableDeferred<Unit>()
+            recorder.stall = { key ->
+                if (key == "I") {
+                    asked.complete(Unit)
+                    Thread.sleep(1_500)
+                }
+            }
+            DebugSwitchesOff.setMode(context, OffMode.ALL_DEBUGGING_OFF)
+            RecorderSwitch.set(context, false)
+            val off = launch(Dispatchers.IO) { DebugSwitchesOff.switchOff(context) }
+            withTimeout(5_000) { asked.await() }
+            off.cancel()
+            off.join()
+            assertEquals(
+                setOf(DebugSwitch.USB_DEBUGGING, DebugSwitch.DEVELOPER_OPTIONS),
+                DebugSwitchesOff.switchedOff(context),
+            )
+            assertEquals(true, Prefs.of(context).getBoolean("debug_off_pending", false))
+        } finally {
+            GlobalSettings.actAsWirelessHidden = false
+        }
     }
 }

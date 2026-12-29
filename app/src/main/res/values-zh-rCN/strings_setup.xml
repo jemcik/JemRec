@@ -148,6 +148,7 @@
     <string name="setup_pairing_wireless_off">已配对！“{wireless_debugging}”自动关闭了，请重新开启。一开启，JemRec 就会连接。</string>
     <string name="setup_pairing_connecting">已配对。正在连接…</string>
     <string name="setup_pairing_connecting_usb_unknown">已配对。正在连接…如果时间较长，请确认“{usb_debugging}”也已开启。</string>
+    <string name="setup_pairing_connecting_unknown">已配对。正在连接…如果时间较长，请确认“{wireless_debugging}”和“{usb_debugging}”都已开启。</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">请查看通知，可以在通知中输入配对码</string>

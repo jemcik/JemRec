@@ -9,8 +9,8 @@ package com.jemcik.jemrec.shell;
  *
  * This process decides, not the app: it is the shell, so it reads both
  * switches' true values - Android 17 hides USB debugging from apps on
- * Pixels, and Android 17 QPR3 may hide Wireless debugging too (Shizuku-Next
- * #224: a test app read 0 where the shell read 1).
+ * Pixels, and Android 17 QPR2 hides Wireless debugging too (issue #244:
+ * JemRec read 0 where the shell read 1).
  *
  * Written off only while USB debugging reads on: AOSP's AdbService.stopAdbd
  * stops adbd only once neither transport is enabled, so with USB debugging

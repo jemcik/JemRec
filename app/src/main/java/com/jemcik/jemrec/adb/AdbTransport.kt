@@ -369,15 +369,25 @@ object AdbTransport {
      * (correct whenever someone has pinned it, including with Wi-Fi off) -
      * [classicPorts], in turn - only ones adbd's own properties name
      * ([classicPortsFor], every caller's: none on a phone with no port set),
-     * read off the main thread - and only then give up. Each try is kept ([attempts]) for the setup report.
+     * read off the main thread - and only then give up. Each try is kept
+     * ([attempts]) for the setup report. [onOutcome] is told how this call
+     * went, once, before it returns, and never where it was cancelled:
+     * [lastConnect] is any connect's, and the next one, or a revive starting,
+     * resets it.
      */
     suspend fun autoConnect(
         context: Context,
         timeoutMs: Long = 5_000,
         classicPorts: List<Int>? = null,
-    ): Result<Unit> = connects.withLock { autoConnectLocked(context, timeoutMs, classicPorts) }
+        onOutcome: (ConnectOutcome) -> Unit = {},
+    ): Result<Unit> = connects.withLock { autoConnectLocked(context, timeoutMs, classicPorts, onOutcome) }
 
-    private suspend fun autoConnectLocked(context: Context, timeoutMs: Long, classicPorts: List<Int>?): Result<Unit> =
+    private suspend fun autoConnectLocked(
+        context: Context,
+        timeoutMs: Long,
+        classicPorts: List<Int>?,
+        onOutcome: (ConnectOutcome) -> Unit,
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             lastConnect = ConnectOutcome.NONE
             val app = context.applicationContext
@@ -486,6 +496,7 @@ object AdbTransport {
             passOnCancel(result)
             coroutineContext.ensureActive()
             lastConnect = outcome
+            onOutcome(outcome)
             if (outcome != ConnectOutcome.CONNECTED || found != null) {
                 val attempt = Attempt(
                     atMs = System.currentTimeMillis(),
@@ -640,6 +651,32 @@ object AdbTransport {
         var root = t
         while (root.message == null && root.cause != null && root.cause !== root) root = root.cause!!
         return "${root.javaClass.simpleName}: ${root.message ?: "no detail"}"
+    }
+
+    /**
+     * Whether Wireless debugging's own server answers on this phone now: a
+     * look over loopback ([ServerLook]), nothing connected to. What tells a
+     * Wireless debugging that is on from one that is off where Android hides
+     * the switch (Revive.wirelessNow, on Wi-Fi only: Android runs the server
+     * nowhere else). On an allowed Wi-Fi the two went together on the 37.2
+     * AVD, 2026-12-29: switched on, adbd listened in the millisecond the
+     * Wi-Fi came up, twice, and after a restart of the phone.
+     *
+     * On with no server is there too, and reads as NONE: adbd stopped, a
+     * Wi-Fi Android has not allowed, and what AOSP's AdbWifiNetworkMonitor
+     * leaves (android17-qpr2-release: a server is started only on a Wi-Fi
+     * with internet, and not again for the same Wi-Fi name after one it
+     * could not read). An app that answers as adbd does would be taken for it
+     * here; the connect after passes it over (WirelessConnect).
+     */
+    internal suspend fun wirelessServer(): ServerLook = withContext(Dispatchers.IO) {
+        val job = coroutineContext.job
+        val look = ServerLook.by { budgetMs ->
+            LoopbackProbe(budgetMs = budgetMs, cancelled = { !job.isActive }).run()
+                .also { Log.i(TAG, "wirelessServer: ${it.summary()}") }
+        }
+        job.ensureActive()
+        look
     }
 
     /** The phone, for [AdbdFinder]; [job] is the caller's, whose end stops

@@ -154,6 +154,7 @@
     <string name="setup_pairing_wireless_off">Accoppiato! L’interruttore «{wireless_debugging}» si è disattivato da solo: riattivalo. JemRec si collega appena lo fai.</string>
     <string name="setup_pairing_connecting">Accoppiato. Collegamento…</string>
     <string name="setup_pairing_connecting_usb_unknown">Accoppiato. Collegamento… Se ci vuole molto, controlla che sia attivo anche l’interruttore «{usb_debugging}».</string>
+    <string name="setup_pairing_connecting_unknown">Accoppiato. Collegamento… Se ci vuole molto, controlla che gli interruttori «{wireless_debugging}» e «{usb_debugging}» siano attivi.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">guarda tra le notifiche: puoi scrivere lì il codice</string>

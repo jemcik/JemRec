@@ -168,16 +168,23 @@ object Setup {
      * Developer options go on, and the step that asks for them would never
      * end - #208's OnePlus 9R on Android 14 stayed on it while its user says
      * they were on, cause not known. Two ways out of it: Wireless debugging,
-     * still readable, is switched on in Settings only from inside Developer
-     * options (a tool can keep it on with them off, Shizuku-Next's Disable
-     * Developer options; a wrong ON costs only the pairing card's "Not
-     * there?" line), and the user can say they are on already, on any
-     * Android version (see [confirmDeveloperOptions]). Their word makes a 0
-     * UNKNOWN (GlobalSettings.mayHide), and an UNKNOWN they vouch for is ON.
+     * where it is seen on ([wirelessDebuggingOn]: Android 17 QPR2 hides it
+     * too), is switched on in Settings only from inside Developer options (a
+     * tool can keep it on with them off, Shizuku-Next's Disable Developer
+     * options; a wrong ON costs only the pairing card's "Not there?" line),
+     * and the user can say they are on already, on any Android version (see
+     * [confirmDeveloperOptions]). Their word makes a 0 UNKNOWN
+     * (GlobalSettings.mayHide), and an UNKNOWN they vouch for is ON.
+     *
+     * [lastConnect] is the connect Wireless debugging is judged by where it
+     * is hidden: the caller's own, where it has just made one.
      */
-    fun developerOptions(context: Context): GlobalSettings.Reading =
+    fun developerOptions(
+        context: Context,
+        lastConnect: AdbTransport.ConnectOutcome = AdbTransport.lastConnect,
+    ): GlobalSettings.Reading =
         developerOptions(
-            wirelessDebuggingOn(context),
+            wirelessDebuggingOn(wirelessDebugging(context), lastConnect),
             GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED),
             GlobalSettings.userSaysOn(context),
         )
@@ -192,9 +199,6 @@ object Setup {
         read == GlobalSettings.Reading.UNKNOWN && userSaysOn -> GlobalSettings.Reading.ON
         else -> read
     }
-
-    fun developerOptionsOn(context: Context): Boolean =
-        developerOptions(context) == GlobalSettings.Reading.ON
 
     /** The phone will not say whether Developer options are on, whatever the
      *  user has told us - so the pairing card keeps a way back for a wrong
@@ -307,8 +311,9 @@ object Setup {
      * Only the two flags that make decide() call the phone set up and paired.
      * Nothing is revoked or switched off, unlike reset(): if the guess was
      * wrong and the pairing is fine, decide() connects on the next look, lands
-     * on FINISHING and puts both flags back without the user typing a code.
-     * If it was right, the wizard opens on the pairing step.
+     * on FINISHING and setup is complete again without the user typing a code
+     * (seen on the 37.2 AVD, 2026-12-29). If it was right, the wizard opens on
+     * the pairing step.
      */
     fun forgetPairing(context: Context) {
         Log.i(TAG, "setup: pairing again at the user's request")
@@ -366,8 +371,34 @@ object Setup {
             context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
 
+    /** Wireless debugging's switch: UNKNOWN where the phone hides it from
+     *  apps (Android 17 QPR2, GlobalSettings.wirelessMayHide). */
+    fun wirelessDebugging(context: Context): GlobalSettings.Reading =
+        GlobalSettings.read(context, GlobalSettings.ADB_WIFI_ENABLED)
+
+    /** It is on, as far as can be told. False says off only where it can be
+     *  read. */
     fun wirelessDebuggingOn(context: Context): Boolean =
-        GlobalSettings.isOn(context, GlobalSettings.ADB_WIFI_ENABLED)
+        wirelessDebuggingOn(wirelessDebugging(context), AdbTransport.lastConnect)
+
+    /**
+     * Pure: read on, or hidden (Android 17 QPR2) with something having
+     * answered for it at the last connect - which took JemRec's key or turned
+     * it away. Hidden with nothing found, it is not said to be on. One rule
+     * for the step ([decide], through [developerOptions]) and for its card
+     * (UiState.wirelessDebuggingOn): with the step going by the reading
+     * alone, a lost pairing led to turning Developer options on, not to
+     * pairing again (review round 1, 1.29.2).
+     */
+    internal fun wirelessDebuggingOn(
+        wireless: GlobalSettings.Reading,
+        lastConnect: AdbTransport.ConnectOutcome,
+    ): Boolean = when (wireless) {
+        GlobalSettings.Reading.ON -> true
+        GlobalSettings.Reading.OFF -> false
+        GlobalSettings.Reading.UNKNOWN -> lastConnect == AdbTransport.ConnectOutcome.REFUSED ||
+            lastConnect == AdbTransport.ConnectOutcome.UNPROVED
+    }
 
     /**
      * USB debugging - and on this phone it is NOT optional for first setup.
@@ -406,7 +437,7 @@ object Setup {
      * longer prescribe one - both on, any order - and the real fix is
      * PairingService: after the code it watches both switches, says which is
      * off, and connected the moment both were on - since 1.18.3 it tries
-     * whenever Wireless debugging is on, a failed try going round, for a
+     * unless Wireless debugging reads off, a failed try going round, for a
      * phone that hides this one (#208's plan). The reason for the auto-off
      * was found on 2026-10-26 with the log enlarged: the Honor's own Settings
      * app writes adb_enabled=0 each time the Developer options screen is
@@ -483,9 +514,12 @@ object Setup {
         suspend fun daemonRunning(): Boolean
         suspend fun retireDaemon()
         fun adbConnected(): Boolean
-        suspend fun connect()
-        fun wirelessDebuggingOn(): Boolean
-        fun developerOptionsOn(): Boolean
+        suspend fun connect(): AdbTransport.ConnectOutcome
+        fun wirelessDebugging(): GlobalSettings.Reading
+        fun onWifi(): Boolean
+        /** [connect] is how this look's own connect went, null where it made
+         *  none. */
+        fun developerOptionsOn(connect: AdbTransport.ConnectOutcome?): Boolean
         fun hasPaired(): Boolean
     }
 
@@ -506,11 +540,15 @@ object Setup {
             CaptureDaemon.quit(context)
         }
         override fun adbConnected() = AdbTransport.isConnected
-        override suspend fun connect() {
-            AdbTransport.autoConnect(context, timeoutMs = 4_000)
+        override suspend fun connect(): AdbTransport.ConnectOutcome {
+            var outcome = AdbTransport.ConnectOutcome.NONE
+            AdbTransport.autoConnect(context, timeoutMs = 4_000) { outcome = it }
+            return outcome
         }
-        override fun wirelessDebuggingOn() = Setup.wirelessDebuggingOn(context)
-        override fun developerOptionsOn() = Setup.developerOptionsOn(context)
+        override fun wirelessDebugging() = Setup.wirelessDebugging(context)
+        override fun onWifi() = NetworkRevive.onWifi(context)
+        override fun developerOptionsOn(connect: AdbTransport.ConnectOutcome?) =
+            developerOptions(context, connect ?: AdbTransport.lastConnect) == GlobalSettings.Reading.ON
         override fun hasPaired() = Setup.hasPaired(context)
     }
 
@@ -641,8 +679,23 @@ object Setup {
         // off - that was a four-second dead wait on every return from Settings,
         // during which the screen sat on the old step with its button greyed and
         // then jumped. With it gone, the auto-advance to the next step is instant.
-        if (!world.adbConnected() && world.wirelessDebuggingOn()) {
-            world.connect()
+        //
+        // Where the phone hides the switch (Android 17 QPR2), a connect is what
+        // tells: tried on Wi-Fi once JemRec has a key, when it can succeed, and
+        // not before, when it would only be that dead wait. By the key, not by
+        // the note of a pairing: Pair again drops the note, and a pairing that
+        // was fine after all is found so by this connect (forgetPairing). Up
+        // to 1.29.1 a hidden switch was off here, and a paired phone whose
+        // switch was on already stayed on Finish connecting (#244's plan, read
+        // from the code).
+        var connect: AdbTransport.ConnectOutcome? = null
+        if (!world.adbConnected()) {
+            val wireless = world.wirelessDebugging()
+            if (wireless == GlobalSettings.Reading.ON ||
+                (wireless == GlobalSettings.Reading.UNKNOWN && world.hasIdentity() && world.onWifi())
+            ) {
+                connect = world.connect()
+            }
         }
 
         if (!world.adbConnected()) {
@@ -652,13 +705,13 @@ object Setup {
             // debugging on, then pairing - is one screen and one step. The
             // pairing card shows the "turn it on" lines while Wireless debugging
             // is still off, and drops them the moment it is on.
-            return if (!world.developerOptionsOn()) {
+            return if (!world.developerOptionsOn(connect)) {
                 SetupStep.NEEDS_DEVELOPER_OPTIONS
             } else if (world.hasPaired()) {
                 // Trust already exists in adbd's keystore and survives reboots
                 // (a lost one comes back as refusals, and RecorderHealth sends
-                // home to the pairing step), so there is nothing to pair again - only a session to open,
-                // which needs Wireless debugging on. Routing a paired phone back
+                // home to the pairing step), so there is nothing to pair again -
+                // only a session to open, which needs Wireless debugging on. Routing a paired phone back
                 // through the pairing card is exactly what left setup going in
                 // circles when Wireless debugging dropped after a good pairing.
                 SetupStep.NEEDS_CONNECTION

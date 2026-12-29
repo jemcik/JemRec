@@ -58,6 +58,11 @@ internal class LoopbackProbe(
         /** Stopped because its caller went. */
         val cancelled: Boolean = false,
     ) {
+        /** None found, and a port listened or timed out that could have been
+         *  adbd answering late: past its connect or its answer cap, on a phone
+         *  busy at that moment. */
+        val unsure: Boolean get() = port == null && !blocked && !cancelled && (others > 0 || timedOut > 0)
+
         /** For a log line and the setup report: ports only, nothing personal. */
         fun summary(): String = when {
             blocked -> "loopback dropped for JemRec (a closed port timed out), no probe"
@@ -128,5 +133,38 @@ internal class LoopbackProbe(
         /** tcpmux: privileged, nothing on a phone listens on it, so it refuses -
          *  unless the uid's loopback is dropped, and then it times out. */
         const val CLOSED_PORT = 1
+    }
+}
+
+/**
+ * What a look for Wireless debugging's server shows (AdbTransport.wirelessServer).
+ */
+internal enum class ServerLook {
+    /** It answers: Wireless debugging is on. */
+    UP,
+
+    /** Nothing answers as adbd: most likely off. */
+    NONE,
+
+    /** Loopback is dropped for JemRec, as far as one closed port's silence
+     *  says, so the look, or its second go, was not made. Most likely nothing
+     *  else is reached over it either, the recorder included. */
+    BLOCKED;
+
+    companion object {
+        /** One look with [probe], given the time it may take - and one more
+         *  where the first left a port that could have been adbd's
+         *  (LoopbackProbe.Result.unsure), within the same budget: a server
+         *  missed is a user's switch taken for JemRec's (Revive.wirelessNow). */
+        fun by(budgetMs: Long = LoopbackProbe.BUDGET_MS, probe: (Long) -> LoopbackProbe.Result): ServerLook {
+            val first = probe(budgetMs)
+            val left = budgetMs - first.ms
+            val seen = if (first.unsure && left > 0) probe(left) else first
+            return when {
+                seen.port != null -> UP
+                seen.blocked -> BLOCKED
+                else -> NONE
+            }
+        }
     }
 }

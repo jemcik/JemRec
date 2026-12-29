@@ -83,7 +83,7 @@ class SetupScreenshots : ScreenTest() {
         val state = Fixtures.ready().copy(
             step = SetupStep.NEEDS_PAIRING,
             usbDebugging = GlobalSettings.Reading.OFF,
-            wirelessDebuggingOn = false,
+            wirelessDebugging = GlobalSettings.Reading.OFF,
             systemOptimizationSwitch = true,
         )
         show { AppScaffold(state, viewModel(state)) }
@@ -183,7 +183,7 @@ class SetupScreenshots : ScreenTest() {
     /** Back on the pairing step for a lost pairing: why, with Android's
      *  timeout on. */
     @Test fun pairingLostStep() {
-        step(Fixtures.ready().copy(step = SetupStep.NEEDS_PAIRING, pairingLost = true, wirelessDebuggingOn = true))
+        step(Fixtures.ready().copy(step = SetupStep.NEEDS_PAIRING, pairingLost = true, wirelessDebugging = GlobalSettings.Reading.ON))
         snap("setup-pairing-lost")
     }
 
@@ -201,7 +201,7 @@ class SetupScreenshots : ScreenTest() {
     // USB debugging hidden from the app, both on.
 
     @Test fun connectionStepWithASwitchOff() {
-        step(Fixtures.ready().copy(step = SetupStep.NEEDS_CONNECTION, wirelessDebuggingOn = false))
+        step(Fixtures.ready().copy(step = SetupStep.NEEDS_CONNECTION, wirelessDebugging = GlobalSettings.Reading.OFF))
         compose.onNodeWithText("Open settings").performScrollTo().assertIsDisplayed()
         snap("setup-connection-switch-off")
     }
@@ -210,6 +210,22 @@ class SetupScreenshots : ScreenTest() {
         step(Fixtures.ready().copy(step = SetupStep.NEEDS_CONNECTION, usbDebugging = GlobalSettings.Reading.UNKNOWN))
         compose.onNodeWithText("Check that USB debugging is on", substring = true).assertIsDisplayed()
         snap("setup-connection-usb-unknown")
+    }
+
+    /** Android 17 QPR2 hides both switches, and nothing answered: they may be
+     *  on, so the report is there to copy (review round 1, 1.29.2). */
+    @Test fun connectionStepWithBothSwitchesHidden() {
+        step(
+            Fixtures.ready().copy(
+                step = SetupStep.NEEDS_CONNECTION,
+                usbDebugging = GlobalSettings.Reading.UNKNOWN,
+                wirelessDebugging = GlobalSettings.Reading.UNKNOWN,
+                connectOutcome = AdbTransport.ConnectOutcome.NOT_FOUND,
+            ),
+        )
+        compose.onNodeWithText("Open settings").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Copy a report").performScrollTo().assertIsDisplayed()
+        snap("setup-connection-both-unknown")
     }
 
     @Test fun connectionStepWithBothOn() {

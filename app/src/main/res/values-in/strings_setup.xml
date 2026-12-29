@@ -148,6 +148,7 @@
     <string name="setup_pairing_wireless_off">Sudah disambungkan! “{wireless_debugging}” nonaktif sendiri - aktifkan lagi. JemRec terhubung begitu tombolnya aktif.</string>
     <string name="setup_pairing_connecting">Sudah disambungkan. Menghubungkan…</string>
     <string name="setup_pairing_connecting_usb_unknown">Sudah disambungkan. Menghubungkan… Jika terlalu lama, pastikan “{usb_debugging}” juga aktif.</string>
+    <string name="setup_pairing_connecting_unknown">Sudah disambungkan. Menghubungkan… Jika terlalu lama, pastikan “{wireless_debugging}” dan “{usb_debugging}” sudah aktif.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">lihat notifikasi Anda - kodenya bisa diketik di sana</string>

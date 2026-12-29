@@ -54,6 +54,9 @@ import java.util.Locale
 /** The diag preference behind GlobalSettings.actAsHidden. */
 internal const val HIDE_SETTINGS_KEY = "act_as_hidden_settings"
 
+/** The diag preference behind GlobalSettings.actAsWirelessHidden. */
+internal const val HIDE_WIRELESS_KEY = "act_as_hidden_wireless"
+
 /** The diag preference behind EarWatch.actAsEarpiece. */
 internal const val EARPIECE_KEY = "act_as_earpiece"
 
@@ -280,6 +283,10 @@ class DemoProvider : ContentProvider() {
         if (DiagPrefs.of(context).getBoolean(HIDE_SETTINGS_KEY, false)) {
             com.jemcik.jemrec.system.GlobalSettings.actAsHidden = true
             Log.i("JemRec", "diag: acting as if Android hid adb_enabled and development_settings_enabled")
+        }
+        if (DiagPrefs.of(context).getBoolean(HIDE_WIRELESS_KEY, false)) {
+            com.jemcik.jemrec.system.GlobalSettings.actAsWirelessHidden = true
+            Log.i("JemRec", "diag: acting as if Android hid adb_wifi_enabled")
         }
         // Each decoder read held up while files/decoder-pause is there, for
         // the emulator checks (decoder_pause). Set with the `decoderpause`

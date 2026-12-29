@@ -288,6 +288,32 @@ class PairingServiceTest {
         assertTrue(words, words.startsWith("Paired! USB debugging") && words.endsWith("Connecting meanwhile…"))
     }
 
+    /** #244's plan, row 10: Wireless debugging hidden (Android 17 QPR2) is
+     *  tried, and the card does not say it is off. 1.29.1 waited its whole
+     *  time for a switch that was on, saying it had switched itself off. */
+    @Test fun aHiddenWirelessDebuggingIsTriedAndNotCalledOff() = runTest {
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 1)
+        Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_WIFI_ENABLED, 1)
+        GlobalSettings.actAsWirelessHidden = true
+        try {
+            val service = Robolectric.buildService(PairingService::class.java).create().get()
+            var tries = 0
+            val connected = withTimeout(PairingService.WAIT_MS + 10_000) {
+                service.waitAndConnect(app, runStart = 0, now = { testScheduler.currentTime }) { ++tries == 3 }
+            }
+            assertTrue(connected)
+            assertEquals(3, tries)
+            val card = app.getSystemService(NotificationManager::class.java).activeNotifications
+                .single { it.id == PairingNotification.NOTIFICATION_ID }.notification
+            assertEquals(
+                "Paired. Connecting… If this takes long, check that Wireless debugging and USB debugging are on.",
+                card.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+            )
+        } finally {
+            GlobalSettings.actAsWirelessHidden = false
+        }
+    }
+
     /** Nor without Wireless debugging: nothing to reach, no try. */
     @Test fun noTryWhileWirelessDebuggingIsOff() = runTest {
         Settings.Global.putInt(app.contentResolver, GlobalSettings.ADB_ENABLED, 1)

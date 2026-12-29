@@ -2,8 +2,10 @@ package com.jemcik.jemrec.recorder
 
 import android.util.Log
 import com.jemcik.jemrec.adb.AdbTransport
+import com.jemcik.jemrec.adb.ServerLook
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
+import com.jemcik.jemrec.system.GlobalSettings.Reading
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -171,26 +173,38 @@ object Revive {
         // advertised: that is a Wi-Fi Android has not allowed, and switching
         // would put its question on screen out of nowhere (RecorderHealth) -
         // the header's Allow this Wi-Fi asks.
-        val wirelessOn = wirelessDebuggingOn(w)
+        val read = wireless(w)
         val cableStopped = w.cableStopped()
         val switchedOnHere = w.switchedOnHere()
         // Stopped, with the switch on, may be adbd a switch written a moment
         // ago is starting: armShield's above, or debugging put back on by On
         // (DebugSwitchesOff.switchBackOn) - a stopped that ends by itself.
         // Waited out only where stopped would have it switched off and on.
-        val waitForStart = wirelessOn && onWifi && !cableStopped && request != Request.ALLOW_WIFI &&
+        val waitForStart = read != Reading.OFF && onWifi && !cableStopped && request != Request.ALLOW_WIFI &&
             mayCycleAgain(switchedOnHere, request)
         val adbd = w.adbd().let { if (waitForStart) AdbdState.settled(it, ADBD_START_MS, w::adbd) else it }
         w.note("revive: adbd $adbd")
-        val step = wirelessDebuggingStep(
-            cableStoppedAdbd = cableStopped,
-            on = wirelessOn,
-            onWifi = onWifi,
-            refused = w.stillRefusedHere(wirelessOn),
-            adbdStopped = adbd == AdbdState.State.STOPPED,
-            switchedOnHere = switchedOnHere,
-            request = request,
-        )
+        // After the wait above: a server is adbd's, and an adbd still starting
+        // has none yet.
+        // Allow this Wi-Fi's off and on is the user's ask, whatever the look
+        // says: Android's question is what they wait for.
+        val wireless = wirelessNow(w, read, onWifi, adbd) ?: read.takeIf { request == Request.ALLOW_WIFI }
+        val step = if (wireless == null) {
+            WirelessStep.LEAVE
+        } else {
+            wirelessDebuggingStep(
+                cableStoppedAdbd = cableStopped,
+                wireless = wireless,
+                onWifi = onWifi,
+                // Refused is a switch read off again: one that cannot be read
+                // was never seen refused, and a note that says so - up to
+                // 1.29.1 a hidden 0 left one (#244) - goes.
+                refused = w.stillRefusedHere(on = wireless != Reading.OFF),
+                adbdStopped = adbd == AdbdState.State.STOPPED,
+                switchedOnHere = switchedOnHere,
+                request = request,
+            )
+        }
         w.note("revive: Wireless debugging $step")
         // Android 12 and 13: the app's own mDNS look, held from before the
         // switch-on until the connect and any port change are done, so that
@@ -202,22 +216,25 @@ object Revive {
                 WirelessStep.CYCLE -> {
                     // Asked again, by the one who will answer.
                     if (request == Request.ALLOW_WIFI) w.forgetRefused()
-                    switchOffAndOn(w, onWifi, answerAwaited = request == Request.ALLOW_WIFI, wasOn = wirelessOn)
+                    switchOffAndOn(w, onWifi, answerAwaited = request == Request.ALLOW_WIFI, wasOn = wireless == Reading.ON)
                 }
                 WirelessStep.TURN_ON -> if (w.write(GlobalSettings.ADB_WIFI_ENABLED, true)) {
                     Log.i(TAG, "daemon: re-armed Wireless debugging")
                     w.noteSwitchedOn()
                     // Off before, on now: JemRec's, to switch off again once the
-                    // recorder is up (askWirelessOff).
+                    // recorder is up (askWirelessOff). Or not read, and no server
+                    // answering (wirelessNow): off, as far as can be told.
                     w.noteJemRecs()
                     delay(ADBD_SETTLE_MS)
                     // Off again: Android refused it on this Wi-Fi and is asking
                     // (NetworkRevive.noteWirelessRefused). With the recorder up,
                     // only the port is at stake: a moment for Allow - the one who
                     // has just flipped Start without Wi-Fi is there to answer -
-                    // then no more asking on this Wi-Fi (portChangeDue).
-                    if (!wirelessDebuggingOn(w) &&
-                        !(current && withTimeoutOrNull(ALLOW_WAIT_MS) { while (!wirelessDebuggingOn(w)) delay(500) } != null)
+                    // then no more asking on this Wi-Fi (portChangeDue). Where it
+                    // cannot be read, no refusal is taken from it: Android 17
+                    // leaves the switch on while it asks, and after Cancel.
+                    if (wireless(w) == Reading.OFF &&
+                        !(current && withTimeoutOrNull(ALLOW_WAIT_MS) { while (wireless(w) == Reading.OFF) delay(500) } != null)
                     ) {
                         noteRefusal(w)
                         if (current) return true
@@ -237,14 +254,14 @@ object Revive {
                 var connected = if (overPort) PortChange.connectOnPort(w, classic) else w.autoConnect(lookMs)
                 found.connect = w.lastConnect
                 if (connected.isFailure && found.connect == AdbTransport.ConnectOutcome.NOT_FOUND &&
-                    cycleAfterNotFound(adbd, step, wirelessOn, onWifi, switchedOnHere, request, w.mdnsStops())
+                    cycleAfterNotFound(adbd, step, wireless == Reading.ON, onWifi, switchedOnHere, request, w.mdnsStops())
                 ) {
                     w.note(
                         "revive: nothing found, " +
                             "${if (adbd == AdbdState.State.UNKNOWN) "adbd unreadable" else "adbd running"}; " +
                             "switching off and on once on this Wi-Fi",
                     )
-                    if (switchOffAndOn(w, onWifi, answerAwaited = false, wasOn = wirelessOn)) {
+                    if (switchOffAndOn(w, onWifi, answerAwaited = false, wasOn = wireless == Reading.ON)) {
                         connected = w.autoConnect(CONNECT_MS)
                         found.connect = w.lastConnect
                     }
@@ -253,7 +270,7 @@ object Revive {
                     Log.w(TAG, "daemon: no ADB session - ${it.javaClass.simpleName}: ${it.message ?: "no detail"}")
                     w.note("revive: no ADB session (${found.connect}): ${it.message}")
                     // Cancelled: Android 12 leaves the switch off (noteWirelessRefused).
-                    if (request == Request.ALLOW_WIFI && onWifi && !wirelessDebuggingOn(w)) noteRefusal(w)
+                    if (request == Request.ALLOW_WIFI && onWifi && wireless(w) == Reading.OFF) noteRefusal(w)
                     // An older build that is up is still a recorder. Only a daemon
                     // that is down is a failure here - reporting the other as one
                     // would have the keep-alive retrying with backoff all day.
@@ -291,8 +308,11 @@ object Revive {
                     "revive: port ${w.connectedPort} left open: connected over it, " +
                         when {
                             sessionUp -> "a session over it already up"
-                            wirelessDebuggingOn(w) -> "Wireless debugging's port not taken"
-                            else -> "no Wireless debugging here"
+                            else -> when (wireless(w)) {
+                                Reading.ON -> "Wireless debugging's port not taken"
+                                Reading.OFF -> "no Wireless debugging here"
+                                Reading.UNKNOWN -> "Wireless debugging not reached"
+                            }
                         },
                 )
             }
@@ -344,11 +364,13 @@ object Revive {
             w.noteSwitchedOn()
             // Off before the revive - a cable's stop with the switch off -
             // and on now: JemRec's. On before, it stays whose it was: the
-            // user's stays on, JemRec's goes off (askWirelessOff).
+            // user's stays on, JemRec's goes off (askWirelessOff). Hidden, it
+            // counts as JemRec's: a stopped adbd has no server to show it on
+            // by either (wirelessNow), so a user's goes off once.
             if (!wasOn) w.noteJemRecs()
         }
         delay(ADBD_SETTLE_MS)
-        if (onWifi && !answerAwaited && !wirelessDebuggingOn(w)) noteRefusal(w)
+        if (onWifi && !answerAwaited && wireless(w) == Reading.OFF) noteRefusal(w)
         return true
     }
 
@@ -369,7 +391,52 @@ object Revive {
         return w.write(GlobalSettings.ADB_WIFI_ENABLED, true)
     }
 
-    internal fun wirelessDebuggingOn(w: ReviveWorld) = w.read(GlobalSettings.ADB_WIFI_ENABLED) == GlobalSettings.Reading.ON
+    /** Wireless debugging's switch as read: UNKNOWN where the phone hides it
+     *  (Android 17 QPR2, GlobalSettings.wirelessMayHide). */
+    internal fun wireless(w: ReviveWorld): Reading = w.read(GlobalSettings.ADB_WIFI_ENABLED)
+
+    /**
+     * Wireless debugging as the revive takes it, from the switch as [read].
+     * Where that cannot tell, its server is looked for
+     * (AdbTransport.wirelessServer): one that answers is a switch that is on,
+     * whoever switched it on, and it is left as it is. None, and it stays
+     * UNKNOWN: most likely off, and switched on as an off is - but on with a
+     * Wi-Fi Android has not allowed has none either. Nor has an [adbd] that
+     * is stopped, so there it is not looked for.
+     *
+     * Null where the look found loopback dropped for JemRec
+     * (ServerLook.BLOCKED): the switch is left alone - switched on, a user's
+     * would be noted as JemRec's, and go off at the next look. Not for Allow
+     * this Wi-Fi, whose off and on the user asked for: it is made, and noted
+     * so, as with no server found. The recorder,
+     * which may be up, and adbd are both reached over loopback, so the
+     * connect after most likely fails too; it is made all the same, as the
+     * look goes by one closed port's silence (review round 2).
+     *
+     * Up to 1.29.1 a hidden switch was read as off: the write of 1 over 1
+     * changed nothing, but the switch was noted as JemRec's, and the recorder
+     * switched the user's off after the start (#244). The look took 0.1 to
+     * 0.7 s with the server up and 1.5 s with none (the 37.2 AVD,
+     * 2026-12-29), twice that where another app's port has it look again
+     * (ServerLook.by), on such a phone only.
+     */
+    private suspend fun wirelessNow(w: ReviveWorld, read: Reading, onWifi: Boolean, adbd: AdbdState.State): Reading? {
+        if (read != Reading.UNKNOWN || !onWifi || adbd == AdbdState.State.STOPPED) return read
+        return when (w.wirelessServer()) {
+            ServerLook.UP -> {
+                w.note("revive: Wireless debugging cannot be read; its server answers: it is on")
+                Reading.ON
+            }
+            ServerLook.NONE -> {
+                w.note("revive: Wireless debugging cannot be read; its server does not answer")
+                read
+            }
+            ServerLook.BLOCKED -> {
+                w.note("revive: Wireless debugging cannot be read, and loopback is dropped for JemRec: left as it is")
+                null
+            }
+        }
+    }
 
     /**
      * WIRELESS DEBUGGING OFF AGAIN, ONCE THE RECORDER IS UP.
@@ -476,7 +543,9 @@ object Revive {
      *  that stopped adbd, noted by the cable's watch (CableWatch) - the
      *  Honor's lock stops it, 2026-11-24. */
     private suspend fun lostAfterOff(w: ReviveWorld, answer: DaemonClient.WirelessOff?) {
-        if (answer == null && wirelessDebuggingOn(w)) {
+        // Read on only: hidden, it cannot show that no off happened, and what
+        // adbd does decides below, as for an off that did.
+        if (answer == null && wireless(w) == Reading.ON) {
             w.note("revive: the recorder went before Wireless debugging's off, which it never answered: not its doing; asked off at the next look")
             return
         }
@@ -585,10 +654,15 @@ object Revive {
      * Start without Wi-Fi's switch, whose user is there to answer; off and on
      * where it is on and [adbdStopped], once per Wi-Fi connection unless the
      * user asked (Request); and off and on whatever else for Allow this Wi-Fi.
+     *
+     * [wireless] UNKNOWN - hidden, no server answering (wirelessNow) - is
+     * taken as off with adbd running: a write of 1 over a hidden 1 changes
+     * nothing. With [adbdStopped] it is taken as on, since only an off and on
+     * starts adbd if it is; once done on this connection, as off again.
      */
     internal fun wirelessDebuggingStep(
         cableStoppedAdbd: Boolean,
-        on: Boolean,
+        wireless: Reading,
         onWifi: Boolean,
         refused: Boolean = false,
         adbdStopped: Boolean = false,
@@ -597,8 +671,8 @@ object Revive {
     ): WirelessStep = when {
         cableStoppedAdbd -> WirelessStep.CYCLE
         request == Request.ALLOW_WIFI && onWifi -> WirelessStep.CYCLE
-        !on && onWifi && !refused -> WirelessStep.TURN_ON
-        on && onWifi && adbdStopped && mayCycleAgain(switchedOnHere, request) -> WirelessStep.CYCLE
+        wireless != Reading.OFF && onWifi && adbdStopped && mayCycleAgain(switchedOnHere, request) -> WirelessStep.CYCLE
+        wireless != Reading.ON && onWifi && !refused -> WirelessStep.TURN_ON
         else -> WirelessStep.LEAVE
     }
 
@@ -621,7 +695,8 @@ object Revive {
      * here - the probe finds adbd without one - but a switch read on with no
      * server answering does, and an off and on starts it again. Where it did
      * not run (loopback dropped for the app, the switch read off) nothing
-     * changed.
+     * changed. A switch that cannot be read is [on] here only where its
+     * server answered a moment before (wirelessNow).
      *
      * Never after UNPROVED (since 1.14; NOT_FOUND before): something
      * answered and took JemRec's key, so no server is missing for an off and
@@ -667,9 +742,9 @@ object Revive {
      */
     private fun armShield(w: ReviveWorld) {
         val now = w.read(GlobalSettings.ADB_ENABLED)
-        if (now != GlobalSettings.Reading.ON &&
+        if (now != Reading.ON &&
             w.write(GlobalSettings.ADB_ENABLED, true) &&
-            now == GlobalSettings.Reading.OFF
+            now == Reading.OFF
         ) {
             Log.i(TAG, "daemon: enabled USB debugging as the off-Wi-Fi shield")
         }

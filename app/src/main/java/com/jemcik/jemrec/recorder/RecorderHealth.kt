@@ -115,7 +115,7 @@ internal object RecorderHealth {
                 unadvertised = seen == AdbTransport.ConnectOutcome.NOT_FOUND &&
                     notAllowed(
                         refusedHere = NetworkRevive.wirelessRefusedHere(context),
-                        switchOn = wireless == GlobalSettings.Reading.ON,
+                        wireless = wireless,
                         adbd = AdbdState.read(),
                         switchedOnHere = NetworkRevive.switchedOnHere(context),
                     ),
@@ -204,15 +204,21 @@ internal object RecorderHealth {
      * cycleAfterNotFound). Never with adbd stopped: no Wi-Fi question
      * explains that, and a revive that switched it off and on and still
      * found it stopped has no name for why.
+     *
+     * A switch the phone hides counts as on where a revive has switched it on
+     * on this Wi-Fi connection, its write gone through. Not any hidden one:
+     * where JemRec can no longer write the switch no revive has, and the
+     * Wi-Fi is not the reason.
      */
     internal fun notAllowed(
         refusedHere: Boolean,
-        switchOn: Boolean,
+        wireless: GlobalSettings.Reading,
         adbd: AdbdState.State,
         switchedOnHere: Boolean,
     ): Boolean = when {
         refusedHere -> true
-        !switchOn -> false
+        wireless == GlobalSettings.Reading.OFF -> false
+        wireless == GlobalSettings.Reading.UNKNOWN && !switchedOnHere -> false
         else -> when (adbd) {
             AdbdState.State.RUNNING -> true
             AdbdState.State.STOPPED -> false

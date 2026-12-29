@@ -154,6 +154,7 @@
     <string name="setup_pairing_wireless_off">JemRec est associé\u00A0! L’option «\u00A0{wireless_debugging}\u00A0» s’est désactivée toute seule\u00A0: réactivez-la. JemRec se connectera aussitôt.</string>
     <string name="setup_pairing_connecting">JemRec est associé. Connexion…</string>
     <string name="setup_pairing_connecting_usb_unknown">JemRec est associé. Connexion… Si cela dure, vérifiez que l’option «\u00A0{usb_debugging}\u00A0» est activée elle aussi.</string>
+    <string name="setup_pairing_connecting_unknown">JemRec est associé. Connexion… Si cela dure, vérifiez que les options «\u00A0{wireless_debugging}\u00A0» et «\u00A0{usb_debugging}\u00A0» sont activées.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">regardez vos notifications\u00A0: vous pouvez y saisir le code</string>

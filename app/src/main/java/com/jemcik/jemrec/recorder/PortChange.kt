@@ -161,10 +161,15 @@ object PortChange {
         // refused it on this Wi-Fi, which would only ask. No note of whose it
         // is: on before the restart, by the revive's own switch-on (noted
         // then) or the user's, it stays whose it was (Revive.askWirelessOff).
-        if (!Revive.wirelessDebuggingOn(w) && !w.refusedHere() &&
+        // Hidden, it is written all the same: a 1 over a 1 changes nothing.
+        val after = Revive.wireless(w)
+        if (after != GlobalSettings.Reading.ON && !w.refusedHere() &&
             w.write(GlobalSettings.ADB_WIFI_ENABLED, true)
         ) {
-            w.note("revive: Wireless debugging off after adbd's restart; switched on")
+            w.note(
+                "revive: Wireless debugging ${if (after == GlobalSettings.Reading.OFF) "off" else "not readable"} " +
+                    "after adbd's restart; switched on",
+            )
             delay(Revive.ADBD_SETTLE_MS)
         }
         repeat(PORT_RECONNECTS) {
@@ -227,8 +232,9 @@ object PortChange {
         if (!onWifi || !w.setUp() || w.inCall()) return null
         if (w.switchedOff()) return null
         // Nor where Android refused Wireless debugging on this Wi-Fi and it is
-        // still off: switching it on for the port would only ask again.
-        if (w.stillRefusedHere(Revive.wirelessDebuggingOn(w))) return null
+        // still off: switching it on for the port would only ask again. One
+        // that cannot be read was never seen refused (Revive's steps).
+        if (w.stillRefusedHere(on = Revive.wireless(w) != GlobalSettings.Reading.OFF)) return null
         return w.portStep().takeIf { it != StartWithoutWifi.PortStep.LEAVE }
     }
 

@@ -4,6 +4,7 @@ import com.jemcik.jemrec.capture.CaptureDaemon.Request
 import com.jemcik.jemrec.capture.CaptureDaemon.WirelessStep
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.AdbdState.State
+import com.jemcik.jemrec.system.GlobalSettings.Reading
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,30 +69,30 @@ class AdbdStoppedTest {
     @Test fun onWithAdbdStoppedIsSwitchedOffAndOn() {
         assertEquals(
             WirelessStep.CYCLE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = true, onWifi = true, adbdStopped = true),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.ON, onWifi = true, adbdStopped = true),
         )
         // Running, with nothing advertised, is a Wi-Fi not allowed: left to
         // the header's question.
         assertEquals(
             WirelessStep.LEAVE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = true, onWifi = true, adbdStopped = false),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.ON, onWifi = true, adbdStopped = false),
         )
         // Off Wi-Fi Wireless debugging cannot come on.
         assertEquals(
             WirelessStep.LEAVE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = true, onWifi = false, adbdStopped = true),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.ON, onWifi = false, adbdStopped = true),
         )
         // Off, it is simply switched on, which starts adbd as well.
         assertEquals(
             WirelessStep.TURN_ON,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = false, onWifi = true, adbdStopped = true),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.OFF, onWifi = true, adbdStopped = true),
         )
     }
 
     @Test fun aRoutineReviveSwitchesOffAndOnOncePerWifi() {
         val again = { request: Request ->
             CaptureDaemon.wirelessDebuggingStep(
-                cableStoppedAdbd = false, on = true, onWifi = true, adbdStopped = true,
+                cableStoppedAdbd = false, wireless = Reading.ON, onWifi = true, adbdStopped = true,
                 switchedOnHere = true, request = request,
             )
         }
@@ -110,7 +111,7 @@ class AdbdStoppedTest {
                 assertEquals(
                     WirelessStep.CYCLE,
                     CaptureDaemon.wirelessDebuggingStep(
-                        cableStoppedAdbd = false, on = on, onWifi = true, refused = true,
+                        cableStoppedAdbd = false, wireless = if (on) Reading.ON else Reading.OFF, onWifi = true, refused = true,
                         adbdStopped = stopped, switchedOnHere = true, request = Request.ALLOW_WIFI,
                     ),
                 )
@@ -119,7 +120,7 @@ class AdbdStoppedTest {
         // Off Wi-Fi there is no Wi-Fi to allow.
         assertEquals(
             WirelessStep.LEAVE,
-            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, on = true, onWifi = false, request = Request.ALLOW_WIFI),
+            CaptureDaemon.wirelessDebuggingStep(cableStoppedAdbd = false, wireless = Reading.ON, onWifi = false, request = Request.ALLOW_WIFI),
         )
     }
 

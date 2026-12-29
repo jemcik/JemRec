@@ -1,0 +1,5 @@
+1.29.2: on Android 17 QPR2, JemRec no longer switches off a Wireless debugging you switched on.
+
+That Android tells apps the switch is off when it is on. JemRec now checks for itself, so your switch stays as you left it when the recorder starts, after a restart of the phone too.
+
+Pairing there no longer waits for a switch that is already on.
