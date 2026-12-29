@@ -149,16 +149,19 @@ class RecordingTagsRecoverTest {
         assertTrue(list.getValue(contrary).incoming)
     }
 
-    @Test fun aCallerIsNotedOnlyForAMessengerNameWithoutOne() {
+    @Test fun aCallerIsNotedWhereTheNameDoesNotSayWhoOrInWhichApp() {
         saveAll()
-        // A phone call's caller comes from the call log, never from its tags.
+        // Only a messenger call's tags name a caller - a phone call's comes
+        // from the call log - so this one was renamed (OtherAppsFilesTest).
         save(untagged, RecordingTags.Facts(incoming = false, caller = "Sam Lee"))
         // A messenger name that carries its caller keeps the name's.
         val named = "20261022_170000_in_telegram_Priya Raman.ogg"
         save(named, RecordingTags.Facts(incoming = true, caller = "Somebody Else"))
         val list = listed()
-        assertEquals(mapOf(telegram to "Priya Raman"), FileNames.callers(app))
+        assertEquals(mapOf(telegram to "Priya Raman", untagged to "Sam Lee"), FileNames.callers(app))
         assertEquals("Priya Raman", list.getValue(named).caller)
+        assertEquals("Sam Lee", list.getValue(untagged).caller)
+        assertFalse(list.getValue(untagged).phoneCall)
     }
 
     @Test fun aNameThatIsNotOursIsNeverRead() {

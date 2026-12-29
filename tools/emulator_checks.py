@@ -4230,11 +4230,9 @@ def app_call_not_listed():
         quietly(set_prefs, call_tracking=True)
         quietly(diag, "appcall", "--es", "do", "hide", "--ez", "on", "false")
         quietly(fake_call_down)
-        adb("emu", "gsm", "cancel", CONTACT)
-        try:
-            wait_for(phone_idle, 10, "")
-        except TimeoutError:
-            print("     (the call would not end after app_call_not_listed)")
+        quietly(adb, "emu", "gsm", "cancel", CONTACT)
+        quietly(wait_for, phone_idle, 10, "the call to end after app_call_not_listed")
+        flush_saved()  # last: the boot comes a second later
     for report in reports:
         stretches = re.findall(r"\d s  (the call capture|the mixer)", report)
         assert stretches == ["the call capture", "the mixer", "the call capture"], f"stretches {stretches}:\n{report}"
@@ -6228,17 +6226,6 @@ def process_death():
     launcher = (f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
                 f"-f 0x10200000 -n {PKG}/.MainActivity")
 
-    def tab_picked(label):
-        # Compose marks the tab selected and draws its name in a child:
-        # the Android 17 AVD's dump has selected="true" on a View with no
-        # text, and "Calls" on the TextView inside it (2026-11-18).
-        try:
-            tabs = ElementTree.fromstring(ui()).iter("node")
-        except ElementTree.ParseError:
-            return False  # a dump cut short: look again
-        return any(tab.get("selected") == "true" and any(label in (n.get("text"), n.get("content-desc")) for n in tab.iter("node"))
-                   for tab in tabs)
-
     def in_front():
         return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity:'")
 
@@ -6310,6 +6297,19 @@ def header_says(words, dump=None):
     dump is what accessibility gets: since 1.4 Memo's title is no node of its
     own either - TalkBack said it twice (the Honor, 2026-11-20)."""
     return f'content-desc="{words}' in (dump if dump is not None else ui())
+
+
+def tab_picked(label):
+    """Whether home is on the tab [label]. Compose marks the tab selected and
+    draws its name in a child: the Android 17 AVD's dump has selected="true"
+    on a View with no text, and "Calls" on the TextView inside it
+    (2026-11-18)."""
+    try:
+        tabs = ElementTree.fromstring(ui()).iter("node")
+    except ElementTree.ParseError:
+        return False  # a dump cut short: look again
+    return any(tab.get("selected") == "true" and any(label in (n.get("text"), n.get("content-desc")) for n in tab.iter("node"))
+               for tab in tabs)
 
 
 def tap_until(label, shown, timeout, what):
@@ -6873,6 +6873,17 @@ def marks(key):
     return set(re.findall(r"<string>(.*?)</string>", m.group(1), re.S)) if m else set()
 
 
+def details_sheet():
+    """The player's Details as it is on screen: its lines, each by what stands
+    over it, and under "" those above them; None while it is not up, or its
+    file not yet read."""
+    texts = [" ".join(html.unescape(t).split()) for t in re.findall(r' text="([^"]+)"', ui())]
+    names = ("Length", "Size", "Sound", "File", "Folder")
+    if any(n not in texts for n in names) or "\u2026" in texts:
+        return None
+    return {n: texts[texts.index(n) + 1] for n in names} | {"": " | ".join(texts[:texts.index("Length")])}
+
+
 def recording_details():
     """The player's Details: the length held against Android's media index,
     the rest against the file itself - its name and folder, its size, and what
@@ -6891,15 +6902,6 @@ def recording_details():
     at = first.index(b"OpusHead")
     channels, rate = first[at + 9], int.from_bytes(first[at + 12:at + 16], "little")
     kbps = math.floor(size * 8 / millis + 0.5)
-
-    def sheet():
-        """The sheet's lines, each by what stands over it, and under "" those
-        above them; None while it is not up, or its file not yet read."""
-        texts = [" ".join(html.unescape(t).split()) for t in re.findall(r' text="([^"]+)"', ui())]
-        names = ("Length", "Size", "Sound", "File", "Folder")
-        if any(n not in texts for n in names) or "\u2026" in texts:
-            return None
-        return {n: texts[texts.index(n) + 1] for n in names} | {"": " | ".join(texts[:texts.index("Length")])}
 
     def calls_open():
         """The Calls tab the one selected, and a player on it."""
@@ -6928,7 +6930,7 @@ def recording_details():
         sh(f"am force-stop {PKG}")
         sh(f"am start -W -n {PKG}/.MainActivity")
         wait_for(lambda: play_row(STRANGER_OUT, name, seconds), 30, "the recording to play from its row")
-        said = tap_until("Details", sheet, 20, "the details, from Recordings")
+        said = tap_until("Details", details_sheet, 20, "the details, from Recordings")
         above = said.pop("")
         assert said == must, f"Details says {said}, the file {must}"
         # The number is the title, as nobody is saved under it.
@@ -6936,7 +6938,7 @@ def recording_details():
             f"{name[:4]}, {name[9:11]}:{name[11:13]}" in above, f"above them it says {above}"
         closed()
         tap_until("Calls", calls_open, 20, "the Calls tab, the player open on it")
-        said = tap_until("Details", sheet, 20, "the details, from Calls")
+        said = tap_until("Details", details_sheet, 20, "the details, from Calls")
         above = said.pop("")
         assert said == must, f"from the Calls tab it says {said}, the file {must}"
         assert STRANGER_OUT in digits(above) and "Outgoing" in above, f"from the Calls tab, above them: {above}"
@@ -6945,7 +6947,7 @@ def recording_details():
         PLAYED.pop("call", None)
         sh(f"dd if=/dev/zero of='{path}' {mode}")
         assert not head(name).startswith(b"OggS"), "the file was not spoilt"
-        spoilt = tap_until("Details", sheet, 20, "the details of a file that cannot be read")
+        spoilt = tap_until("Details", details_sheet, 20, "the details of a file that cannot be read")
         spoilt.pop("")
         assert spoilt == must | {"Sound": "Could not be read"}, f"with the file spoilt it says {spoilt}"
         closed()
@@ -7926,6 +7928,7 @@ def _allowed_again_or_boot(why):
     if not quietly(_allow_again_after_restart, why):
         boot_after_check(f"the Wi-Fi's allowance, which Android 12 forgets as its framework starts, "
                          f"not given again after {why}")
+        flush_saved()  # it can fail in about 10 s, after a call just saved
 
 
 def _forget_wifi_allowed():
@@ -8972,6 +8975,7 @@ def unlocking_start():
         quietly(sh, f"cmd statusbar remove-tile {tile}")
         if not here or not back:
             boot_after_check("Android not back as the checks expect it after its unlock was held")
+            flush_saved()  # a failure can come here with its call just ended
     try:
         wait_for(lambda: (p := daemon_pid()) and p != pid and p, 60,
                  "a fresh recorder in place of the one that lived through the restart")
@@ -10602,6 +10606,108 @@ def folder_of_many():
         start_recorder_after()
     return (f"{first[0]} lengths read in {first[1]} ms at the first opening, none at the second, 1 after one file was "
             f"written; {last} waveforms for the rows on screen")
+
+
+def other_apps_files():
+    """A chosen folder that is not JemRec's alone (1.29.1). A call made and
+    one that came in are saved there. Beside the first, a sound of another
+    program's, named by its date and time two seconds later as other
+    recorders do; and the second renamed, as a person does in a file manager,
+    its date and time kept. The sound's row names nobody and its title as it
+    plays is its time; on the Calls tab the call made plays JemRec's file; and
+    the renamed one has the number of its own call, which its tags say came
+    in. Until 1.29.1 the sound had the number of the call made, played for it
+    there as a phone call, and the renamed one had that number too. By the
+    player's Details, which say the file."""
+    folder = f"/sdcard/{PICKED}"
+    sh(f"rm -rf {folder}; mkdir -p {folder}")
+
+    def open_app():
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+
+    def details(play, what):
+        """What Details says of what [play] taps, and the title it plays by."""
+        title = wait_for(play, 30, f"{what} to play")[2]
+        said = tap_until("Details", details_sheet, 20, f"the details of {what}")
+        sh("input keyevent KEYCODE_BACK")
+        wait_for(lambda: on_screen("Details"), 10, "the player again as Back closes the sheet")
+        return said, title
+
+    def row(has):
+        """The first row with a word that [has], tapped until it plays, as
+        play_row does it - once it stands where it stood a look before: the
+        list's tip comes in after a cold start and moves the rows down, and a
+        tap aimed before that plays the row above."""
+        def place():
+            return next((bounds(node) for node in re.findall(r"<node [^>]*>", ui())
+                         if any(has(label) for label in labels(node))), None)
+
+        def tapped():
+            at = place()
+            if at is None or place() != at:
+                return None
+            sh(f"input tap {(at[0] + at[2]) // 2} {(at[1] + at[3]) // 2}")
+            try:
+                return wait_for(lambda: session_is("PLAYING"), 4, "")
+            except TimeoutError:
+                return None
+        return tapped
+
+    try:
+        pick_folder(PICKED)
+        sh(f"am force-stop {PKG}")
+        start_recorder()
+        sh("logcat -c")
+        dial(STRANGER_OUT, ring_s=2, talk_s=8)
+        _, _, made = saved(folder)
+        assert re.fullmatch(r"\d{8}_\d{6}_out(_\d+)?\.ogg", made), f"the call made saved in {folder} as {made!r}"
+        # Its notice's line comes after the save's: past the clearing below
+        # it passed for the next call's (2026-12-28).
+        wait_log(r"aftercall: posted for", 20, "the after-call notification of the call made")
+        sh("logcat -c")
+        ring_in(STRANGER_IN, ring_s=2, talk_s=8)
+        _, came_s, came = saved(folder)
+        assert re.fullmatch(r"\d{8}_\d{6}_in(_\d+)?\.ogg", came), f"the call that came in saved in {folder} as {came!r}"
+        wait_log(r"aftercall: posted for", 20, "the after-call notification of the call that came in")
+        stop_for_good()
+        at = datetime.datetime.strptime(made[:15], "%Y%m%d_%H%M%S") + datetime.timedelta(seconds=2)
+        other = f"{at:%Y%m%d_%H%M%S}.ogg"
+        with tempfile.TemporaryDirectory() as here:
+            write_sound(here, other, 48000, 1, "libopus -b:a 32k")
+            adb("push", os.path.join(here, other), f"{folder}/{other}", check=True, timeout=SLOW_ADB_S)
+        renamed = f"{came[:15]} about it.ogg"
+        sh(f"mv '{folder}/{came}' '{folder}/{renamed}'")
+
+        open_app()
+        said, title = details(lambda: play_row(STRANGER_IN, renamed, came_s), "the renamed recording")
+        assert said["File"] == renamed and STRANGER_IN in digits(said[""]) and "Incoming" in said[""], \
+            f"the renamed recording's row plays {said['File']}: {said['']}"
+        assert STRANGER_IN in digits(title), f"the renamed recording plays as {title!r}"
+
+        # Its row's first word is its day and time, where a call's is who.
+        open_app()
+        said, title = details(row(lambda label: label.endswith(f" {at:%H:%M}")), "the other program's sound")
+        assert said["File"] == other, f"the row taken for the sound's plays {said['File']}: {said['']}"
+        assert "Phone call" not in said[""] and STRANGER_OUT not in digits(said[""]), f"the sound's Details say {said['']}"
+        # "Today 16:02"; past midnight "27 Dec, 23:59", which session_read
+        # cuts at its comma.
+        assert title in (f"Today {at:%H:%M}", f"{at.day} {at:%b}"), f"the sound plays as {title!r}"
+
+        open_app()
+        tap_until("Calls", lambda: tab_picked("Calls"), 20, "the Calls tab")
+        said, _ = details(row(lambda label: STRANGER_OUT in digits(label)), "the call made, on the Calls tab")
+        assert said["File"] == made, f"on the Calls tab the call made plays {said['File']}, not {made}"
+    finally:
+        quietly(leave_androids_screens)
+        quietly(set_prefs, recordings_tree_uri=None)
+        sh(f"am force-stop {PKG}")
+        sh(f"rm -rf {folder}")
+        start_recorder_after()
+    return (f"{other} played as {title!r}, nobody's; the call made plays {made} on the Calls tab; {renamed} is the "
+            f"incoming call's")
 
 
 def stopped_early():
@@ -13159,7 +13265,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           refused_grant,
           listener_grant, keep_paired, pairing_card,
           new_messengers, newest_version, opus_valid, notifications_off, folder_lost, folder_out_of_reach,
-          folder_of_many, killed_mid_save, power_cut, early_end, doze,
+          folder_of_many, other_apps_files, killed_mid_save, power_cut, early_end, doze,
           # Late, these three: they turn the emulator's Wi-Fi off and on, and
           # a simulated Wi-Fi that does not come back would fail every check
           # after them - so the checks after them start the recorder themselves.
@@ -13226,7 +13332,7 @@ TAGS = {
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
              "framework_restart_own_call", "unlocking_start", "quiet_side", "speaker_leak", "ear_echo", "loud_enough",
-             "aftercall_delete_undo", "folder_out_of_reach", "phone_calls_off"),
+             "aftercall_delete_undo", "folder_out_of_reach", "other_apps_files", "phone_calls_off"),
     "answer": ("answering", "greeting_hangup", "greeting_hangup_by_user", "call_back", "message_recorder_lost",
                "answer_rules", "answer_strangers", "answer_after_call",
                "answer_during_voip", "mute_after_app_call",
@@ -13236,7 +13342,8 @@ TAGS = {
                   "app_call_not_listed", "messenger_recorder_lost", "new_messengers", "phone_calls_off", "quiet_side", "speaker_leak",
                   "ear_echo", "loud_enough"),
     # audio_server_restart reads a saved call's 800 levels (waveform_levels).
-    "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll",
+    # other_apps_files reads what the media controls call a file.
+    "play": ("decoder_pause", "background_playback", "both_ears", "raise_to_listen", "seek_preroll", "other_apps_files",
              "audio_server_restart"),
     "revive": ("cable", "cable_held_back", "usb_debugging", "adbd_stopped", "hide_developer_options", "debugging_off",
                "debugging_off_hidden", "off_after_call", "off_just_left", "off_reminder",
@@ -13252,7 +13359,7 @@ TAGS = {
                   "hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call"),
     "ask": ("answer_takeover_ask_first", "phone_calls_off", "ask_button", "notifications_off", "usb_default_lock", "battery_restricted"),
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
-             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many",
+             "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many", "other_apps_files",
              "killed_mid_save", "recording_details", "reinstall",
              "early_end", "power_cut"),
     "screens": ("looks", "recording_details", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
@@ -14365,6 +14472,33 @@ def avd_process(name):
 def avd_stopped(name):
     # pgrep says 1 for no match.
     return subprocess.run(["pgrep", "-f", avd_process(name)], capture_output=True).returncode == 1
+
+
+def flush(shell, say=print):
+    """What was saved on an emulator put on its disk, by [shell], which runs a
+    command there; said, by [say], where it was not. shut_down's `emu kill`
+    writes nothing out, and Linux keeps what was written in memory for up to
+    35 s (dirty_expire_centisecs 3000, dirty_writeback_centisecs 500, the 16
+    AVD). Cut 1.3 s after a call was saved, the 16 and 17 AVDs kept its file,
+    which JemRec syncs, and lost its row in Android's media index. Android's
+    scan put the row back 52 and 45 s after the cut, so decoder_pause, first
+    on that boot, read the list without its newest call, then with it; on the
+    16 AVD a row written just before the cut was lost 4 times of 4, and
+    flushed first, none of 4 (2026-12-28 and 29). For whoever is about to end
+    an emulator that has just saved something, and not in shut_down or
+    cold_boot: power_cut cuts through them, and what the disk holds after it
+    is what it looks at."""
+    if "flushed" not in (quietly(shell, "sync && echo flushed") or ""):
+        say("     (the emulator's disk was not flushed: what was saved last may be gone after its next boot)")
+
+
+def flush_saved():
+    """flush, for a check that asks for a boot: its last call saved first,
+    the recorder's file of it gone - JemRec deletes that once the recording is
+    in Android's media index - where the check failed with the call still up,
+    and its cleanup has only just ended it."""
+    quietly(wait_for, lambda: "jemrec_rec_" not in sh("ls /data/local/tmp"), 20, "the last call to be saved")
+    flush(sh)
 
 
 def shut_down(emulator, name):
@@ -15885,6 +16019,7 @@ def check_avds(runs, apk, wipe=False, idle=(), last=True, table=None):
     for emulator, name in running_emulators().items():
         if name in names:
             print(f"{emulator}: {name} is up: shut down, to be booted from nothing")
+            flush(lambda command: on(emulator, command))
             shut_down(emulator, name)
     for name in names:
         if not avd_stopped(name):  # up, but not on adb
@@ -15930,6 +16065,7 @@ def check_avds(runs, apk, wipe=False, idle=(), last=True, table=None):
             summary = f"not checked: {e}"
         finally:
             try:
+                flush(lambda command: on(emulator, command), lambda said: say(name, said))
                 shut_down(emulator, name)
             except Exception as e:
                 say(name, f"(not shut down: {e})")
@@ -16065,7 +16201,8 @@ def boot_after_check(why):
     that fails there is the next check's, as at any check's start - not the
     asking check's, which may have passed - or the rerun's. The last
     check's is not booted: --avds shuts its emulator down, and an emulator
-    given with --serial is said to need it (run)."""
+    given with --serial is said to need it (run). A check that can ask
+    it seconds after a call flushes that call too (flush_saved)."""
     global fresh_boot_asked
     fresh_boot_asked = why
 

@@ -47,7 +47,8 @@ this one is - or to check that it does what it says.
   [the answering machine](#the-answering-machine) ·
   [whether a message would be kept](#whether-a-message-would-be-kept) ·
   [a call you did not take](#a-call-you-did-not-take-is-a-missed-call) ·
-  [the Calls tab](#the-calls-tab) · [reading the lists](#reading-the-lists) ·
+  [the Calls tab](#the-calls-tab) · [whose file it is](#whose-file-it-is) ·
+  [reading the lists](#reading-the-lists) ·
   [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
@@ -3125,7 +3126,9 @@ the other.
   last 60 call notifications (a repeat within two minutes not noted again),
   each with which app it came from - deleted when Show who called is turned
   off - and, once a recording is saved, its caller by the recording's file
-  name (`name_callers`, with its other marks: the newest 2000).
+  name (`name_callers`, with its other marks: the newest 2000). A caller there
+  for a name that says no app is a messenger recording you renamed ([whose file
+  it is](#whose-file-it-is)).
 - **Speakerphone.** Your side is the microphone, without the call app's echo
   cancellation, so on speakerphone the other person is on your side too.
   Where it comes within about a sixth of a second of their side, as on the
@@ -5884,19 +5887,83 @@ the call was up, which carries its call's start (`JEMREC_CALL`) - says on
 each of its rows which part it is: *Part 1 of 2*, on both tabs and in every
 look. On a row short of room the time gives way first, then the part. The
 parts are counted among the recordings listed (`PartNumbers`), the trash's
-not: the joined parts of one call start that went one way, and before them
-at most one part not joined - one that went the same way, began in the
-window the list's labels go by (`CallMatch.sameCall`: from 30 s before the
-call to 3 minutes into it) and before the first joined part, and ended
-after the call began - it was recording when the recorder was lost during
-the call, where an earlier call's that stopped early ended before (its
-length read where the list has it) - the closest to the call's start. A
-call has only one such part, every later one being
-joined, and a later call's recording that stopped early, a part too, began
-after this call's joined parts. A part alone - stopped early, or joined with
-nothing recorded before it - is not numbered: there is no other to count it
-against. Until 1.14 the parts were rows with nothing to tie them; the mark
-was kept and never drawn (1.4).
+not, and a phone call's only: the joined parts of one call start that went
+one way, and before them at most one part not joined - one that went the
+same way, began in the window the list's labels go by (`CallMatch.sameCall`:
+from 30 s before the call to 3 minutes into it) and before the first joined
+part, and ended after the call began - it was recording when the recorder
+was lost during the call, where an earlier call's that stopped early ended
+before (its length read where the list has it) - the closest to the call's
+start. A call has only one such part, every later one being joined, and a
+later call's recording that stopped early, a part too, began after this
+call's joined parts. A part alone - stopped early, or joined with nothing
+recorded before it - is not numbered: there is no other to count it against.
+Until 1.14 the parts were rows with nothing to tie them; the mark was kept
+and never drawn (1.4).
+
+## Whose file it is
+
+A folder you choose may hold more than JemRec's recordings - another
+recorder's calls, voice memos, music - and you can rename any of them. So may
+Recordings/JemRec, where JemRec may read audio files. JemRec lists every `.ogg`
+in the first and every audio file in the second, and takes for a phone call only
+what it knows to be one (`Recording.phoneCall`): a file with a name JemRec gives
+a phone call, or one whose notes say it was a call. That one answer decides
+whether a recording is looked up in the call log for its caller, whether it
+stands for a call on the Calls tab, whether it counts among a call's parts, and
+what the row, the details, the Phone chip and the media controls call it.
+
+Until 1.29 each of them asked only whether the name said a messenger, and took
+the rest for phone calls. The row's marks and the chip changed in 1.29, the
+others in 1.29.1. Each fault was made to happen in a test first (2026-12-28):
+
+- **Another app's file.** One named by its date and time was matched to a
+  call by its time, as a call made. Its row had the name, photo and star of
+  whoever you had called at about then. On the Calls tab it played for that
+  call, over JemRec's own recording where it began later, and a voice memo
+  running as a call began made a call JemRec had not recorded read as
+  recorded. Now it has its time and nobody's name, and plays under that.
+  Files of ShizuCallRecorder and CallVault are such: by default they are named
+  `20260825_130207.420+0300_out_` and the number or the name, of which JemRec
+  reads the time and nothing after it.
+- **A recording you renamed**, its date and time kept, is still its call's by
+  its own tags ([marks inside the
+  recording](#marks-inside-the-recording)): which way the call went and when it
+  began. Both are on it before anything is worked out from them
+  (`RecordingMarks.withNoted`). Until 1.29.1 the direction was put on after the
+  call log was asked, so a call that came in was looked for among the calls made,
+  and had no name, or that of somebody you had called a minute before. A part of
+  such a call was counted among the calls made too, and neither it nor the call's
+  other part was numbered. With no date and time in its new name it is any file.
+- **A messenger recording you renamed.** Its name no longer says the app. A
+  caller in its tags does: a phone call's tags have never named one, in any
+  version since they began (0.19.2). So it has that caller, and is no phone
+  call, also where its new name keeps the `_in` or `_out` of one. Two cannot be
+  told apart from a phone call's: one whose notification said which way the call
+  went and not who, and one an earlier version had read already.
+- **One renamed that has no tags** - saved before 0.19.2, or at a retry on a
+  phone with no room - cannot be told from another app's file, and goes with
+  them. Until 1.29.1 it had its caller where the call was one you made.
+- **One in Recently deleted as JemRec is installed again** is unknown until it
+  is restored: tags are read of the recordings listed, not of the trash. Till
+  then one you renamed has no caller, and its call reads *No recording*; a
+  messenger recording renamed to the name of a phone call passes for one.
+
+What another recorder's name says of the call is not read, unless it is written
+as one of JemRec's own: CallVault's preset for Honor's Phone app is, and such a
+file is taken for JemRec's. Others match by time too, as JemRec does its own
+recordings. CallVault takes a recording's length, and its arrow where the name
+says no direction, from the call-log entry nearest its start, within two
+minutes, and the number for a contact's photo where neither its name nor its
+notes have one (`CallDurationLookup.kt`, `ContactNumberSources.kt`) - but audio
+you bring in is "never a call" to it (`CallOrigin.kt`). Ever-Call-Recorder looks
+for the number of a call it has just recorded the same way, where the phone gave
+it none. BCR and bcr-gui go by what was written as the call was recorded (their
+source, read 2026-12-28).
+
+The emulator check `other_apps_files` has the first two in one chosen folder: a
+sound named by its time beside a call made, and an incoming call's recording
+renamed.
 
 ## Reading the lists
 
@@ -6442,11 +6509,8 @@ Ever-Call-Recorder an item in a row's menu, each to a dialog (their source, read
   of JemRec's says a direction, an app or a number (`FileNames.Parsed.ours`).
   Until 1.29 auto-delete, which leaves other apps' files alone, took such a one
   for JemRec's, and so did the pass over old recordings' pages ([Quality and
-  size](#quality-and-size)), which writes to them. What is matched to a call by
-  its time alone still is: with a call made about then in the call log, such a
-  file's row says with whom, and the Calls tab may take it for that call's
-  recording (`CallHistory.classify`). The media controls call it a phone call
-  (`PlaybackTitles`).
+  size](#quality-and-size)), which writes to them. What else took such a file
+  for a call until 1.29.1 is in [Whose file it is](#whose-file-it-is).
 - **On the Calls tab it is that call's.** Without exact call tracking two calls
   may share one recording (call waiting): who, which way and when are those of
   the row the player is open under, the rest the recording's (`forCall`, which
@@ -7042,9 +7106,9 @@ recording now carries its own marks.
   reinstall.
 - **Reading back.** The list reads the first two pages of any recording it
   has not read before - every one, after a reinstall; afterwards, only one
-  copied in from elsewhere - and notes what they say where the marks have
-  always been read, before auto-delete can ask. Each file is read once. An
-  emulator check saves a message, keeps it from its row, uninstalls and
+  copied in from elsewhere, or renamed - and notes what they say where the
+  marks have always been read, before auto-delete can ask. Each file is read
+  once. An emulator check saves a message, keeps it from its row, uninstalls and
   installs again: on Android 17 and 13 the row is a kept message again
   (2026-10-24), and Android's index still reads the file's full length.
 - **Still read after it has left the list.** A file leaves the list for Recently
@@ -7066,8 +7130,8 @@ recording now carries its own marks.
   date (by 4 s on the Android 17 emulator), and a row with no caller showed
   that date: it would have jumped to the moment of the tap. It now shows the
   call's start, from the name - as the day it is listed under, and a named
-  row's time, already did. Only a file whose name is not JemRec's still
-  shows its own date.
+  row's time, already did. Only a file with no date and time in its name
+  still shows its own date.
 - **Seeing them at all.** After a reinstall Android counts the old
   install's files as nobody's, and an app sees those only with a permission:
   `READ_MEDIA_AUDIO` from Android 13. Android 12 has only

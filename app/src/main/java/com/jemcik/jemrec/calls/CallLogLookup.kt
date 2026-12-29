@@ -158,11 +158,15 @@ object CallLogLookup {
 
         // The Recording already knows when it was and which way it went; this
         // used to parse the name again for both, with its own copy of the rules.
-        // Not a messenger call: it is never in the phone's call log, and a
-        // phone call at about the same time is somebody else.
+        // Phone calls only (Recording.phoneCall). A messenger call is never
+        // in the phone's call log, and a phone call at about the same time is
+        // somebody else. Nor is another app's file in the chosen folder any
+        // call: until 1.29.1 one named by its time - a voice memo, another
+        // recorder's - had the name, photo and star of whoever was called at
+        // about then.
         // A part joined mid-call is matched from its call's start
         // (Recording.callAt): its own is minutes in.
-        val times = recordings.filter { it.parsedName?.app == null }.mapNotNull { r ->
+        val times = recordings.filter { it.phoneCall }.mapNotNull { r ->
             CallMatch.matchedFrom(r)?.let { at -> Triple(r, at, r.incoming) }
         }
         if (times.isEmpty()) return emptyMap()

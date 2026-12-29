@@ -1,0 +1,5 @@
+1.29.1: files that are not JemRec's no longer pass for calls.
+
+A voice memo or another recorder's file in your folder no longer plays for a call on the Calls tab, hides that a call was not recorded, or gets a caller's name.
+
+A recording you renamed shows the right caller, if its name still starts with the date and time and it was made with 0.19.2 or later.

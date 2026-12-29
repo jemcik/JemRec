@@ -46,6 +46,47 @@ class CallInPartsListTest {
         )
     }
 
+    /** A name the user gave no longer says which way: the file does. Until
+     *  1.29.1 it was counted among the calls made, and neither was numbered. */
+    @Test fun aPartRenamedByTheUserIsStillOneOfItsCall() {
+        val callAt = 1_792_505_755_000L
+        val renamed = "20261020_142100 the rest.ogg"
+        FakeFolder.file(renamed)
+        RecordingMarks.Parts.mark(app, listOf(first, renamed))
+        RecordingMarks.Directions.note(app, renamed, incoming = true)
+        RecordingMarks.Starts.note(
+            app,
+            mapOf(
+                first to RecordingMarks.Starts.Start(callAt + 5_000),
+                renamed to RecordingMarks.Starts.Start(callAt + 300_000, callAt = callAt),
+            ),
+        )
+        val numbered = mapOf(first to Recording.PartOf(1, 2), renamed to Recording.PartOf(2, 2), second to null)
+        assertEquals(numbered, RecordingLibrary.list(app).associate { it.name to it.partOf })
+        assertEquals(numbered, RecordingLibrary.list(app, withCallers = false).associate { it.name to it.partOf })
+    }
+
+    /** Cut short and still running as the call began, it is not the call's. */
+    @Test fun aMessengerRecordingCutShortIsNoPartOfAPhoneCall() {
+        val callAt = 1_792_505_755_000L
+        val viber = "20261020_141550_in_viber.ogg"
+        val renamed = "20261020_141551_in.ogg"
+        for (name in listOf(viber, renamed)) {
+            FakeFolder.file(name)
+            RecordingMarks.Callers.note(app, name, "Priya Raman")
+        }
+        RecordingMarks.Parts.mark(app, listOf(viber, renamed, second))
+        RecordingMarks.Starts.note(
+            app,
+            mapOf(
+                viber to RecordingMarks.Starts.Start(callAt - 5_000),
+                renamed to RecordingMarks.Starts.Start(callAt - 4_000),
+                second to RecordingMarks.Starts.Start(callAt + 300_000, callAt = callAt),
+            ),
+        )
+        assertEquals(setOf(null), RecordingLibrary.list(app).map { it.partOf }.toSet())
+    }
+
     @Test fun recordingsNotMarkedAsPartsAreNotNumbered() {
         assertEquals(mapOf(first to null, second to null), RecordingLibrary.list(app).associate { it.name to it.partOf })
     }

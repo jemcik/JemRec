@@ -713,6 +713,178 @@ class Passes(unittest.TestCase):
             self.assertEqual(ec.avd_dir("jemrec-api33"), os.path.join(root, "jemrec-api33.avd"))
 
 
+class Flush(unittest.TestCase):
+    """What was saved just before an emulator is ended is put on its disk
+    first: `emu kill` writes nothing out, and a call's row in Android's
+    media index was gone at the next boot (2026-12-28). But not before
+    power_cut's cut."""
+
+    def stubbed(self, stack, **stubs):
+        for name, stub in stubs.items():
+            stack.enter_context(unittest.mock.patch.object(ec, name, stub))
+        printed = io.StringIO()
+        stack.enter_context(contextlib.redirect_stdout(printed))
+        return printed
+
+    def test_a_flush_is_said_only_where_it_did_not_happen(self):
+        def lost(command):
+            raise subprocess.TimeoutExpired(["adb", "shell", command], 60)
+
+        asked = []
+        for shell, said in ((lambda command: asked.append(command) or "flushed\n", False),
+                            (lambda command: "", True), (lambda command: None, True), (lost, True)):
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                ec.flush(shell)
+            self.assertEqual("was not flushed" in printed.getvalue(), said)
+        self.assertEqual(asked, ["sync && echo flushed"])
+
+    def test_app_call_not_listed_flushes_once_its_last_call_is_saved(self):
+        # It asks for a boot every time, seconds after its last call - ended
+        # only in its cleanup, where the check failed with the call up.
+        events = []
+        listed = ["jemrec_rec_1_in.dat", "jemrec_rec_1_in.dat", ""]
+
+        def sh(command):
+            if command == "ls /data/local/tmp":
+                events.append("saved" if listed[0] == "" else "not yet saved")
+                return listed.pop(0)
+            if command == "sync && echo flushed":
+                events.append("flush")
+                return "flushed"
+            return "36"
+
+        def refused():
+            raise RuntimeError("the stand-in would not ring")
+
+        with contextlib.ExitStack() as stack:
+            self.stubbed(stack, sh=sh, prepare_fake_call=refused, what_happened=lambda: "", set_prefs=lambda **prefs: None,
+                         diag=lambda *args, **kwargs: "", fake_call_down=lambda: None, phone_idle=lambda: True,
+                         boot_after_check=lambda why: events.append("boot asked"),
+                         adb=lambda *args, **kwargs: events.append(" ".join(args[1:3])))
+            with self.assertRaisesRegex(RuntimeError, "would not ring"):
+                ec.app_call_not_listed()
+        self.assertEqual(events, ["boot asked", "gsm cancel", "not yet saved", "not yet saved", "saved", "flush"])
+
+    def test_app_call_not_listeds_last_steps_leave_its_own_failure_said(self):
+        # adb hung at the hang-up, the call never ending, its file never
+        # collected: the check's failure is raised, and the flush still comes.
+        flushed = []
+
+        def sh(command):
+            if command == "sync && echo flushed":
+                flushed.append(command)
+                return "flushed"
+            return "jemrec_rec_1_in.dat" if command == "ls /data/local/tmp" else "36"
+
+        def refused():
+            raise RuntimeError("the stand-in would not ring")
+
+        def adb(*args, **kwargs):
+            raise subprocess.TimeoutExpired(["adb", *args], 60)
+
+        def wait_for(predicate, timeout, what, step=0.5):
+            if not predicate():
+                raise TimeoutError(f"waited {timeout} s for {what}")
+
+        with contextlib.ExitStack() as stack:
+            printed = self.stubbed(
+                stack, sh=sh, prepare_fake_call=refused, what_happened=lambda: "", set_prefs=lambda **prefs: None,
+                diag=lambda *args, **kwargs: "", fake_call_down=lambda: None, phone_idle=lambda: False, adb=adb,
+                wait_for=wait_for, boot_after_check=lambda why: None)
+            with self.assertRaisesRegex(RuntimeError, "would not ring"):
+                ec.app_call_not_listed()
+        self.assertEqual(flushed, ["sync && echo flushed"])
+        self.assertIn("the call to end after app_call_not_listed", printed.getvalue())
+        self.assertIn("the last call to be saved", printed.getvalue())
+
+    def test_a_wifi_not_allowed_again_flushes_with_the_boot_it_asks(self):
+        for given, expected in ((True, []), (None, ["boot asked", "flush"])):
+            events = []
+            with contextlib.ExitStack() as stack:
+                self.stubbed(stack, _allow_again_after_restart=lambda why: given,
+                             boot_after_check=lambda why: events.append("boot asked"),
+                             flush_saved=lambda: events.append("flush"))
+                ec._allowed_again_or_boot("a restart")
+            self.assertEqual(events, expected)
+
+    def test_whoever_asks_a_boot_flushes_or_asks_long_after_any_call(self):
+        # A new one that asks is placed here, not missed.
+        long_after = {
+            "_forget_wifi_allowed": "adb hung its full time, or Android's framework started again since",
+            "framework_restart_reads": "Android, its storage or Wi-Fi waited for in vain, 60 s and more",
+            "_framework_stopped_under": "the same; a call its check ends after that, no later check looks for",
+            "off_reminder": "the phone restarted since, by a shutdown that writes all out",
+        }
+
+        def calls(function, name):
+            return [node.lineno for node in ast.walk(function)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name]
+
+        with open(ec.__file__) as script:
+            functions = [node for node in ast.parse(script.read()).body if isinstance(node, ast.FunctionDef)]
+        asking = {f.name: (calls(f, "boot_after_check"), calls(f, "flush_saved")) for f in functions
+                  if calls(f, "boot_after_check")}
+        flushing = {name for name, (asked, flushed) in asking.items() if flushed and max(flushed) > max(asked)}
+        self.assertEqual(flushing, {"app_call_not_listed", "_allowed_again_or_boot", "unlocking_start"})
+        self.assertEqual(set(asking) - flushing, set(long_after))
+
+    def test_the_cut_of_power_cut_is_not_flushed(self):
+        # power_cut boots through cold_boot, and cold_boot ends the emulator
+        # by shut_down, which a run's end uses too: neither may flush.
+        commands = []
+
+        def ran(args, **kwargs):
+            commands.append(" ".join(args))
+            return unittest.mock.Mock(stdout="", returncode=0)
+
+        with contextlib.ExitStack() as stack:
+            self.stubbed(stack, unfollow_port=lambda: None, avd="jemrec-api36", home_serial="emulator-5554",
+                         emulator_binary=lambda: "emulator", note_avd=lambda: None, follow_left_open=lambda: None,
+                         avd_stopped=lambda name: True, adb_devices=lambda: "",
+                         boot=lambda name, port: commands.append("boot"))
+            stack.enter_context(unittest.mock.patch.object(ec.subprocess, "run", ran))
+            ec.cold_boot()
+        self.assertEqual(commands, ["adb -s emulator-5554 emu kill", "boot"])
+
+    def test_a_run_flushes_each_emulator_before_it_shuts_it_down(self):
+        # The one it finds up, and the one it booted, whatever its checks
+        # did; and one that would not flush is shut down all the same.
+        for checks_fail, answer in ((False, "flushed\n"), (True, "flushed\n"), (False, "")):
+            events = []
+            folder = tempfile.mkdtemp(prefix="jemrec-run-")
+            self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+            up = {"emulator-5560": "jemrec-api36"}
+
+            def shut_down(emulator, name):
+                events.append(f"kill {emulator}")
+                up.pop(emulator, None)
+
+            def on(emulator, command, timeout=15):
+                self.assertEqual(command, "sync && echo flushed")
+                events.append(f"flush {emulator}")
+                return answer
+
+            def popen(*args, **kwargs):
+                if checks_fail:
+                    raise OSError("no python")
+                return unittest.mock.Mock(stdout=["API 36: 1 of 1 passed\n"], wait=lambda: 0)
+
+            with contextlib.ExitStack() as stack:
+                printed = self.stubbed(
+                    stack, known_avds=lambda names: None, running_emulators=lambda: dict(up),
+                    avd_stopped=lambda name: True, run_folder=lambda: folder, shut_down=shut_down, on=on,
+                    boot=lambda name, port, wipe=False: events.append(f"boot emulator-{port}"))
+                stack.enter_context(unittest.mock.patch.object(ec.subprocess, "Popen", popen))
+                ec.check_avds([("jemrec-api36", ["--only", "ringing"], "")], "app.apk", last=False)
+            self.assertEqual(events, ["flush emulator-5560", "kill emulator-5560",
+                                      "boot emulator-5554", "flush emulator-5554", "kill emulator-5554"])
+            said = [line for line in printed.getvalue().splitlines() if "was not flushed" in line]
+            self.assertEqual(len(said), 0 if answer else 2)
+            # Two AVDs run side by side: the run's end says whose it was.
+            self.assertTrue(not said or said[1].startswith("[jemrec-api36] "), said)
+
+
 class FirstStage(unittest.TestCase):
     """The checks whose code passed nowhere yet run first, on the two AVDs
     that hold the most of them."""
@@ -1920,6 +2092,7 @@ class AllowedAgainAfterRestart(unittest.TestCase):
         with unittest.mock.patch.object(ec, "_allow_again_after_restart", lambda why: (_ for _ in ()).throw(
                 TimeoutError(why))), \
                 unittest.mock.patch.object(ec, "boot_after_check", lambda why: boots.append(why)), \
+                unittest.mock.patch.object(ec, "flush_saved", lambda: None), \
                 contextlib.redirect_stdout(io.StringIO()):
             ec._allowed_again_or_boot("a restart")
         self.assertEqual(len(boots), 1)

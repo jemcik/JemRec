@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.playback
 
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.appCall
 import com.jemcik.jemrec.text.ordered
 import com.jemcik.jemrec.text.titled
@@ -18,15 +19,30 @@ internal object PlaybackTitles {
      *  caller's name and the controls with Media3's defaults. */
     val LOCKED: String get() = words(R.string.calls_play_locked_title)
 
+    /** [recording] as the player hands it to the session. */
+    fun of(recording: Recording): Titles =
+        of(recording.caller, recording.app, recording.phoneCall, recording.message, recording.whenLabel)
+
     /** A recording as the media controls name it: who, then what and when;
-     *  with nobody known, what and when. */
-    fun of(caller: String?, app: String?, message: Boolean, whenLabel: String): Titles {
+     *  with nobody known, what and when. What it was only where JemRec knows:
+     *  a file of another app's, played from the chosen folder, goes by its
+     *  time, as its row does. */
+    fun of(caller: String?, app: String?, phoneCall: Boolean, message: Boolean, whenLabel: String): Titles {
         val kind = when {
             message -> words(R.string.calls_play_message)
             app != null -> appCall(app)
-            else -> words(R.string.calls_play_phone_call)
+            phoneCall -> words(R.string.calls_play_phone_call)
+            else -> null
         }
-        return if (caller != null) Titles(titled(caller), ordered("${whole(kind)} · ${whole(whenLabel)}")) else Titles(kind, whenLabel)
+        // A messenger call with nobody named has "Viber call" for its caller
+        // (RecordingMarks.withCallers): said once.
+        val who = caller?.takeIf { it != kind }
+        return when {
+            who != null && kind != null -> Titles(titled(who), ordered("${whole(kind)} · ${whole(whenLabel)}"))
+            who != null -> Titles(titled(who), whenLabel)
+            kind != null -> Titles(kind, whenLabel)
+            else -> Titles(whenLabel, null)
+        }
     }
 
     /** What the controls show now: the user's choice (2026-10-23) - the name

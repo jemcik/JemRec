@@ -1810,6 +1810,14 @@ SETUP = [
           "manager or music app can open, and which survives uninstalling the "
           "app. To use a different folder, open Settings and tap **Change** under "
           "*Saving to*."),
+    ("p", "That folder can hold other files too. JemRec may list them, but takes "
+          "only its own recordings for calls: a voice memo, or another "
+          "recorder's file, is there by its time, with nobody's name."),
+    ("p", "You can rename a recording in a file manager. With the date and time "
+          "still at the start of its name, as in `20261020_165705 about the "
+          "loan.ogg`, JemRec finds whose call it was, if it may read the call log "
+          "- but not for one saved before 0.19.2. Auto-delete no longer deletes a "
+          "recording you renamed like this."),
     ("p", "**If the phone dies in the middle of a call** - an empty battery, a "
           "crash - the call is kept up to a few seconds before, since 1.13.5: "
           "every 5 seconds the recorder puts what it has on the phone's storage, "

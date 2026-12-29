@@ -1,7 +1,6 @@
 package com.jemcik.jemrec.recordings
 
 import android.provider.MediaStore
-import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.recordings.FakeStorage.appFile
 import com.jemcik.jemrec.recordings.FakeStorage.appUri
 import org.junit.After
@@ -248,12 +247,9 @@ class RecordingsListTest {
         val dated = Recordings.describe("20261021_160200 memo.ogg", uri, 1024, 0)
         assertFalse(dated.directionKnown)
         assertFalse(dated.phoneCall)
-        // Nor where the call log has a call made about then, which says no
-        // more; noted as it was saved, it is JemRec's own, renamed since.
-        val logged = mapOf(dated.name to CallLogLookup.Caller("Priya Shah", photo = null, incoming = false))
-        assertFalse(RecordingMarks.withDirections(app, listOf(dated), logged).single().phoneCall)
+        // Noted as it was saved, it is JemRec's own, renamed since.
         RecordingMarks.Directions.note(app, dated.name, incoming = false)
-        assertTrue(RecordingMarks.withDirections(app, listOf(dated)).single().phoneCall)
+        assertTrue(RecordingMarks.withNoted(app, listOf(dated)).single().phoneCall)
         assertTrue(ours.directionKnown)
         assertTrue(ours.phoneCall)
         assertEquals(1_572_864L, ours.sizeBytes)
@@ -263,7 +259,7 @@ class RecordingsListTest {
         assertFalse(honors.directionKnown)
         assertTrue(honors.phoneCall)
         RecordingMarks.Directions.note(app, honors.name, incoming = false)
-        assertTrue(RecordingMarks.withDirections(app, listOf(honors)).single().directionKnown)
+        assertTrue(RecordingMarks.withNoted(app, listOf(honors)).single().directionKnown)
         assertEquals("1 KB", Recordings.describe("x.ogg", uri, 1024, 0).sizeLabel)
     }
 

@@ -1,0 +1,5 @@
+1.29.1 : les fichiers d’autres applis ne passent plus pour des appels.
+
+Un mémo vocal ou le fichier d’un autre enregistreur dans votre dossier n’est plus lu à la place d’un appel dans l’onglet « Appels », ne cache plus qu’un appel n’a pas été enregistré et n’affiche plus le nom d’un contact.
+
+Un enregistrement renommé (fait avec la version 0.19.2 ou ultérieure) affiche le bon correspondant si son nom commence toujours par la date et l’heure.

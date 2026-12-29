@@ -20,9 +20,11 @@ import com.jemcik.jemrec.calls.CallLogLookup
  * A name, because it is the one thing that does not change for the life of
  * the file: not through a restore from Recently deleted, and not when the
  * folder setting changes - but once, for a name Honor's Phone app could not
- * read (HonorRenames), and [renamed] carries every mark to the new one. Each
- * store is locked on its own: reading the files back can take seconds after
- * a reinstall, and a keep mark is set from the main thread.
+ * read (HonorRenames), and [renamed] carries every mark to the new one. A
+ * file the user renames is a new name here, and what its tags hold is read
+ * back ([recover]). Each store is locked on its own: reading the files back
+ * can take seconds after a reinstall, and a keep mark is set from the main
+ * thread.
  */
 internal object RecordingMarks {
 
@@ -250,7 +252,9 @@ internal object RecordingMarks {
      * A messenger call's caller, for the names that do not carry it (the date
      * and number formats, or a caller with nothing a file name can take):
      * nothing else can say it, as messenger calls are not in the phone's
-     * call log.
+     * call log. And for a messenger recording the user renamed, whose name no
+     * longer says the app: that it is here says it was no phone call
+     * ([withNoted]).
      */
     object Callers {
         private const val KEY_CALLERS = "name_callers"
@@ -310,8 +314,9 @@ internal object RecordingMarks {
      * For each of [recordings] whose file has not been read yet, what it says,
      * noted where the list looks: the preferences. After a reinstall that is
      * every recording, once; after that, only one that came from somewhere
-     * else. Each is read once - a mark changed since is the preferences' to
-     * say - unless reading it failed, when it is tried again at the next list.
+     * else, or that the user renamed. Each is read once - a mark changed since
+     * is the preferences' to say - unless reading it failed, when it is tried
+     * again at the next list.
      *
      * A name not listed stays read, the newest [NEWEST] of them. It used to go
      * at once, so a file that left the list and came back was read again, and
@@ -353,12 +358,14 @@ internal object RecordingMarks {
         Directions.note(context, found.mapNotNull { (name, f) -> f.incoming?.let { name to it } }.toMap(), listed)
         Starts.note(context, found.mapNotNull { (name, f) -> f.startedAt?.let { name to Starts.Start(it, f.callAt) } }.toMap(), listed)
         Parts.mark(context, found.filter { it.second.part }.map { it.first }, listed)
-        // Only where the name does not say who: the date and number formats'.
+        // Only where the name does not say who - the date and number formats' -
+        // or no longer says the app: only a messenger call's tags name a
+        // caller (RecordingSaver), so that says what it was (withNoted).
         Callers.note(
             context,
             found.mapNotNull { (name, f) ->
                 val parsed = FileNames.parse(name)
-                f.caller?.takeIf { parsed?.app != null && parsed.caller == null }?.let { name to it }
+                f.caller?.takeIf { parsed != null && (parsed.app == null || parsed.caller == null) }?.let { name to it }
             }.toMap(),
             listed,
         )
@@ -382,43 +389,58 @@ internal object RecordingMarks {
      * only if the user has allowed it; ungranted, a name with the caller in
      * it (FileNames) still says who, and anything else keeps its time as its
      * headline.
+     *
+     * What each file says of itself comes first ([withNoted]), and the call log
+     * is asked by it. Asked before it until 1.29.1, a call that came in,
+     * renamed since by the user, was looked for among the calls made: it lost
+     * its caller, or had that of a call made just before.
      */
     fun withCallers(context: Context, recordings: List<Recording>): List<Recording> {
-        val callers = CallLogLookup.labelsFor(context, recordings)
-        val noted = if (recordings.any { it.parsedName?.app != null }) Callers.all(context) else emptyMap()
-        val named = recordings.map { recording ->
+        val noted = Callers.all(context)
+        val said = withNoted(context, recordings)
+        val callers = CallLogLookup.labelsFor(context, said)
+        return said.map { recording ->
             val caller = callers[recording.name]
             val fromName = recording.parsedName
             // A messenger call is never in the call log: who it was comes
             // from its name, or from what was noted when it was saved, or it
             // is simply that app's call.
-            val messenger = recording.app?.let { app -> noted[recording.name] ?: appCall(app) }
+            val messenger = noted[recording.name] ?: recording.app?.let(::appCall)
+            // The log says which way only where nothing else did: Honor's
+            // names, matched by the number in them.
+            val logged = caller?.incoming?.takeIf { fromName?.incoming == null && !recording.directionSaid }
             recording.copy(
                 caller = caller?.label ?: fromName?.caller ?: fromName?.number ?: messenger,
                 callerPhoto = caller?.photo,
                 number = caller?.number ?: fromName?.number,
                 callerFavorite = caller?.favorite ?: false,
+                incoming = logged ?: recording.incoming,
+                directionSaid = recording.directionSaid || logged != null,
             )
         }
-        return withDirections(context, named, callers)
     }
 
-    /** Which way each call went, for the names that do not say: as the saver
-     *  noted it, else as the call log has it. */
-    fun withDirections(
-        context: Context,
-        recordings: List<Recording>,
-        callers: Map<String, CallLogLookup.Caller> = emptyMap(),
-    ): List<Recording> {
-        if (recordings.none { it.parsedName != null && it.parsedName?.incoming == null }) return recordings
-        val noted = Directions.all(context)
+    /** What was noted of each call that its name does not say: which way it
+     *  went, and that it was a messenger's where the name says no app. By
+     *  these a file is a phone call's or not ([Recording.phoneCall]), so they
+     *  are on it before anything is worked out from that: its place among its
+     *  call's parts (PartNumbers), its caller. Put on twice they change
+     *  nothing. */
+    fun withNoted(context: Context, recordings: List<Recording>): List<Recording> {
+        val directions = Directions.all(context)
+        val callers = Callers.all(context)
         return recordings.map { recording ->
-            if (recording.parsedName?.incoming != null) return@map recording
-            // Another app's file is matched to a call by its time alone, and
-            // as one made, which [Recording.incoming] is until something says.
-            val logged = callers[recording.name]?.incoming?.takeIf { recording.parsedName?.ours == true }
-            val incoming = noted[recording.name] ?: logged ?: return@map recording
-            recording.copy(incoming = incoming, directionSaid = true)
+            // Null for a name that cannot be read: what was noted holds all
+            // the same ([Recording.phoneCall]).
+            val name = recording.parsedName
+            val incoming = directions[recording.name]?.takeIf { name?.incoming == null && !recording.directionSaid }
+            val messenger = !recording.messenger && name?.app == null && recording.name in callers
+            if (incoming == null && !messenger) return@map recording
+            recording.copy(
+                incoming = incoming ?: recording.incoming,
+                directionSaid = recording.directionSaid || incoming != null,
+                messenger = recording.messenger || messenger,
+            )
         }
     }
 }
