@@ -182,7 +182,7 @@ private val RECORDER: List<Read> = listOf(
  * saved, and waits: CallHistory.Before.)
  */
 private val SETTINGS: List<Read> = listOf(
-    read(Setup::wirelessDebuggingOn) { copy(wirelessDebuggingOn = it) },
+    read(Setup::wirelessDebugging) { copy(wirelessDebugging = it) },
     read(Setup::usbDebugging) { copy(usbDebugging = it) },
     read(Setup::developerOptionsHidden) { copy(developerOptionsHidden = it) },
     read(PairingNotification::blocked) { copy(pairingNotificationsBlocked = it) },

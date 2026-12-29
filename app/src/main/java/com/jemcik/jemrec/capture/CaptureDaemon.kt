@@ -10,6 +10,7 @@ import com.jemcik.jemrec.recorder.RecorderLifecycle
 import com.jemcik.jemrec.recorder.Revive
 import com.jemcik.jemrec.recorder.StartWithoutWifi
 import com.jemcik.jemrec.system.AdbdState
+import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.flow.SharedFlow
 import java.net.Socket
 
@@ -87,13 +88,13 @@ object CaptureDaemon {
     ): StartWithoutWifi.PortStep? = PortChange.portChangeOver(change, connectedPort, classic)
     internal fun wirelessDebuggingStep(
         cableStoppedAdbd: Boolean,
-        on: Boolean,
+        wireless: GlobalSettings.Reading,
         onWifi: Boolean,
         refused: Boolean = false,
         adbdStopped: Boolean = false,
         switchedOnHere: Boolean = false,
         request: Request = Request.ROUTINE,
-    ): WirelessStep = Revive.wirelessDebuggingStep(cableStoppedAdbd, on, onWifi, refused, adbdStopped, switchedOnHere, request)
+    ): WirelessStep = Revive.wirelessDebuggingStep(cableStoppedAdbd, wireless, onWifi, refused, adbdStopped, switchedOnHere, request)
     internal fun cycleAfterNotFound(
         adbd: AdbdState.State,
         step: WirelessStep,

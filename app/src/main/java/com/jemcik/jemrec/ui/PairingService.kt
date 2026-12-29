@@ -201,9 +201,9 @@ class PairingService : Service() {
     }
 
     /**
-     * Watch both switches, say which is off, and try a connect whenever
-     * Wireless debugging is on - USB debugging is asked for but not waited
-     * on (see the loop).
+     * Watch both switches, say which is off, and try a connect unless
+     * Wireless debugging reads off - USB debugging is asked for but not
+     * waited on (see the loop).
      *
      * Returns false at the deadline, [WAIT_MS] after the run began, or where
      * no whole try fits before it - so the user has 114 s of the 150, less
@@ -238,14 +238,20 @@ class PairingService : Service() {
             // the user's word, GlobalSettings.mayHide): only mentioned.
             val usb = Setup.usbDebugging(app)
             val usbOff = usb == GlobalSettings.Reading.OFF
-            val wd = Setup.wirelessDebuggingOn(app)
+            // UNKNOWN on Android 17 QPR2, which hides this one too: tried, and
+            // not said to be off. Until 1.29.2 a switch on since before
+            // JemRec's process began read off here, and the card waited its
+            // whole time for it with no try (#244's plan, read from the code).
+            val wireless = Setup.wirelessDebugging(app)
+            val wirelessOff = wireless == GlobalSettings.Reading.OFF
             when {
-                usbOff && !wd -> say(words(R.string.setup_pairing_both_off))
+                usbOff && wirelessOff -> say(words(R.string.setup_pairing_both_off))
                 // Tried meanwhile (below), so not "the moment it is on".
                 usbOff -> say(words(R.string.setup_pairing_usb_off))
-                !wd && usb == GlobalSettings.Reading.UNKNOWN ->
+                wirelessOff && usb == GlobalSettings.Reading.UNKNOWN ->
                     say(words(R.string.setup_pairing_wireless_off_usb_unknown))
-                !wd -> say(words(R.string.setup_pairing_wireless_off))
+                wirelessOff -> say(words(R.string.setup_pairing_wireless_off))
+                wireless == GlobalSettings.Reading.UNKNOWN -> say(words(R.string.setup_pairing_connecting_unknown))
                 else -> say(
                     if (usb == GlobalSettings.Reading.UNKNOWN) {
                         words(R.string.setup_pairing_connecting_usb_unknown)
@@ -254,7 +260,7 @@ class PairingService : Service() {
                     }
                 )
             }
-            // A try whenever Wireless debugging reads on, whatever USB
+            // A try unless Wireless debugging reads off, whatever USB
             // debugging reads - as Setup.step does when JemRec is opened.
             // USB debugging read off is still said, as on the Honor Wireless
             // debugging holds only with it on (Setup.usbDebugging), but no
@@ -267,7 +273,7 @@ class PairingService : Service() {
             // really is off, a try fails and the loop goes round as before,
             // or lands while Wireless debugging is up - and finish() then
             // turns USB debugging on itself (the shield).
-            if (wd) {
+            if (!wirelessOff) {
                 if (!timeForATry(now(), deadline)) return false
                 if (tryBefore(deadline, now(), connect)) {
                     return true

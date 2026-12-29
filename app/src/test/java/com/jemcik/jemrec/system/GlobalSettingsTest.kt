@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What a setting's value means, given that a phone may hide two of them. */
+/** What a setting's value means, given that a phone may hide it. */
 class GlobalSettingsTest {
 
     private val all = listOf(
@@ -38,9 +38,44 @@ class GlobalSettingsTest {
         }
     }
 
-    @Test fun wirelessDebuggingWasNotHiddenSoItsZeroStillMeansOff() {
-        assertEquals(Reading.OFF, read(GlobalSettings.ADB_WIFI_ENABLED, 0, 37))
-        assertEquals(Reading.OFF, read(GlobalSettings.ADB_WIFI_ENABLED, 0, 34, userSaysOn = true, developerOptions = 0))
+    private fun wireless(value: Int, sdkFull: Int) =
+        GlobalSettings.classify(GlobalSettings.ADB_WIFI_ENABLED, value) { GlobalSettings.wirelessMayHide(sdkFull) }
+
+    @Test fun wirelessDebuggingsZeroMeansOffUpToAndroid17Qpr1() {
+        // 31 to 36, 36.1, 37.0 (the Honor's) and 37.1.
+        for (full in listOf(3_100_000, 3_400_000, 3_600_000, 3_600_001, 3_700_000, 3_700_001)) {
+            assertEquals("$full", Reading.OFF, wireless(0, full))
+            assertEquals("$full", Reading.ON, wireless(1, full))
+        }
+    }
+
+    @Test fun fromAndroid17Qpr2ItCannotBeTrustedEither() {
+        // #244: android17-qpr2-release marks it as the other two.
+        for (full in listOf(3_700_002, 3_700_003, 3_800_000)) {
+            assertEquals("$full", Reading.UNKNOWN, wireless(0, full))
+            assertEquals("$full", Reading.ON, wireless(1, full))
+        }
+    }
+
+    /** The version as Android counts it: the SDK times 100,000, and the
+     *  minor one. A constant that drifted would hide nothing, or the Honor's. */
+    @Test fun qpr2IsCountedAsAndroidCountsIt() {
+        assertEquals(android.os.Build.VERSION_CODES_FULL.BAKLAVA + 100_000 + 2, GlobalSettings.WIRELESS_HIDDEN_FROM_SDK_FULL)
+    }
+
+    /** Read here alone: a reader of its own would take a hidden 0 for off
+     *  again (#244). */
+    @Test fun nothingElseReadsTheSwitches() {
+        val read = Regex("""Settings\.Global\.get(?:Int|Long|Float|String)\([^)]*?(ADB_|adb_|DEVELOPMENT_SETTINGS|development_settings)""")
+        val readers = com.jemcik.jemrec.contract.Repo.appFiles()
+            .filter { (name, code) -> name != "GlobalSettings.kt" && read.containsMatchIn(code) }.map { it.first }
+        assertEquals(emptyList<String>(), readers)
+        // Nor by on or not alone, which makes "cannot tell" off.
+        val onAlone = Regex("""GlobalSettings\.isOn\([^)]*ADB_WIFI""")
+        assertEquals(
+            emptyList<String>(),
+            com.jemcik.jemrec.contract.Repo.appFiles().filter { (_, code) -> onAlone.containsMatchIn(code) }.map { it.first },
+        )
     }
 
     // ---- On, as Android reads it ----
@@ -89,7 +124,7 @@ class GlobalSettingsTest {
         var asked = 0
         val ask = { asked++; true }
         GlobalSettings.classify(GlobalSettings.ADB_ENABLED, 1, ask)
-        GlobalSettings.classify(GlobalSettings.ADB_WIFI_ENABLED, 0, ask)
+        GlobalSettings.classify(GlobalSettings.ADB_WIFI_ENABLED, 1, ask)
         GlobalSettings.classify(GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED, 2, ask)
         assertEquals(0, asked)
         GlobalSettings.classify(GlobalSettings.ADB_ENABLED, 0, ask)

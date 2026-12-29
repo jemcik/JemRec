@@ -2,6 +2,7 @@ package com.jemcik.jemrec.recorder
 
 import android.content.Context
 import com.jemcik.jemrec.adb.AdbTransport
+import com.jemcik.jemrec.adb.ServerLook
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 
@@ -30,7 +31,7 @@ internal interface ReviveWorld {
      *  log, or null when nothing was or no reply came. */
     suspend fun keepInStep(): String?
     suspend fun standDown()
-    fun afterRecorderStarted()
+    suspend fun afterRecorderStarted()
 
     /** The recorder's answer to Wireless debugging off (DaemonClient.wirelessOff). */
     suspend fun wirelessOff(): DaemonClient.WirelessOff?
@@ -52,6 +53,11 @@ internal interface ReviveWorld {
     /** A Settings.Global switch (GlobalSettings). */
     fun read(setting: String): GlobalSettings.Reading
     fun write(setting: String, on: Boolean): Boolean
+
+    /** Whether Wireless debugging's server answers on this phone
+     *  (AdbTransport.wirelessServer): asked only where [read] cannot tell
+     *  whether the switch is on, as it can take seconds. */
+    suspend fun wirelessServer(): ServerLook
     fun adbd(): AdbdState.State
 
     // What a revive keeps - per Wi-Fi connection, but for whose Wireless
@@ -136,7 +142,7 @@ internal interface ReviveWorld {
         override suspend fun pushMode() = DaemonClient.pushMode(context)
         override suspend fun keepInStep() = SettingsSync.keepInStep(context)?.words()
         override suspend fun standDown() = DaemonLauncher.standDown(context)
-        override fun afterRecorderStarted() = DebugSwitchesOff.afterRecorderStarted(context)
+        override suspend fun afterRecorderStarted() = DebugSwitchesOff.afterRecorderStarted(context)
         override suspend fun wirelessOff() = DaemonClient.wirelessOff(context)
         override fun holdMdns() = AdbTransport.holdMdns(context)
         override fun mdnsStops() = AdbTransport.holdsMdns(android.os.Build.VERSION.SDK_INT)
@@ -145,6 +151,7 @@ internal interface ReviveWorld {
         override fun inCall() = DaemonLauncher.callInProgress(context)
         override fun read(setting: String) = GlobalSettings.read(context, setting)
         override fun write(setting: String, on: Boolean) = RecorderLifecycle.write(context, setting, on)
+        override suspend fun wirelessServer() = AdbTransport.wirelessServer()
         override fun adbd() = AdbdState.read()
         override fun cableStopped() = CableWatch.stoppedAdbd(context)
         override fun forgetCable() = CableWatch.forget(context)

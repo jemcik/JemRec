@@ -112,6 +112,13 @@ class SessionProofTest {
         val passes = transport.lastIndexOf("passOnCancel(result)", keeps)
         val noticed = transport.lastIndexOf("coroutineContext.ensureActive()", keeps)
         assertTrue("autoConnect passes a cancel on before it keeps the look", passes in 0 until keeps && noticed in passes until keeps)
+        // And hands the same outcome to its caller, on the way out: without
+        // it setup's connect always says NONE, and where Android hides
+        // Wireless debugging a lost pairing leads to turning Developer
+        // options on, not to pairing again (1.29.2's last review).
+        val hands = Regex("""\bonOutcome\(outcome\)""").findAll(transport).map { it.range.first }.toList()
+        assertEquals("autoConnect hands its outcome out in one place", 1, hands.size)
+        assertTrue("as it keeps the look", hands[0] in keeps until (Regex("""\bfun \w""").find(transport, keeps)?.range?.first ?: Int.MAX_VALUE))
         // After each look of the finder, before its port is dialled
         // (WirelessConnect's World.find, since 1.14).
         assertTrue(

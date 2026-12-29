@@ -148,6 +148,7 @@
     <string name="setup_pairing_wireless_off">ペア設定が完了しました。「{wireless_debugging}」が自動的にオフになったため、もう一度オンにしてください。オンになると、JemRec がすぐに接続します。</string>
     <string name="setup_pairing_connecting">ペア設定が完了しました。接続しています…</string>
     <string name="setup_pairing_connecting_usb_unknown">ペア設定が完了しました。接続しています。時間がかかる場合は、「{usb_debugging}」もオンになっているか確認してください。</string>
+    <string name="setup_pairing_connecting_unknown">ペア設定が完了しました。接続しています。時間がかかる場合は、「{wireless_debugging}」と「{usb_debugging}」がオンになっているか確認してください。</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">通知を確認してください。通知にコードを入力できます</string>

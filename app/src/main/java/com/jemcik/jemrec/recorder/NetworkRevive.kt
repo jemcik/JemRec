@@ -203,7 +203,8 @@ object NetworkRevive {
      * Wi-Fi" - and the refusal is forgotten: kept, it would have revives
      * leave the switch off the next time it goes off on this connection (an
      * adbd restart can do that: on the Honor, 2026-10-28, it read 0 after
-     * the port was opened).
+     * the port was opened). A switch the phone hides counts as [on]: it was
+     * never seen refused (Revive's steps).
      */
     fun stillRefusedHere(context: Context, on: Boolean): Boolean {
         if (!wirelessRefusedHere(context)) return false
@@ -252,10 +253,12 @@ object NetworkRevive {
      *
      * Noted when it is switched on, from the app's own reading that it was
      * off - the only reading there is while the recorder is down. Where
-     * Android hides the switch from apps (Android 17 QPR3, Shizuku-Next #224,
-     * not seen on a phone here) that reads off for a user's too, which is
-     * then taken for JemRec's. Whether it is off after the start is the
-     * recorder's reading, as the shell, when asked.
+     * Android hides the switch from apps (Android 17 QPR2), from no server
+     * answering for it (Revive.wirelessNow): a user's is then taken for
+     * JemRec's only where it is on with no server - adbd stopped, a Wi-Fi
+     * Android has not allowed (AdbTransport.wirelessServer) - and goes off
+     * once. Up to 1.29.1 every user's was (#244). Whether it is off after the
+     * start is the recorder's reading, as the shell, when asked.
      */
     fun noteJemRecs(context: Context) {
         Prefs.of(context).edit { putBoolean(KEY_JEMRECS, true) }

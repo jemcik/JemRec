@@ -98,9 +98,11 @@ data class UiState(
      * relaunch the recorder. Defaults true so a not-yet-read state never blames
      * it. When the recorder is down, this is what tells "waiting for Wi-Fi"
      * apart from "the way back in has been turned off", so the header can point
-     * at the right lever instead of always saying Wi-Fi.
+     * at the right lever instead of always saying Wi-Fi. UNKNOWN where the
+     * phone hides it (Android 17 QPR2): [wirelessDebuggingOn] is what the
+     * cards go by.
      */
-    val wirelessDebuggingOn: Boolean = true,
+    val wirelessDebugging: GlobalSettings.Reading = GlobalSettings.Reading.ON,
     /**
      * Whether USB debugging is on. On this phone Wireless debugging only stays
      * on when this is, so setup asks for it first - see Setup.usbDebugging.
@@ -417,6 +419,10 @@ data class UiState(
     val waveform: List<Float>? = null,
     val log: String = "",
 ) {
+    /** Wireless debugging is on, as far as the setup cards can say, by the
+     *  step's own rule (Setup.wirelessDebuggingOn). */
+    val wirelessDebuggingOn: Boolean get() = Setup.wirelessDebuggingOn(wirelessDebugging, connectOutcome)
+
     /** Whether every place answered the last reading. */
     val everyPlaceAnswered: Boolean get() = placesAnswered.all
 }

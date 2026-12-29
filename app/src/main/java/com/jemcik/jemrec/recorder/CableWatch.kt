@@ -113,7 +113,7 @@ internal object CableWatch {
      *  which lets go as soon as the watch ends - the recorder back, or left
      *  to the keep-alive. A backstop: the watch, a confirmed death, a revive
      *  ahead of this one holding Revive's lock, and every attempt at its
-     *  slowest (CableWatchTest sums them - about 72 minutes, most of it ports
+     *  slowest (CableWatchTest sums them - just under 75 minutes, most of it ports
      *  passed over, probes and connects to their budgets, the steps run once
      *  more and a port change). An upper bound, not each step once: the port
      *  change, which runs once a watch at most, and the switch cycle, at

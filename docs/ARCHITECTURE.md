@@ -1793,11 +1793,11 @@ Stellar's after a start it has confirmed (their code, read 2026-11-21).
 
 **The recorder switches it off, not the app** (`COMMAND_WIRELESS_OFF`,
 `WirelessOff`). It is the shell, so it reads both switches' true values:
-Android 17 hides USB debugging from apps on Pixels, and Android 17 QPR3 may
-hide Wireless debugging too (Shizuku-Next #224: a test app read 0 where the
-shell read 1). It writes the switch off only while USB debugging reads on -
-off with USB debugging off would stop `adbd`, and itself - and answers what it
-found: off, off already, USB debugging off (nothing written), or refused (an
+Android 17 hides USB debugging from apps on Pixels, and Android 17 QPR2 hides
+Wireless debugging too ([Reading the debugging
+switches](#reading-the-debugging-switches)). It writes the switch off only
+while USB debugging reads on - off with USB debugging off would stop `adbd`,
+and itself - and answers what it found: off, off already, USB debugging off (nothing written), or refused (an
 OPPO, OnePlus or realme phone with *Disable system optimization* off refuses
 the shell's writes). The app asks once the recorder is up and current and the
 session that started it is closed - a session left open, by a missed ping, is
@@ -1877,9 +1877,9 @@ one note leaves: an off by someone else - Android's, at a Wi-Fi change before
 17 - and the user switching it on before JemRec's next look, after an off of
 JemRec's was missed; that switch then goes off once. Found on or off is the
 app's own reading of the switch at the start, the only one there is with the
-recorder down; where Android hides the switch from apps - Android 17 QPR3, by
-Shizuku-Next #224, not seen on a phone here - a user's would read off, be
-switched on as JemRec's, and go off after the start. The off itself is decided
+recorder down; where Android 17 QPR2 hides the switch, `adbd` itself is
+looked for ([Reading the debugging
+switches](#reading-the-debugging-switches)). The off itself is decided
 by the recorder's reading, which Android does not hide. Installs from before
 1.5 had it on with no note: the first start after the update takes it over,
 once (the user's choice, 2026-11-21), and with it any When JemRec is off
@@ -8085,8 +8085,9 @@ Developer options on for any value but 0 (`DevelopmentSettingsEnabler`,
 
 Some phones do not tell apps. Android 17 marked the first two
 `@Readable(redactedValue = "0")`. Pixels from the September 2026 update read
-both as 0 whatever the switches say, while the 37.2 emulator image and the
-Honor still read the truth. Maybe not only 17:
+both as 0 whatever the switches say, while the Honor still reads the truth.
+Android 17 QPR2 (37.2) marked the third the same way: [Wireless debugging
+hidden](#wireless-debugging-hidden). Maybe not only 17:
 
 - CallVault's code says Android 16 custom ROMs backport it. It names none,
   and LineageOS 23.2's own framework does not.
@@ -8146,15 +8147,84 @@ off, and the probe was skipped with adbd up. A port a computer's `adb usb`
 had closed then passed for open, and *Turn all debugging off* away from
 Wi-Fi went ahead without its question.
 
-Wireless debugging was left readable by Android 17 so far (QPR3 may change
-that: see [Wireless debugging, only to
-start](#wireless-debugging-only-to-start)), and its being on counts Developer
-options on by itself. Settings shows it only inside Developer options. A tool
-can keep it on with them off, but a wrong ON costs only the pairing card's
-*Not there?* line. Since 1.18.3 the pairing notification tries a connect
-whenever it reads on, whatever USB debugging reads, as opening JemRec does.
+Wireless debugging was left readable until Android 17 QPR2, and its being on
+counts Developer options on by itself. Settings shows it only inside Developer
+options. A tool can keep it on with them off, but a wrong ON costs only the
+pairing card's *Not there?* line. Since 1.18.3 the pairing notification tries a
+connect unless it reads off, whatever USB debugging reads, as opening JemRec
+does.
 Where USB debugging really is off, the try fails and the wait goes round. Or
 it lands, and the end of setup turns USB debugging on itself.
+
+### Wireless debugging hidden
+
+Android 17 QPR2 marks `adb_wifi_enabled` too (`android17-qpr2-release`; not in
+`android17-release`, and 37.1 has no public source: Nightzuku's table of images
+has it marked from a QPR2 beta on). Up to 1.29.1 JemRec took the hidden 0 for
+off: a revive switched on a Wireless debugging that was on already, noted it
+as JemRec's, and the recorder switched the user's off once it was up (#244).
+Made on the 37.2 emulator image (revision 8, 2026-12-29) with the recorder and JemRec's process
+ended, and there by a plain restart of the phone too. The checks had not seen
+it. The image they ran on until then hid nothing, and on the new one only a
+process's first read is hidden: once Android's settings provider has counted a
+change, made by the app or by anyone, that process reads the truth, and the
+checks' had seen them switch it several times.
+
+So from 37.2 (`SDK_INT_FULL`, `GlobalSettings.wirelessMayHide`) a 0 is *cannot
+tell*. A 1 is always on. What each reader does with it:
+
+- **A revive on Wi-Fi looks for adbd's server** (`AdbTransport.wirelessServer`:
+  the loopback probe of [Finding Wireless debugging's
+  port](#finding-wireless-debuggings-port)), after `adbd` has settled. A server
+  there: the switch is on, and stays as it is and whose it was. None: switched
+  on and noted as JemRec's, as from off. It need not wait for the server: on
+  the image `adbd` listened in the millisecond the Wi-Fi came up (two returns
+  of the Wi-Fi and one restart), and a revive has spent 2.4 s finding the
+  recorder gone by then. A look that left a port `adbd` could have been late on
+  is made once more, both within 10 s. It took 0.1 to 0.7 s with the server up
+  and 1.5 s with none (the image, 2026-12-29); with none, twice that where
+  another app's port has it look again. On the Honor (Android 17, 37.0, the
+  switch hidden by the debug build, the same day): 0.06 s with the server up,
+  2.5 s with none.
+- **With loopback dropped for JemRec** (Doze, a restricted app) the switch is
+  neither written nor noted. The recorder, which may be up, and `adbd` are both
+  reached over it, so the connect that follows most likely fails too. *Allow
+  this Wi-Fi* is the exception: the user asked for that off and on, so it is
+  made and noted as with no server found, though the log has said just before
+  it that the switch was left as it is.
+- **A hidden read-back is no refusal.** Only a switch that reads off after a
+  switch-on is one: Android 12 keeps it off. Android 17 leaves it on after
+  Cancel. A refusal noted from a hidden 0 by 1.29.1 is forgotten at the
+  next one.
+- **The header** names the Wi-Fi as not allowed where a revive switched it on
+  on this connection, `adbd` runs and nothing is found.
+- **Setup** tries a connect on Wi-Fi once JemRec has a key, and the pairing
+  notification tries at each turn, asking for both switches without saying
+  either is off. Setup's steps and cards count it as on where the last connect
+  was answered (`Setup.wirelessDebuggingOn`), or a lost pairing would lead to
+  turning Developer options on and never to *Pair again*.
+- **When JemRec is off** asks the recorder, which reads it as the shell: found
+  on, or on and refusing to go off, it is recorded for On; found off, On leaves
+  it off.
+
+What is left, all of it on 37.2 and later only:
+
+- A switch that is on can have no server: while `adbd` is stopped - after a
+  cable, say - on a Wi-Fi Android has not allowed, or one allowed without
+  *Always allow* and joined again, on a Wi-Fi without internet, and, by AOSP's
+  `AdbWifiNetworkMonitor` (android17-qpr2-release), on the same Wi-Fi again
+  after a moment Android could not read which it was. A revive then takes it
+  for off and notes it as JemRec's, so a user's goes off after the next start,
+  once.
+- *When JemRec is off* chosen with no recorder to say - none up, no answer, or
+  USB debugging off: a user's switch goes off, and On does not put it back. It
+  may go the same way where JemRec's process ends while it asks (about 11.5 s
+  at most).
+- With `adbd`'s state not readable either, a revive does not switch it off and
+  on by itself.
+
+Not taken: asking the settings provider without the key it hides by, which
+gives the truth today. It goes around what Android means to hide.
 
 Not taken: CallVault counts USB debugging on, or adbd running, as proof that
 Developer options are on. Neither is a proof:

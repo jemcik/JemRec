@@ -617,13 +617,21 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                 // so the connect lands while the user is still on the
                 // Developer options screen (where the switches hold), not
                 // after they return here (which can drop them).
-                Button(
-                    onClick = {
-                        haptics.tap()
-                        vm.reconnect()
-                        Setup.openSettings(context)
-                    },
-                ) { Text(words(R.string.setup_open_settings)) }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            haptics.tap()
+                            vm.reconnect()
+                            Setup.openSettings(context)
+                        },
+                    ) { Text(words(R.string.setup_open_settings)) }
+                    // Hidden (Android 17 QPR2), the switch may be on with
+                    // nothing answering, the case below has the report for.
+                    if (state.wirelessDebugging == GlobalSettings.Reading.UNKNOWN) CopySetupReport(vm)
+                }
             } else {
                 // Both switches on but the session did not open - rarer.
                 // What the last connect found decides the words (#140):

@@ -154,6 +154,7 @@
     <string name="setup_pairing_wireless_off">ההתאמה בוצעה! ההגדרה \'{wireless_debugging}\' נכבתה מעצמה, וצריך להפעיל אותה שוב. JemRec יתחבר מיד כשהיא תופעל.</string>
     <string name="setup_pairing_connecting">ההתאמה בוצעה. מתחבר…</string>
     <string name="setup_pairing_connecting_usb_unknown">ההתאמה בוצעה. מתחבר… אם זה נמשך הרבה זמן, כדאי לבדוק שגם ההגדרה \'{usb_debugging}\' מופעלת.</string>
+    <string name="setup_pairing_connecting_unknown">ההתאמה בוצעה. מתחבר… אם זה נמשך הרבה זמן, כדאי לבדוק שגם ההגדרה \'{wireless_debugging}\' וגם ההגדרה \'{usb_debugging}\' מופעלות.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">אפשר להקליד את הקוד בהתראה של JemRec</string>

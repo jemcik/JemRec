@@ -151,6 +151,7 @@
     <string name="setup_pairing_wireless_off">Eşleme tamam! “{wireless_debugging}” kendiliğinden kapandı, yeniden açın. Açılır açılmaz JemRec bağlanır.</string>
     <string name="setup_pairing_connecting">Eşleme tamam. Bağlanılıyor…</string>
     <string name="setup_pairing_connecting_usb_unknown">Eşleme tamam. Bağlanılıyor… Uzun sürerse “{usb_debugging}” seçeneğinin de açık olduğundan emin olun.</string>
+    <string name="setup_pairing_connecting_unknown">Eşleme tamam. Bağlanılıyor… Uzun sürerse “{wireless_debugging}” ve “{usb_debugging}” seçeneklerinin açık olduğundan emin olun.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">bildirimlerinize bakın, kodu oraya yazabilirsiniz</string>

@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4614 JVM tests, no device needed - 3637 for the app, 965 for the daemon and
+4664 JVM tests, no device needed - 3687 for the app, 965 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -1201,12 +1201,18 @@ the revive switches it on, the recorder is back and switches it off within
 15 s, and keeps its process 10 s after; on Android 12 and 13 after 15 s with
 nobody browsing mDNS, past NsdService's stop of `mdnsd`. Then switched on
 from the shell, as a user's for a computer: a revive uses it and leaves it
-on. Then mDNS silent (1.9, #140): a look over Wireless debugging, then mDNS
-dropped on the AVD (UDP 5353 going out, IPv4 and IPv6) and Wireless
-debugging switched off and on, with port 5555 shut to the app: the connect
-setup and Try again make lands on `adbd`'s new port, found by the loopback
-probe, and a start - Wireless debugging switched on by the revive, another
-new port - brings the recorder back. What phones met by chance, an old port
+on. Then the same user's switch where the phone hides it from JemRec
+(`users_wireless_hidden`, 1.29.2, #244) - Android 17 QPR2 itself on the 17
+AVD, the debug build before it - with JemRec's process ended first: on the
+17 image only a process's first read is hidden, and the check before passed
+there with the fault in. Off, the start switches it on, and the recorder off
+again; on, the start finds `adbd`'s server and leaves it on. Then mDNS silent
+(1.9, #140): a look over Wireless debugging, then mDNS dropped on the AVD
+(UDP 5353 going out, IPv4 and IPv6) and Wireless debugging switched off and
+on, with port 5555 shut to the app: the connect setup and Try again make lands
+on `adbd`'s new port, found by the loopback probe, and a start - Wireless
+debugging switched on by the revive, another new port - brings the recorder
+back. What phones met by chance, an old port
 from Android's cache or no announcement at all, made certain: on the Android
 16 AVD the cache gave the old port in one run and the live one in the next
 (2026-11-26), and checks that waited for it passed on 1.8.1.

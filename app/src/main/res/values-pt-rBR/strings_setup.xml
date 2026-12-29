@@ -154,6 +154,7 @@
     <string name="setup_pairing_wireless_off">Pareado! A opção “{wireless_debugging}” se desativou sozinha: ative-a de novo. O JemRec se conectará assim que você fizer isso.</string>
     <string name="setup_pairing_connecting">Pareado. Conectando…</string>
     <string name="setup_pairing_connecting_usb_unknown">Pareado. Conectando… Se demorar, confira se a opção “{usb_debugging}” também está ativada.</string>
+    <string name="setup_pairing_connecting_unknown">Pareado. Conectando… Se demorar, confira se as opções “{wireless_debugging}” e “{usb_debugging}” estão ativadas.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">veja suas notificações: você pode digitar o código lá</string>

@@ -9,6 +9,7 @@ import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -37,7 +38,7 @@ class SetupReportTest {
         finishFailed: String? = null,
         step: SetupStep = SetupStep.NEEDS_CONNECTION,
         usb: GlobalSettings.Reading = GlobalSettings.Reading.ON,
-        wireless: Boolean = true,
+        wireless: GlobalSettings.Reading = GlobalSettings.Reading.ON,
         read: SetupReport.Read = allOn,
     ) = SetupReport.text(
         appVersion = "1.9",
@@ -92,7 +93,7 @@ class SetupReportTest {
             emptyList(),
             step = SetupStep.NEEDS_DEVELOPER_OPTIONS,
             usb = GlobalSettings.Reading.UNKNOWN,
-            wireless = false,
+            wireless = GlobalSettings.Reading.OFF,
             read = SetupReport.Read("0", "0", null, AdbdState.State.RUNNING, markedHiding = false),
         )
         // An UNKNOWN is said as such: the cause may be Android 17, a ROM, a
@@ -108,6 +109,25 @@ class SetupReportTest {
                 "marked as hiding Developer options: yes",
             SetupReport.Read("2", "1", "0", AdbdState.State.STOPPED, markedHiding = true).line(),
         )
+    }
+
+    /** Android 17 QPR2 hides Wireless debugging too (#244). */
+    @Test fun aHiddenWirelessDebuggingIsSaidAsNotTold() {
+        val text = report(emptyList(), usb = GlobalSettings.Reading.UNKNOWN, wireless = GlobalSettings.Reading.UNKNOWN)
+        assertEquals("Switches: USB debugging cannot tell, Wireless debugging cannot tell; Wi-Fi on", text.lines()[3])
+    }
+
+    /** The cards: a hidden switch is on where something answered for it at
+     *  the last connect, and its refusal then has its own words. */
+    @Test fun aHiddenSwitchIsOnForTheCardsWhereSomethingAnswered() {
+        fun on(wireless: GlobalSettings.Reading, outcome: AdbTransport.ConnectOutcome) =
+            UiState(wirelessDebugging = wireless, connectOutcome = outcome).wirelessDebuggingOn
+        val answered = setOf(AdbTransport.ConnectOutcome.REFUSED, AdbTransport.ConnectOutcome.UNPROVED)
+        for (outcome in AdbTransport.ConnectOutcome.entries) {
+            assertEquals("$outcome", outcome in answered, on(GlobalSettings.Reading.UNKNOWN, outcome))
+            assertTrue(on(GlobalSettings.Reading.ON, outcome))
+            assertFalse(on(GlobalSettings.Reading.OFF, outcome))
+        }
     }
 
     /** No address, no network name: the loopback's, and ports, only. */

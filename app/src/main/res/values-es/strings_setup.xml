@@ -154,6 +154,7 @@
     <string name="setup_pairing_wireless_off">¡Vinculado! El interruptor «{wireless_debugging}» se desactivó solo: actívalo de nuevo. JemRec se conectará en cuanto lo hagas.</string>
     <string name="setup_pairing_connecting">Vinculado. Conectando…</string>
     <string name="setup_pairing_connecting_usb_unknown">Vinculado. Conectando… Si tarda mucho, comprueba que el interruptor «{usb_debugging}» también esté activado.</string>
+    <string name="setup_pairing_connecting_unknown">Vinculado. Conectando… Si tarda mucho, comprueba que los interruptores «{wireless_debugging}» y «{usb_debugging}» estén activados.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">mira tus notificaciones: ahí puedes escribir el código</string>

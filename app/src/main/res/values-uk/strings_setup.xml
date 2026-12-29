@@ -157,6 +157,7 @@
     <string name="setup_pairing_wireless_off">Сполучено! Перемикач «{wireless_debugging}» вимкнувся сам – увімкніть його знову. JemRec підключиться одразу після цього.</string>
     <string name="setup_pairing_connecting">Сполучено. Підключення…</string>
     <string name="setup_pairing_connecting_usb_unknown">Сполучено. Підключення… Якщо це триває довго, перевірте, чи ввімкнено також «{usb_debugging}».</string>
+    <string name="setup_pairing_connecting_unknown">Сполучено. Підключення… Якщо це триває довго, перевірте, чи ввімкнено «{wireless_debugging}» і «{usb_debugging}».</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">перегляньте сповіщення – код можна ввести там</string>

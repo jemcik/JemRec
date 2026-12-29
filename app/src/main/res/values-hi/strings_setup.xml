@@ -151,6 +151,7 @@
     <string name="setup_pairing_wireless_off">JemRec जुड़ गया! “{wireless_debugging}” का स्विच अपने-आप बंद हो गया - उसे फिर चालू करें. उसके चालू होते ही JemRec कनेक्ट हो जाएगा.</string>
     <string name="setup_pairing_connecting">JemRec जुड़ गया. कनेक्ट किया जा रहा है…</string>
     <string name="setup_pairing_connecting_usb_unknown">JemRec जुड़ गया. कनेक्ट किया जा रहा है… ज़्यादा समय लगे, तो देख लें कि “{usb_debugging}” भी चालू हो.</string>
+    <string name="setup_pairing_connecting_unknown">JemRec जुड़ गया. कनेक्ट किया जा रहा है… ज़्यादा समय लगे, तो देख लें कि “{wireless_debugging}” और “{usb_debugging}”, दोनों चालू हों.</string>
 
     <!-- ===== Setup: short lines of what JemRec just did, each after the time, under setup's card and in Diagnostics. They begin in lower case. ===== -->
     <string name="setup_log_check_notifications">अपनी सूचनाएं देखें - कोड वहीं डालना है</string>

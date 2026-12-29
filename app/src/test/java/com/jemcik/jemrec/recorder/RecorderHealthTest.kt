@@ -42,7 +42,8 @@ class RecorderHealthTest {
 
     @Test fun theWifiIsNotAllowedOnlyWithAdbdRunning() {
         val notAllowed = { refused: Boolean, on: Boolean, adbd: AdbdState.State, here: Boolean ->
-            RecorderHealth.notAllowed(refusedHere = refused, switchOn = on, adbd = adbd, switchedOnHere = here)
+            val wireless = if (on) GlobalSettings.Reading.ON else GlobalSettings.Reading.OFF
+            RecorderHealth.notAllowed(refusedHere = refused, wireless = wireless, adbd = adbd, switchedOnHere = here)
         }
         // The emulator's untrusted Wi-Fi: adbd running, nothing advertised.
         assertTrue(notAllowed(false, true, AdbdState.State.RUNNING, false))
@@ -57,6 +58,31 @@ class RecorderHealthTest {
         assertTrue(notAllowed(true, false, AdbdState.State.STOPPED, false))
         // Switched off, with no refusal: nothing to allow.
         assertFalse(notAllowed(false, false, AdbdState.State.RUNNING, true))
+    }
+
+    /** Android 17 QPR2 hides the switch (#244's plan, row 5): on where a
+     *  revive switched it on here - 1.29.1 took the hidden 0 for off, and the
+     *  header said it could not start where it should ask to allow the Wi-Fi.
+     *  Where none could, its write refused, the Wi-Fi is not named. */
+    @Test fun aHiddenSwitchCountsAsOnOnceAReviveSwitchedItOnHere() {
+        val notAllowed = { adbd: AdbdState.State, here: Boolean ->
+            RecorderHealth.notAllowed(
+                refusedHere = false, wireless = GlobalSettings.Reading.UNKNOWN, adbd = adbd, switchedOnHere = here,
+            )
+        }
+        assertTrue(notAllowed(AdbdState.State.RUNNING, true))
+        assertFalse(notAllowed(AdbdState.State.RUNNING, false))
+        assertFalse(notAllowed(AdbdState.State.STOPPED, true))
+        assertTrue(notAllowed(AdbdState.State.UNKNOWN, true))
+    }
+
+    /** Row 12: turned away by adbd with the switch hidden is adbd's own
+     *  answer, and counts towards Pair again. */
+    @Test fun aRefusalWithTheSwitchHiddenCountsAsOne() {
+        assertEquals(
+            AdbTransport.ConnectOutcome.REFUSED,
+            RecorderHealth.meant(AdbTransport.ConnectOutcome.REFUSED, GlobalSettings.Reading.UNKNOWN),
+        )
     }
 
     @Test fun offWifiNothingIsAdvertisedAnywaySoThatSaysNothing() {

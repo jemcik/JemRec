@@ -9,7 +9,7 @@ import android.provider.Settings
 // Android 17's docs say adb_enabled and
 // development_settings_enabled "always return 0 for all
 // third-party apps"; this is how to see it, and whether
-// adb_wifi_enabled went the same way. With --es write <name>
+// adb_wifi_enabled went the same way (it did, on 37.2). With --es write <name>
 // --ei value <0|1> it writes first, to see whether writes
 // still land.
 internal object SettingsOp : DiagOp {
@@ -35,10 +35,11 @@ internal object SettingsOp : DiagOp {
             " target=${appContext.applicationInfo.targetSdkVersion}" +
             " secureSettings=${com.jemcik.jemrec.setup.Setup.hasSecureSettings(appContext)}"
         val concluded = "app concludes: usb=${com.jemcik.jemrec.setup.Setup.usbDebugging(appContext)}" +
-            " wireless=${com.jemcik.jemrec.setup.Setup.wirelessDebuggingOn(appContext)}" +
+            " wireless=${com.jemcik.jemrec.setup.Setup.wirelessDebugging(appContext)}" +
             " devOptions=${com.jemcik.jemrec.setup.Setup.developerOptions(appContext)}" +
             " word=${com.jemcik.jemrec.system.GlobalSettings.userSaysOn(appContext)}" +
-            " actAsHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsHidden}"
+            " actAsHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsHidden}" +
+            " actAsWirelessHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsWirelessHidden}"
         report(appContext, "settings", listOfNotNull(about, wrote, reads, concluded).joinToString("\n"))
     }
 }

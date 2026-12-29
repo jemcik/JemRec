@@ -61,7 +61,7 @@ abstract class TranslatedScreenshots(private val language: String) : ScreenTest(
     @Test fun pairing() {
         drawn(
             Fixtures.ready().copy(
-                step = SetupStep.NEEDS_PAIRING, usbDebugging = GlobalSettings.Reading.OFF, wirelessDebuggingOn = false,
+                step = SetupStep.NEEDS_PAIRING, usbDebugging = GlobalSettings.Reading.OFF, wirelessDebugging = GlobalSettings.Reading.OFF,
             ),
             Look.MEMO,
         )

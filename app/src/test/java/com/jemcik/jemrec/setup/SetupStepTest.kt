@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.setup
 
+import com.jemcik.jemrec.adb.AdbTransport.ConnectOutcome
+import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,6 +29,11 @@ class SetupStepTest {
         var connected: Boolean = false,
         var connectSucceeds: Boolean = false,
         var wirelessDebugging: Boolean = false,
+        /** Android 17 QPR2: neither it nor Developer options can be read. */
+        var hidden: Boolean = false,
+        /** A connect that does not succeed is turned away, not unanswered. */
+        var refuses: Boolean = false,
+        var wifi: Boolean = true,
         var developerOptions: Boolean = true,
         var paired: Boolean = false,
     ) : Setup.Probe {
@@ -46,13 +53,67 @@ class SetupStepTest {
         override suspend fun daemonRunning(): Boolean { recorderAsked++; return daemon }
         override suspend fun retireDaemon() { retired++; daemon = false }
         override fun adbConnected() = connected
-        override suspend fun connect() { connectAttempts++; if (connectSucceeds) connected = true }
-        override fun wirelessDebuggingOn() = wirelessDebugging
-        override fun developerOptionsOn() = developerOptions
+        override suspend fun connect(): ConnectOutcome {
+            connectAttempts++
+            if (connectSucceeds) connected = true
+            return when {
+                connectSucceeds -> ConnectOutcome.CONNECTED
+                refuses -> ConnectOutcome.REFUSED
+                else -> ConnectOutcome.NOT_FOUND
+            }
+        }
+        private fun read(on: Boolean) = when {
+            hidden -> GlobalSettings.Reading.UNKNOWN
+            on -> GlobalSettings.Reading.ON
+            else -> GlobalSettings.Reading.OFF
+        }
+        override fun wirelessDebugging() = read(wirelessDebugging)
+        override fun onWifi() = wifi
+
+        /** By Setup's own rules, but for what the user said: on where a test
+         *  says the phone shows them on. */
+        override fun developerOptionsOn(connect: ConnectOutcome?) = developerOptions || Setup.developerOptions(
+            Setup.wirelessDebuggingOn(wirelessDebugging(), connect ?: ConnectOutcome.NONE), read(false), userSaysOn = false,
+        ) == GlobalSettings.Reading.ON
         override fun hasPaired() = paired
     }
 
     private fun stepOf(world: World): SetupStep = runBlocking { Setup.decide(world) }
+
+    /** #244's plan, row 11: a switch the phone hides is found out by one
+     *  connect, on Wi-Fi, once JemRec has a key. */
+    @Test fun aHiddenSwitchIsTriedOnceThereIsAKeyAndNotBefore() {
+        val on = World(hidden = true, identity = true, paired = true, connectSucceeds = true)
+        assertEquals(SetupStep.FINISHING, stepOf(on))
+        assertEquals(1, on.connectAttempts)
+
+        val off = World(hidden = true, identity = true, paired = true)
+        assertEquals(SetupStep.NEEDS_CONNECTION, stepOf(off))
+        assertEquals(1, off.connectAttempts)
+
+        // No key yet, or no Wi-Fi: it could only fail, so no wait on the way.
+        val first = World(hidden = true)
+        assertEquals(SetupStep.NEEDS_PAIRING, stepOf(first))
+        assertEquals(0, first.connectAttempts)
+        val before = World(hidden = true, developerOptions = false)
+        assertEquals(SetupStep.NEEDS_DEVELOPER_OPTIONS, stepOf(before))
+        assertEquals(0, before.connectAttempts)
+        val away = World(hidden = true, identity = true, paired = true, wifi = false)
+        assertEquals(SetupStep.NEEDS_CONNECTION, stepOf(away))
+        assertEquals(0, away.connectAttempts)
+    }
+
+    /** Pair again with everything hidden (review round 1, M1 and M2). The
+     *  pairing lost: turned away, so Wireless debugging is on, and Developer
+     *  options with it - the pairing step, not the seven taps. Fine after
+     *  all: the connect lands, with no code typed (Setup.forgetPairing). */
+    @Test fun pairAgainWithTheSwitchesHiddenLeadsToPairingOrHeals() {
+        val lost = World(hidden = true, identity = true, developerOptions = false, refuses = true)
+        assertEquals(SetupStep.NEEDS_PAIRING, stepOf(lost))
+
+        val fine = World(hidden = true, identity = true, developerOptions = false, connectSucceeds = true)
+        assertEquals(SetupStep.FINISHING, stepOf(fine))
+    }
 
     @Test fun permissionsComeBeforeEverythingElse() {
         val world = World(permissionsMissing = true, identity = true, daemon = true, connected = true)

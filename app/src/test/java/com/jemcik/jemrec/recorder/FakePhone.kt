@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.recorder
 
 import com.jemcik.jemrec.adb.AdbTransport.ConnectOutcome
+import com.jemcik.jemrec.adb.ServerLook
 import com.jemcik.jemrec.system.AdbdState
 import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.delay
@@ -40,6 +41,22 @@ internal class FakePhone : ReviveWorld {
     /** Android will not have Wireless debugging on this Wi-Fi: switched on,
      *  it reads off. */
     var refusing = false
+
+    /** Android 17's Wi-Fi not allowed: the switch reads on, and no server
+     *  runs. */
+    var allowed = true
+
+    /** Android drops JemRec's loopback (Doze, a restricted app): a recorder
+     *  that is up reads as down, and nothing connects. */
+    var loopbackDropped = false
+
+    /** What the looks for Wireless debugging's server say where it is not the
+     *  truth, oldest first. */
+    val looks = mutableListOf<ServerLook>()
+
+    /** adbd's restart leaves Wireless debugging off (the Honor, 2026-10-28,
+     *  after one open of the port of two). */
+    var restartSwitchesOff = false
 
     /** adbd's readings, oldest first; the last one stays. */
     val adbd = mutableListOf(AdbdState.State.RUNNING)
@@ -118,7 +135,7 @@ internal class FakePhone : ReviveWorld {
     var autoPort = WIRELESS_PORT
 
     override fun setUp() = setUp
-    override suspend fun recorder(): DaemonClient.Answer? = recorder.also { did += "probe" }
+    override suspend fun recorder(): DaemonClient.Answer? = recorder.takeUnless { loopbackDropped }.also { did += "probe" }
     override fun current(answer: DaemonClient.Answer) = currentBuild
     override fun bundledBuild() = "1a2b3c4d"
     override suspend fun start(): Result<Unit> {
@@ -146,7 +163,7 @@ internal class FakePhone : ReviveWorld {
         // The session that started it, closed (DaemonLauncher.standDown).
         if (!standDownMisses) connected = false
     }
-    override fun afterRecorderStarted() {
+    override suspend fun afterRecorderStarted() {
         did += "after start"
     }
     override suspend fun wirelessOff(): DaemonClient.WirelessOff? {
@@ -249,6 +266,16 @@ internal class FakePhone : ReviveWorld {
         return true
     }
 
+    override suspend fun wirelessServer(): ServerLook {
+        did += "server?"
+        return when {
+            looks.isNotEmpty() -> looks.removeFirst()
+            loopbackDropped -> ServerLook.BLOCKED
+            !wireless || !wifi || !allowed || adbd.first() != AdbdState.State.RUNNING -> ServerLook.NONE
+            else -> ServerLook.UP
+        }
+    }
+
     override fun adbd(): AdbdState.State = if (adbd.size > 1) adbd.removeAt(0) else adbd.first()
 
     override fun cableStopped() = cable
@@ -334,6 +361,7 @@ internal class FakePhone : ReviveWorld {
         if (keepsPort || !service.startsWith("tcpip:")) configured = service.removePrefix("tcpip:").toIntOrNull() ?: 0
         answers = reading.set != false
         connected = false
+        if (restartSwitchesOff) wireless = false
         val said = if (reading.set != false) "restarting in TCP mode port: $configured" else "restarting in USB mode"
         if (unreadableAfterRestart) reading = StartWithoutWifi.PortReading.Unknown
         if (propertyLags && service.startsWith("tcpip:")) {
@@ -348,7 +376,7 @@ internal class FakePhone : ReviveWorld {
     }
 
     private fun outcome(port: Int): Result<Unit> {
-        val next = connects.removeFirstOrNull() ?: ConnectOutcome.NOT_FOUND
+        val next = connects.removeFirstOrNull()?.takeUnless { loopbackDropped } ?: ConnectOutcome.NOT_FOUND
         lastConnect = next
         if (next != ConnectOutcome.CONNECTED) return Result.failure(IOException("no adbd ($next)"))
         connected = true
