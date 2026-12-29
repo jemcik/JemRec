@@ -152,7 +152,7 @@ internal class Playback(
      *  (PlaybackTitles.of), its uri sent as the request's, which reaches
      *  the session where a MediaItem's own does not. */
     private fun mediaItem(recording: Recording): MediaItem {
-        val titles = PlaybackTitles.of(recording.caller, recording.app, recording.message, recording.whenLabel)
+        val titles = PlaybackTitles.of(recording)
         return MediaItem.Builder()
             .setMediaId(recording.name)
             .setUri(recording.uri)

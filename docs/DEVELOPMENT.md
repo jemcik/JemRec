@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4593 JVM tests, no device needed - 3616 for the app, 965 for the daemon and
+4614 JVM tests, no device needed - 3637 for the app, 965 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -540,7 +540,9 @@ the crash report named only the ending boot's, and the rules put back after
 the checks never in place of the count; and, both with the runner itself
 driven with the device faked, a fresh boot a check asks for coming before
 the emulator is used again, and an emulator that ended during or between
-the checks said once, whichever path finds it (1.14); a tap that landed
+the checks said once, whichever path finds it (1.14); what was saved last
+flushed to the disk before an emulator is ended, but not before
+`power_cut`'s cut (1.29.1); a tap that landed
 looked after again until its screen comes, also past the tap's own wait or
 through a look that failed after it, its tap made first even where that
 screen is there already, and Android's folder picker or permission question
@@ -638,10 +640,15 @@ rerun before (to 1.13.1) failed runs on a repeating emulator fault as
 could hide a flaky check of JemRec's behind a retry that passed. A crash or
 "isn't responding" of JemRec's own during any try fails the check whatever a
 try after it does (the 12 AVD's "isn't responding" in `usb_debugging`,
-2026-11-18, passed on its retry and was found only so). A setup that fails
-before any check is tried once more on a fresh boot. `--no-retry` turns off
-that and the reruns, for working on a check: a fault is then named and not
-put right.
+2026-11-18, passed on its retry and was found only so). An emulator is
+flushed (`sync`) before a run ends it, and by a check that asks for a fresh
+boot seconds after it saved a call, as `emu kill` writes nothing out: ended
+1.3 s after a call was saved, the 16 and 17 AVDs lost the call's row in
+Android's media index, not the file, and `decoder_pause`, next, read the list
+without the call until Android's own scan put the row back, 52 and 45 s after
+the cut (2026-12-28). `power_cut`'s cut is not flushed. A setup that fails before
+any check is tried once more on a fresh boot. `--no-retry` turns off that and
+the reruns, for working on a check: a fault is then named and not put right.
 
 Every check's tries are kept across runs (`~/.cache/jemrec/emulator-checks.tsv`,
 with the tree, the first try's seconds, its fault and its message's first
@@ -1405,8 +1412,12 @@ call read as recorded, its waveform the same file (`folder_out_of_reach`,
 1.19.1); a picked folder of 300 recordings, the first opening of the list
 reading each file's length, the next none, one more after a file was
 written, and waveforms worked out for the rows on screen only
-(`folder_of_many`, 1.19.2); and the recorder ended mid-call,
-brought back while the call is up by the call's own watch, said in the call's
+(`folder_of_many`, 1.19.2); a picked folder with a sound of another program's
+beside a call made, named by a time two seconds later, and an incoming call's
+recording renamed there: the sound nobody's and its time its title as it
+plays, the Calls tab playing JemRec's file for the call made, the renamed one
+still its own call's (`other_apps_files`, 1.29.1); and the recorder ended
+mid-call, brought back while the call is up by the call's own watch, said in the call's
 notification, both parts saved and neither said to have stopped early, the
 call's one notification saying it is in two parts -
 brought back during an incoming call, the new recorder joining it, both parts

@@ -1,0 +1,5 @@
+1.29.1: başka uygulamaların dosyaları artık arama sayılmıyor.
+
+Klasörünüzdeki bir sesli not veya başka bir kayıt uygulamasının dosyası artık “Aramalar” sekmesinde bir aramanın yerine oynatılmıyor, bir aramanın kaydedilmediğini gizlemiyor ve kimsenin adıyla görünmüyor.
+
+0.19.2 veya daha yeni bir sürümle yapılmış, sonradan adını değiştirdiğiniz bir kayıt, adı hâlâ tarih ve saatle başlıyorsa doğru kişiyi gösterir.

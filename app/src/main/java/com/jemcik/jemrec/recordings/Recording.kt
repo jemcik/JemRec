@@ -58,9 +58,15 @@ data class Recording(
      *  [sizeLabel] is what is shown; this is what the average bitrate is
      *  worked out from (SoundFacts). */
     val sizeBytes: Long = 0,
-    /** [incoming] was said by more than the name: noted as it was saved, or
-     *  by the call log (RecordingMarks.withDirections, the Calls tab). */
+    /** [incoming] was said by more than the name: noted as it was saved
+     *  (RecordingMarks.withNoted), or by the call log
+     *  (RecordingMarks.withCallers, the Calls tab). */
     val directionSaid: Boolean = false,
+    /** A messenger call by what its file says, though its name says no app:
+     *  the user renamed it (RecordingMarks.withNoted). Kept apart from the
+     *  name, which may still say which way it went - "..._in_Priya.ogg" - and
+     *  with no app in it reads as a phone call's. */
+    val messenger: Boolean = false,
     /** Marked to keep: never auto-deleted. See RecordingMarks. */
     val kept: Boolean = false,
     /** A message the answering machine took. See RecordingMarks. */
@@ -117,16 +123,20 @@ data class Recording(
     val app: String? get() = parsedName?.app?.let(VoipApps::labelForTag)
 
     /** A call over the phone network: named by JemRec for no messenger, or
-     *  noted as a call when it was saved and renamed since. Another app's file
-     *  in the chosen folder says nothing of a call. */
-    val phoneCall: Boolean get() = parsedName?.let { it.app == null && (it.ours || directionSaid) } ?: false
+     *  noted as a call when it was saved. Noted, whatever the name says now:
+     *  the user renamed it, or the time in it cannot be read - an hour the
+     *  clocks skip where the phone is now, which Honor's format refuses
+     *  (FileNames.parse). Another app's file in the chosen folder says nothing
+     *  of a call. What every reader of the lists asks before it matches a
+     *  recording to the call log, or calls it a phone call. */
+    val phoneCall: Boolean get() = !messenger && parsedName?.app == null && (parsedName?.ours == true || directionSaid)
 
     /** Whether [incoming] is known. A messenger call whose app did not say
      *  which way it went shows no arrow rather than a guessed one. Nor does a
      *  file JemRec did not name, nor one in a format that does not say
      *  (Honor's) where nothing noted it: until 1.29 both had the arrow of a
      *  call made, which is only what [incoming] is until something says. */
-    val directionKnown: Boolean get() = parsedName?.let { it.incoming != null || (it.app == null && directionSaid) } ?: false
+    val directionKnown: Boolean get() = parsedName?.incoming != null || (parsedName?.app == null && directionSaid)
 
     /** Whoever the call was with takes the headline when it is known, so the
      *  time steps down into the subtitle rather than being dropped. */

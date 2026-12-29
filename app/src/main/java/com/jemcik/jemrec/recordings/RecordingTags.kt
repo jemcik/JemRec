@@ -69,7 +69,9 @@ internal object RecordingTags {
          *  call whose notification did not. */
         val incoming: Boolean? = null,
         /** A messenger call's caller, as its notification named them
-         *  (VoipCallNotes): never in the phone's call log. */
+         *  (VoipCallNotes): never in the phone's call log. Never a phone
+         *  call's: in a file renamed since, a caller here is read as saying
+         *  a messenger call (RecordingMarks.withNoted). */
         val caller: String? = null,
         /** Marked to keep (RecordingMarks.Keep). */
         val kept: Boolean = false,

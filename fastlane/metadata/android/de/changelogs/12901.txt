@@ -1,0 +1,5 @@
+1.29.1: Fremde Dateien gelten nicht mehr als Anrufe.
+
+Ein Sprachmemo oder eine Datei aus einer anderen Recorder-App in deinem Ordner wird im Tab „Anrufe“ nicht mehr anstelle eines Anrufs abgespielt, verdeckt nicht mehr, dass ein Anruf nicht aufgezeichnet wurde, und trägt keinen Kontaktnamen mehr.
+
+Eine umbenannte Aufnahme (ab Version 0.19.2) zeigt den richtigen Namen, solange ihr Dateiname mit Datum und Uhrzeit beginnt.

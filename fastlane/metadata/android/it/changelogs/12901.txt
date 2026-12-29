@@ -1,0 +1,5 @@
+1.29.1: i file di altre app non passano più per chiamate.
+
+Un memo vocale o il file di un altro registratore nella tua cartella non viene più riprodotto al posto di una chiamata nella scheda «Chiamate», non nasconde più che una chiamata non è stata registrata e non prende più il nome di un contatto.
+
+Una registrazione rinominata (fatta con la versione 0.19.2 o successiva) mostra con chi hai parlato, se il nome inizia ancora con la data e l’ora.

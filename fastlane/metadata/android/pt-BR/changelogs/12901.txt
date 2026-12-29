@@ -1,0 +1,5 @@
+1.29.1: arquivos de outros apps não passam mais por chamadas.
+
+Uma nota de voz ou o arquivo de outro app de gravação na sua pasta não toca mais no lugar de uma chamada na aba “Chamadas”, não esconde que uma chamada não foi gravada e não recebe mais o nome de um contato.
+
+Uma gravação que você renomeou (feita na versão 0.19.2 ou posterior) mostra com quem foi a conversa, se o nome ainda começar com a data e a hora.

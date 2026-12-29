@@ -226,10 +226,13 @@ object CallHistory {
     ): List<Call> {
         val calls = logged.sortedByDescending { it.at }
         val connectable = calls.filter { it.offHook }
-        // Messenger calls are not in the call log; their recordings belong to
-        // none of these calls, however close in time.
-        @Suppress("NAME_SHADOWING") val recordings = recordings.filter { it.parsedName?.app == null }
-        @Suppress("NAME_SHADOWING") val trashed = trashed.filter { it.parsedName?.app == null }
+        // Phone calls only (Recording.phoneCall). Messenger calls are not in
+        // the call log; their recordings belong to none of these calls,
+        // however close in time. Nor does another app's file in the chosen
+        // folder: until 1.29.1 one that began by a call's start played for
+        // it, over JemRec's own, or hid that the call was not recorded.
+        @Suppress("NAME_SHADOWING") val recordings = recordings.filter { it.phoneCall }
+        @Suppress("NAME_SHADOWING") val trashed = trashed.filter { it.phoneCall }
         // A part joined mid-call - its start minutes into its call - by its
         // call's start alone (Recording.callAt): by any start in a call's
         // span a redial's recording played for the call before (review round

@@ -15,15 +15,16 @@ class PartNumbersTest {
     private val s = 1_000L
 
     /** A recording begun [at] - a part when [part], joined to the call
-     *  begun [callAt] when that is given. */
+     *  begun [callAt] when that is given - told by [name] here, under a name
+     *  JemRec gives a phone call. */
     private fun rec(name: String, at: Long, part: Boolean = true, callAt: Long? = null, incoming: Boolean = true, ms: Long = 0) =
         Recording(
-            name = name, uri = uri, whenLabel = "", incoming = incoming, durationLabel = "", sizeLabel = "",
+            name = "20261118_120000_${if (incoming) "in" else "out"}_$name.ogg", uri = uri, whenLabel = "", incoming = incoming, durationLabel = "", sizeLabel = "",
             durationMillis = ms, startUtc = at, callAt = callAt, part = part,
         )
 
     private fun places(list: List<Recording>) =
-        PartNumbers.numbered(list).associate { it.name to it.partOf?.let { p -> "${p.index} of ${p.of}" } }
+        PartNumbers.numbered(list).associate { it.parsedName?.caller to it.partOf?.let { p -> "${p.index} of ${p.of}" } }
 
     @Test fun aCallInTwoPartsIsNumberedByStart() {
         val first = rec("first", call + 5 * s)

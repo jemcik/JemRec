@@ -1,0 +1,5 @@
+1.29.1: file dari aplikasi lain tidak lagi dianggap panggilan.
+
+Memo suara atau file dari aplikasi perekam lain di folder Anda tidak lagi diputar sebagai panggilan di tab “Panggilan”, tidak lagi menutupi bahwa sebuah panggilan tidak direkam, dan tidak lagi diberi nama siapa pun.
+
+Rekaman yang Anda ganti namanya (dibuat dengan versi 0.19.2 atau lebih baru) tetap menampilkan lawan bicara yang benar, asalkan namanya masih diawali tanggal dan waktu.

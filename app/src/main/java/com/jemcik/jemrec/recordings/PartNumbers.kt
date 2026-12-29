@@ -23,14 +23,15 @@ import com.jemcik.jemrec.calls.CallMatch
  * joined ones. Numbered by start, among the parts in the list - one
  * in the trash is not counted. One alone - stopped early, or joined with
  * nothing recorded before it - is not numbered: it has no other to be
- * counted against.
+ * counted against. A phone call's only: a messenger recording cut short, still
+ * running as a phone call began, is no part of that call.
  */
 internal object PartNumbers {
 
     /** [recordings], each part of a call with two or more given its
      *  [Recording.partOf]. Pure. */
     fun numbered(recordings: List<Recording>): List<Recording> {
-        val parts = recordings.filter { it.part && it.matchedStart != null }
+        val parts = recordings.filter { it.part && it.phoneCall && it.matchedStart != null }
         if (parts.size < 2) return recordings
         val places = HashMap<String, Recording.PartOf>()
         val firsts = parts.filter { it.callAt == null }

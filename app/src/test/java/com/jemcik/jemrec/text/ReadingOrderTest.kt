@@ -265,10 +265,13 @@ class ReadingOrderTest {
         for (phone in listOf("iw-rIL", "en-rGB")) {
             languages(phone, jemRec = "he")
             val phoneRtl = phone == "iw-rIL"
-            val of = PlaybackTitles.of("+44 7700 900461", app = "WhatsApp", message = false, whenLabel = words(R.string.date_day_and_time, "23\u00A0בדצמ׳", "16:02"))
+            val at = words(R.string.date_day_and_time, "23\u00A0בדצמ׳", "16:02")
+            val of = PlaybackTitles.of("+44 7700 900461", app = "WhatsApp", phoneCall = false, message = false, whenLabel = at)
             assertEquals("+44 7700 900461", inNotice(of.title, phoneRtl))
             assertEquals("16:02 ,׳מצדב 23 · WhatsApp תחיש", inNotice(checkNotNull(of.subtitle), phoneRtl))
-            assertEquals("Dana", PlaybackTitles.of("Dana", app = null, message = false, whenLabel = "16:02").title)
+            assertEquals("Dana", PlaybackTitles.of("Dana", app = null, phoneCall = true, message = false, whenLabel = "16:02").title)
+            // A file that is no call: its time alone.
+            assertEquals("16:02 ,׳מצדב 23", inNotice(PlaybackTitles.of(null, app = null, phoneCall = false, message = false, whenLabel = at).title, phoneRtl))
         }
     }
 
