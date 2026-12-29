@@ -21,14 +21,18 @@ Wireless debugging and starts a recorder that runs as the shell user
   script says "nothing to run" and builds nothing, so don't start it for
   them (2026-12-12). A change with no platform tag runs the core checks and those
   tagged for its files on the Android 12 and 17 AVDs. One with a platform tag
-  (the call path, platform code: the tags it names) runs its checks on 12 and
-  16, and the core checks with its version-specific ones on 13, 14, 15 and
-  17. A build, library, R8 or manifest change, or a file no tag maps, runs
-  every check on 12 and 16 that way; an SDK change, every check on all six
-  (`--full`). The weekly full run (`--full`, all six) is started by the
-  session whose summary says it is due, once that session's own checks are
-  done; it does not hold a release back, and what it finds is traced before
-  the next release. A check that passed on an AVD with the same APK content,
+  (the call path, platform code: the tags it names) runs its checks on 16, the
+  core checks with its version-specific ones on 12 and 17, and the core checks
+  with those whose path changes there on 13, 14 and 15. The few checks that
+  found a bug on 12 or 13 alone stay there by name, and a new or changed check
+  runs on 12 as well as 16. A build, library, R8 or manifest change, or a file
+  no tag maps, runs every check that way; an SDK change, every check on all
+  six (`--full`). `--narrow FILE=tags:reason` gives a file fewer of its tags
+  where its change is smaller than they are: only shown to the user first,
+  with its reason and both run times. The weekly full run (`--full`, all six)
+  is started by the session whose summary says it is due, once that session's
+  own checks are done; it does not hold a release back, and what it finds is
+  traced before the next release. A check that passed on an AVD with the same APK content,
   the same check code (the check and every helper it reaches) and the same
   system image is not run there again; the script says which and from which
   run. `--full` and `--no-skip` run everything. New and changed checks run

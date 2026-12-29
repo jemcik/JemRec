@@ -340,13 +340,33 @@ each AVD runs.
 - **A change with no platform tag** (save, screens, language): its checks on the
   Android 12 and 17 AVDs, the oldest and the newest.
 - **A change with a platform tag** (call, answer, messenger, play, revive,
-  debugging, ask, where the platform differs under the code): its checks in
-  depth on 12 and 16, and in breadth on 13, 14, 15 and 17 - the core checks
-  and those of its checks that take another path by Android version
-  (`VERSIONED`; the tests hold that table to the checks' own reads of the
-  version). 12, the oldest, is where a call missing on old Android fails;
-  16 has every path that starts at 14 or 15, and a quarter of 17's emulator
-  faults; 17 has real calls on the Honor before each release.
+  debugging, ask, where the platform differs under the code):
+  - on 16, every check it picks: 16 has every path that starts at 14 or 15,
+    and a quarter of 17's emulator faults;
+  - on 12 and 17, the core checks and those of its checks that take another
+    path by Android version (`VERSIONED`, with the versions each changes at;
+    the tests hold that table to the checks' own reads of the version). 17
+    keeps them all, as Android still changes under it: #244 came with its own
+    quarterly update;
+  - on 13, 14 and 15, the core checks and those whose path changes there;
+  - on 12, also any check whose own code the change changed, or that is new;
+  - and on 12 and 13 the checks that found a bug of JemRec's there alone
+    (`KEPT_ON`): on 12 `answer_during_voip` (0.24) and
+    `framework_restart_message` (a call that ran on and stayed muted,
+    1.16.1), with the two others that restart Android's framework; on 13
+    `decoder_pause` (a crash as Android took a decoder away, 1.13.5).
+
+  Until 1.29.2, 12 ran every check a change picked, and 13, 14, 15 and 17
+  every version-specific one. A release that reached everything took 184
+  minutes so, and takes 125 now (both worked out from each check's median
+  time, 2026-12-29). What that can miss until the weekly run: a check with
+  one path on every version failing on 12 alone, and a version-specific one
+  failing on 13, 14 or 15 where its path does not change. The history has 38
+  such failures (2026-11-17 to 2026-12-29, 27,513 results). Two bugs of
+  JemRec's are among them, and the checks that found them are kept, with
+  0.24's from before the history. Of the rest, those traced were the
+  emulator's or the checks' own; about fifteen were never traced, and passed
+  at the next run or soon after.
 - **Every check, that way:** for a build file (Gradle's, R8's rules, a
   manifest) or a file no pattern maps. **Every check on all six:** for an SDK
   change (compileSdk, targetSdk or minSdk in the app's or the root build
@@ -370,10 +390,27 @@ each AVD runs.
   a use: `adb`'s `subprocess.run` reached the runner's `run`, every one of
   the 85 checks reached the same 170 of the script's 507 names, and any
   helper's change took them all. One of the checks that takes another path
-  by version (`VERSIONED`) makes it a platform change, in depth and
-  breadth: the 14 and 15 job line was such a change (2026-11-30). A version
+  by version (`VERSIONED`) makes it a platform change, on every version it
+  is run on: the 14 and 15 job line was such a change (2026-11-30). Most
+  of what a check's `finally` puts back, and `set_up` puts back again for a
+  run cut short, is in a table (`RESETS`), each line with the checks that
+  change it (held to their code by the tests), and is part of those checks'
+  code alone: in 1.29.2 a word more in one such line of `set_up`, for one
+  new check, sent every check round again. A version
   bump's comments beside it in `gradle.properties` are no build change:
   1.16.1's two took every check at every run of its branch.
+- **A file narrowed by hand** (`--narrow FILE=tags:reason`), for a change
+  smaller than its file's tags: in 1.29.2 a parameter's new type in
+  `CaptureDaemon.kt` and one line of `Reading.kt` took every call, save and
+  answer check; narrowed, and with the table above, its run would have been
+  76 minutes instead of 125. It only takes tags away from the file's own,
+  down to `core`, and the run says the reason again in its last lines - or
+  that it took nothing away, where the rest of the change takes the same
+  checks. Refused for a file that takes every
+  check (the build, R8, a manifest, the script itself) or none, one no
+  pattern maps, one the change does not have, a tag the file has not, and
+  no reason. It is a judgement: each one is shown to the user with its
+  reason and both run times, and a review checks it against the diff.
 - **The core checks:** an outgoing call and one nobody answered, an incoming
   one, the self-test, the answering machine, the file format, the three
   looks, the app back after its process was killed, the revive, the trash.
@@ -387,9 +424,7 @@ each AVD runs.
   The tests hold each coverer to reaching what its check calls.
 
 Each AVD runs its own list, the longest first, so the two at a time end about
-together: for a 1.13.1-sized call-path change, about 49 minutes in all,
-worked out from the run of 2026-11-30's times; about 62 under the rule
-before.
+together.
 
 `--core` runs the core checks alone, `--full` every check on all six - the
 weekly run, started by the session whose summary says it is due (7 days, or
@@ -497,16 +532,18 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 362 tests cover the picks it would have made for releases on main (1.10
-on two AVDs, 1.13.1 in depth and breadth, 1.3 and 1.12 everything), nothing
+Those 397 tests cover the picks it would have made for releases on main (1.10
+on two AVDs, 1.13.1 on all six, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
 own helpers, a top-level line or the stand-ins' files it reaches and by no
 other change, the APK's key by its entries and how they are packed alone,
 the image's by its four files, which checks a kept pass or a failure leaves
 out or runs, which AVDs boot, and the first part's stop, what
-each Android version runs, the version-specific checks against the checks'
-own code, each covered check's coverers reaching what it calls, every
+each Android version runs, a changed check on 12 and 16 whatever its path,
+the version-specific checks against the checks' own code, each reset of
+`set_up`'s against the checks that change what it puts back, what `--narrow`
+takes away and refuses, each covered check's coverers reaching what it calls, every
 tracked file held to a pattern (the vendored ADB client's code to every
 check), the diffs read from where the branch left main, the readers of the emulator's faults on real lines kept from the 17
 and 16 AVDs (`tools/tests/fixtures`) and the 12 AVD's refused data call -
