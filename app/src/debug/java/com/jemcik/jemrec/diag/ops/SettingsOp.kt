@@ -36,7 +36,7 @@ internal object SettingsOp : DiagOp {
             " secureSettings=${com.jemcik.jemrec.setup.Setup.hasSecureSettings(appContext)}"
         val concluded = "app concludes: usb=${com.jemcik.jemrec.setup.Setup.usbDebugging(appContext)}" +
             " wireless=${com.jemcik.jemrec.setup.Setup.wirelessDebugging(appContext)}" +
-            " devOptions=${com.jemcik.jemrec.setup.Setup.developerOptions(appContext)}" +
+            " devOptions=${com.jemcik.jemrec.setup.Setup.developerOptions(appContext, com.jemcik.jemrec.adb.AdbTransport.lastConnect)}" +
             " word=${com.jemcik.jemrec.system.GlobalSettings.userSaysOn(appContext)}" +
             " actAsHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsHidden}" +
             " actAsWirelessHidden=${com.jemcik.jemrec.system.GlobalSettings.actAsWirelessHidden}"

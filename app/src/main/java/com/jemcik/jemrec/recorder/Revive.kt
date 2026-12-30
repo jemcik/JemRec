@@ -41,9 +41,19 @@ object Revive {
      *  judgement, not measured. */
     private const val ALLOW_WAIT_MS = 20_000L
 
-    /** A revive's own connect outcome (see revive). */
+    /** What a revive's own looks for adbd found, the last one's (see
+     *  RecorderLifecycle.revive): each look hands it over itself, as
+     *  AdbTransport.lastConnect is any connect's. NONE where it made no look:
+     *  a recorder that is up, or a connect on a port, whose failure does not
+     *  say that the pairing is lost and must not count for that
+     *  (RecorderHealth). */
     internal class Found {
         var connect = AdbTransport.ConnectOutcome.NONE
+            private set
+
+        fun take(outcome: AdbTransport.ConnectOutcome) {
+            connect = outcome
+        }
     }
 
     /**
@@ -251,8 +261,7 @@ object Revive {
                 // Asked to allow this Wi-Fi: Android's question is on screen, and
                 // the connect waits for the answer.
                 val lookMs = if (request == Request.ALLOW_WIFI) ALLOW_WAIT_MS else CONNECT_MS
-                var connected = if (overPort) PortChange.connectOnPort(w, classic) else w.autoConnect(lookMs)
-                found.connect = w.lastConnect
+                var connected = if (overPort) PortChange.connectOnPort(w, classic) else w.autoConnect(lookMs, found::take)
                 if (connected.isFailure && found.connect == AdbTransport.ConnectOutcome.NOT_FOUND &&
                     cycleAfterNotFound(adbd, step, wireless == Reading.ON, onWifi, switchedOnHere, request, w.mdnsStops())
                 ) {
@@ -262,8 +271,7 @@ object Revive {
                             "switching off and on once on this Wi-Fi",
                     )
                     if (switchOffAndOn(w, onWifi, answerAwaited = false, wasOn = wireless == Reading.ON)) {
-                        connected = w.autoConnect(CONNECT_MS)
-                        found.connect = w.lastConnect
+                        connected = w.autoConnect(CONNECT_MS, found::take)
                     }
                 }
                 connected.onFailure {
@@ -293,10 +301,9 @@ object Revive {
                     w.note("revive: the port left as it is: the switch or the port moved")
                 change != null -> {
                     onPortChange?.invoke()
-                    PortChange.changePort(w, open = change == StartWithoutWifi.PortStep.OPEN)
-                    // It connects again after adbd's restart: that connect is this
-                    // revive's reading now, as it was when read at the end.
-                    found.connect = w.lastConnect
+                    // It connects again after adbd's restart: a look of its
+                    // own is this revive's reading then.
+                    PortChange.changePort(w, open = change == StartWithoutWifi.PortStep.OPEN, onOutcome = found::take)
                 }
                 // Which of the three: until 1.14 it said the last for all, on
                 // the Honor too, where Wireless debugging was on and a test's

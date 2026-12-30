@@ -72,8 +72,8 @@ object RecorderLifecycle {
         onPortChange: (() -> Unit)? = null,
         request: Revive.Request = Revive.Request.ROUTINE,
     ): Boolean = withContext(Dispatchers.IO) {
-        // What this revive's own connect found, kept as it connects, under
-        // the lock: AdbTransport.lastConnect is any connect's. Read after the
+        // What this revive's own connect found, handed over by it:
+        // AdbTransport.lastConnect is any connect's. Read after the
         // lock, it was the next revive's, which reset it on its way in - on
         // the Android 13 and 16 AVDs, 2026-10-29, a keep-alive queued behind
         // Allow this Wi-Fi's revive had it log "recorder up (connect NONE)".

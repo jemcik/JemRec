@@ -8200,9 +8200,12 @@ tell*. A 1 is always on. What each reader does with it:
   on this connection, `adbd` runs and nothing is found.
 - **Setup** tries a connect on Wi-Fi once JemRec has a key, and the pairing
   notification tries at each turn, asking for both switches without saying
-  either is off. Setup's steps and cards count it as on where the last connect
-  was answered (`Setup.wirelessDebuggingOn`), or a lost pairing would lead to
-  turning Developer options on and never to *Pair again*.
+  either is off. Setup's steps and cards count it as on where the connect they
+  go by was answered (`Setup.wirelessDebuggingOn`), or a lost pairing would lead
+  to turning Developer options on and never to *Pair again*. A step and its card
+  go by one connect, the look's own, or the app's last where it made none
+  (`Setup.Look`). Until 1.29.3 the card read the app's last one after the look,
+  and another connect, or a revive starting, could change it in between.
 - **When JemRec is off** asks the recorder, which reads it as the shell: found
   on, or on and refusing to go off, it is recorded for On; found off, On leaves
   it off.

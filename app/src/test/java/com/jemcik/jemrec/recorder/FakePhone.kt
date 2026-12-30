@@ -124,7 +124,6 @@ internal class FakePhone : ReviveWorld {
 
     override var connected = false
     override var connectedPort = 0
-    override var lastConnect = ConnectOutcome.NONE
 
     /** The outcomes of the connects to come, in order: NOT_FOUND once there
      *  are none left. */
@@ -351,9 +350,9 @@ internal class FakePhone : ReviveWorld {
         did += "connect $port"
         return outcome(port)
     }
-    override suspend fun autoConnect(timeoutMs: Long): Result<Unit> {
+    override suspend fun autoConnect(timeoutMs: Long, onOutcome: (ConnectOutcome) -> Unit): Result<Unit> {
         did += "autoConnect $timeoutMs"
-        return outcome(autoPort)
+        return outcome(autoPort, onOutcome)
     }
     override suspend fun restartAdbd(service: String): Result<String> {
         did += "restart $service"
@@ -375,9 +374,12 @@ internal class FakePhone : ReviveWorld {
         connected = false
     }
 
-    private fun outcome(port: Int): Result<Unit> {
+    /** The next connect. Its outcome is told by a look alone, as on a phone:
+     *  up to 1.29.2 a connect to a port told it here too, and three tests held
+     *  a revive over the port to a result no phone gives. */
+    private fun outcome(port: Int, onOutcome: (ConnectOutcome) -> Unit = {}): Result<Unit> {
         val next = connects.removeFirstOrNull()?.takeUnless { loopbackDropped } ?: ConnectOutcome.NOT_FOUND
-        lastConnect = next
+        onOutcome(next)
         if (next != ConnectOutcome.CONNECTED) return Result.failure(IOException("no adbd ($next)"))
         connected = true
         connectedPort = port

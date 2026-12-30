@@ -4,6 +4,7 @@ import com.jemcik.jemrec.adb.AdbTransport.ConnectOutcome
 import com.jemcik.jemrec.system.GlobalSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -36,6 +37,11 @@ class SetupStepTest {
         var wifi: Boolean = true,
         var developerOptions: Boolean = true,
         var paired: Boolean = false,
+        /** The app's last connect, anyone's. */
+        var last: ConnectOutcome = ConnectOutcome.NONE,
+        /** What it is a moment later: another connect's, or a revive
+         *  starting - after this look's own, and as the step is decided. */
+        var thenLast: ConnectOutcome? = null,
     ) : Setup.Probe {
         var connectAttempts = 0
         var recorderAsked = 0
@@ -56,12 +62,15 @@ class SetupStepTest {
         override suspend fun connect(): ConnectOutcome {
             connectAttempts++
             if (connectSucceeds) connected = true
-            return when {
+            val own = when {
                 connectSucceeds -> ConnectOutcome.CONNECTED
                 refuses -> ConnectOutcome.REFUSED
                 else -> ConnectOutcome.NOT_FOUND
             }
+            last = thenLast ?: own
+            return own
         }
+        override fun lastConnect() = last.also { last = thenLast ?: last }
         private fun read(on: Boolean) = when {
             hidden -> GlobalSettings.Reading.UNKNOWN
             on -> GlobalSettings.Reading.ON
@@ -72,13 +81,56 @@ class SetupStepTest {
 
         /** By Setup's own rules, but for what the user said: on where a test
          *  says the phone shows them on. */
-        override fun developerOptionsOn(connect: ConnectOutcome?) = developerOptions || Setup.developerOptions(
-            Setup.wirelessDebuggingOn(wirelessDebugging(), connect ?: ConnectOutcome.NONE), read(false), userSaysOn = false,
+        override fun developerOptionsOn(connect: ConnectOutcome) = developerOptions || Setup.developerOptions(
+            Setup.wirelessDebuggingOn(wirelessDebugging(), connect), read(false), userSaysOn = false,
         ) == GlobalSettings.Reading.ON
         override fun hasPaired() = paired
     }
 
-    private fun stepOf(world: World): SetupStep = runBlocking { Setup.decide(world) }
+    private fun lookOf(world: World): Setup.Look = runBlocking { Setup.look(world) }
+    private fun stepOf(world: World): SetupStep = lookOf(world).step
+
+    /** Whether the step's card takes a hidden Wireless debugging for on
+     *  (UiState.wirelessDebuggingOn). */
+    private fun cardSaysOn(look: Setup.Look) =
+        Setup.wirelessDebuggingOn(GlobalSettings.Reading.UNKNOWN, look.connect)
+
+    /** The pairing lost with the switches hidden, and another connect, or a
+     *  revive starting, right after this look's own: the card goes by the
+     *  look's, like its step. Up to 1.29.2 it read the later one, and asked
+     *  for debugging to be turned on under a step that said to pair again. */
+    @Test fun theCardGoesByTheConnectItsStepWasDecidedBy() {
+        for (later in listOf(ConnectOutcome.NONE, ConnectOutcome.NOT_FOUND, ConnectOutcome.CONNECTED)) {
+            val look = lookOf(World(hidden = true, identity = true, developerOptions = false, refuses = true, thenLast = later))
+            assertEquals("$later", Setup.Look(SetupStep.NEEDS_PAIRING, ConnectOutcome.REFUSED), look)
+            assertTrue("$later", cardSaysOn(look))
+        }
+    }
+
+    /** No connect of its own - off Wi-Fi - and it goes by the app's last one:
+     *  read once, for the step and for its card. */
+    @Test fun aLookWithNoConnectOfItsOwnReadsTheLastOneOnce() {
+        val refused = World(
+            hidden = true, identity = true, wifi = false, developerOptions = false,
+            last = ConnectOutcome.REFUSED, thenLast = ConnectOutcome.NONE,
+        )
+        assertEquals(Setup.Look(SetupStep.NEEDS_PAIRING, ConnectOutcome.REFUSED), lookOf(refused))
+        assertEquals(0, refused.connectAttempts)
+
+        val nothing = World(
+            hidden = true, identity = true, wifi = false, developerOptions = false,
+            last = ConnectOutcome.NONE, thenLast = ConnectOutcome.REFUSED,
+        )
+        val look = lookOf(nothing)
+        assertEquals(Setup.Look(SetupStep.NEEDS_DEVELOPER_OPTIONS, ConnectOutcome.NONE), look)
+        assertFalse(cardSaysOn(look))
+    }
+
+    /** A step decided before adb is asked about has the last connect with it. */
+    @Test fun aStepBeforeAdbSaysTheLastConnect() {
+        val ready = World(identity = true, complete = true, last = ConnectOutcome.CONNECTED)
+        assertEquals(Setup.Look(SetupStep.READY, ConnectOutcome.CONNECTED), lookOf(ready))
+    }
 
     /** #244's plan, row 11: a switch the phone hides is found out by one
      *  connect, on Wi-Fi, once JemRec has a key. */

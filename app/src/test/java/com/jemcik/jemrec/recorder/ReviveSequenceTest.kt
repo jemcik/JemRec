@@ -400,7 +400,8 @@ class ReviveSequenceTest {
             connects += listOf(ConnectOutcome.REFUSED, ConnectOutcome.REFUSED, ConnectOutcome.CONNECTED)
         }
 
-        assertEquals(true to ConnectOutcome.CONNECTED, revive(phone))
+        // A connect to a port says no result of its own (Revive.Found).
+        assertEquals(true to ConnectOutcome.NONE, revive(phone))
 
         // Three tries a second apart; Wireless debugging left as it is.
         assertEquals(listOf("probe", "connect 62817", "connect 62817", "connect 62817") + started, phone.did)
@@ -503,6 +504,37 @@ class ReviveSequenceTest {
         assertEquals("revive: start failed: daemon did not start listening", phone.log.last())
     }
 
+    /** What a revive found is its last own look's, the ones after the port's
+     *  change with it; a connect on the port leaves it as it was. The alerts
+     *  count its refusals (RecorderHealth). */
+    @Test fun whatAReviveFoundIsItsLastOwnLooks() = runTest {
+        // Closed, and Wireless debugging turns JemRec away after it.
+        val close = FakePhone().apply {
+            step = PortStep.CLOSE
+            own = FakePhone.OWN_PORT
+            configured = FakePhone.OWN_PORT
+            connects += ConnectOutcome.CONNECTED
+            connects += List(PortChange.PORT_RECONNECTS) { ConnectOutcome.REFUSED }
+        }
+        assertEquals(ConnectOutcome.REFUSED, revive(close).second)
+
+        // Opened, and connected on the port: the look before it stands.
+        val open = FakePhone().apply {
+            step = PortStep.OPEN
+            connects += listOf(ConnectOutcome.CONNECTED, ConnectOutcome.CONNECTED)
+        }
+        assertEquals(true to ConnectOutcome.CONNECTED, revive(open))
+
+        // Opened, the port turning JemRec away: the looks after it.
+        val turnedAway = FakePhone().apply {
+            step = PortStep.OPEN
+            connects += ConnectOutcome.CONNECTED
+            connects += List(PortChange.PORT_RECONNECTS) { ConnectOutcome.REFUSED }
+            connects += List(PortChange.PORT_RECONNECTS) { ConnectOutcome.UNPROVED }
+        }
+        assertEquals(ConnectOutcome.UNPROVED, revive(turnedAway).second)
+    }
+
     @Test fun anOpenAdbdDoesNotKeepIsNotedAndNotAskedForAgain() = runTest {
         val phone = FakePhone().apply {
             step = PortStep.OPEN
@@ -553,7 +585,7 @@ class ReviveSequenceTest {
             connects += ConnectOutcome.CONNECTED
         }
 
-        assertEquals(true to ConnectOutcome.CONNECTED, revive(phone))
+        assertEquals(true to ConnectOutcome.NONE, revive(phone))
 
         assertEquals(listOf("probe", "connect 6000") + started, phone.did)
         assertTrue("revive: connecting on port 6000, no Wi-Fi" in phone.log)
@@ -597,7 +629,7 @@ class ReviveSequenceTest {
         assertEquals(listOf("probe", "connect 62817", "connect 62817", "connect 62817", "connect 5555"), phone.did)
         assertTrue(
             phone.log.toString(),
-            "revive: no ADB session (NOT_FOUND): port 62817: IOException: no adbd (REFUSED); " +
+            "revive: no ADB session (NONE): port 62817: IOException: no adbd (REFUSED); " +
                 "port 5555: IOException: no adbd (NOT_FOUND)" in phone.log,
         )
         // One port: its failure as it came.
