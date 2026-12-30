@@ -150,6 +150,110 @@ class DebugSwitchesOffRecorderTest {
         assertEquals(0, get(WIFI))
     }
 
+    /** Developer options hidden from the app and set to [value]; the
+     *  recorder answers [reply] when asked for them. */
+    private fun hidesDeveloperOptions(value: Int, reply: String?) {
+        hidesThem()
+        TestPhone.put(context, DEV, value)
+        recorder.replies.remove("d")
+        if (reply != null) recorder.replies["d"] = reply
+        recorder.replies["O"] = "OFF CANCELLED"
+    }
+
+    private fun developerRecorded() = DebugSwitch.DEVELOPER_OPTIONS in DebugSwitchesOff.switchedOff(context)
+    private fun asked() = recorder.heard.count { it.key == "d" }
+
+    /** Discussion #74: left off by the user, they came on with JemRec. With
+     *  both choices that switch them off. */
+    @Test fun hiddenDeveloperOptionsLeftOffStayOffAfterOn() = runBlocking {
+        for (mode in listOf(OffMode.HIDE_DEVELOPER_OPTIONS, OffMode.ALL_DEBUGGING_OFF)) {
+            DebugSwitchesOff.setMode(context, mode)
+            hidesDeveloperOptions(0, "DEVOPTIONS off")
+            DebugSwitchesOff.switchOff(context)
+            assertFalse("$mode", developerRecorded())
+            assertEquals("$mode", mode == OffMode.ALL_DEBUGGING_OFF, DebugSwitchesOff.recorderGone(context))
+            DebugSwitchesOff.switchBackOn(context)
+            assertEquals("$mode", 0, get(DEV))
+        }
+        // Start fresh too: they were not JemRec's to put back.
+        DebugSwitchesOff.switchOff(context)
+        DebugSwitchesOff.forget(context)
+        assertEquals(0, get(DEV))
+    }
+
+    /** On, or not known - an older recorder hangs up, one cannot read them:
+     *  switched off, and put back. */
+    @Test fun hiddenDeveloperOptionsOnOrNotKnownComeBackWithOn() = runBlocking {
+        for (reply in listOf("DEVOPTIONS on", "DEVOPTIONS unread", null)) {
+            hidesDeveloperOptions(1, reply)
+            DebugSwitchesOff.switchOff(context)
+            assertTrue("$reply", developerRecorded())
+            assertEquals("$reply", 0, get(DEV))
+            DebugSwitchesOff.switchBackOn(context)
+            assertEquals("$reply", 1, get(DEV))
+        }
+    }
+
+    /** An Off over an Off: "off" now is the first one's doing. */
+    @Test fun aSecondOffKeepsTheFirstsRecordOfDeveloperOptions() = runBlocking {
+        hidesDeveloperOptions(1, "DEVOPTIONS on")
+        DebugSwitchesOff.switchOff(context)
+        recorder.replies["d"] = "DEVOPTIONS off"
+        DebugSwitchesOff.switchOff(context)
+        assertEquals(1, asked())
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(1, get(DEV))
+    }
+
+    /** An Off over an Off that found them off and sent the recorder away -
+     *  an On in between dropped, both tapped fast: nobody left to ask, and
+     *  the first Off's word stands. */
+    @Test fun aSecondOffWithTheRecorderGoneLeavesDeveloperOptionsLeftOff() = runBlocking {
+        hidesDeveloperOptions(0, "DEVOPTIONS off")
+        DebugSwitchesOff.switchOff(context)
+        recorder.close()
+        DebugSwitchesOff.switchOff(context)
+        assertFalse(developerRecorded())
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(0, get(DEV))
+    }
+
+    /** An On tapped while the recorder is asked: it is not told to go, and
+     *  the On puts back what was switched off. */
+    @Test fun anOnWhileTheRecorderIsAskedKeepsTheRecorder() = runBlocking {
+        hidesDeveloperOptions(1, "DEVOPTIONS on")
+        recorder.stall = { key -> if (key == "d") RecorderSwitch.set(context, true) }
+        DebugSwitchesOff.switchOff(context)
+        assertTrue(heard().toString(), recorder.heard.none { it.key == "O" })
+        assertEquals(1, get(USB))
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(1, get(DEV))
+        assertFalse(pending())
+        assertTrue(DebugSwitchesOff.switchedOff(context).isEmpty())
+    }
+
+    /** Killed while it asks: recorded as on by then, and the off of all
+     *  debugging pending, for the next look to finish. */
+    @Test fun askedForDeveloperOptionsTheOffIsRecordedAndPendingAlready() = runBlocking {
+        hidesDeveloperOptions(0, "DEVOPTIONS off")
+        var seen: Pair<Boolean, Boolean>? = null
+        recorder.stall = { key -> if (key == "d") seen = developerRecorded() to pending() }
+        DebugSwitchesOff.switchOff(context)
+        assertEquals(true to true, seen)
+    }
+
+    /** Read by the app itself, on or off: the recorder is not asked. */
+    @Test fun developerOptionsTheAppCanReadAreNotAskedFor() = runBlocking {
+        recorder.replies["O"] = "OFF CANCELLED"
+        for (value in listOf(1, 0)) {
+            TestPhone.put(context, DEV, value)
+            DebugSwitchesOff.switchOff(context)
+            DebugSwitchesOff.switchBackOn(context)
+            assertEquals(value, get(DEV))
+        }
+        assertEquals(0, asked())
+    }
+
     private fun pending() = Prefs.of(context).getBoolean("debug_off_pending", false)
     private fun heard() = recorder.heard.map { it.key to it.payload.toList() }
     private fun get(name: String) = TestPhone.get(context, name)
@@ -356,8 +460,9 @@ class DebugSwitchesOffRecorderTest {
 
         DebugSwitchesOff.switchOff(context)
 
-        assertEquals("O" to listOf<Byte>(1), heard().first())
-        assertTrue(heard().toString(), heard().size > 1 && heard().drop(1).all { it.first == "P" })
+        // Asked for Developer options first, and hangs up: an older one.
+        assertEquals(listOf("d" to emptyList(), "O" to listOf<Byte>(1)), heard().take(2))
+        assertTrue(heard().toString(), heard().size > 2 && heard().drop(2).all { it.first == "P" })
         assertFalse(pending())
         assertEquals(listOf(0, 0, 0), listOf(get(DEV), get(WIFI), get(USB)))
     }
@@ -372,12 +477,13 @@ class DebugSwitchesOffRecorderTest {
 
         DebugSwitchesOff.switchOff(context)
 
-        assertEquals("O" to listOf<Byte>(1), heard().first())
+        assertEquals(listOf("d" to emptyList(), "O" to listOf<Byte>(1)), heard().take(2))
         assertTrue(pending())
         assertEquals(listOf(DEV), writes.seen())
         assertEquals(listOf(1, 1), listOf(get(WIFI), get(USB)))
         assertEquals(
             listOf(
+                "debugging off: Developer options cannot be read; the recorder says nothing; taken for on",
                 "debugging off: the recorder says OFF NOW",
                 "debugging off: the recorder was not seen to go within the wait, and USB debugging cannot be read; the note stays",
             ),

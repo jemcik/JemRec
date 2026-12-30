@@ -130,6 +130,10 @@ object DaemonClient {
      *  (Revive.askWirelessOff). A recorder before 1.5 hangs up on it. */
     private const val COMMAND_WIRELESS_OFF = 'I'.code.toByte()
 
+    /** Developer options as the recorder reads them (protocol.txt, d). A
+     *  recorder before 1.29.4 hangs up on it. */
+    private const val COMMAND_DEVELOPER_OPTIONS = 'd'.code.toByte()
+
     /** Developer options' Default USB configuration, read or set to none by
      *  the recorder (protocol.txt, U). A recorder before 1.7 hangs up on it. */
     private const val COMMAND_USB_DEFAULT = 'U'.code.toByte()
@@ -825,6 +829,25 @@ object DaemonClient {
         "WIRELESS usb-off" -> WirelessOff.USB_OFF
         "WIRELESS refused" -> WirelessOff.REFUSED
         "WIRELESS unread" -> WirelessOff.UNREAD
+        else -> null
+    }
+
+    /**
+     * Whether Developer options are on, as the recorder reads them: the
+     * shell, told the truth where Android may hide them from this app
+     * (GlobalSettings.mayHide). Null where that is not known: no recorder,
+     * one before 1.29.4, one that could not read them, or none that answered
+     * in five seconds - one `settings` run, on a phone that may be slow, with
+     * the user waiting for an off.
+     */
+    suspend fun developerOptionsOn(context: Context): Boolean? =
+        parseDeveloperOptionsReply(ask(context, COMMAND_DEVELOPER_OPTIONS, EMPTY, readMs = 5_000))
+
+    /** The recorder's answer to COMMAND_DEVELOPER_OPTIONS (protocol.txt, d):
+     *  null for anything else, "unread" among it, as no answer. */
+    internal fun parseDeveloperOptionsReply(line: String?): Boolean? = when (line?.trim()) {
+        "DEVOPTIONS on" -> true
+        "DEVOPTIONS off" -> false
         else -> null
     }
 

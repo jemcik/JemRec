@@ -8504,6 +8504,23 @@ exactly that, USB debugging before Wireless debugging, then starts the
 recorder. A new
 choice made while JemRec is off applies from the next off.
 
+Where the app cannot tell whether Developer options were on (a 0 on Android 17,
+or on a phone marked as hiding them), the recorder is asked, which reads them as
+the shell (`COMMAND_DEVELOPER_OPTIONS`, 1.29.4). Until then they counted as on,
+and On switched on Developer options the user had left off, on every Android 17
+phone, one that hides nothing too (discussion #74, a Galaxy M34). They are
+written down as on before the recorder is asked and struck out after its answer,
+so an app killed in between loses no switch. At worst Developer options that were
+on stay on until the next Off, and with *Hide Developer options* a Wireless
+debugging of the user's with them; ones that were off come on with the next On.
+With no answer in five seconds, from an older recorder or
+none, they still count as on: Developer options back for nothing cost less than
+gone for good. Not so for an Off over an Off whose record is there without
+them: that one found them off, and may have sent the recorder away. An On
+tapped while the recorder is asked stops the off before it takes the recorder.
+An off made by 1.29.3 or
+older keeps what it wrote down, so they can come on once more after the update.
+
 **Nothing brings debugging back behind the user's back.** Every way the
 recorder is revived - the keep-alive job, the Wi-Fi and cable watches, boot,
 opening the app, and the USB-debugging watch - goes through one function, and
