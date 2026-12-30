@@ -176,15 +176,12 @@ object Setup {
      * [confirmDeveloperOptions]). Their word makes a 0 UNKNOWN
      * (GlobalSettings.mayHide), and an UNKNOWN they vouch for is ON.
      *
-     * [lastConnect] is the connect Wireless debugging is judged by where it
-     * is hidden: the caller's own, where it has just made one.
+     * [connect] is the connect Wireless debugging is judged by where it is
+     * hidden: the one the look goes by (Look.connect).
      */
-    fun developerOptions(
-        context: Context,
-        lastConnect: AdbTransport.ConnectOutcome = AdbTransport.lastConnect,
-    ): GlobalSettings.Reading =
+    fun developerOptions(context: Context, connect: AdbTransport.ConnectOutcome): GlobalSettings.Reading =
         developerOptions(
-            wirelessDebuggingOn(wirelessDebugging(context), lastConnect),
+            wirelessDebuggingOn(wirelessDebugging(context), connect),
             GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED),
             GlobalSettings.userSaysOn(context),
         )
@@ -201,11 +198,14 @@ object Setup {
     }
 
     /** The phone will not say whether Developer options are on, whatever the
-     *  user has told us - so the pairing card keeps a way back for a wrong
-     *  answer. */
+     *  user has told us - so setup's cards keep a way back for a wrong
+     *  answer. They ask only where Wireless debugging, on only from inside
+     *  Developer options, is not known to be on: USB debugging never reads
+     *  off where these are hidden (GlobalSettings.mayHide), so it is Wireless
+     *  debugging alone, by the card's own connect, that keeps the step there.
+     *  Up to 1.29.2 it was asked here too, by the app's last connect. */
     fun developerOptionsHidden(context: Context): Boolean =
-        !wirelessDebuggingOn(context) &&
-            GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED) ==
+        GlobalSettings.read(context, GlobalSettings.DEVELOPMENT_SETTINGS_ENABLED) ==
             GlobalSettings.Reading.UNKNOWN
 
     /** The user's word that Developer options are on, for a phone that will
@@ -376,11 +376,6 @@ object Setup {
     fun wirelessDebugging(context: Context): GlobalSettings.Reading =
         GlobalSettings.read(context, GlobalSettings.ADB_WIFI_ENABLED)
 
-    /** It is on, as far as can be told. False says off only where it can be
-     *  read. */
-    fun wirelessDebuggingOn(context: Context): Boolean =
-        wirelessDebuggingOn(wirelessDebugging(context), AdbTransport.lastConnect)
-
     /**
      * Pure: read on, or hidden (Android 17 QPR2) with something having
      * answered for it at the last connect - which took JemRec's key or turned
@@ -499,7 +494,7 @@ object Setup {
      * the app - each block of it is a comment about one, and every one of
      * them was found on a phone. With the questions behind this interface
      * the decision itself runs on the JVM against a fake, and each of those
-     * regressions is a test (SetupStepTest) against decide(). The live answers are in
+     * regressions is a test (SetupStepTest) against look(). The live answers are in
      * LiveProbe; the decision does not know which it is talking to.
      */
     internal interface Probe {
@@ -517,9 +512,11 @@ object Setup {
         suspend fun connect(): AdbTransport.ConnectOutcome
         fun wirelessDebugging(): GlobalSettings.Reading
         fun onWifi(): Boolean
-        /** [connect] is how this look's own connect went, null where it made
-         *  none. */
-        fun developerOptionsOn(connect: AdbTransport.ConnectOutcome?): Boolean
+        /** Any connect's result, the app's last: what a look goes by that
+         *  made none of its own. */
+        fun lastConnect(): AdbTransport.ConnectOutcome
+        /** [connect] is the connect this look goes by ([Look.connect]). */
+        fun developerOptionsOn(connect: AdbTransport.ConnectOutcome): Boolean
         fun hasPaired(): Boolean
     }
 
@@ -547,8 +544,9 @@ object Setup {
         }
         override fun wirelessDebugging() = Setup.wirelessDebugging(context)
         override fun onWifi() = NetworkRevive.onWifi(context)
-        override fun developerOptionsOn(connect: AdbTransport.ConnectOutcome?) =
-            developerOptions(context, connect ?: AdbTransport.lastConnect) == GlobalSettings.Reading.ON
+        override fun lastConnect() = AdbTransport.lastConnect
+        override fun developerOptionsOn(connect: AdbTransport.ConnectOutcome) =
+            developerOptions(context, connect) == GlobalSettings.Reading.ON
         override fun hasPaired() = Setup.hasPaired(context)
     }
 
@@ -561,10 +559,30 @@ object Setup {
      */
     /** Off the main thread: the probes read settings, ping the recorder,
      *  and ask the ADB library, whose lock a connect can hold for seconds. */
-    suspend fun currentStep(context: Context): SetupStep =
-        withContext(Dispatchers.IO) { decide(LiveProbe(context)) }
+    suspend fun currentStep(context: Context): Look =
+        withContext(Dispatchers.IO) { look(LiveProbe(context)) }
 
-    internal suspend fun decide(world: Probe): SetupStep {
+    /**
+     * Where setup stands, and the connect that was decided by: this look's
+     * own, or the app's last where it made none. For the step's card, which
+     * says why nothing connected (UiState.connectOutcome). Up to 1.29.2 the
+     * card read AdbTransport.lastConnect after the look: any connect's, which
+     * another one, or a revive starting, could change in between. With the
+     * pairing lost, the card then asked for debugging to be turned on
+     * (Android 17 QPR2, the switch hidden) or to try again (any version),
+     * where only pairing again helps (from the code, not seen on a phone).
+     */
+    data class Look(val step: SetupStep, val connect: AdbTransport.ConnectOutcome)
+
+    internal suspend fun look(world: Probe): Look {
+        var by: AdbTransport.ConnectOutcome? = null
+        val step = decide(world) { by = it }
+        return Look(step, by ?: world.lastConnect())
+    }
+
+    /** The step alone. [onConnect] is told the connect it goes by, once it
+     *  comes to one. */
+    private suspend fun decide(world: Probe, onConnect: (AdbTransport.ConnectOutcome) -> Unit): SetupStep {
         // Asked first. The rest of setup is pointless without these, and
         // finding out at the end would mean pairing before discovering the app
         // cannot see calls. Only until setup is done: refused after it - in
@@ -688,15 +706,17 @@ object Setup {
         // to 1.29.1 a hidden switch was off here, and a paired phone whose
         // switch was on already stayed on Finish connecting (#244's plan, read
         // from the code).
-        var connect: AdbTransport.ConnectOutcome? = null
+        var own: AdbTransport.ConnectOutcome? = null
         if (!world.adbConnected()) {
             val wireless = world.wirelessDebugging()
             if (wireless == GlobalSettings.Reading.ON ||
                 (wireless == GlobalSettings.Reading.UNKNOWN && world.hasIdentity() && world.onWifi())
             ) {
-                connect = world.connect()
+                own = world.connect()
             }
         }
+        val connect = own ?: world.lastConnect()
+        onConnect(connect)
 
         if (!world.adbConnected()) {
             // Developer options is the one gate that keeps its own step: enabling

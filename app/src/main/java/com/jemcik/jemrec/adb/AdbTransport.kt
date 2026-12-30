@@ -779,8 +779,9 @@ object AdbTransport {
     var lastConnect: ConnectOutcome = ConnectOutcome.NONE
         private set
 
-    /** A revive starts a fresh reading, so one that never got as far as
-     *  connecting does not inherit the last one's. */
+    /** As a revive starts: a look of setup's that makes no connect of its own
+     *  goes by [lastConnect] (Setup.Look), and by none older than that. The
+     *  revive goes by its own looks' (Revive.Found). */
     fun forgetLastConnect() {
         lastConnect = ConnectOutcome.NONE
     }

@@ -126,9 +126,11 @@ internal interface ReviveWorld {
     // adbd's session (AdbTransport).
     val connected: Boolean
     val connectedPort: Int
-    val lastConnect: AdbTransport.ConnectOutcome
     suspend fun connect(port: Int): Result<Unit>
-    suspend fun autoConnect(timeoutMs: Long): Result<Unit>
+
+    /** [onOutcome] is told what this look found (AdbTransport.autoConnect);
+     *  a [connect] to a port says no more than that it failed. */
+    suspend fun autoConnect(timeoutMs: Long, onOutcome: (AdbTransport.ConnectOutcome) -> Unit): Result<Unit>
     suspend fun restartAdbd(service: String): Result<String>
     suspend fun close()
 
@@ -186,10 +188,9 @@ internal interface ReviveWorld {
         override fun noteCloseFailed() = StartWithoutWifi.noteCloseFailed(context)
         override val connected get() = AdbTransport.isConnected
         override val connectedPort get() = AdbTransport.connectedPort
-        override val lastConnect get() = AdbTransport.lastConnect
         override suspend fun connect(port: Int) = AdbTransport.connect(context, AdbTransport.LOOPBACK, port)
-        override suspend fun autoConnect(timeoutMs: Long) =
-            AdbTransport.autoConnect(context, timeoutMs = timeoutMs, classicPorts = classicPorts())
+        override suspend fun autoConnect(timeoutMs: Long, onOutcome: (AdbTransport.ConnectOutcome) -> Unit) =
+            AdbTransport.autoConnect(context, timeoutMs = timeoutMs, classicPorts = classicPorts(), onOutcome = onOutcome)
         override suspend fun restartAdbd(service: String) = AdbTransport.restartAdbd(service)
         override suspend fun close() = AdbTransport.close()
     }

@@ -105,9 +105,10 @@ object PortChange {
      * adbd advertises again a few seconds after it starts. An ask after which
      * the property never says JemRec's number - an adbd that does not keep it
      * - is noted for the rest of this boot (StartWithoutWifi), so the recorder
-     * is not restarted for it at every revive.
+     * is not restarted for it at every revive. [onOutcome] is told what each
+     * look over Wireless debugging found; a connect on the port tells none.
      */
-    internal suspend fun changePort(w: ReviveWorld, open: Boolean) {
+    internal suspend fun changePort(w: ReviveWorld, open: Boolean, onOutcome: (AdbTransport.ConnectOutcome) -> Unit) {
         val port = if (open) w.ensureOwnPort() else w.classicPorts().firstOrNull() ?: w.ownPort() ?: StartWithoutWifi.LEGACY_PORT
         // Before the ask, so that an app killed before the read-back leaves
         // it noted - for a property that cannot be read; one that can says
@@ -173,7 +174,7 @@ object PortChange {
             delay(Revive.ADBD_SETTLE_MS)
         }
         repeat(PORT_RECONNECTS) {
-            if (w.autoConnect(Revive.CONNECT_MS).isSuccess) return
+            if (w.autoConnect(Revive.CONNECT_MS, onOutcome).isSuccess) return
         }
     }
 

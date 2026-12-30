@@ -1,0 +1,3 @@
+1.29.3: a small fix to setup.
+
+Setup could give the wrong advice when the phone turned JemRec's pairing away and something else was connecting at the same moment: to turn debugging on, or to try again. It now says to pair again, which is what helps.

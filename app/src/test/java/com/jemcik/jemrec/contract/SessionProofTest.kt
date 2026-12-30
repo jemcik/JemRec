@@ -140,14 +140,47 @@ class SessionProofTest {
             Regex("""AdbTransport\.autoConnect\(""").findAll(code).map { name to arguments(code, it.range.last) }
         }
         assertTrue("the app's autoConnect calls found", calls.size >= 4)
-        // Past the context and the look's time, only the rule's own list.
+        // Past the context and the look's time, only the rule's own list, and
+        // who is told what the look found.
         val own = calls.filter { (_, args) ->
-            val rest = topLevel(args).drop(2)
+            val rest = topLevel(args).drop(2) - "onOutcome = onOutcome"
             rest.any { it != "classicPorts = classicPorts()" } || topLevel(args).take(2).any { "classicPorts" in it }
         }
         assertEquals(emptyList<Pair<String, String>>(), own)
         val revive = Repo.code(Repo.text("app/src/main/java/com/jemcik/jemrec/recorder/ReviveWorld.kt"), kotlin = true)
         assertTrue("the revive's list is the rule's", "override fun classicPorts() = PortChange.classicPorts(context)" in revive)
+        // And it is told what its look found: autoConnect asks for no
+        // listener, so without one here every revive on a phone would say
+        // NONE - no refusal counted, no Pair again - with FakePhone's tests
+        // passing (1.29.3's review).
+        val told = calls.filter { (name, _) -> name.endsWith("ReviveWorld.kt") }
+        assertEquals(listOf(true), told.map { (_, args) -> "onOutcome = onOutcome" in topLevel(args) })
+    }
+
+    /** Every look of the app's setup is kept whole: its step, and the connect
+     *  that was decided by, for the step's card (Setup.Look). */
+    @Test
+    fun aSetupLookIsKeptWithItsConnect() {
+        val looks = Repo.appFiles().flatMap { (name, code) ->
+            Regex("""\bSetup\.currentStep\(""").findAll(code).map { name to code.substring(it.range.first).substringBefore("\n    }\n") }
+        }
+        assertEquals(2, looks.size)
+        for ((name, after) in looks) {
+            assertTrue(name, "look.step" in after && "connectOutcome = look.connect" in after)
+        }
+    }
+
+    /** The app's last connect is any connect's, and another one, or a revive
+     *  starting, changes it at any moment: who made a look goes by what it
+     *  was told (onOutcome). Up to 1.29.2 setup's card and the revive read it
+     *  after looks of their own. Setup alone reads it, in one place, for a
+     *  look that made no connect (LiveProbe). */
+    @Test
+    fun onlySetupReadsTheAppsLastConnect() {
+        val readers = Repo.appFiles().flatMap { (name, code) ->
+            code.lines().filter { "AdbTransport.lastConnect" in it }.map { name.substringAfterLast('/') to it.trim() }
+        }
+        assertEquals(listOf("Setup.kt" to "override fun lastConnect() = AdbTransport.lastConnect"), readers)
     }
 
     @Test
