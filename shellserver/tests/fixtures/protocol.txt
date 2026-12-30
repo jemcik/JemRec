@@ -35,6 +35,9 @@ I	"WIRELESS already-off"	"WIRELESS already-off"	WIRELESS already-off
 I	"WIRELESS usb-off"	"WIRELESS usb-off"	WIRELESS usb-off
 I	"WIRELESS refused"	"WIRELESS refused"	WIRELESS refused
 I	"WIRELESS unread"	"WIRELESS unread"	WIRELESS unread
+d	"DEVOPTIONS on"	"DEVOPTIONS "	DEVOPTIONS on
+d	"DEVOPTIONS off"	"DEVOPTIONS "	DEVOPTIONS off
+d	-	"DEVOPTIONS "	DEVOPTIONS unread
 Z	startsWith("QUALITY ")	"QUALITY "	QUALITY 32000
 f	startsWith("FORM ")	"FORM "	FORM mono
 U	startsWith("USB default ")	"USB default "	USB default 4

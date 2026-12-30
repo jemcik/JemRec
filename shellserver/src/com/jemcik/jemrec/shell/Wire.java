@@ -219,6 +219,17 @@ final class Wire {
     static final int COMMAND_WIRELESS_OFF = 'I';
 
     /**
+     * Developer options' own switch, as this process reads it: the shell,
+     * told the truth where Android 17 may show apps 0 for on. The app asks
+     * at an Off that is to hide them, to note for On only what was on
+     * (DebugSwitchesOff): until 1.29.4 a 0 it could not trust was noted as
+     * on, and On switched on Developer options the user had left off
+     * (discussion #74). Only read. Replies DEVOPTIONS on, off or unread; a
+     * recorder before 1.29.4 hangs up on it.
+     */
+    static final int COMMAND_DEVELOPER_OPTIONS = 'd';
+
+    /**
      * THE QUALITY - Settings' choice of how many bits a second a recording is
      * given (Quality): a name frame holding the rate in bits a second, "32000".
      * It arrives in the environment at spawn too, and an unusable one keeps
@@ -361,6 +372,14 @@ final class Wire {
     /** Written, and its read-back could not be read (Reads): whether it went
      *  off is not known. Since 1.16.1; an older app reads it as no answer. */
     static final String WIRELESS_UNREAD = "WIRELESS unread";
+
+    /** COMMAND_DEVELOPER_OPTIONS' answer, from what `settings get` said
+     *  ([read], Globals.read): off for 0 and for never set ("null"), on for
+     *  any other value, as AOSP's Settings has it, and unread where it could
+     *  not be read. */
+    static String developerOptions(@Nullable String read) {
+        return "DEVOPTIONS " + (read == null ? "unread" : "0".equals(read) || "null".equals(read) ? "off" : "on");
+    }
 
     /** COMMAND_USB_DEFAULT's answers (UsbDefault.decide). */
     static String usbDefault(long functions) {

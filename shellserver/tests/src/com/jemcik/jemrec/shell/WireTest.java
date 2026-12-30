@@ -100,6 +100,9 @@ public class WireTest {
         b.put("I WIRELESS usb-off", () -> Wire.WIRELESS_USB_OFF);
         b.put("I WIRELESS refused", () -> Wire.WIRELESS_REFUSED);
         b.put("I WIRELESS unread", () -> Wire.WIRELESS_UNREAD);
+        b.put("d DEVOPTIONS on", () -> Wire.developerOptions("1"));
+        b.put("d DEVOPTIONS off", () -> Wire.developerOptions("0"));
+        b.put("d DEVOPTIONS unread", () -> Wire.developerOptions(null));
         b.put("Z QUALITY 32000", () -> Wire.quality(32_000));
         b.put("f FORM mono", () -> Wire.callForm(CallForm.MONO));
         b.put("U USB default 4", () -> Wire.usbDefault(4));
@@ -292,6 +295,7 @@ public class WireTest {
         assertEquals('B', Wire.COMMAND_ALLOW_LISTENER);
         assertEquals('J', Wire.COMMAND_KEEP_PAIRED);
         assertEquals('I', Wire.COMMAND_WIRELESS_OFF);
+        assertEquals('d', Wire.COMMAND_DEVELOPER_OPTIONS);
         assertEquals('Z', Wire.COMMAND_SET_QUALITY);
         assertEquals('U', Wire.COMMAND_USB_DEFAULT);
         assertEquals('M', Wire.COMMAND_SET_OVERLAY);
@@ -386,5 +390,15 @@ public class WireTest {
         assertFalse(Wire.isBeepWanted(0));
         assertTrue(Wire.isBeepWanted(1));
         assertTrue(Wire.isBeepWanted(-1));
+    }
+
+    /** Never set ("null") is off, and any value but 0 is on, as AOSP's
+     *  Settings counts them (DevelopmentSettingsEnabler, != 0). */
+    @Test
+    public void developerOptionsAreOnForAnyValueButZero() {
+        assertEquals("DEVOPTIONS off", Wire.developerOptions("null"));
+        for (String on : new String[] {"1", "2", "-1"}) {
+            assertEquals("DEVOPTIONS on", Wire.developerOptions(on));
+        }
     }
 }

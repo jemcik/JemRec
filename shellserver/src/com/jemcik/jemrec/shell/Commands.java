@@ -242,6 +242,11 @@ final class Commands {
             Wire.reply(client.getOutputStream(), answer);
             return;
         }
+        if (command == Wire.COMMAND_DEVELOPER_OPTIONS) {
+            Wire.reply(client.getOutputStream(),
+                    Wire.developerOptions(Shield.GLOBALS.read("development_settings_enabled")));
+            return;
+        }
         if (command == Wire.COMMAND_USB_DEFAULT) {
             int value = client.getInputStream().read();
             // Asked outside the call's lock: a binder call to the system

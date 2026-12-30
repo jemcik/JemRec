@@ -116,6 +116,10 @@ class ProtocolTest {
         )
         assertNull(CaptureDaemon.parseWirelessOffReply("WIRELESS maybe"))
         assertEquals(
+            listOf(true, false, null),
+            replies.filter { it.command == "d" }.map { com.jemcik.jemrec.recorder.DaemonClient.parseDeveloperOptionsReply(it.example) },
+        )
+        assertEquals(
             listOf(
                 com.jemcik.jemrec.recorder.DaemonClient.UsbDefaultReply.Default(4),
                 com.jemcik.jemrec.recorder.DaemonClient.UsbDefaultReply.Setting,

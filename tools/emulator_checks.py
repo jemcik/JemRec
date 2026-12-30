@@ -1044,9 +1044,11 @@ RESETS = (
     # The debug hides (kept across starts, in the diag preferences) and the
     # word, which left on would have every later check read the settings as 0
     # (1.18.3's review round 1).
-    (("debugging_off_hidden", "developer_options_read", "off_after_call", "users_wireless_hidden"),
+    (("hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call",
+      "users_wireless_hidden"),
      "diag", ("hidesettings", "--ez", "on", "false", "--ez", "wireless", "false")),
-    (("debugging_off_hidden", "developer_options_read", "off_after_call", "refused_grant"),
+    (("hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call",
+      "refused_grant"),
      "pref", ("setup_dev_options_confirmed", None)),
     # Its file filling the storage. Before the install too: set_up says why.
     (("early_end",), "su", "rm -f /data/local/tmp/jemrec-fill"),
@@ -7362,7 +7364,11 @@ def hide_developer_options():
     here, that the switches go and come back and the recorder keeps its
     process. Twice: with Wireless debugging on from the shell - the user's,
     switched off and put back - and with it off, as JemRec leaves it between
-    starts since 1.5, which On must not switch on."""
+    starts since 1.5, which On must not switch on. Then twice with the
+    switches kept from the app (the debug hide and the word, as
+    debugging_off_hidden), Developer options off and on before the Off: the
+    recorder says which, and only what was on comes back (discussion #74:
+    they came on with JemRec whatever they were, on every Android 17)."""
     set_prefs(off_mode="HIDE_DEVELOPER_OPTIONS")
     try:
         start_recorder()
@@ -7392,13 +7398,36 @@ def hide_developer_options():
             assert daemon_pid() == before, "the recorder was restarted for nothing"
             said.append("Developer options and the user's Wireless debugging off and back on" if users else
                         "with Wireless debugging off, Developer options off and back on, Wireless debugging left off")
+        sh("settings put global adb_wifi_enabled 0")
+        diag("hidesettings", "--ez", "on", "true")
+        set_prefs(setup_dev_options_confirmed=True)
+        seen = _concluded()
+        assert seen["usb"] == "UNKNOWN", seen
+        for was, answer in (("0", "off already"), ("1", "on")):
+            sh(f"settings put global development_settings_enabled {was}")
+            log_before = revive_log()
+            diag("switch", "--ez", "on", "false")
+            wait_for(lambda: f"Developer options cannot be read; the recorder says {answer}" in revive_since(log_before),
+                     15, f"the recorder asked for Developer options, and saying {answer}")
+            wait_for(lambda: global_setting("development_settings_enabled") == "0", 15, "Developer options off")
+            diag("switch", "--ez", "on", "true")
+            if was == "1":
+                wait_for(lambda: global_setting("development_settings_enabled") == "1", 15, "Developer options back")
+            else:
+                time.sleep(3)
+                assert global_setting("development_settings_enabled") == "0", \
+                    "On switched on Developer options that were off before the Off"
+            assert daemon_pid() == before, "the recorder was restarted for nothing"
+        said.append("hidden from the app, Developer options left off stay off and those on come back")
         return "; ".join(said) + f"; the recorder kept (pid {before})"
     finally:
         # On again whatever failed, or every check after this one runs with
         # recording off. A second on puts back nothing and finds the recorder up.
         quietly(diag, "switch", "--ez", "on", "true")
-        quietly(set_prefs, off_mode=None)
+        quietly(diag, "hidesettings", "--ez", "on", "false")
+        quietly(set_prefs, off_mode=None, setup_dev_options_confirmed=None)
         quietly(sh, "settings put global adb_wifi_enabled 0")
+        quietly(sh, "settings put global development_settings_enabled 1")
 
 
 def debugging_off():
