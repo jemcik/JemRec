@@ -2,7 +2,7 @@
 """Release checks on an Android emulator: real call handling, end to end.
 
     python3 tools/emulator_checks.py --changed [BASE] | --core | --full | --files LIST
-                                     [--avds a,b] [--apk PATH] [--no-retry] [--no-skip]
+                                     [--narrow FILE=tags:reason] [--avds a,b] [--apk PATH] [--no-retry] [--no-skip]
     python3 tools/emulator_checks.py --avds jemrec-api33,jemrec-api36 [--apk PATH]
                                      [--only a,b] [--no-retry] [--no-skip]
     python3 tools/emulator_checks.py [--serial emulator-5554] [--apk PATH]
@@ -13,16 +13,19 @@ since BASE (origin/main; TAGS, FILE_TAGS), on the Android 12 and 17 AVDs - and
 nothing for a file that reaches neither the APK nor a check (the docs, the
 site, the store's texts, GitHub's forms, the unit tests): a change of those
 alone runs nothing, and --changed says so before it builds; for
-a platform tag (PLATFORM_TAGS), all of them on 12 and 16 and the core and
-version-specific ones (VERSIONED) on 13, 14, 15 and 17; a build file, or a
-file no pattern maps, takes every check that way, and an SDK change every
-check on all six. --core the core checks alone, --full every check on all
+a platform tag (PLATFORM_TAGS), all of them on 16, the core and
+version-specific ones (VERSIONED) on 12 and 17, and the core and those whose
+path changes there on 13, 14 and 15; a build file, or a file no pattern maps,
+takes every check that way, and an SDK change every check on all six. --core the core checks alone, --full every check on all
 six (the weekly run), --files the pick for the files listed. A core check
 whose every assertion the run's others make (COVERED_BY) is left out of that
 run - but not where a change to this script reaches it or them (uncovered).
 A change to this script runs the checks whose code it changed (code_keys:
 each check's own, every helper it reaches, and what every check runs inside,
-ENV_ROOTS), in depth and breadth where one of them is VERSIONED. Each AVD
+ENV_ROOTS), on every version as above where one of them is VERSIONED, and on
+12 as well as 16 whatever its path. --narrow gives a file fewer of its tags
+where its change is smaller than they are, with the reason, said again at the
+run's end (narrowed). Each AVD
 runs its own checks, the longest first. A check that passed on an AVD
 this script booted, with the same APK (apk_key), code and image
 (image_key), and never failed on them, is not run there again, and said
@@ -986,6 +989,83 @@ def voice_in_service(said):
     return bool(state) and state.group(1) == "0"
 
 
+# What a check changes and its `finally` puts back, put back by set_up too,
+# in this order: a run cut short - killed, or adb lost before the `finally` -
+# leaves it for the checks after, and an emulator keeps its data between
+# boots. (The checks that change it, how, what[, the first API level it is
+# there on]). How: "pref", a preference and its default (set_prefs); "diag",
+# a diag op; "sh" and "su", a command.
+#
+# A table, not lines of set_up: a line here is part of the code keys of its
+# own checks alone (code_keys), where one of set_up is part of every check's.
+# In 1.29.2 one more word in the hidesettings line, for one new check, sent
+# every check round again. So only what puts back what those checks change,
+# to what every check starts from anyway; what every check needs set is
+# set_up's. tools/tests holds the names to the checks' code.
+RESETS = (
+    # Quality left at 24 kbps, 2026-11-17.
+    (("quality", "settings_drift", "framework_restart_reads", "settings_file"), "pref", ("recording_quality", None)),
+    (("both_ears", "settings_file"), "pref", ("both_ears", None)),
+    # From here to ask_button's, 2026-11-29: each `finally` checked against
+    # set_up.
+    (("greeting_moves",), "pref", ("answer_route", None)),
+    (("phone_calls_off", "messenger_recorder_lost", "settings_file", "new_messengers", "battery_restricted"),
+     "pref", ("voip_apps", None)),
+    (("answer_after_emergency",), "pref", ("emergency_call_at", None)),
+    (("mono_capture",), "pref", ("phone_calls_mono", None)),
+    (("ask_button",), "pref", ("call_button", None)),
+    (("ask_button",), "pref", ("call_button_place", None)),
+    # Android's battery rules let go, and the battery as the emulator has it:
+    # a run cut short in battery_restricted or doze would leave JemRec held
+    # back for the runs after - the bucket may outlive a boot (the app op did
+    # not, on the Android 17 AVD, 2026-11-18), the unplugged battery and a
+    # forced Doze last until a boot, or a --serial run's next check (review,
+    # 2026-11-18).
+    (("battery_restricted",), "sh", f"cmd appops set {PKG} RUN_ANY_IN_BACKGROUND allow"),
+    (("battery_restricted",), "sh", f"am set-standby-bucket {PKG} active"),
+    (("off_reminder", "doze", "battery_restricted"), "sh", "dumpsys battery reset"),
+    (("off_reminder", "doze"), "sh", "dumpsys deviceidle unforce"),
+    # Its full-screen notifications, taken away (Android 14+): back to the
+    # platform's own default for this install, not forced on - which would
+    # hide what an install is given (review round 9).
+    (("notifications_off",), "sh", f"appops set {PKG} USE_FULL_SCREEN_INTENT default", 34),
+    # Drawing over other apps, which it denies: back to the default, as its
+    # `finally` puts it.
+    (("ask_button",), "sh", f"appops set {PKG} SYSTEM_ALERT_WINDOW default"),
+    # When JemRec is off at Turn all debugging off, under which off_just_left
+    # turns all debugging off with no snapshot to come back to: adb locked
+    # out, as on 2026-10-26.
+    (("hide_developer_options", "debugging_off", "debugging_off_hidden", "off_after_call", "off_reminder",
+      "start_without_wifi", "port_opened_elsewhere", "port_number_own", "port_other_used", "port_note_stale",
+      "settings_file"), "pref", ("off_mode", None)),
+    # A look other than Memo, whose words the checks read (review, 2026-11-18).
+    (("settings_file", "looks", "allow_this_wifi"), "pref", ("look", "MEMO")),
+    (("settings_file", "looks"), "pref", ("light_dark", "PHONE")),
+    # The debug hides (kept across starts, in the diag preferences) and the
+    # word, which left on would have every later check read the settings as 0
+    # (1.18.3's review round 1).
+    (("debugging_off_hidden", "developer_options_read", "off_after_call", "users_wireless_hidden"),
+     "diag", ("hidesettings", "--ez", "on", "false", "--ez", "wireless", "false")),
+    (("debugging_off_hidden", "developer_options_read", "off_after_call", "refused_grant"),
+     "pref", ("setup_dev_options_confirmed", None)),
+    # Its file filling the storage. Before the install too: set_up says why.
+    (("early_end",), "su", "rm -f /data/local/tmp/jemrec-fill"),
+)
+
+
+def put_back_left():
+    """Each of RESETS, in order."""
+    for _, how, what, *since in RESETS:
+        if since and int(sh("getprop ro.build.version.sdk").strip()) < since[0]:
+            continue
+        if how == "pref":
+            set_prefs(**{what[0]: what[1]})
+        elif how == "diag":
+            diag(*what)
+        else:
+            {"sh": sh, "su": su}[how](what)
+
+
 def set_up(apk):
     # Animations off, as Android's testing guide sets a device up for UI
     # tests (Espresso setup: window, transition and animator scales), so a
@@ -1110,47 +1190,7 @@ def set_up(apk):
     # off, and none after this line. Inferred, the note not read at the time: a
     # run cut short with JemRec off had left it saying off.
     diag("switch", "--ez", "on", "true")
-    # And the 1.2 settings a check changes, at their defaults: a run cut
-    # short leaves them as it had them (quality left at 24 kbps, 2026-11-17).
-    set_prefs(recording_quality=None, both_ears=None)
-    # And the rest a check sets and its `finally` puts back, at their
-    # defaults: greeting_moves' route, the messenger checks' apps,
-    # answer_after_emergency's call, mono_capture's mono, ask_button's
-    # button and its place (2026-11-29: each `finally` checked against
-    # set_up).
-    set_prefs(answer_route=None, voip_apps=None, emergency_call_at=None, phone_calls_mono=None,
-              call_button=None, call_button_place=None)
-    # Android's battery rules let go, and the battery as the emulator has it:
-    # a run cut short in battery_restricted or doze would leave JemRec held
-    # back for the runs after - the bucket may outlive a boot (the app op did
-    # not, on the Android 17 AVD, 2026-11-18), the unplugged battery and a
-    # forced Doze last until a boot, or a --serial run's next check (review,
-    # 2026-11-18).
-    sh(f"cmd appops set {PKG} RUN_ANY_IN_BACKGROUND allow")
-    sh(f"am set-standby-bucket {PKG} active")
-    sh("dumpsys battery reset")
-    sh("dumpsys deviceidle unforce")
-    # notifications_off's full-screen notifications, taken away (Android
-    # 14+): back to the platform's own default for this install, not forced
-    # on - which would hide what an install is given (review round 9).
-    if int(sh("getprop ro.build.version.sdk").strip()) >= 34:
-        sh(f"appops set {PKG} USE_FULL_SCREEN_INTENT default")
-    # And ask_button's drawing over other apps, which it denies: back to the
-    # default, as its `finally` puts it.
-    sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW default")
-    # And what a check cut short leaves that the next could trip on: When
-    # JemRec is off at Turn all debugging off, under which off_just_left
-    # turns all debugging off with no snapshot to come back to - adb locked
-    # out, as on 2026-10-26; early_end's file filling the storage; a look
-    # other than Memo, whose words the checks read (review, 2026-11-18).
-    set_prefs(off_mode=None, look="MEMO", light_dark="PHONE")
-    # And developer_options_read's, debugging_off_hidden's and
-    # users_wireless_hidden's: the debug hides (kept across starts, in the
-    # diag preferences) and the word, which left on would have every later
-    # check read the settings as 0 (1.18.3's review round 1).
-    diag("hidesettings", "--ez", "on", "false", "--ez", "wireless", "false")
-    set_prefs(setup_dev_options_confirmed=None)
-    su("rm -f /data/local/tmp/jemrec-fill")
+    put_back_left()
     allow_wifi()
     start_recorder()
 
@@ -13379,11 +13419,14 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
 # A run need not take all of CHECKS: the core ones, and those tagged for the
 # files a change touched (--changed). A change with no platform tag runs them
 # on the Android 12 and 17 AVDs. One with a platform tag (PLATFORM_TAGS)
-# runs them in depth on 12 and 16 (DEPTH_SDKS), and in breadth on 13, 14, 15
-# and 17: the core, and those of them that take another path by Android
-# version (VERSIONED). A build file, or a file no pattern maps, takes every
-# check that way; an SDK change, and the weekly run (full_run_due), every
-# check on all six (--full). Big suites elsewhere run in full on one or two
+# runs them all on 16 (DEPTH_SDKS); on 12 and 17 the core, and those of them
+# that take another path by Android version (VERSIONED); on 13, 14 and 15
+# the core, and those whose path changes there. Up to 1.29.2, 12 ran them
+# all, and 13 to 15 every version-specific one: a release that reached
+# everything took 184 min, and takes 125 so (worked out from the checks'
+# medians, tmp/shorter-emulator-runs/PLAN.md, 2026-12-29). A build file, or a
+# file no pattern maps, takes every check that way; an SDK change, and the
+# weekly run (full_run_due), every check on all six (--full). Big suites elsewhere run in full on one or two
 # versions and a short named set on the others, the whole matrix on a
 # schedule - Firefox, DuckDuckGo, AndroidX; the oldest version plus a recent
 # one per change - Now in Android, NewPipe, AntennaPod: tmp/version-split/
@@ -13454,28 +13497,55 @@ TAGS = {
     "language": ("language", "right_to_left"),
 }
 # Where Android's versions differ under the code: a change to it is checked
-# in depth and in breadth.
+# on all six (spread).
 PLATFORM_TAGS = {"call", "answer", "messenger", "play", "revive", "debugging", "ask"}
 # Every Android version JemRec supports (minSdk 31), by its AVD.
 AVDS = {"31": "jemrec-api31-0.14", "33": "jemrec-api33", "34": "jemrec-api34", "35": "jemrec-api35",
         "36": "jemrec-api36", "37": "jemrec-api37.2"}
 SDKS = tuple(AVDS)
-# A change with no platform tag: the oldest and the newest.
+# The oldest and the newest: every check of a change with no platform tag,
+# and of a platform change the core and every version-specific check (VERSIONED). 17
+# keeps them all, not only the ones whose path changes there: Android still
+# changes under it, as its own quarterly update did by hiding Wireless
+# debugging (#244), which no table of ours could name.
 TWO_SDKS = ("31", "37")
-# Every check a platform change picks: the oldest, where a call missing on old
-# Android fails (0.24's answer_during_voip, on 12; AntennaPod added its
-# oldest level for a NoSuchMethodError, PR #8097), and 16, with every path
-# that starts at 14 or 15 and a quarter of 17's emulator faults (9 first
-# tries failed in the seven full runs to 2026-11-29, 34 on 17). 17 has real
-# calls on the Honor before each release.
-DEPTH_SDKS = ("31", "36")
-BREADTH_SDKS = tuple(sdk for sdk in SDKS if sdk not in DEPTH_SDKS)
+# Every check a platform change picks: 16, with every path that starts at 14
+# or 15 and a quarter of 17's emulator faults (9 first tries failed in the
+# seven full runs to 2026-11-29, 34 on 17). Up to 1.29.2 12 ran them all too,
+# 56 min of checks with one path on every version. What that found on 12
+# alone, or a version-specific check on 13, 14 or 15 where its path does not
+# change, is KEPT_ON's. A call Android 12 does not have, the kind AntennaPod
+# keeps its oldest level for (PR #8097), is lint's to find (:daemon-lint and
+# lint's NewApi); and the weekly run has every check on all six.
+DEPTH_SDKS = ("36",)
+# The versions between: of a platform change, the core and the checks whose
+# path changes there.
+BETWEEN_SDKS = tuple(sdk for sdk in SDKS if sdk not in DEPTH_SDKS + TWO_SDKS)
+# The checks a platform change that picks them still runs on a version where
+# nothing else would have them run: those that found a bug of JemRec's there
+# alone, and the two that make the same trouble as one of them. By every
+# failure on record on one version alone that the rest of the rule would have
+# skipped (2026-11-17 to 2026-12-29, tmp/shorter-emulator-runs/skipped.py),
+# and 0.24's from before the record.
+KEPT_ON = {
+    # 0.24's answering during another app's call. And 1.16.1's call that ran on
+    # and stayed muted: Android's framework, restarted, lost the call to a race
+    # of its own, met on 12 in one run of three to 13
+    # (framework_restart_message's docstring) - so the two beside it too, which
+    # restart it the same way.
+    "31": ("answer_during_voip", "framework_restart_message", "framework_restart_reads",
+           "framework_restart_own_call"),
+    # 1.13.5's crash as Android took a decoder away: its watchdog is on 12 and
+    # 13 alone, and it came on 13 in a run that passed on 12.
+    "33": ("decoder_pause",),
+}
 
 # The checks that take another path by Android version: the API levels each
 # branches at (the first level of the new path). tools/tests holds this to
 # the checks' own reads of the version; the ones that read none and still
-# differ are in VERSIONED_UNREAD, with why. In breadth, a platform change
-# runs those of its checks named here, beside the core.
+# differ are in VERSIONED_UNREAD, with why. A platform change runs those of
+# its checks named here beside the core: all of them on 12 and 17, and on 13,
+# 14 and 15 those whose path changes there (spread).
 VERSIONED = {
     "greeting_moves": (33, 34), "mode_switch": (34,), "quiet_side": (34,), "speaker_leak": (34,), "ear_echo": (34,), "loud_enough": (34,),
     "app_call_in_front": (34,), "app_call_ringing": (34, 35),
@@ -13557,7 +13627,7 @@ COVERED_BY = {
 # A changed file's tags, by the first pattern it matches (fnmatch: * crosses
 # folders). (): no check, for a file that reaches neither the APK nor a
 # check, as docs and tests; ("core",): the core checks alone; ("full",):
-# every check, in depth and breadth - what the build, R8 or the
+# every check, spread as a platform change's - what the build, R8 or the
 # manifest change reaches every check. A file no pattern matches is taken as
 # full too, and tools/tests holds every tracked file to a pattern: the
 # daemon's and the debug build's by name, so a new one is mapped when it
@@ -13814,14 +13884,53 @@ def tags_of(path):
     return next((tags for pattern, tags in FILE_TAGS if fnmatch.fnmatchcase(path, pattern)), None)
 
 
-def pick(files, version_only=(), script=None):
+def narrowed(asked, files):
+    """--narrow's [asked] ("FILE=tags:reason", each) for a change of [files]:
+    {file: (its tags for this run, why)}. For a file whose change is smaller
+    than its tags: in 1.29.2 a parameter's type in CaptureDaemon.kt and one
+    line of Reading.kt took every call, save and answer check. It is a
+    person's judgement of a diff, so it only ever takes tags away from a
+    file's own (FILE_TAGS), down to "core"; it says why, and the run repeats
+    it at its end. A ValueError, saying what is wrong, for: no reason; a file
+    the change does not have; one whose tags are every check's - the build,
+    R8, the manifest, this script (whose own reach is read from its code) -
+    or that takes none, or that no pattern maps; a tag it has not."""
+    out = {}
+    for each in asked:
+        path, _, rest = each.partition("=")
+        tags, _, why = rest.partition(":")
+        path, tags, why = path.strip(), tuple(t.strip() for t in tags.split(",") if t.strip()), why.strip()
+        own = tags_of(path)
+        if not tags or not why:
+            raise ValueError(f"--narrow {each}: it takes FILE=tags:reason")
+        if path in out:
+            raise ValueError(f"--narrow {path}: given twice")
+        if path not in files:
+            raise ValueError(f"--narrow {path}: not in this change")
+        if not own or "full" in own:
+            raise ValueError(f"--narrow {path}: " + ("no pattern maps it" if own is None else
+                                                     "it reaches every check" if own else "it takes no check"))
+        if other := [t for t in tags if t != "core" and t not in own]:
+            raise ValueError(f"--narrow {path}: {', '.join(other)} is no tag of its own ({', '.join(own)})")
+        out[path] = (tags, why)
+    return out
+
+
+def narrow_said(narrow):
+    """What the end of a run says of [narrow] (narrowed): a line a file."""
+    return [f"narrowed: {path} to {', '.join(tags)} (its own: {', '.join(tags_of(path))}): {why}"
+            for path, (tags, why) in narrow.items()]
+
+
+def pick(files, version_only=(), script=None, narrow=None):
     """What a run takes for [files] changed: (the check names, in CHECKS
-    order; whether a tag is a platform one, for depth and breadth (spread);
+    order; whether a tag is a platform one, for all six versions (spread);
     a line per file saying why). Every check, as a platform change, for a
     build file or a file no pattern maps.
     [version_only]: files whose one change is the version (gradle.properties
     at a release), which take nothing beyond the core. [script]: the checks
-    a change to this script reaches (script_checks), None for all. The core
+    a change to this script reaches (script_checks), None for all. [narrow]:
+    the files given fewer tags for this run, and why (narrowed). The core
     comes with any check taken; a file that reaches neither the APK nor a
     check (no tags), or a change to this script that reaches no check,
     takes nothing - and files of only those, no check at all."""
@@ -13829,9 +13938,10 @@ def pick(files, version_only=(), script=None):
     for path in files:
         if path == SCRIPT and script is not None:
             # Its checks, on the AVDs the app's files ask for - but a
-            # version-specific one (VERSIONED) in depth and breadth: its own
-            # code takes another path by version, as the 14 and 15 job line
-            # did (wifi_back, 2026-11-30; review round 1 of 1.13.3).
+            # version-specific one (VERSIONED) on every version it is run on
+            # (spread): its own code takes another path by version, as the 14
+            # and 15 job line did (wifi_back, 2026-11-30; review round 1 of
+            # 1.13.3).
             if script:
                 names.update(CORE, script)
             versioned = sorted(set(script) & set(VERSIONED))
@@ -13840,6 +13950,12 @@ def pick(files, version_only=(), script=None):
                        + (f"; by version: {', '.join(versioned)}" if versioned else ""))
             continue
         tags = ("core",) if path in version_only else tags_of(path)
+        if narrow and path in narrow:
+            own, (tags, reason) = tags, narrow[path]
+            names.update(CORE, *(TAGS[tag] for tag in tags if tag != "core"))
+            platform = platform or any(tag in PLATFORM_TAGS for tag in tags)
+            why.append(f"{path}: {', '.join(tags)}, narrowed from {', '.join(own)}: {reason}")
+            continue
         if tags is None or "full" in tags:
             full.append(f"{path}: {'no pattern maps it' if tags is None else 'reaches every check'}")
             continue
@@ -13864,20 +13980,28 @@ def uncovered(script):
     return {name for name, by in COVERED_BY.items() if script and (name in script or set(by) & set(script))}
 
 
-def spread(names, platform, every=False, keep=()):
+def spread(names, platform, every=False, keep=(), changed=()):
     """{API level: its checks, in CHECKS order} for a run of [names]: on 12
     and 17 for a change with no platform tag; for one with, all of them on
-    DEPTH_SDKS and the core with the VERSIONED ones among them on the rest;
-    [every], all of them on all six. A core check whose every assertion the
-    run's other checks make (COVERED_BY) is left out where they run - but
-    one in [keep] (uncovered)."""
+    DEPTH_SDKS, the core with the VERSIONED ones among them on TWO_SDKS, and
+    the core with those whose path changes there on BETWEEN_SDKS; and those
+    KEPT_ON names for a version there. 12 also has those in [changed], whose
+    own code a change to this script changed (own_changes): a new check or a
+    changed one is run on two versions, whatever its path. [every], all of
+    them on all six. A
+    core check whose every assertion the run's other checks make
+    (COVERED_BY) is left out where they run - but one in [keep]
+    (uncovered)."""
     if every:
         plan = {sdk: list(names) for sdk in SDKS}
     elif not platform:
         plan = {sdk: list(names) for sdk in TWO_SDKS}
     else:
-        breadth = [n for n in names if n in CORE or n in VERSIONED]
-        plan = {sdk: list(names) if sdk in DEPTH_SDKS else breadth for sdk in SDKS}
+        def takes(sdk, name):
+            return (sdk in DEPTH_SDKS or name in CORE
+                    or (name in VERSIONED if sdk in TWO_SDKS else int(sdk) in VERSIONED.get(name, ()))
+                    or name in KEPT_ON.get(sdk, ()) or (sdk == SDKS[0] and name in changed))
+        plan = {sdk: [n for n in names if takes(sdk, n)] for sdk in SDKS}
     def kept(sdk, checks):
         runs = [n for n in checks if (n, sdk) not in QUARANTINE]
         return [n for n in checks if n in keep or not all(by in runs for by in COVERED_BY.get(n, (None,)))]
@@ -13926,7 +14050,10 @@ def part_of(sdk, platform, every):
         return "every check"
     if not platform:
         return "the oldest and newest"
-    return "depth: every check picked" if sdk in DEPTH_SDKS else "breadth: core and version-specific"
+    if sdk in DEPTH_SDKS:
+        return "every check picked"
+    return ("core and version-specific" if sdk in TWO_SDKS else "core and what changes there") + (
+        ", and those kept there" if sdk in KEPT_ON else "")
 
 
 def tier_of(checks, core=False):
@@ -13989,9 +14116,12 @@ NOT_ENV = {
     "FULL": "which checks a full run takes",
     "QUARANTINE": "which checks a version leaves out",
     "changed_files": "which files a branch changed",
+    "SCRIPT": "this file's own path",
     "pick": "which checks a change takes",
     "spread": "which AVDs take them",
     "uncovered": "which covered checks run in their own right",
+    "narrowed": "which checks a file's change takes, narrowed by hand",
+    "narrow_said": "what a run prints at its end of it",
     "part_of": "what an AVD's part is called",
     "tier_of": "the tier the history keeps",
     "estimate": "the order the AVDs run in",
@@ -14050,7 +14180,8 @@ def _defined(source):
                 for operand in [c.left, *c.comparators] if isinstance(operand, ast.Name)}
     out = {}
     for name, node in nodes.items():
-        used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in nodes
+        # RESETS is no name's: a line of it is its own checks' (code_keys).
+        used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id in nodes and n.id != "RESETS"
                 and not (n.id in checks and id(n) in compared)}
         for sub in ast.walk(node):
             body = getattr(sub, "body", None)
@@ -14098,6 +14229,16 @@ def _checks_in(source):
     return []
 
 
+def _resets_in(source):
+    """RESETS in a version of this script: [(the checks a line names, the
+    line)], none in one from before it."""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "RESETS" for t in node.targets):
+            return [({n.value for n in ast.walk(line.elts[0]) if isinstance(n, ast.Constant)}, ast.dump(line))
+                    for line in node.value.elts]
+    return []
+
+
 def _reach(uses, start):
     """Every name [start] reaches through [uses] ({name: the names it
     uses}), itself among them."""
@@ -14116,10 +14257,11 @@ def code_keys(source, files=None):
     of what every check runs inside: ({check: key}, ENV's key). A check's is
     the SHA-256 of all it reaches and all ENV_ROOTS reach, each name with
     its code (_defined: docstrings and comments are not code), and with the
-    files it stands for, by [files] ({name: their key}, INPUT_FILES); and of
-    the top-level statements no name holds (_unplaced), which may change any
-    check. A change of words alone changes no key; one to a helper changes
-    the key of every check that reaches it, and of no other."""
+    files it stands for, by [files] ({name: their key}, INPUT_FILES); of the
+    lines of RESETS that name it; and of the top-level statements no name
+    holds (_unplaced), which may change any check. A change of words alone
+    changes no key; one to a helper changes the key of every check that
+    reaches it, and of no other."""
     defined = _defined(source)
     uses = {name: used for name, (_, used) in defined.items()}
     files = files or {}
@@ -14127,16 +14269,20 @@ def code_keys(source, files=None):
     for root in ENV_ROOTS:
         env |= _reach(uses, root)
     unplaced = repr(_unplaced(source)).encode()
+    resets = _resets_in(source)
 
-    def key(names):
+    def key(names, check=None):
         digest = hashlib.sha256(unplaced)
+        for checks, line in resets:
+            if check in checks:
+                digest.update(f"reset {line}\n".encode())
         for name in sorted(names):
             digest.update(f"{name}\0{defined[name][0]}\n".encode())
             if name in files:
                 digest.update(f"{name}\0files {files[name]}\n".encode())
         return digest.hexdigest()[:16]
 
-    return {check: key(_reach(uses, check) | env) for check in _checks_in(source) if check in defined}, key(env)
+    return {check: key(_reach(uses, check) | env, check) for check in _checks_in(source) if check in defined}, key(env)
 
 
 def script_checks(old, new):
@@ -14156,12 +14302,32 @@ def script_checks(old, new):
     return {name for name, key in after.items() if before.get(name) != key}
 
 
+def own_changes(old, new):
+    """The checks whose own code a change of this script from [old] to [new]
+    changed, and the new ones: what they reach of their own, or a line of
+    RESETS for them - whatever it changed of what every check runs inside,
+    where script_checks can only say every check. Without it, a new check
+    in such a change ran on 16 alone (1.17.2, 1.18.3 and 1.19 each had one;
+    the review of 2026-12-29)."""
+    def own(source):
+        defined = _defined(source)
+        uses = {name: used for name, (_, used) in defined.items()}
+        env = set().union(*(_reach(uses, root) for root in ENV_ROOTS))
+        resets = _resets_in(source)
+        return {check: ([(name, defined[name][0]) for name in sorted(_reach(uses, check) - env)],
+                        [line for checks, line in resets if check in checks])
+                for check in _checks_in(source) if check in defined}
+    before = own(old)
+    return {check for check, code in own(new).items() if before.get(check) != code}
+
+
 def changed_files(base):
     """The files changed since [base]: committed on this branch since it
     left base, staged, unstaged or new; those of them whose one change is
     the version (gradle.properties); the checks a change of this script
-    reaches (script_checks); and whether a build file's SDK level changed
-    (sdk_change)."""
+    reaches (script_checks); whether a build file's SDK level changed
+    (sdk_change); and the checks whose own code this script's change changed
+    (own_changes)."""
     def git(*args):
         return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT, check=True).stdout
 
@@ -14174,19 +14340,20 @@ def changed_files(base):
     # 1.13.3).
     fork = git("merge-base", base, "HEAD").strip()
     only = "gradle.properties" in files and version_only_change(git("diff", fork, "--", "gradle.properties"))
-    script = None
+    script, own = None, set()
     if SCRIPT in files:
         try:
             old = git("show", f"{fork}:{SCRIPT}")
             with open(os.path.join(ROOT, SCRIPT)) as now:
-                script = script_checks(old, now.read())
+                new = now.read()
+            script, own = script_checks(old, new), own_changes(old, new)
         except (subprocess.CalledProcessError, SyntaxError):
-            script = None
+            script, own = None, {c.__name__ for c in CHECKS}
     # Where the app's and the recorder's levels are set; not the test-only
     # builds (shellserver/tests, shellserver/lint), which no phone runs
     # (review round 2 of 1.13.3).
     sdk = sdk_change(git("diff", fork, "--", *SDK_FILES))
-    return sorted(files), {"gradle.properties"} if only else set(), script, sdk
+    return sorted(files), {"gradle.properties"} if only else set(), script, sdk, own
 
 
 def version_only_change(diff):
@@ -15959,7 +16126,7 @@ def running_emulators():
     return found
 
 
-def run_avds(runs, parts, args, flags, tier, rank=None):
+def run_avds(runs, parts, args, flags, tier, rank=None, notes=()):
     """[runs] - [(AVD, its checks)], in the order to run them - run on AVDs
     booted from nothing (check_avds), [parts] naming each AVD's part and
     [tier] giving a list of checks its tier. What passed already on an AVD
@@ -15968,14 +16135,15 @@ def run_avds(runs, parts, args, flags, tier, rank=None):
     --no-skip; [rank] sorts what is left again, as main sorted it. Then,
     with more than AT_ONCE AVDs left, the checks whose code passed nowhere
     yet (first_stage) run first on the two that hold the most of them, and
-    a failure there ends the run. Exit status: 0 if no check failed."""
+    a failure there ends the run. [notes]: lines said with the run's last.
+    Exit status: 0 if no check failed."""
     known_avds([a for a, _ in runs])
     apk = args.apk or build_shrunk()
 
     def given(checks):
         return ["--only", ",".join(checks), "--tier", tier(checks)] + flags
 
-    done, held, table = {}, {}, ([], [])
+    done, held, table = {}, {}, ([], list(notes))
 
     def left_to_run(runs):
         # What passed already left out, an AVD left with quarantined checks
@@ -16600,13 +16768,19 @@ def main():
     which.add_argument("--core", action="store_true", help="the core checks alone, on the Android 12 and 17 AVDs")
     which.add_argument("--changed", nargs="?", const="origin/main", metavar="BASE",
                        help="the core checks and those tagged for the files changed since BASE (origin/main): "
-                            "on the Android 12 and 17 AVDs; for a platform tag, all on 12 and 16 and the core "
-                            "and version-specific ones on 13, 14, 15 and 17; for an SDK change, all on all six; "
+                            "on the Android 12 and 17 AVDs; for a platform tag, all on 16, the core and "
+                            "version-specific ones on 12 and 17, and the core and those whose path changes there "
+                            "on 13, 14 and 15; for an SDK change, all on all six; "
                             "none for files that reach neither the APK nor a check")
     which.add_argument("--files", metavar="LIST",
-                       help="as --changed, for the files listed in LIST, one a line - with no diff to read, so no SDK "
-                            "change is seen, and a change to this script takes all its checks")
+                       help="as --changed, for the files listed in LIST, one a line - with no diff of them read, so "
+                            "no SDK change is seen, and a change to this script takes all its checks (only which of "
+                            "them it changed itself is read, against origin/main)")
     which.add_argument("--full", action="store_true", help="every check, on all six AVDs: the weekly run")
+    parser.add_argument("--narrow", action="append", default=[], metavar="FILE=TAGS:REASON",
+                        help="with --changed or --files, give FILE only these of its own tags (comma-separated, or "
+                             "core), for a change smaller than they are; the reason is printed at the run's end. "
+                             "Refused for a file that reaches every check. Once a file")
     parser.add_argument("--apk", help=f"install this instead of building {SHRUNK_APK}")
     parser.add_argument("--only", help="comma-separated checks to run, e.g. succession,caller_id")
     parser.add_argument("--wipe", action="store_true",
@@ -16622,10 +16796,12 @@ def main():
     parser.add_argument("--run-dir", help=argparse.SUPPRESS)  # check_avds' folder for this AVD's run
     parser.add_argument("--tier", default="full", help=argparse.SUPPRESS)  # for the history
     args = parser.parse_args()
-    tier, only = args.tier, args.only
+    if args.narrow and not (args.changed or args.files):
+        parser.error("--narrow goes with --changed or --files")
+    tier, only, notes = args.tier, args.only, []
     flags = (["--no-retry"] if args.no_retry else []) + (["--with-quarantined"] if args.with_quarantined else [])
     if args.core or args.changed or args.files or args.full:
-        every = False
+        every, own = False, set()
         if args.core:
             names, platform, why = [c.__name__ for c in CHECKS if c.__name__ in CORE], False, ["the core checks"]
         elif args.full:
@@ -16634,12 +16810,21 @@ def main():
             if args.files:
                 with open(args.files) as listed:
                     files, version_only, script = [f.strip() for f in listed if f.strip()], set(), None
+                # Which checks are new or changed is this branch's to say.
+                own = changed_files("origin/main")[4] if SCRIPT in files else set()
             else:
-                files, version_only, script, every = changed_files(args.changed)
-            names, platform, why = pick(files, version_only, script)
+                files, version_only, script, every, own = changed_files(args.changed)
+            try:
+                narrow = narrowed(args.narrow, files)
+            except ValueError as e:
+                parser.error(str(e))
+            names, platform, why = pick(files, version_only, script, narrow)
             if every:
                 names, platform = [c.__name__ for c in CHECKS], True
                 why = ["compileSdk, targetSdk or minSdk changed: every check, on all six"] + why
+            notes = narrow_said(narrow)
+            if narrow and (every or pick(files, version_only, script)[:2] == (names, platform)):
+                notes = ["--narrow took nothing away: the rest of the change takes the same checks"]
         if not names:
             # Nothing to build, install or boot for: the APK and the checks
             # are those the last runs had.
@@ -16650,7 +16835,7 @@ def main():
         keep = uncovered(script) if args.changed else set()
         if keep:
             why.append(f"{', '.join(sorted(keep))}: run in their own right, their coverers changed")
-        plan = spread(names, platform, every, keep)
+        plan = spread(names, platform, every, keep, own)
         # For a run on --serial here: --core is the core's, as before the
         # version split (review round 1 of 1.13.3).
         tier = tier_of(names, args.core)
@@ -16673,7 +16858,8 @@ def main():
             for a, checks in runs:
                 print(f"     {a}: {parts[a]}, {len(checks)} checks")
             sys.exit(run_avds(runs, parts, args, flags, lambda checks: tier_of(checks, args.core),
-                              rank=lambda run: -estimate(SDK_OF.get(run[0]), run[1], rows)))
+                              rank=lambda run: -estimate(SDK_OF.get(run[0]), run[1], rows),
+                              notes=notes))
     elif args.avds:
         picked = only.split(",") if only else [c.__name__ for c in CHECKS]
         runs = [(a, picked) for a in args.avds.split(",")]
@@ -16698,6 +16884,8 @@ def main():
     try:
         code = check_here(args, only, tier)
     finally:
+        for note in notes:
+            print(note)
         KEEPER.stop()
     if not args.run_dir:
         print(f"logs: {os.path.relpath(RUN_DIR, ROOT)}/")

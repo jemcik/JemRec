@@ -291,7 +291,7 @@ class Picks(unittest.TestCase):
         self.assertEqual(ec.script_checks(old, new.replace("CHECKS = [a, b]", "def c():\n    return 4\n\nCHECKS = [a, b, c]")),
                          {"a", "c"})
 
-    def test_a_call_path_change_takes_its_tags_in_depth_and_breadth(self):
+    def test_a_call_path_change_takes_its_tags_on_all_six_versions(self):
         names, platform, why = ec.pick(*release("46acb30"))  # 1.13.1
         self.assertTrue(platform)
         self.assertTrue(set(ec.TAGS["call"]) | set(ec.TAGS["answer"]) <= set(names))
@@ -300,8 +300,8 @@ class Picks(unittest.TestCase):
         self.assertEqual(sorted(plan), sorted(ec.SDKS))
         for sdk in ec.DEPTH_SDKS:
             self.assertEqual(set(plan[sdk]) | (set(names) & set(ec.COVERED_BY)), set(names), sdk)
-        for sdk in ec.BREADTH_SDKS:
-            self.assertTrue(set(plan[sdk]) <= set(ec.CORE) | set(ec.VERSIONED), sdk)
+        for sdk in ec.TWO_SDKS + ec.BETWEEN_SDKS:
+            self.assertTrue(set(plan[sdk]) <= set(ec.CORE) | set(ec.VERSIONED) | set(ec.KEPT_ON.get(sdk, ())), sdk)
             self.assertTrue(set(ec.CORE) <= set(plan[sdk]), sdk)
 
     def test_a_build_file_takes_every_check(self):
@@ -1004,6 +1004,40 @@ class RunAvds(unittest.TestCase):
         for flags in (dict(full=True), dict(no_skip=True)):
             calls, _, _, _ = self.go([("a", ["ringing"])], rows, **flags)
             self.assertEqual(calls, [([("a", ["ringing"])], [])], flags)
+
+    def test_the_notes_are_said_with_the_last_lines_of_each_part(self):
+        tables = []
+
+        def check_avds(given, apk, wipe=False, idle=(), last=True, table=None):
+            tables.append(list(table[1]))
+            return 0
+        args = unittest.mock.Mock(full=True, no_skip=False, apk="app.apk", wipe=False)
+        with unittest.mock.patch.object(ec, "check_avds", check_avds), \
+                unittest.mock.patch.object(ec, "known_avds", lambda names: None):
+            ec.run_avds([("a", ["ringing"])], {"a": ""}, args, [], lambda checks: "full", notes=["narrowed: x"])
+        self.assertEqual(tables, [["narrowed: x"]])
+
+    def test_the_notes_are_said_after_a_first_part_that_failed(self):
+        # By the real check_avds' last lines, whose table the first part is
+        # given too: its own are the run's, where it ends it.
+        given = []
+
+        def check_avds(runs, apk, wipe=False, idle=(), last=True, table=None):
+            given.append((last, table and list(table[1])))
+            return 1
+        rows = [row("ringing", "PASS", apk="old"), row("unanswered", "PASS", apk="old")]
+        failed = [row("caller_id", "FAIL", avd=a, image=f"img-{a}", run="stage") for a in ("a", "b")]
+        args = unittest.mock.Mock(full=False, no_skip=False, apk="app.apk", wipe=False, with_quarantined=False)
+        with unittest.mock.patch.object(ec, "check_avds", check_avds), \
+                unittest.mock.patch.object(ec, "known_avds", lambda names: None), \
+                unittest.mock.patch.object(ec, "say_if_full_run_due", lambda: None), \
+                unittest.mock.patch.object(ec, "pass_rows", lambda: rows + (failed if given else [])), \
+                unittest.mock.patch.object(ec, "run_keys", lambda apk: ("apk1", CODES)), \
+                unittest.mock.patch.object(ec, "image_key", lambda avd: f"img-{avd}"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = ec.run_avds(self.RUNS, {a: "" for a, _ in self.RUNS}, args, [], lambda checks: "changed",
+                               notes=["narrowed: x"])
+        self.assertEqual((code, given), (1, [(False, ["narrowed: x"])]))
 
     def test_what_is_left_is_sorted_again(self):
         calls, _, _, _ = self.go([("a", ["ringing"]), ("b", ["ringing", "unanswered"])], [],
@@ -3380,13 +3414,14 @@ class EscalationRefused(unittest.TestCase):
 
 
 class Spread(unittest.TestCase):
-    """Which checks each Android version runs (option D, 2026-11-30)."""
+    """Which checks each Android version runs (option A17 + F of
+    tmp/shorter-emulator-runs/PLAN.md, 2026-12-29)."""
 
-    def test_six_versions_two_in_depth(self):
+    def test_six_versions_one_with_every_check_picked(self):
         self.assertEqual(ec.SDKS, ("31", "33", "34", "35", "36", "37"))
-        self.assertEqual(ec.DEPTH_SDKS, ("31", "36"))
+        self.assertEqual(ec.DEPTH_SDKS, ("36",))
         self.assertEqual(ec.TWO_SDKS, (min(ec.SDKS), max(ec.SDKS)))
-        self.assertEqual(set(ec.DEPTH_SDKS) | set(ec.BREADTH_SDKS), set(ec.SDKS))
+        self.assertEqual(ec.BETWEEN_SDKS, ("33", "34", "35"))
         self.assertEqual(ec.AT_ONCE, 2)  # more at once overloaded the Mac (CLAUDE.md)
 
     def test_a_change_with_no_platform_tag_runs_on_the_oldest_and_newest(self):
@@ -3394,14 +3429,84 @@ class Spread(unittest.TestCase):
         self.assertFalse(platform)
         self.assertEqual(ec.spread(names, platform), {"31": names, "37": names})
 
-    def test_a_platform_change_runs_its_checks_in_depth_and_the_core_and_versioned_in_breadth(self):
-        picked = set(ec.CORE) | {"mode_switch", "quality"}
-        names = [n for n in NAMES if n in picked]  # as pick gives them: in CHECKS order
-        plan = ec.spread(names, True)
-        for sdk in ec.DEPTH_SDKS:
-            self.assertEqual(plan[sdk], [n for n in NAMES if n in names])
-        for sdk in ec.BREADTH_SDKS:
-            self.assertEqual(plan[sdk], [n for n in NAMES if n in names and n != "quality"])
+    # mode_switch's path changes at 14, quality has one on every version.
+    PICKED = [n for n in NAMES if n in set(ec.CORE) | {"mode_switch", "quality"}]  # as pick gives them: in CHECKS order
+
+    def test_a_platform_change_runs_every_check_it_picks_on_16_alone(self):
+        plan = ec.spread(self.PICKED, True)
+        self.assertEqual(plan["36"], self.PICKED)
+        self.assertEqual([sdk for sdk, checks in plan.items() if "quality" in checks], ["36"])
+
+    def test_a_version_specific_check_runs_on_12_16_17_and_where_its_path_changes(self):
+        plan = ec.spread(self.PICKED, True)
+        self.assertEqual([sdk for sdk, checks in plan.items() if "mode_switch" in checks], ["31", "34", "36", "37"])
+
+    def test_the_core_runs_on_every_version(self):
+        for sdk, checks in ec.spread(self.PICKED, True).items():
+            self.assertTrue(set(ec.CORE) <= set(checks), sdk)
+
+    def test_every_version_specific_check_runs_at_each_level_it_names(self):
+        plan = ec.spread(NAMES, True)
+        for name, levels in ec.VERSIONED.items():
+            ran = {int(sdk) for sdk, checks in plan.items() if name in checks}
+            kept = {int(sdk) for sdk, checks in ec.KEPT_ON.items() if name in checks}
+            self.assertEqual(ran, {31, 36, 37} | set(levels) | kept, name)
+
+    def test_a_version_keeps_the_checks_that_found_a_bug_there_alone(self):
+        plan = ec.spread(NAMES, True)
+        # 0.24's and 1.16.1's on 12, and the two that restart Android's
+        # framework as 1.16.1's does; one path on every version.
+        for name in ("answer_during_voip", "framework_restart_message", "framework_restart_reads",
+                     "framework_restart_own_call"):
+            self.assertNotIn(name, ec.VERSIONED)
+            self.assertEqual([sdk for sdk, checks in plan.items() if name in checks], ["31", "36"], name)
+        # 1.13.5's on 13, where its path does not change.
+        self.assertEqual([sdk for sdk, checks in plan.items() if "decoder_pause" in checks],
+                         ["31", "33", "34", "36", "37"])
+        # Picked by the change, not added to every run.
+        for sdk, checks in ec.spread(self.PICKED, True).items():
+            self.assertTrue(set(checks) <= set(self.PICKED), sdk)
+
+    def test_a_kept_check_is_one_the_rest_of_the_rule_leaves_out_there(self):
+        # Or its line says nothing. A plan of a version's own, with no check kept.
+        with unittest.mock.patch.object(ec, "KEPT_ON", {}):
+            plan = ec.spread(NAMES, True)
+        for sdk, kept in ec.KEPT_ON.items():
+            self.assertTrue(set(kept) <= set(NAMES), sdk)
+            self.assertFalse(set(kept) & set(plan[sdk]), sdk)
+
+    def test_a_check_whose_own_code_changed_runs_on_12_and_16_whatever_its_path(self):
+        plan = ec.spread(self.PICKED, True, changed={"quality"})
+        self.assertEqual([sdk for sdk, checks in plan.items() if "quality" in checks], ["31", "36"])
+        self.assertEqual(plan["31"], [n for n in self.PICKED])
+        # On 12 and 17 with no platform tag, as every check of such a change.
+        plan = ec.spread(self.PICKED, False, changed={"quality"})
+        self.assertEqual([sdk for sdk, checks in plan.items() if "quality" in checks], ["31", "37"])
+
+    def test_main_hands_a_changed_check_on(self):
+        # What spread does with [changed] is above; that main gives it the
+        # checks whose own code changed is read here - also where the change
+        # reaches every check (script None: 1.17.2, 1.18.3 and 1.19 each had
+        # a new check in such a change), and with --files.
+        files = ["app/src/main/java/com/jemcik/jemrec/recorder/Revive.kt", ec.SCRIPT]
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as listed:
+            listed.write("\n".join(files))
+            listed.flush()
+            for args, script in ((["--changed"], {"quality"}), (["--changed"], None), (["--files", listed.name], None)):
+                runs = []
+
+                def run_avds(given, *_, **__):
+                    runs.extend(given)
+                    return 0
+                with unittest.mock.patch.object(ec, "run_avds", run_avds), \
+                        unittest.mock.patch.object(ec, "history_rows", lambda: []), \
+                        unittest.mock.patch.object(ec, "changed_files", lambda base: (
+                            files, set(), script, False, {"quality"})), \
+                        unittest.mock.patch.object(sys, "argv", ["emulator_checks.py", *args]), \
+                        contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO())), self.assertRaises(SystemExit):
+                    ec.main()
+                self.assertEqual(sorted(a for a, checks in runs if "quality" in checks),
+                                 ["jemrec-api31-0.14", "jemrec-api36"], (args, script))
 
     def test_an_sdk_change_or_the_weekly_run_takes_every_check_on_all_six(self):
         plan = ec.spread(NAMES, True, every=True)
@@ -3409,13 +3514,14 @@ class Spread(unittest.TestCase):
         for checks in plan.values():
             self.assertEqual(set(checks), ec.FULL)
 
-    def test_a_build_file_takes_every_check_in_depth(self):
+    def test_a_build_file_takes_every_check_on_16(self):
         plan = ec.spread(NAMES, True)
-        for sdk in ec.DEPTH_SDKS:
-            self.assertEqual(set(plan[sdk]), ec.FULL)
-        for sdk in ec.BREADTH_SDKS:
-            self.assertEqual(set(plan[sdk]), (set(ec.CORE) | set(ec.VERSIONED)) & ec.FULL | set(ec.CORE) - {
-                n for n, by in ec.COVERED_BY.items() if set(by) <= set(plan[sdk])})
+        self.assertEqual(set(plan["36"]), ec.FULL)
+        for sdk in ec.TWO_SDKS + ec.BETWEEN_SDKS:
+            more = set(ec.VERSIONED) if sdk in ec.TWO_SDKS else {n for n, at in ec.VERSIONED.items() if int(sdk) in at}
+            more |= set(ec.KEPT_ON.get(sdk, ()))
+            self.assertEqual(set(plan[sdk]), more & ec.FULL | set(ec.CORE) - {
+                n for n, by in ec.COVERED_BY.items() if set(by) <= set(plan[sdk])}, sdk)
 
     def test_a_core_check_is_left_out_only_where_all_its_coverers_run(self):
         self.assertEqual(ec.spread(["answering", "reinstall"], False)["31"], ["reinstall"])
@@ -3505,8 +3611,7 @@ class ChangedFiles(unittest.TestCase):
             saved_env = dict(os.environ)
             os.environ.update(self.ENV)
             try:
-                files, version_only, script, sdk = ec.changed_files("main")
-                self.assertEqual((files, version_only, script, sdk), (["README.md"], set(), None, False))
+                self.assertEqual(ec.changed_files("main"), (["README.md"], set(), None, False, set()))
                 # A test-only build's level is no phone's.
                 os.makedirs(os.path.join(self.repo, "shellserver", "tests"))
                 self.write("shellserver/tests/build.gradle.kts", "java {\n    minSdk = 99\n}\n")
@@ -3519,6 +3624,31 @@ class ChangedFiles(unittest.TestCase):
                 os.environ.update(saved_env)
         finally:
             ec.ROOT = saved
+            shutil.rmtree(self.repo, ignore_errors=True)
+
+    def test_a_checks_own_change_is_read_beside_one_that_reaches_every_check(self):
+        self.repo = tempfile.mkdtemp(prefix="jemrec-changed-")
+        made = Resets.MADE
+        try:
+            self.git("init", "-q", "-b", "main")
+            os.makedirs(os.path.join(self.repo, os.path.dirname(ec.SCRIPT)))
+            self.write(ec.SCRIPT, made)
+            self.git("add", ".")
+            self.git("commit", "-q", "-m", "base")
+            self.git("checkout", "-q", "-b", "feature")
+            with unittest.mock.patch.object(ec, "ROOT", self.repo), unittest.mock.patch.dict(os.environ, self.ENV):
+                def read():
+                    _, _, script, _, own = ec.changed_files("main")
+                    return script, own
+                own_alone = made.replace("return 2", "return 3")
+                self.write(ec.SCRIPT, own_alone)
+                self.assertEqual(read(), ({"b"}, {"b"}))
+                self.write(ec.SCRIPT, own_alone.replace("print(line)", "print(line, 1)"))
+                self.assertEqual(read(), (None, {"b"}))
+                # One that does not parse: every check, and each as its own.
+                self.write(ec.SCRIPT, "def (")
+                self.assertEqual(read(), (None, set(NAMES)))
+        finally:
             shutil.rmtree(self.repo, ignore_errors=True)
 
 
@@ -3623,7 +3753,250 @@ class Versioned(unittest.TestCase):
     def test_levels_are_ones_we_support(self):
         for name, levels in ec.VERSIONED.items():
             self.assertIn(name, NAMES)
-            self.assertTrue(levels and all(32 <= level <= 37 for level in levels), name)
+            # An AVD's each: spread runs a check at the levels it names, and
+            # one between two AVDs (32) would run it nowhere for it.
+            self.assertTrue(levels and all(str(level) in ec.SDKS[1:] for level in levels), name)
+
+
+class Resets(unittest.TestCase):
+    """RESETS, what set_up puts back for the checks that change it: a line
+    reaches its own checks' keys alone, and names every check that changes
+    what it puts back."""
+
+    MADE = ("PKG = 'x'\n\n"
+            "RESETS = (\n    (('a',), 'pref', ('one', None)),\n    (('a', 'b'), 'sh', f'two {PKG}'),\n)\n\n"
+            "def put_back_left():\n    for line in RESETS:\n        print(line)\n\n"
+            "def set_up():\n    put_back_left()\n\n"
+            "def a():\n    return 1\n\ndef b():\n    return 2\n\ndef c():\n    return set_up()\n\n"
+            "CHECKS = [a, b, c]\n")
+
+    def test_a_line_added_or_changed_or_dropped_takes_its_checks_alone(self):
+        for old, new, checks in ((")\n\ndef put", "    (('b',), 'su', 'three'),\n)\n\ndef put", {"b"}),
+                                 ("'one', None", "'one', 1", {"a"}), ("two", "2", {"a", "b"}),
+                                 ("    (('a',), 'pref', ('one', None)),\n", "", {"a"})):
+            self.assertEqual(self.MADE.count(old), 1, old)
+            self.assertEqual(ec.script_checks(self.MADE, self.MADE.replace(old, new)), checks, new)
+
+    def test_how_they_are_put_back_takes_every_check(self):
+        new = self.MADE.replace("print(line)", "print(line, line)")
+        self.assertIsNone(ec.script_checks(self.MADE, new))
+        self.assertEqual(ec.own_changes(self.MADE, new), set())
+
+    def test_a_checks_own_change_is_known_beside_one_that_reaches_every_check(self):
+        new = self.MADE.replace("print(line)", "print(line, line)").replace("return 2", "return 3")
+        self.assertIsNone(ec.script_checks(self.MADE, new))
+        self.assertEqual(ec.own_changes(self.MADE, new), {"b"})
+        # A new one, a line of its resets, and a helper of its own.
+        new = new.replace("CHECKS = [a, b, c]", "def d():\n    return 4\n\nCHECKS = [a, b, c, d]")
+        self.assertEqual(ec.own_changes(self.MADE, new.replace("'one', None", "'one', 1")), {"a", "b", "d"})
+        helped = self.MADE.replace("def a():\n    return 1", "def helper():\n    return 5\n\ndef a():\n    return helper()")
+        self.assertEqual(ec.own_changes(helped, helped.replace("return 5", "return 6").replace("(line)", "(line, 1)")), {"a"})
+
+    def test_a_past_release_with_a_new_check_and_a_change_to_them_all(self):
+        # 1.17.2: a new check ran on 16 alone under the rule as first written.
+        def script(sha):
+            return subprocess.run(["git", "show", f"{sha}:{ec.SCRIPT}"], capture_output=True, text=True, cwd=ROOT)
+        old, new = script("11cdce4d~1"), script("11cdce4d")
+        if old.returncode or new.returncode:
+            self.skipTest("no history here (a shallow clone)")
+        self.assertIsNone(ec.script_checks(old.stdout, new.stdout))
+        own = ec.own_changes(old.stdout, new.stdout)
+        self.assertIn("unlocking_start", own)
+        self.assertLess(len(own), 20)
+
+    def test_the_table_first_made_takes_every_check(self):
+        before = self.MADE.replace("RESETS", "ONCE")
+        self.assertIsNone(ec.script_checks(before, self.MADE))
+
+    def source(self):
+        with open(os.path.join(ROOT, ec.SCRIPT)) as f:
+            return f.read()
+
+    def test_a_reset_for_one_check_picks_it_and_the_core_alone(self):
+        source, line = self.source(), '    (("mono_capture",), "pref", ("phone_calls_mono", None)),\n'
+        self.assertEqual(source.count(line), 1)
+        script = ec.script_checks(source, source.replace(line, line + '    (("both_ears",), "pref", ("new_one", None)),\n'))
+        self.assertEqual(script, {"both_ears"})
+        names, platform, _ = ec.pick([ec.SCRIPT], (), script)
+        self.assertEqual((set(names), platform), (set(ec.CORE) | {"both_ears"}, False))
+
+    def test_a_line_holds_words_alone_and_names_checks(self):
+        # Code in it would be no part of any key, but PKG's, which every
+        # check's has.
+        table = next(n.value for n in ast.parse(self.source()).body if isinstance(n, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "RESETS" for t in n.targets))
+        self.assertEqual({n.id for n in ast.walk(table) if isinstance(n, ast.Name)}, {"PKG"})
+        self.assertFalse([ast.unparse(n) for n in ast.walk(table) if isinstance(n, (ast.Call, ast.Lambda))])
+        for checks, how, _, *since in ec.RESETS:
+            self.assertTrue(checks and set(checks) <= set(NAMES), checks)
+            self.assertIn(how, ("pref", "diag", "sh", "su"))
+            self.assertTrue(all(str(level) in ec.SDKS for level in since), since)
+
+    # What the checks that change a thing say: a preference's name, or this
+    # of a command.
+    SAID = {"RUN_ANY_IN_BACKGROUND": "RUN_ANY_IN_BACKGROUND", "set-standby-bucket": "set-standby-bucket",
+            "dumpsys battery": "dumpsys battery", "deviceidle": "deviceidle",
+            "USE_FULL_SCREEN_INTENT": "USE_FULL_SCREEN_INTENT", "SYSTEM_ALERT_WINDOW": "SYSTEM_ALERT_WINDOW",
+            "jemrec-fill": "jemrec-fill"}
+
+    def test_a_line_names_every_check_that_changes_what_it_puts_back(self):
+        source = self.source()
+        uses = {name: used for name, (_, used) in ec._defined(source).items()}
+        said = {}
+        for node in ast.parse(source).body:
+            # A table's names too: settings_file's are in MOVED_SETTINGS (the
+            # review of 2026-12-29, which found it missing from three lines).
+            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                name, doc = node.targets[0].id, None
+            elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                name, doc = node.name, ast.get_docstring(node, clean=False)
+            else:
+                continue
+            if name in ("set_up", "put_back_left", "start_without_wifi_off_in_file", "RESETS"):
+                continue
+            said[name] = [n.value for n in ast.walk(node) if isinstance(n, ast.Constant)
+                          and isinstance(n.value, str) and n.value != doc]
+            said[name] += [f"{n.arg}=" for n in ast.walk(node) if isinstance(n, ast.keyword) and n.arg]
+        for checks, how, what, *_ in ec.RESETS:
+            if how == "pref":
+                says = lambda text: text in (what[0], f"{what[0]}=")
+            else:
+                command = " ".join(what) if how == "diag" else what
+                key = "hidesettings" if how == "diag" else next(k for k in self.SAID if k in command)
+                says = lambda text: key in text
+            changing = {name for name, texts in said.items() if any(says(t) for t in texts)}
+            self.assertEqual(sorted(checks), sorted(n for n in NAMES if ec._reach(uses, n) & changing), what)
+
+    def test_set_up_puts_them_back_in_order_and_the_new_ones_from_their_level(self):
+        for sdk, full_screen in ((33, False), (34, True)):
+            told = []
+
+            def sh(command):
+                told.append(command)
+                return str(sdk)
+            with unittest.mock.patch.object(ec, "sh", sh), \
+                    unittest.mock.patch.object(ec, "su", lambda command: told.append(f"su {command}")), \
+                    unittest.mock.patch.object(ec, "diag", lambda *words: told.append(f"diag {' '.join(words)}")), \
+                    unittest.mock.patch.object(ec, "set_prefs", lambda **p: told.append(p)):
+                ec.put_back_left()
+            told = [t for t in told if t != "getprop ro.build.version.sdk"]
+            want = [{what[0]: what[1]} if how == "pref" else f"diag {' '.join(what)}" if how == "diag"
+                    else f"su {what}" if how == "su" else what
+                    for _, how, what, *since in ec.RESETS if not since or since[0] <= sdk]
+            self.assertEqual(told, want)
+            self.assertEqual(any("USE_FULL_SCREEN_INTENT" in str(t) for t in told), full_screen)
+
+    def test_set_up_puts_them_back_before_the_recorder_starts(self):
+        # At its own level, not under an if or in a loop, and before the
+        # Wi-Fi's Allow and the recorder's start, which read some of them.
+        calls = [n.value.func.id for n in ast.parse(inspect.getsource(ec.set_up)).body[0].body
+                 if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)]
+        self.assertEqual(calls.count("put_back_left"), 1)
+        self.assertEqual(calls[-3:], ["put_back_left", "allow_wifi", "start_recorder"])
+
+
+class Narrow(unittest.TestCase):
+    """--narrow: a file's tags made fewer by hand for one run, said why."""
+
+    DAEMON = "app/src/main/java/com/jemcik/jemrec/capture/CaptureDaemon.kt"
+    SETTINGS = "app/src/main/java/com/jemcik/jemrec/ui/SettingsScreen.kt"
+
+    def test_it_takes_tags_away(self):
+        whole, _, _ = ec.pick([self.DAEMON])
+        narrow = ec.narrowed([f"{self.DAEMON}=core:a parameter renamed"], [self.DAEMON])
+        names, platform, why = ec.pick([self.DAEMON], narrow=narrow)
+        self.assertEqual(set(names), set(ec.CORE))
+        self.assertFalse(platform)
+        self.assertLess(len(names), len(whole))
+        self.assertTrue(why[0].startswith(f"{self.DAEMON}: core, narrowed from ") and
+                        why[0].endswith(": a parameter renamed"), why)
+
+    def test_one_of_its_tags_kept(self):
+        kept = ec.tags_of(self.DAEMON)[0]
+        names, platform, _ = ec.pick([self.DAEMON], narrow=ec.narrowed([f"{self.DAEMON}={kept}:why"], [self.DAEMON]))
+        self.assertEqual(set(names), set(ec.CORE) | set(ec.TAGS[kept]))
+        self.assertEqual(platform, kept in ec.PLATFORM_TAGS)
+
+    def test_another_files_tags_stand(self):
+        files = [self.DAEMON, self.SETTINGS]
+        names, _, _ = ec.pick(files, narrow=ec.narrowed([f"{self.DAEMON}=core:why"], files))
+        self.assertEqual(names, ec.pick([self.SETTINGS])[0])
+
+    def test_what_it_refuses(self):
+        files = [self.DAEMON, "app/build.gradle.kts", "app/src/main/AndroidManifest.xml", ec.SCRIPT, "README.md",
+                 "somewhere/new.thing", "gradle.properties"]
+        for asked, said in ((f"{self.DAEMON}=core", "FILE=tags:reason"), (f"{self.DAEMON}=core: ", "FILE=tags:reason"),
+                            (f"{self.DAEMON}=:why", "FILE=tags:reason"), (self.DAEMON, "FILE=tags:reason"),
+                            (f"{self.SETTINGS}=core:why", "not in this change"),
+                            ("app/build.gradle.kts=core:why", "it reaches every check"),
+                            ("gradle.properties=core:why", "it reaches every check"),
+                            ("app/src/main/AndroidManifest.xml=core:why", "it reaches every check"),
+                            (f"{ec.SCRIPT}=core:why", "it reaches every check"),
+                            ("README.md=core:why", "it takes no check"),
+                            ("somewhere/new.thing=core:why", "no pattern maps it"),
+                            (f"{self.DAEMON}=nosuch:why", "nosuch is no tag of its own"),
+                            (f"{self.DAEMON}=core,language:why", "language is no tag of its own")):
+            with self.assertRaises(ValueError, msg=asked) as refused:
+                ec.narrowed([asked], files)
+            self.assertIn(said, str(refused.exception))
+        with self.assertRaisesRegex(ValueError, "given twice"):
+            ec.narrowed([f"{self.DAEMON}=core:a", f"{self.DAEMON}=core:b"], files)
+
+    def main(self, *args, files=None, sdk=False):
+        """main with [args] and what it would run: (the run's checks by AVD,
+        the lines for its end), or what it said as it refused."""
+        given, out, err = [], io.TextIOWrapper(io.BytesIO()), io.StringIO()
+
+        def run_avds(runs, *_, notes=(), **__):
+            given.append(({a: checks for a, checks in runs}, list(notes)))
+            return 0
+        with unittest.mock.patch.object(ec, "run_avds", run_avds), \
+                unittest.mock.patch.object(ec, "history_rows", lambda: []), \
+                unittest.mock.patch.object(ec, "changed_files", lambda base: (files, set(), None, sdk, set())), \
+                unittest.mock.patch.object(sys, "argv", ["emulator_checks.py", *args]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            ec.main()
+        return given[0] if given else err.getvalue()
+
+    def test_the_run_is_narrowed_and_says_why_at_its_end(self):
+        runs, notes = self.main("--changed", "--narrow", f"{self.DAEMON}=core:a parameter renamed: no more",
+                                files=[self.DAEMON])
+        self.assertEqual(sorted(runs), ["jemrec-api31-0.14", "jemrec-api37.2"])
+        self.assertEqual(notes, [f"narrowed: {self.DAEMON} to core (its own: {', '.join(ec.tags_of(self.DAEMON))}): "
+                                 "a parameter renamed: no more"])
+
+    def test_a_narrowing_that_took_nothing_away_is_not_said_as_one(self):
+        said = ["--narrow took nothing away: the rest of the change takes the same checks"]
+        asked = ("--changed", "--narrow", f"{self.DAEMON}=core:why")
+        runs, notes = self.main(*asked, files=[self.DAEMON, "app/build.gradle.kts"])
+        self.assertEqual((set(runs["jemrec-api36"]), notes), (ec.FULL, said))
+        runs, notes = self.main(*asked, files=[self.DAEMON], sdk=True)
+        self.assertEqual((len(runs), notes), (6, said))
+
+    def test_an_emulator_already_up_says_it_too_also_where_the_run_failed(self):
+        for fails in (False, True):
+            def check_here(*_):
+                if fails:
+                    raise RuntimeError("set-up failed twice")
+                return 0
+            out = io.TextIOWrapper(io.BytesIO())
+            with tempfile.TemporaryDirectory() as folder, \
+                    unittest.mock.patch.multiple(
+                        ec, check_here=check_here, follow_left_open=lambda: None, only_an_emulator=lambda: None,
+                        avd_name=lambda: "", note_avd=lambda: None, run_folder=lambda name: folder,
+                        LogKeeper=unittest.mock.Mock(), say_if_full_run_due=lambda: None, KEEPER=None, RUN_DIR=None,
+                        serial=None, home_serial=None,
+                        changed_files=lambda base: ([self.DAEMON], set(), None, False, set())), \
+                    unittest.mock.patch.object(sys, "argv", ["emulator_checks.py", "--serial", "emulator-5554", "--changed",
+                                                            "--narrow", f"{self.DAEMON}=core:said here"]), \
+                    contextlib.redirect_stdout(out), self.assertRaises(RuntimeError if fails else SystemExit):
+                ec.main()
+            out.seek(0)
+            self.assertEqual(out.read().count("): said here\n"), 1, fails)
+
+    def test_main_refuses_it_before_anything_runs(self):
+        self.assertIn("not in this change", self.main("--changed", "--narrow", f"{self.DAEMON}=core:why", files=[]))
+        self.assertIn("goes with --changed or --files", self.main("--core", "--narrow", f"{self.DAEMON}=core:why"))
 
 
 if __name__ == "__main__":
