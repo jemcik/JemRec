@@ -668,13 +668,24 @@ seldom exactly the quality you chose. At Smallest and Standard it is lower, as
 quiet stretches take less: a phone call recorded at Standard, 32 kbps, came to
 23 in our test. At High and Highest it is about the number you chose.
 
+**All calls with one person.** Under who the call was with, the details have
+**All calls with** and their name. A tap leaves only their calls in the list
+you came from: their recordings, or on the **Calls** tab every call with them,
+recorded or not. It turns the chips and the search off first, so it is all of
+them; use both after it to look among theirs. Back or **Show all** brings
+everyone back. It is there when the list has another call with them, and
+someone else's too. Their phone and messenger calls are found together by the
+name, and calls from before you saved the contact by the number. Two contacts
+with exactly the same name are shown together.
+
 **Finding a recording.** The chips above the list narrow it: favourites, the
 phone or a messenger, kept, messages. The magnifier opens a search by name,
-number or time. Chips of one kind add up - WhatsApp and Telegram - and
-different kinds narrow: and favourites. A chip only appears where it would
-narrow the list, and one that is on stays, so you can turn it off. While
-anything narrows the list, a line under the chips says what, and how many of
-how many are shown; **Show all** brings everything back.
+number or time; a number is found with spaces or without, from five digits on,
+and a whole number with the country's code or without it. Chips of one kind add
+up - WhatsApp and Telegram - and different kinds narrow: and favourites. A chip
+only appears where it would narrow the list, and one that is on stays, so you
+can turn it off. While anything narrows the list, a line under the chips says
+what, and how many of how many are shown; **Show all** brings everything back.
 
 To delete, tap a contact's photo or long-press a row to start selecting, tick
 what you want, and use the bin in the toolbar. It asks first and tells you how
@@ -755,7 +766,8 @@ calls.
 
 Its chips work as the Recordings tab's, with **Not recorded** for the calls
 that connected and were not recorded; its search finds a name or a number. When
-nothing matches, it says so.
+nothing matches, it says so. The ⓘ of a recording played here has **All calls
+with** that person too, with the calls that were not recorded among them.
 
 It needs permission to read the call log, the same optional permission that
 puts names on recordings; the tab asks for it if you have not given it.

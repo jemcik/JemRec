@@ -287,9 +287,15 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
     // out of a screen reached from Settings, then out of Settings, then out of
     // the app. Selection has to come first - Back is how Android users leave a
     // selection, and dropping them to the home screen instead would lose the
-    // picking they had just done.
-    BackHandler(enabled = selecting || offHome) {
-        if (selecting) vm.clearSelection() else vm.back()
+    // picking they had just done. And from one person's calls to all of them:
+    // "All calls with ..." is a step in, where a chip is only a switch.
+    val oneOnly = ready && !offHome && state.person != null
+    BackHandler(enabled = selecting || offHome || oneOnly) {
+        when {
+            selecting -> vm.clearSelection()
+            offHome -> vm.back()
+            else -> vm.showEveryone()
+        }
     }
 
     val snackbars = remember { SnackbarHostState() }

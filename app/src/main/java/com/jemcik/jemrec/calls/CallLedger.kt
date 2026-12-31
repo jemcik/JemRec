@@ -158,7 +158,7 @@ internal object CallLedger {
         val parts = entry.split(':')
         val start = parts.getOrNull(1)?.toLongOrNull() ?: return null
         val seconds = parts.getOrNull(3)?.toIntOrNull() ?: return start
-        return start + maxOf(seconds * 1000L + CallMatch.SPAN_SLACK_MS, CallMatch.AFTER_MS)
+        return start + maxOf(seconds * 1000L, CallMatch.AFTER_MS)
     }
 
     /** A call the daemon recorded, saved or not; [callAt] and [place] (see

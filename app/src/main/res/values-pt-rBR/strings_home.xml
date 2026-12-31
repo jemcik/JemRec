@@ -222,6 +222,7 @@
     <string name="share_converting">Convertendo para .m4a…</string>
 
     <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_all_calls">Todas as chamadas com %1$s</string>
     <string name="details_length">Duração</string>
     <string name="details_size">Tamanho</string>
     <string name="details_sound">Áudio</string>

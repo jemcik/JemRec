@@ -108,6 +108,8 @@ fun CallsScreen(
     // Keyed on the list's state, which is a throwaway one until the list is
     // read (MainScreen, HomeScreen's nearEnd).
     val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    // "All calls with ...", asked from a row's player.
+    RowBroughtIntoView(state.reveal, listState, placeOf = { name -> playerRow[name]?.let { placeInCalls(it, days) } }, onDone = vm::onRevealed)
 
     // No selection here: a recorded call's row is its Recordings row in
     // every other way, Keep and Share included (see LocalRowsSelectable).
@@ -179,6 +181,20 @@ fun CallsScreen(
             }
         }
     }
+}
+
+/** Where the row keyed [key] is in the Calls tab's list - or, the first of its
+ *  day, its day's heading, so both show: the header, then each day's heading
+ *  and rows. */
+private fun placeInCalls(key: String, days: List<Pair<Day, List<KeyedCall>>>): Place? {
+    var at = 1
+    var target: Int? = null
+    for ((_, rows) in days) {
+        val row = rows.indexOfFirst { it.key == key }
+        if (row >= 0) target = if (row == 0) at else at + 1 + row
+        at += 1 + rows.size
+    }
+    return target?.let { Place(key, it, at, header = 0) }
 }
 
 /**

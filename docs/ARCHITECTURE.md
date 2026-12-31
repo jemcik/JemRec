@@ -5807,6 +5807,33 @@ from Recently deleted between them was in neither, and its call read
 
 The same holds for the calls that share a file or have none to keep:
 
+- **A call soon after another's recording** - calling straight back, or a
+  waiting call picked up once the first is over - is not in the first one's
+  file. The recorder never closes a file with a call up, so a call in one was
+  up while it ran: it began by the file's end, and its talk fits before that
+  end; or, in a file cut short under it, it was answered before the end, by
+  the time its row was written less its talk (`CallMatch.upWhileItRan`, for
+  the tab and the missed-call check alike). Until 1.30 any call begun by five
+  seconds past the end counted as in the file: a call back 0.8 s after the
+  file's end read **Recorded** and played the call before until its own
+  recording was saved, and one that was not recorded at all read so for good
+  and was never told of (the Android 16 emulator, 2026-12-30: `quick_redial`;
+  `QuickRedialTest`). A call with a file of its own - on the recorder, in
+  Recently deleted or, for its week, in the ledger - was not in the file of
+  the call before, and one with a part of its own, saved by a recorder started
+  again mid-call, is in no other call's part: it reads by its own
+  (`CallMatch.ownCalls`). Left out by the rules, or its recording deleted, it
+  read **Recorded** with the first one's before 1.30, and does so again past
+  that week where it was answered while the first was up. A short waiting call
+  can fit before the end by its talk alone though its row says it was answered
+  after it. The row may have been written again since, so with no file of its
+  own it reads as in the first one's, and is not told of, a known limit: it
+  takes a waiting call picked up as the first ends, over within five seconds
+  of it by its talk, and a recorder lost. Another: a file's end is its start
+  and the length of its sound, too early where the capture left some out - the
+  whole ringing on the Pixel of issue #40. With call tracking on each call has
+  a recording of its own; with it off, a call waiting answered there in the
+  file's last stretch reads **Not recorded**, and is told of.
 - **Call waiting.** One file holds both calls. The list's entry for a file
   on the recorder has no length, so until 1.16.1 the call the file did not
   start with read **Not recorded** until the save. Now the open file holds
@@ -5872,7 +5899,19 @@ a trap. One that is on stays, so it can be turned off. Whether a chip is
 drawn and what it leaves are one rule in the code, so a chip offered never
 leaves something other than it promised.
 
-A narrowed list says so. A line under the chips names what narrows it - each
+A number is found however it is typed (1.30). What is typed is looked for as it
+stands, and where it is nothing but a number's own characters with five digits
+or more, by its digits too, less the zeros it begins with: *050 123 45 67* and
+*00380 50 123* find +380501234567. A row's number of seven digits or more is
+found too when it ends what is typed: *+380501234567* for a call that has
+0501234567. Until then only what stood in the row was found, so a number typed
+with its spaces, or as it is dialled at home where the country's code does not
+end in that zero (07700 900461 for +447700900461), found nothing. Fewer digits,
+or a time - 16:02 - are no number: read as one, 1602 would be in many. Not
+found: Russia's 8 for +7, a digit that is no zero.
+
+A narrowed list says so. A line under the chips names what narrows it - whose
+calls they are ([below](#all-calls-with-one-person)), each
 lit chip, what is typed - with how many of how many are shown, and *Show all*
 turns every chip off and folds the search away - over a list with nothing
 in it, on either tab, there is nothing to narrow and no line; and a chip
@@ -6519,11 +6558,64 @@ Ever-Call-Recorder an item in a row's menu, each to a dialog (their source, read
   meanwhile, as Share's does, and playing goes on under it. In another language
   it closes: the size and the name an app's call goes by were said in the old
   one. It opens whole: Material stops a sheet at half the screen to keep its top
-  actions near, and this one has none.
+  actions near, and the one there is here, [All calls with ...](#all-calls-with-one-person),
+  is at the top either way.
 
 Checked by the emulator check `recording_details`: the length against Android's
 media index, the rest against the file itself, from both tabs, and with the file
 spoilt under the open player.
+
+### All calls with one person
+
+*All calls with Olivia Bennett*, under who the call was with, narrows the list
+the details were opened from to that person's calls (1.30, asked for in
+discussion #194 as grouping by contact). On the Calls tab the calls with no
+recording are among them.
+
+- **A list narrowed, not a list grouped.** The way from one call to all with
+  that person is what CallVault was asked for too, and left to its search (its
+  issue 87); Samsung's phone app opens a person's history from a call, and
+  AOSP's call log groups only calls that follow each other
+  (`CallLogGroupBuilder`; all read 2026-12-30). Here it is the narrowing the
+  chips and the search already are, with their line and their *Show all*, and no
+  second list to keep in step.
+- **All means all**: the chips and the search are turned off by it. Used after
+  it, they look among that person's.
+- **Back undoes it**, after a selection and before leaving the app, and lets go
+  of whatever else narrows the list with it, as *Show all* does. A list
+  narrowed by chips alone is left to *Show all*, as before.
+- **Offered where it would change the list**, by the chips' own rule: there is
+  another row of theirs, and one of someone else's. A hidden number and
+  *Viber call* are nobody, and have no such line.
+- **Who is the same person** (`OnePerson`): one name, or one number, and what
+  those lead to. A row does not say which contact it is with. A phone call's
+  name comes from its number, a messenger's from its notification with no number
+  at all, so the name is what joins the two; the number joins the calls from
+  before the contact was saved or renamed. Every name one of their numbers has
+  and every number one of their names has count, so the list is the same from
+  whichever of their calls it is asked.
+- **Names** are compared as a file's name keeps them, since an old recording
+  has no other: *A/B Plumbing* is *A B Plumbing* there. Letter case aside, and
+  an accent written as one character or two.
+- **Numbers** are compared with their countries, by Android's own library and
+  the SIM's country (`PhoneNumbers.sameWithCountry`), not by their last seven
+  digits as a call is matched to its row in the log: by those 0501234567 is both
+  +380501234567 and +380671234567, and it made two people one (tried
+  2026-12-30). The log's match has the call's time to go by too; this has
+  nothing else.
+- **What it gets wrong, and is left so.** Two contacts with exactly the same
+  name are one list, as their rows look the same. A contact renamed since has
+  their old messenger recordings under the old name, unless a recording with the
+  number has it too.
+- The row it was asked from is brought into view in the shorter list, with its
+  player, by the same code as a notification's Play (`RowBroughtIntoView`).
+  Whose calls they are is kept with the chips when the phone is turned or
+  JemRec's process ends (`SavedPlace`).
+
+Two thousand rows take about 2 ms on the Mac's JVM (2026-12-30), less than the
+search over the same rows. `OnePersonTest` holds the rule, `AllCallsWithTest`
+the screens, and the emulator check `all_calls_with` both over an emulator's own
+call log, in the shrunk build.
 
 ## Three looks
 
@@ -8513,11 +8605,20 @@ written down as on before the recorder is asked and struck out after its answer,
 so an app killed in between loses no switch. At worst Developer options that were
 on stay on until the next Off, and with *Hide Developer options* a Wireless
 debugging of the user's with them; ones that were off come on with the next On.
-With no answer in five seconds, from an older recorder or
-none, they still count as on: Developer options back for nothing cost less than
-gone for good. Not so for an Off over an Off whose record is there without
-them: that one found them off, and may have sent the recorder away. An On
-tapped while the recorder is asked stops the off before it takes the recorder.
+With no answer in five seconds, from an older recorder or none, they still
+count as on: Developer options back for nothing cost less than gone for good.
+Not so where they were off when last known: an Off over an Off whose record is
+there without them, as that one found them off and may have sent the recorder
+away; or an On that could not start the recorder, away from Wi-Fi, and an Off
+after it, by what the recorder said at the Off before. That word is kept apart
+from the record, which the On clears, and a new pairing drops it, as a pairing
+needs them on (1.30; 1.29.4 took them for on there, and the next On switched
+them on). Then they
+are switched off all the same, as the user may have switched them on since and
+the bank would not open, and On leaves them off. An On tapped while the
+recorder is asked stops the off before it takes the recorder; one tapped while
+it is asked to go, which gives no answer in two seconds, stops the app from
+writing debugging off itself (1.30).
 An off made by 1.29.3 or
 older keeps what it wrote down, so they can come on once more after the update.
 
@@ -8580,7 +8681,10 @@ JemRec was off - and whoever switched it off for a bank's app and forgot was
 told by nothing but the header, the tile and the Calls tab. An hour is a guess
 at how long that takes, not a measurement. It is said once per off: an On ends
 the hour or takes the notification down, an Off saved over an Off does not
-begin it again, and *Remind me*, on the same screen, switches it off. That is
+begin it again, and *Remind me*, on the same screen, switches it off. An On and
+an Off as the hour ends leave its job running, and WorkManager does not stop one
+that has begun: it looks whether the hour is still its own, and says nothing of
+the off a moment old (1.30). *Remind me* is
 read as the hour ends, so switched on again before then, the reminder still
 comes. Someone already off when 1.21 is installed hears nothing until their
 next off: some leave it off on purpose.

@@ -1,0 +1,7 @@
+1.30: semua panggilan dengan satu orang.
+
+Ketuk ⓘ di pemutar, lalu “Semua panggilan dengan …”: daftar hanya menampilkan panggilan dengannya. Di tab “Panggilan”, panggilan yang tidak direkam juga muncul. Tombol Kembali atau “Tampilkan semua” mengembalikan daftar lengkap.
+
+Pencarian kini menemukan nomor telepon bagaimanapun Anda mengetiknya: dengan atau tanpa spasi, dengan atau tanpa kode negara.
+
+Panggilan tepat setelah panggilan lain tidak lagi menampilkan rekaman panggilan sebelumnya.

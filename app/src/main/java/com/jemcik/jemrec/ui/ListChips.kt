@@ -52,11 +52,13 @@ internal fun chipName(chip: ListChip): String = when (chip.kind) {
 
 /**
  * What narrows a list now, in words, for the line that says so
- * (NarrowingLine): each lit chip's name, in the row's order, then what is
+ * (NarrowingLine): whose calls they are, as the row they were asked from says
+ * it, each lit chip's name, in the row's order, then what is
  * typed into search, in quotes. Empty when nothing narrows: search open with
  * nothing typed leaves every row.
  */
-internal fun narrowedBy(on: Set<ListChip>, query: String): List<String> = buildList {
+internal fun narrowedBy(on: Set<ListChip>, query: String, person: Person? = null): List<String> = buildList {
+    person?.let { add(it.caller) }
     ChipKind.entries.filter { it != ChipKind.SEARCH }.forEach { kind ->
         on.filter { it.kind == kind }.forEach { add(chipName(it)) }
     }
@@ -170,6 +172,10 @@ data class RecordingsNarrowing(
      *  used now and then, not every visit, so it does not sit taking height
      *  until the search chip asks for it. */
     val searchOpen: Boolean = false,
+    /** Only calls with one person ("All calls with ..." in Details). No chip:
+     *  the line under them names the person, and its Show all, or Back, lets
+     *  them go. */
+    val person: Person? = null,
 )
 
 internal fun RecordingsNarrowing.chipsOn(): Set<ListChip> = buildSet {
@@ -197,8 +203,9 @@ internal fun RecordingsNarrowing.tapped(chip: ListChip): RecordingsNarrowing = w
 }
 
 /**
- * The recordings [narrowing] leaves: its chips (questions), then its search
- * - the caller or the time, case aside, or the number as written. Shared by
+ * The recordings [narrowing] leaves: one person's (recordingsWith), its chips
+ * (questions), then its search - the caller or the time, case aside, or the
+ * number (saysNumber). Shared by
  * the list (what to show), select-all (what "all" means now) and the
  * selection's pruning, so they can never disagree about which rows are on
  * screen. Pure and cheap; it runs on every keystroke and chip tap.
@@ -206,9 +213,11 @@ internal fun RecordingsNarrowing.tapped(chip: ListChip): RecordingsNarrowing = w
 internal fun filterRecordings(recordings: List<Recording>, narrowing: RecordingsNarrowing): List<Recording> {
     val asked = questions(narrowing.chipsOn())
     val q = typed(narrowing.query)
-    return recordings.filter { r ->
+    val digits = typedNumber(q)
+    val theirs = narrowing.person?.let { recordingsWith(recordings, it) } ?: recordings
+    return theirs.filter { r ->
         r.chipFacts().answers(asked) && (
-            q.isEmpty() || r.caller?.says(q) == true || r.number?.contains(q) == true || r.whenLabel.says(q)
+            q.isEmpty() || r.caller?.says(q) == true || saysNumber(r.number, r.caller, q, digits) || r.whenLabel.says(q)
             )
     }
 }
@@ -223,6 +232,35 @@ private fun typed(query: String) = query.withoutMarks().trim().replace('\u00A0',
 private fun String.says(typed: String) = withoutMarks().replace('\u00A0', ' ').contains(typed, ignoreCase = true)
 
 /**
+ * The digits of what was typed, where it is a number and long enough to be
+ * looked for as one: whatever is between them, and with no 0 in front - the
+ * one a number has at home and loses after its country's code. Typed as
+ * people write them, 050 123 45 67 found no +380501234567, nor 07700 900461
+ * a +447700900461 (2026-12-30). Null for anything else: 16:02 is a time, and
+ * four digits are left to be found as they are typed.
+ */
+private fun typedNumber(typed: String): String? =
+    typed.takeIf(::onlyANumber)?.filter { it.isDigit() }?.trimStart('0')?.takeIf { it.length >= NUMBER_TYPED }
+
+private const val NUMBER_TYPED = 5
+
+/** Whether a row's number has what was [typed], or its [digits], or ends them:
+ *  +380501234567 typed for a call that has 0501234567, its country's code
+ *  before all the row has. A caller that is only a number is one too: all a
+ *  file named by number has of it, and a messenger's caller nobody saved. One
+ *  form is still not found: a Russian number's 8 where the other has +7. */
+private fun saysNumber(number: String?, caller: String?, typed: String, digits: String?): Boolean {
+    if (number?.contains(typed) == true) return true
+    if (digits == null) return false
+    val row = (number ?: caller?.takeIf(::onlyANumber))?.filter { it.isDigit() } ?: return false
+    return digits in row || row.trimStart('0').let { it.length >= WHOLE_NUMBER && digits.endsWith(it) }
+}
+
+/** As many digits as a number has with no code before it, or a short one -
+ *  477 - would be found by any that ends in it. */
+private const val WHOLE_NUMBER = 7
+
+/**
  * What the Calls tab is narrowed to: its chips and its search, apart from the
  * Recordings tab's, so a chip picked there does not quietly narrow this.
  */
@@ -233,6 +271,8 @@ data class CallsNarrowing(
     val notRecorded: Boolean = false,
     val query: String = "",
     val searchOpen: Boolean = false,
+    /** Only calls with one person, as on the Recordings tab. */
+    val person: Person? = null,
 )
 
 internal fun CallsNarrowing.chipsOn(): Set<ListChip> = buildSet {
@@ -256,12 +296,15 @@ internal fun CallsNarrowing.tapped(chip: ListChip): CallsNarrowing = when (chip.
 }
 
 /** The calls [narrowing] leaves, by the same questions as the recordings':
- *  its chips, then its search - the name as the row shows it, or the number. */
+ *  one person's, its chips, then its search - the name as the row shows it,
+ *  or the number. */
 internal fun filterCalls(calls: List<CallHistory.Call>, narrowing: CallsNarrowing): List<CallHistory.Call> {
     val asked = questions(narrowing.chipsOn())
     val q = typed(narrowing.query)
-    return calls.filter { call ->
-        call.chipFacts().answers(asked) && (q.isEmpty() || call.label.says(q) || call.number?.contains(q) == true)
+    val digits = typedNumber(q)
+    val theirs = narrowing.person?.let { callsWith(calls, it) } ?: calls
+    return theirs.filter { call ->
+        call.chipFacts().answers(asked) && (q.isEmpty() || call.label.says(q) || saysNumber(call.number, call.label, q, digits))
     }
 }
 

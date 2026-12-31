@@ -63,7 +63,7 @@ class SavedPlaceTest {
         }
         val calls = listOf<(CallsNarrowing) -> CallsNarrowing>(
             { it.copy(favorites = true) }, { it.copy(kept = true) }, { it.copy(messages = true) },
-            { it.copy(notRecorded = true) }, { it.copy(searchOpen = true) },
+            { it.copy(notRecorded = true) }, { it.copy(searchOpen = true) }, { it.copy(person = Person("Olivia Bennett", "0501234567", "ua")) },
         )
         calls.forEach { turn ->
             val state = UiState(callsNarrowing = turn(CallsNarrowing()))
@@ -71,8 +71,11 @@ class SavedPlaceTest {
         }
         // And every one on at once, against a state that has them all off.
         val all = UiState(
-            recordingsNarrowing = RecordingsNarrowing(favorites = true, kept = true, messages = true, searchOpen = true, query = "a"),
-            callsNarrowing = CallsNarrowing(favorites = true, kept = true, messages = true, notRecorded = true, searchOpen = true, query = "b"),
+            recordingsNarrowing = RecordingsNarrowing(favorites = true, kept = true, messages = true, searchOpen = true, query = "a", person = Person("Olivia Bennett")),
+            callsNarrowing = CallsNarrowing(
+                favorites = true, kept = true, messages = true, notRecorded = true, searchOpen = true, query = "b",
+                person = Person("477", "477", "ua"),
+            ),
         )
         val back = roundTrip(all)
         assertEquals(all.recordingsNarrowing, back.recordingsNarrowing)

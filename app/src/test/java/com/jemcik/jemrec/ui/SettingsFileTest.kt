@@ -232,6 +232,7 @@ class SettingsFileTest {
             // Where setup, warnings and repairs stand.
             "auto_delete_last_run", "background_kill_warned_ms", "battery_restricted_dismissed_words", "battery_restricted_told",
             "cable_stopped_adbd", "caller_banner_dismissed", "debug_notification_snoozed", "debug_off_pending", "debug_switched_off",
+            "developer_options_left_off",
             "emergency_call_at", "emergency_resumed_at", "folder_lost_told", "notifications_off_dismissed", "old_pages_done_in", "qs_tile_added",
             "recorder_down_alerted", "recorder_down_cause", "recorder_down_since", "save_failing", "save_journal", "save_write_failed",
             "select_hint_seen", "setup_background_asked", "setup_complete", "setup_dev_options_confirmed", "setup_paired",

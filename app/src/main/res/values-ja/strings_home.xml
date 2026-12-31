@@ -212,6 +212,7 @@
     <string name="share_converting">.m4a に変換中…</string>
 
     <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_all_calls">%1$s との通話をすべて表示</string>
     <string name="details_length">録音時間</string>
     <string name="details_size">サイズ</string>
     <string name="details_sound">音声</string>

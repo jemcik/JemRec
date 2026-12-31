@@ -1,0 +1,7 @@
+1.30 : tous vos appels avec une même personne.
+
+Touchez ⓘ dans le lecteur, puis « Tous les appels avec… » : la liste n’affiche plus que les siens. Dans l’onglet « Appels », ceux qui n’ont pas été enregistrés y figurent aussi. Retour ou « Tout afficher » rétablit la liste complète.
+
+La recherche trouve un numéro quelle que soit la façon de l’écrire : avec ou sans espaces, avec ou sans l’indicatif du pays.
+
+Un appel juste après un autre n’affiche plus l’enregistrement du précédent.

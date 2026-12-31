@@ -55,6 +55,19 @@ internal class RecordingsList(
 
     fun showAllCalls() = state.update { it.copy(callsNarrowing = CallsNarrowing()) }
 
+    /** Details' "All calls with ...": the tab it was opened on narrowed to
+     *  [person], whatever narrowed it before - all of theirs, as it says -
+     *  with the row of [recording], which may be playing, in view. */
+    fun showCallsWith(person: Person, recording: Recording) = state.update { current ->
+        when (current.homeTab) {
+            HomeTab.RECORDINGS -> {
+                val next = current.copy(recordingsNarrowing = RecordingsNarrowing(person = person))
+                next.copy(selected = stillShown(next)).bringing(recording.name)
+            }
+            HomeTab.CALLS -> current.copy(callsNarrowing = CallsNarrowing(person = person), reveal = recording.name)
+        }
+    }
+
     /** A chip of the Calls tab tapped. */
     fun tapCallsChip(chip: ListChip) = state.update { it.copy(callsNarrowing = it.callsNarrowing.tapped(chip)) }
 

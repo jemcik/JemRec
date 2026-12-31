@@ -65,9 +65,12 @@ class OffReminderTest {
     private fun shown(): Notification? =
         shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(OffReminder.NOTIFICATION_ID)
 
+    /** The last off's job, whatever became of it. */
+    private fun job(): java.util.UUID = work.unique(HeldWork.OFF_REMINDER).last().id
+
     /** The hour over: the job itself, as WorkManager runs it. */
-    private fun theHourIsOver() {
-        val result = runBlocking { TestListenableWorkerBuilder<OffReminderWork>(context).build().doWork() }
+    private fun theHourIsOver(job: java.util.UUID = job()) {
+        val result = runBlocking { TestListenableWorkerBuilder<OffReminderWork>(context).setId(job).build().doWork() }
         assertEquals(androidx.work.ListenableWorker.Result.success(), result)
     }
 
@@ -172,9 +175,36 @@ class OffReminderTest {
         RecorderSwitch.set(context, false)
         theHourIsOver()
         val built = shown()!!
+        val job = job()
         RecorderSwitch.set(context, true)
-        OffReminder.post(context, built)
+        OffReminder.post(context, job, built)
         assertNull(shown())
+        // And off again by then: that off is a moment old.
+        RecorderSwitch.set(context, false)
+        OffReminder.post(context, job, built)
+        assertNull(shown())
+    }
+
+    /** On and off again as the hour ends, its job begun already: the new
+     *  off's own hour has just started, and is still said. */
+    @Test fun onAndOffAgainAsTheHourEndsWaitsForTheNewHour() {
+        RecorderSwitch.set(context, false)
+        val first = job()
+        RecorderSwitch.set(context, true)
+        RecorderSwitch.set(context, false)
+        theHourIsOver(first)
+        assertNull(shown())
+        theHourIsOver()
+        assertTrue(shown() != null)
+    }
+
+    /** JemRec's process gone in the hour, as it mostly is, and started again
+     *  for the job: that is the hour's own, the one WorkManager kept. */
+    @Test fun inANewProcessTheHourIsItsOwn() {
+        RecorderSwitch.set(context, false)
+        OffReminder::class.java.getDeclaredField("current").apply { isAccessible = true }.set(OffReminder, null)
+        theHourIsOver()
+        assertTrue(shown() != null)
     }
 
     /** Switched off in Settings, before the off or after: read as the hour

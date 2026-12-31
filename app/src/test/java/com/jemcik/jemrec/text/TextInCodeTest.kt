@@ -44,10 +44,11 @@ class TextInCodeTest {
 
     /** What is put in capitals or small letters as English does it, and is no
      *  text for the user: a country's code, a menu's token, a tag's name, a
-     *  phone's maker, what the log or a report says, a name's colour. */
+     *  phone's maker, what the log or a report says, a name's colour, two
+     *  names compared. */
     private val casedAsEnglish = setOf(
         "PhoneNumbers.kt", "Menu.kt", "RecordingTags.kt", "DeviceSkin.kt", "DebugNotificationCleaner.kt",
-        "SaveHold.kt", "AdbdFinder.kt", "SetupReport.kt", "CallerColours.kt",
+        "SaveHold.kt", "AdbdFinder.kt", "SetupReport.kt", "CallerColours.kt", "OnePerson.kt",
         // capitals() and capitalFirst() themselves.
         "Words.kt",
     )

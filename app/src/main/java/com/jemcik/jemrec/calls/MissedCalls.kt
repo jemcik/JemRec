@@ -58,9 +58,6 @@ internal object MissedCalls {
      *  ringing the log does not count. */
     internal const val SETTLE_MS = 3L * 60 * 1000
 
-    /** A call during a recording - call waiting - lands in that recording. */
-    internal const val SPAN_SLACK_MS = CallMatch.SPAN_SLACK_MS
-
     /** Reported calls stay listed this long unless the notification is cleared. */
     private const val LIST_FOR_MS = 24L * 60 * 60 * 1000
 
@@ -117,8 +114,9 @@ internal object MissedCalls {
      * A recording accounts for its own call - the closest of its way where
      * the call log's date says it could have started, a part joined
      * mid-call from its call's start, which the saver found - and for any
-     * call that began while it was running - call waiting puts the second
-     * call into the first one's recording (CallMatch.accounted). A pending
+     * call that began while it was running and was up while it did - call
+     * waiting puts the second call into the first one's recording
+     * (CallMatch.accounted, CallMatch.upWhileItRan). A pending
      * one ([pending], length unknown) accounts by its start only; one joined
      * mid-call, for the call it began during, either way; one still open,
      * for the call up at its start and every one begun since.

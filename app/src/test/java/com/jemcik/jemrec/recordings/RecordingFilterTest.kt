@@ -59,13 +59,57 @@ class RecordingFilterTest {
         assertEquals(listOf(alice.name), filterRecordings(list, RecordingsNarrowing(query = "  alice ")).names())
     }
 
-    @Test fun queryMatchesNumberAndWhenLabelButNumberIsNotNormalised() {
+    @Test fun queryMatchesNumberAndWhenLabel() {
         val withNumber = rec(caller = "Alice", number = "+380501234567", whenLabel = "Today 16:53")
         val list = listOf(withNumber, rec(caller = "Bob", whenLabel = "3 Sep, 09:10"))
         assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "0501")).names())
         assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "today")).names())
-        // Digits with a space in between do not match: search is a raw substring.
-        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(query = "380 50")).names())
+        // Spaced as a number is written, and long enough to be one.
+        assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "380 50")).names())
+    }
+
+    /** A number is found as people type it. Until 1.30 each of these but the
+     *  first found nothing. */
+    @Test fun aNumberIsFoundHoweverItIsTyped() {
+        for ((typed, number) in listOf(
+            "0501234567" to "+380501234567",
+            "050 123 45 67" to "+380501234567",
+            "050 123" to "+380501234567",
+            "00380 50 123" to "+380501234567",
+            "07700 900461" to "+447700900461",
+            "7700-900-461" to "+447700900461",
+            "(303) 499-7111" to "+13034997111",
+            "06 1234 5678" to "+390612345678",
+            "+38 (050) 123" to "+380501234567",
+            // With its country's code, for a call that has none.
+            "+380 50 123 45 67" to "0501234567",
+            "00380501234567" to "0501234567",
+            "\u2066050 123 45 67\u2069" to "+380501234567",
+        )) {
+            val theirs = rec(caller = "Alice", number = number, whenLabel = "Yesterday")
+            // Named by number, or a messenger's caller nobody saved: the row
+            // has it as the caller, and no number beside it.
+            val nameless = rec(caller = number, whenLabel = "Yesterday")
+            val spaced = rec(caller = number.chunked(3).joinToString(" "), whenLabel = "Yesterday")
+            val list = listOf(theirs, nameless, spaced, rec(caller = "Bob", number = "+12025550147", whenLabel = "Yesterday"))
+            assertEquals("$typed for $number", listOf(theirs, nameless, spaced).names(), filterRecordings(list, RecordingsNarrowing(query = typed)).names())
+        }
+    }
+
+    /** A time, a day or a few digits are looked for as they are typed: read as
+     *  a number's, 16:02 would find every number with 1602 in it. */
+    @Test fun whatIsNoNumberIsNotLookedForAsOne() {
+        val number = rec(caller = "Alice", number = "+380501602211", whenLabel = "Yesterday, 09:10")
+        val time = rec(caller = "Bob", number = "+12025550147", whenLabel = "Today, 16:02")
+        val named = rec(caller = "Room 38 050", whenLabel = "Yesterday, 09:10")
+        val list = listOf(number, time, named)
+        assertEquals(listOf(time.name), filterRecordings(list, RecordingsNarrowing(query = "16:02")).names())
+        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(query = "16 02")).names())
+        assertEquals(listOf(named.name), filterRecordings(list, RecordingsNarrowing(query = "room 38 050")).names())
+        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(query = "00000")).names())
+        // Nor is a short number any that ends in it.
+        val short = rec(caller = "477", number = "477", whenLabel = "Yesterday, 09:10")
+        assertEquals(emptyList<String>(), filterRecordings(listOf(short), RecordingsNarrowing(query = "0501234477")).names())
     }
 
     @Test fun nameForAndStartedAtMillisAgree() {

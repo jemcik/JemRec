@@ -1,0 +1,7 @@
+1.30: tutte le chiamate con una persona.
+
+Tocca ⓘ nel player, poi «Tutte le chiamate con…»: l’elenco mostra solo le sue. Nella scheda «Chiamate» ci sono anche quelle non registrate. Con Indietro o «Mostra tutto» rivedi l’elenco completo.
+
+La ricerca trova un numero di telefono comunque lo scrivi: con o senza spazi, con o senza il prefisso del paese.
+
+Una chiamata subito dopo un’altra non mostra più la registrazione della precedente.

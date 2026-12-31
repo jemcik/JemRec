@@ -201,9 +201,9 @@ class CallMatchTest {
         assertEquals("the other way, outside its span", emptySet<Call>(), accounted(listOf(r), Call(t - 20_000, false, 60)))
         val during = Call(t + 30_000, false, 20)
         assertEquals("during it, either way", setOf(own, during), accounted(listOf(r), own, during))
-        val atTheEdge = Call(t + 60_000 + CallMatch.SPAN_SLACK_MS, false, 20)
+        val atTheEdge = Call(t + 60_000, false, 20)
         assertEquals(setOf(atTheEdge), accounted(listOf(r), atTheEdge))
-        assertEquals(emptySet<Call>(), accounted(listOf(r), Call(t + 60_000 + CallMatch.SPAN_SLACK_MS + 1, false, 20)))
+        assertEquals(emptySet<Call>(), accounted(listOf(r), Call(t + 60_001, false, 20)))
         // A pending one, length unknown, with no call of its own in the log:
         // nothing (waitingHolds goes from its own call).
         assertEquals(emptySet<Call>(), accounted(listOf(Recorded(t, true, -1)), Call(t + 30_000, false, 20)))

@@ -217,6 +217,7 @@
     <string name="share_converting">.m4a में बदली जा रही है…</string>
 
     <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_all_calls">%1$s के साथ सभी कॉल</string>
     <string name="details_length">अवधि</string>
     <string name="details_size">साइज़</string>
     <string name="details_sound">ऑडियो</string>

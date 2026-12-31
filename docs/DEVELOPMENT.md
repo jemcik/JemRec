@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4678 JVM tests, no device needed - 3700 for the app, 966 for the daemon and
+4738 JVM tests, no device needed - 3760 for the app, 966 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -929,8 +929,10 @@ is stopped while the call rings), an unanswered call not kept, an incoming
 call kept to the second, a recorded call read as the Calls tab reads it,
 150 ms after each reading, from just before its hang-up to its save - Recorded, not saved yet,
 then the recording, never Not recorded or Recording deleted
-(`after_call_status`, 1.16.1), a stranger skipped before recording, two calls in
-quick succession (in both, a file the rules had the recorder delete is not
+(`after_call_status`, 1.16.1), a call back within five seconds of another's
+hang-up read the same way, and a waiting call picked up as the first ends, never
+taken for the call before (`quick_redial`, 1.30), a stranger skipped before
+recording, two calls in quick succession (in both, a file the rules had the recorder delete is not
 fetched after), a caller-ID name, a contact dialled without the
 country code named by the number with it (the number format, issue #71)
 and a call that the call log says was made in Ukraine named with
@@ -1116,7 +1118,11 @@ word typed at their end (`search_field`, 1.14); a recording's
 details from the player on both tabs, its length held against Android's media
 index, its size and sound against the file itself, then with the file spoilt
 under the open player, its sound not read and the rest still there
-(`recording_details`, 1.29); a
+(`recording_details`, 1.29); from there all calls with one person, their
+number in the call log with its country's code and without it, never someone
+else's with the same last seven digits, on both tabs, Back bringing everyone
+back, and the number found by the search with spaces in it (`all_calls_with`,
+1.30); a
 deleted recording
 brought back by Restore all in Recently deleted, its notification gone with it
 as it went there, then deleted again and gone
