@@ -218,6 +218,86 @@ class DebugSwitchesOffRecorderTest {
         assertEquals(0, get(DEV))
     }
 
+    /** An On that could not start the recorder - no Wi-Fi - and an Off
+     *  again, with nobody left to ask: what the recorder said at the first
+     *  Off still holds. In 1.29.4 they were taken for on there, and came on
+     *  with the next On. */
+    @Test fun anOnThatCouldNotStartTheRecorderLeavesDeveloperOptionsLeftOff() = runBlocking {
+        hidesDeveloperOptions(0, "DEVOPTIONS off")
+        DebugSwitchesOff.switchOff(context)
+        recorder.close()
+        repeat(2) {
+            DebugSwitchesOff.switchBackOn(context)
+            assertTrue(DebugSwitchesOff.switchedOff(context).isEmpty())
+            DebugSwitchesOff.switchOff(context)
+            assertFalse("off $it", developerRecorded())
+        }
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(0, get(DEV))
+    }
+
+    /** The same after an Off of 1.29.4's, which noted it in its record alone:
+     *  an Off over that one, by the record, is the last word from then on. */
+    @Test fun anOffOverOneOfAnOlderVersionsKeepsItsWord() = runBlocking {
+        hidesDeveloperOptions(0, "DEVOPTIONS off")
+        DebugSwitchesOff.switchOff(context)
+        Prefs.of(context).edit().remove("developer_options_left_off").commit()
+        recorder.close()
+        DebugSwitchesOff.switchOff(context)
+        DebugSwitchesOff.switchBackOn(context)
+        DebugSwitchesOff.switchOff(context)
+        assertFalse(developerRecorded())
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(0, get(DEV))
+    }
+
+    /** Only while that is the last word: found on since, they are JemRec's
+     *  to put back again, recorder or none - and Start fresh forgets it, as
+     *  a new pairing does. */
+    @Test fun developerOptionsFoundOnSinceComeBackWithNobodyToAsk() = runBlocking {
+        for (known in listOf("the recorder", "the app", "Start fresh", "a new pairing")) {
+            hidesDeveloperOptions(0, "DEVOPTIONS off")
+            DebugSwitchesOff.switchOff(context)
+            DebugSwitchesOff.switchBackOn(context)
+
+            TestPhone.put(context, DEV, 1)
+            when (known) {
+                "the recorder" -> recorder.replies["d"] = "DEVOPTIONS on"
+                "the app" -> GlobalSettings.actAsHidden = false
+                // For which they had to be on.
+                "a new pairing" -> Setup.markPaired(context)
+                else -> {
+                    DebugSwitchesOff.forget(context)
+                    DebugSwitchesOff.setMode(context, OffMode.ALL_DEBUGGING_OFF)
+                }
+            }
+            if (known == "the recorder" || known == "the app") {
+                DebugSwitchesOff.switchOff(context)
+                DebugSwitchesOff.switchBackOn(context)
+                assertEquals(known, 1, get(DEV))
+            }
+
+            hidesDeveloperOptions(1, null)
+            DebugSwitchesOff.switchOff(context)
+            assertTrue(known, developerRecorded())
+            DebugSwitchesOff.switchBackOn(context)
+            assertEquals(known, 1, get(DEV))
+        }
+    }
+
+    /** Switched on by hand while JemRec is off, then an Off over that Off,
+     *  with nobody to ask: they go off, or the bank would not open. Not
+     *  known to have been on, they are not put back. */
+    @Test fun aSecondOffHidesDeveloperOptionsSwitchedOnMeanwhile() = runBlocking {
+        hidesDeveloperOptions(0, "DEVOPTIONS off")
+        DebugSwitchesOff.switchOff(context)
+        recorder.close()
+        TestPhone.put(context, DEV, 1)
+        DebugSwitchesOff.switchOff(context)
+        assertEquals(0, get(DEV))
+        assertFalse(developerRecorded())
+    }
+
     /** An On tapped while the recorder is asked: it is not told to go, and
      *  the On puts back what was switched off. */
     @Test fun anOnWhileTheRecorderIsAskedKeepsTheRecorder() = runBlocking {
@@ -378,6 +458,30 @@ class DebugSwitchesOffRecorderTest {
         assertEquals(listOf(DEV, WIFI, USB), writes.seen())
         assertEquals(listOf("debugging off: the recorder says nothing"), TestPhone.reviveLog(context))
         writes.close()
+    }
+
+    /** An On tapped while the recorder is asked to go, which gives no
+     *  answer: the app writes nothing, so USB debugging never goes off and
+     *  takes the recorder with it. */
+    @Test fun anOnWhileTheRecorderIsAskedToGoLeavesDebuggingOn() = runBlocking {
+        // Hangs up, as aRecorderThatHangsUpOnTheOffIsNoAnswer's.
+        recorder.stall = { key -> if (key == "O") RecorderSwitch.set(context, true) }
+        val writes = TestPhone.Writes(context)
+
+        DebugSwitchesOff.switchOff(context)
+
+        assertEquals(listOf(DEV), writes.seen())
+        writes.close()
+        assertEquals(1, get(USB))
+        assertEquals(
+            listOf("debugging off: the recorder says nothing", "debugging off: JemRec is on again, so the app does not write it"),
+            TestPhone.reviveLog(context),
+        )
+        // The On waiting behind it puts back what is recorded.
+        DebugSwitchesOff.switchBackOn(context)
+        assertEquals(listOf(1, 1, 1), listOf(get(DEV), get(WIFI), get(USB)))
+        assertTrue(DebugSwitchesOff.switchedOff(context).isEmpty())
+        assertFalse(pending())
     }
 
     @Test fun onCallsOffAnOffStillWaitingThenPutsThemBack() = runBlocking {
@@ -606,6 +710,18 @@ class DebugSwitchesOffRecorderTest {
             TestPhone.reviveLog(context),
         )
         writes.close()
+    }
+
+    /** An On tapped while a look asks whether the recorder is there: it is
+     *  not told to go. */
+    @Test fun anOnWhileALookFindsTheRecorderKeepsIt() = runBlocking {
+        recorder.replies["O"] = "OFF AFTER CALL"
+        DebugSwitchesOff.switchOff(context)
+        val asked = recorder.heard.count { it.key == "O" }
+        recorder.stall = { RecorderSwitch.set(context, true) }
+        DebugSwitchesOff.finishOffLeftUndone(context)
+        assertTrue("the look asked the recorder", RecorderSwitch.isOn(context))
+        assertEquals(asked, recorder.heard.count { it.key == "O" })
     }
 
     @Test fun anOffLeftUndoneWaitsWhileTheRecorderAnswers() = runBlocking {

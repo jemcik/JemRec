@@ -1,0 +1,7 @@
+1.30: todas tus llamadas con una persona.
+
+Toca ⓘ en el reproductor y luego «Todas las llamadas con…»: la lista muestra solo las suyas. En la pestaña «Llamadas» también salen las que no se grabaron. Con Atrás o «Mostrar todo» vuelves a verlas todas.
+
+La búsqueda encuentra un número de teléfono lo escribas como lo escribas: con o sin espacios, con o sin el prefijo del país.
+
+Una llamada justo después de otra ya no muestra la grabación de la anterior.

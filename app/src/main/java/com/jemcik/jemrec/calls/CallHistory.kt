@@ -208,7 +208,8 @@ object CallHistory {
      * list names its caller. Matching from the call's side let a missed call
      * a minute before an answered one claim the answered call's recording.
      * Then, as the missed-call check allows, a call that began DURING a
-     * recording (call waiting) shares it. Missed, declined and blocked calls
+     * recording and was up while it ran (call waiting) shares it
+     * (CallMatch.upWhileItRan). Missed, declined and blocked calls
      * never went off-hook and are never matched, but for the machine's
      * (Logged.machine).
      */
@@ -247,9 +248,21 @@ object CallHistory {
         val binned = assign(trashed)
         val joinedIn = assignJoined(recordings)
         val binnedJoined = assignJoined(trashed)
+        // A call with a file or a part of its own - by the ledger, so for its
+        // week, on the recorder, listed or in the bin - is not in another
+        // call's of the same kind: read as recorded, it played the call
+        // before (CallMatch.ownCalls). A file of its own that is listed needs
+        // no place here: it is asked for first (recorded).
+        val noted = CallMatch.ownCalls(ledger.accounted + pending, connectable, { it.at }, { it.seconds }, { it.incoming }, { it.logged })
+        val own = CallMatch.Own(
+            noted.files + binned.filter { (call, r) ->
+                r.matchedStart?.let { CallMatch.begunByItsEnd(it, call.at, call.seconds, call.logged) } == true
+            }.keys,
+            noted.parts + joinedIn.keys + binnedJoined.keys,
+        )
         // Each entry its own call, and any begun while it ran (CallMatch.accounted).
         fun accounted(entries: List<CallLedger.Recorded>) =
-            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.incoming }, { it.logged })
+            CallMatch.accounted(entries, connectable, { it.at }, { it.seconds }, { it.incoming }, { it.logged }, own)
         val pendingFor = accounted(pending)
         // Which call a file still open is - or a part joined mid-call, open
         // or closed, not saved yet: a guess, by the row's write stamp or the
@@ -283,10 +296,14 @@ object CallHistory {
         val switchedOffFor = accounted(ledger.switchedOff)
         return calls.map { call ->
             val canHaveOne = call.offHook
+            fun during(of: List<Recording>) = if (call in own.files) null else {
+                CallMatch.during(if (call in own.parts) of.filterNot(::isJoined) else of, call.at, call.seconds, call.logged)
+            }
+            // Call waiting's other call, up at the revive: in the part.
+            fun joinedDuring(of: List<Recording>) =
+                if (call in own.parts) null else CallMatch.joinedDuring(of, call.at, call.seconds)
             val recording = if (canHaveOne) {
-                recorded[call] ?: CallMatch.during(recordings, call.at) ?: joinedIn[call] ?:
-                    // Call waiting's other call, up at the revive: in the part.
-                    CallMatch.joinedDuring(recordings, call.at, call.seconds)
+                recorded[call] ?: during(recordings) ?: joinedIn[call] ?: joinedDuring(recordings)
             } else {
                 null
             }
@@ -294,8 +311,8 @@ object CallHistory {
                 recording != null -> Status.RECORDED
                 !canHaveOne -> Status.NOT_CONNECTED
                 call.kind == Kind.OUTGOING && call.seconds == 0 -> Status.NOT_CONNECTED
-                binned[call] != null || binnedJoined[call] != null || CallMatch.during(trashed, call.at) != null ||
-                    CallMatch.joinedDuring(trashed, call.at, call.seconds) != null -> Status.IN_TRASH
+                binned[call] != null || binnedJoined[call] != null || during(trashed) != null ||
+                    joinedDuring(trashed) != null -> Status.IN_TRASH
                 call in pendingFor && call !in openOwnFor -> Status.PENDING
                 call in hungUpFor -> Status.GREETING_HANGUP
                 call in youHungUpFor -> Status.HUNG_UP_BY_YOU

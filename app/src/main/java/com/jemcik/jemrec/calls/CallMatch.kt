@@ -15,7 +15,9 @@ internal object CallMatch {
     const val BEFORE_MS = 3 * 60 * 1000L
     const val AFTER_MS = 30 * 1000L
 
-    /** A call during a recording - call waiting - lands in that recording. */
+    /** How far past a recording's end, as it is noted, a call in it can end
+     *  ([upWhileItRan]): a length is noted in whole seconds, cut down, and a
+     *  start in an old file's name is too. */
     const val SPAN_SLACK_MS = 5_000L
 
     /** Whether a call the log dates at [callAt] can be the one a recording
@@ -119,7 +121,8 @@ internal object CallMatch {
      * was the call before it, minutes earlier, which read "Recorded, not
      * saved yet" until the save, whatever had become of it (review round
      * 2); what an open file holds, [waitingHolds] says, [logged] saying
-     * when each call's row was written (0 unknown).
+     * when each call's row was written (0 unknown). A call with a file to
+     * itself, in [own], is in no other call's.
      */
     fun <T> accounted(
         entries: List<CallLedger.Recorded>,
@@ -128,6 +131,7 @@ internal object CallMatch {
         seconds: (T) -> Int,
         incomingOf: (T) -> Boolean,
         logged: (T) -> Long = { 0L },
+        own: Own<T> = Own(),
     ): Set<T> {
         // Not a joined file still waiting: its way a guess, its start no
         // call's - it holds the call it began in, either way (holds). Nor a
@@ -137,10 +141,58 @@ internal object CallMatch {
         }
         // A file still open, by waitingHolds alone: by its span, a part
         // joined mid-call took the call ended just before it (openOwn).
-        calls.filterTo(out) { call -> entries.any { !it.open && holds(it, time(call), seconds(call), logged(call)) } }
-        out += waitingHolds(entries, calls, time, seconds, incomingOf, logged)
+        calls.filterTo(out) { call ->
+            entries.any {
+                !it.open && holds(it, time(call), seconds(call), logged(call), call in own.files, call in own.parts)
+            }
+        }
+        out += waitingHolds(entries, calls, time, seconds, incomingOf, logged, own)
         return out
     }
+
+    /** The calls with a file of their own ([ownCalls]): [files], one from
+     *  the call's answer; [parts], one joined mid-call. */
+    class Own<T>(val files: Set<T> = emptySet(), val parts: Set<T> = emptySet())
+
+    /**
+     * The calls of [calls] with a file of their own among [entries]: the
+     * closest of each entry's way, as [accounted] gives an entry its call.
+     * Such a call reads by that file alone, whatever call was up as it rang:
+     * a waiting call picked up as the first ended, or answered while it was
+     * up and cut out of its file (SavePlan), read as recorded with the first
+     * one's recording once its own was deleted, or was left out by the rules
+     * (1.30's review). One with a part joined mid-call is in no other call's
+     * part, up at the revive or begun since: each call has its own there. It
+     * may be in another's file: what came before the recorder was lost.
+     * With call tracking off, the recorder lost twice during call waiting,
+     * a part can hold a call that has a later one: with that one gone, the
+     * call reads by it.
+     */
+    fun <T> ownCalls(
+        entries: List<CallLedger.Recorded>,
+        calls: List<T>,
+        time: (T) -> Long,
+        seconds: (T) -> Int,
+        incomingOf: (T) -> Boolean,
+        logged: (T) -> Long,
+    ): Own<T> {
+        val (parts, files) = entries.filterNot { it.joined || it.open }.partition { it.callAt >= 0 }
+        return Own(
+            files.mapNotNullTo(HashSet()) { r ->
+                closest(calls, r.startMillis, r.incoming, time, incomingOf)
+                    ?.takeIf { begunByItsEnd(r.startMillis, time(it), seconds(it), logged(it)) }
+            },
+            parts.mapNotNullTo(HashSet()) { closest(calls, it.callAt, it.incoming, time, incomingOf) },
+        )
+    }
+
+    /** Whether a file begun at [start] can be the own one of the call the
+     *  log dates [at], [callSeconds] long, its row written at [logged]: not
+     *  one begun after that call was over ([endOf]), which is a later call's
+     *  whose row is not in the log. With no stamp to go by, up to [AFTER_MS]
+     *  past the log's end, as its length leaves the ring out. */
+    fun begunByItsEnd(start: Long, at: Long, callSeconds: Int, logged: Long): Boolean =
+        start <= endOf(at, callSeconds, logged) + if (stamped(at, callSeconds, logged)) 0L else AFTER_MS
 
     /**
      * The calls in a recorder's files not saved yet besides each file's own:
@@ -160,7 +212,8 @@ internal object CallMatch {
      *   its ring or its dialling out, [begunDuring]), and so on down the
      *   chain.
      * Not a closed file joined mid-call: its way a guess, it holds the call
-     * it began in ([holds]).
+     * it began in ([holds]). Nor, in a closed one, a call with a file of
+     * its own ([own]).
      */
     fun <T> waitingHolds(
         entries: List<CallLedger.Recorded>,
@@ -169,6 +222,7 @@ internal object CallMatch {
         seconds: (T) -> Int,
         incomingOf: (T) -> Boolean,
         logged: (T) -> Long = { 0L },
+        own: Own<T> = Own(),
     ): Set<T> {
         val waiting = entries.filter { it.seconds < 0 && (it.open || !it.joined) }
         if (waiting.isEmpty()) return emptySet()
@@ -179,7 +233,7 @@ internal object CallMatch {
             .mapNotNullTo(HashSet<T>()) { r -> closest(calls, r.startMillis, r.incoming, time, incomingOf) }
         while (reached.isNotEmpty()) {
             val next = calls.filterTo(HashSet<T>()) { call ->
-                call !in held && reached.any { begunDuring(time(call), time(it), seconds(it)) }
+                call !in held && call !in own.files && reached.any { begunDuring(time(call), time(it), seconds(it)) }
             }
             held += next
             reached = next
@@ -190,22 +244,67 @@ internal object CallMatch {
     /**
      * Whether ledger entry [r] holds a call the log dates [at], [callSeconds]
      * long, its row written at [logged] (0 unknown), that is not its own:
-     * one that began while it ran - call waiting puts the second call into
-     * the first one's recording - from its first millisecond to its end and
-     * [SPAN_SLACK_MS] on; or, joined mid-call - a recorder's file not saved
+     * one that began while it ran, from its first millisecond, and was up
+     * while it did - call waiting puts the second call into the first one's
+     * recording ([upWhileItRan]); or, joined mid-call - a recorder's file not saved
      * yet ([CallLedger.Recorded.joined]), or a part saved from one
      * ([CallLedger.Recorded.callAt]) - a call it began during, either way:
      * call waiting's other call, up at the revive, is in the file too
      * (review round 13). A file not saved yet by [joinedOwn], as while it
      * was open: by the log's span alone, a call with a long ring read "Not
      * recorded" from the file's close to its save (the review of round 4).
+     * With a file of its own ([ownFile], [ownCalls]), it is not one begun
+     * while [r] ran; with a part of its own ([ownPart]), not in [r] where
+     * that is a part.
      */
-    fun holds(r: CallLedger.Recorded, at: Long, callSeconds: Int, logged: Long = 0L): Boolean =
-        (r.seconds > 0 && at in r.startMillis..(r.startMillis + r.seconds * 1000L + SPAN_SLACK_MS)) ||
+    fun holds(
+        r: CallLedger.Recorded,
+        at: Long,
+        callSeconds: Int,
+        logged: Long = 0L,
+        ownFile: Boolean = false,
+        ownPart: Boolean = false,
+    ): Boolean =
+        (!ownFile && !(ownPart && r.callAt >= 0) && r.seconds > 0 && at >= r.startMillis &&
+            upWhileItRan(r.startMillis + r.seconds * 1000L, at, callSeconds, logged)) ||
             (r.joined && joinedOwn(r.startMillis, at, callSeconds, logged)) ||
             // Saved, by the log's span alone: kept a week, the slack took a
             // call over before the revive for a held one (review round 14).
-            (r.callAt >= 0 && begunDuring(r.startMillis, at, callSeconds, slackMs = 0))
+            (!ownPart && r.callAt >= 0 && begunDuring(r.startMillis, at, callSeconds, slackMs = 0))
+
+    /**
+     * Whether the call the log dates [at], [callSeconds] long, its row
+     * written at [logged], was up while a recording that ended at [end] still
+     * ran - begun after its start, which the caller asks. The recorder never
+     * closes a file with a call up, so a call in it, call waiting's, was over
+     * as the file was: its talk fits before the end. Where it does not, the
+     * file was cut short under it, the recorder lost, and the start of it is
+     * there if it was answered before the end - by the row's stamp ([endOf]),
+     * less the talk; with no stamp nothing says when, and it counts as in it.
+     * So does a short one picked up as the file ended, whose talk would have
+     * fitted too: a stamp of after the end may be of a later write (a dialer
+     * caching the name, [openOwnCalls]), and a call taken out of its
+     * recording for that would read "Not recorded", in red. One with a file
+     * of its own is not asked about ([ownCalls]).
+     *
+     * [end] is the file's start and the length of its sound, so too early
+     * where the capture left some out: on the Pixel of issue #40, all of the
+     * ringing. A call answered after that end then reads as not in the file.
+     * It takes call waiting in a file saved whole, which only call tracking
+     * off or Telecom silent leaves; and there nothing says how far the file's
+     * stamps are from the clock (PacketClock), so its end is not known.
+     *
+     * By its beginning alone, to 5 s past the end, as until 1.30, a call back
+     * right after a hang-up, or a waiting call picked up once the first was
+     * over, read as recorded and played the call before - and one that was
+     * not recorded at all was never told of (the Android 16 AVD, 2026-12-30;
+     * QuickRedialTest).
+     */
+    fun upWhileItRan(end: Long, at: Long, callSeconds: Int, logged: Long): Boolean {
+        val talk = callSeconds * 1000L
+        return at <= end &&
+            (at + talk <= end + SPAN_SLACK_MS || !stamped(at, callSeconds, logged) || logged - talk <= end)
+    }
 
     /** Where the call the log dates [at], [callSeconds] long, its row
      *  written at [logged], ended: the stamp - Telecom writes the row as the
@@ -328,13 +427,14 @@ internal object CallMatch {
             r.callAt != null && r.matchedStart?.let { begunDuring(it, at, callSeconds, slackMs = 0) } == true
         }
 
-    /** A recording that was running when a call began at [at]: from just
-     *  after its first millisecond - unlike a ledger entry ([holds]) - to
-     *  its end and [SPAN_SLACK_MS] on. */
-    fun during(recordings: List<Recording>, at: Long): Recording? =
+    /** The recording that holds a call the log dates [at], [callSeconds]
+     *  long, its row written at [logged], begun while it ran: from just
+     *  after its first millisecond - unlike a ledger entry ([holds]) - and
+     *  up while it did ([upWhileItRan]). */
+    fun during(recordings: List<Recording>, at: Long, callSeconds: Int, logged: Long): Recording? =
         recordings.firstOrNull { r ->
             val start = r.matchedStart ?: return@firstOrNull false
-            r.durationMillis > 0 && at > start && at <= start + r.durationMillis + SPAN_SLACK_MS
+            r.durationMillis > 0 && at > start && upWhileItRan(start + r.durationMillis, at, callSeconds, logged)
         }
 
     /**

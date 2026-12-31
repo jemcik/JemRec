@@ -28,12 +28,14 @@ internal object SavedPlace {
     private const val REC_MESSAGES = "place.rec.messages"
     private const val REC_QUERY = "place.rec.query"
     private const val REC_SEARCH = "place.rec.search"
+    private const val REC_PERSON = "place.rec.person"
     private const val CALLS_FAVORITES = "place.calls.favorites"
     private const val CALLS_KEPT = "place.calls.kept"
     private const val CALLS_MESSAGES = "place.calls.messages"
     private const val CALLS_NOT_RECORDED = "place.calls.notRecorded"
     private const val CALLS_QUERY = "place.calls.query"
     private const val CALLS_SEARCH = "place.calls.search"
+    private const val CALLS_PERSON = "place.calls.person"
     private const val SELECTING = "place.selecting"
     private const val SELECTED = "place.selected"
     private const val SHOWN = "place.shown"
@@ -52,6 +54,7 @@ internal object SavedPlace {
             out.putBoolean(REC_MESSAGES, it.messages)
             out.putString(REC_QUERY, it.query)
             out.putBoolean(REC_SEARCH, it.searchOpen)
+            out.putStringArray(REC_PERSON, saved(it.person))
         }
         state.callsNarrowing.let {
             out.putBoolean(CALLS_FAVORITES, it.favorites)
@@ -60,6 +63,7 @@ internal object SavedPlace {
             out.putBoolean(CALLS_NOT_RECORDED, it.notRecorded)
             out.putString(CALLS_QUERY, it.query)
             out.putBoolean(CALLS_SEARCH, it.searchOpen)
+            out.putStringArray(CALLS_PERSON, saved(it.person))
         }
         // The recordings picked, while they are few enough: every name goes
         // into the window's saved state, which Android asks to keep under
@@ -73,6 +77,11 @@ internal object SavedPlace {
         // may be past the first page.
         out.putInt(SHOWN, state.visibleCount)
     }
+
+    private fun saved(person: Person?): Array<String?>? = person?.let { arrayOf(it.caller, it.number, it.country) }
+
+    private fun person(saved: Array<String?>?): Person? =
+        saved?.takeIf { it.size == 3 }?.let { (caller, number, country) -> caller?.let { Person(it, number, country) } }
 
     /** [state] with the place in [saved] put back; anything not there, or
      *  not known to this version (a screen renamed), left as it is. */
@@ -90,6 +99,7 @@ internal object SavedPlace {
                 messages = saved.getBoolean(REC_MESSAGES),
                 query = saved.getString(REC_QUERY).orEmpty(),
                 searchOpen = saved.getBoolean(REC_SEARCH),
+                person = person(saved.getStringArray(REC_PERSON)),
             ),
             callsNarrowing = state.callsNarrowing.copy(
                 favorites = saved.getBoolean(CALLS_FAVORITES),
@@ -98,6 +108,7 @@ internal object SavedPlace {
                 notRecorded = saved.getBoolean(CALLS_NOT_RECORDED),
                 query = saved.getString(CALLS_QUERY).orEmpty(),
                 searchOpen = saved.getBoolean(CALLS_SEARCH),
+                person = person(saved.getStringArray(CALLS_PERSON)),
             ),
             selecting = saved.getBoolean(SELECTING),
             selected = saved.getStringArray(SELECTED)?.toSet().orEmpty(),

@@ -286,7 +286,10 @@
     <string name="share_cancel">Cancel</string>
     <string name="share_converting">Converting to .m4a…</string>
 
-    <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <!-- The sheet that says what a recording is, from the player's Details button. -->
+    <!-- Under who the call was with: a tap narrows the list to every call with them. %1$s: a contact's name, "Olivia Bennett", or a number. In a language where a name changes its ending after "with", worded so that it need not. -->
+    <string name="details_all_calls">All calls with %1$s</string>
+    <!-- Each of the next five is a name with what it names under it. -->
     <!-- Over how long the recording is: "4:12". -->
     <string name="details_length">Length</string>
     <!-- Over the file's size: "0.7 MB". -->

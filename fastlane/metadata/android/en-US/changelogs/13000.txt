@@ -1,0 +1,7 @@
+1.30: all your calls with one person.
+
+Tap ⓘ in the player, then "All calls with" and their name: the list shows only theirs. On the Calls tab that includes the calls that were not recorded. Back or Show all brings everyone back.
+
+Search finds a phone number however you type it: with spaces or without, with the country's code or without it.
+
+A call right after another no longer shows the earlier call's recording.

@@ -1,18 +1,29 @@
 package com.jemcik.jemrec.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,23 +51,28 @@ import java.util.Date
 /**
  * What a recording is: who and when, its length and size, its sound, its file
  * and folder - from the player's ⓘ on either tab (discussion #194), so
- * drawn by AppScaffold as Share's sheet is. Facts to read, and nothing to tap.
+ * drawn by AppScaffold as Share's sheet is. Facts to read, and one thing to
+ * tap: all calls with that person, right under who it was, where a short
+ * screen has it in sight too. A tap on it closes the sheet, as one on an
+ * action in a sheet does (m3.material.io, Bottom sheets, read 2026-12-30).
  *
  * Open to its whole height at once, where Material stops at half the screen
- * "to provide access to its top actions" (m3.material.io, Bottom sheets, read
- * 2026-12-28): there are none, and on a short screen the last lines would sit
- * below the edge with nothing to say so. Taller than the screen, it scrolls.
+ * "to provide access to its top actions": the one there is at the top either
+ * way, and on a short screen the last lines would sit below the edge with
+ * nothing to say so. Taller than the screen, it scrolls.
  */
 @Composable
 internal fun DetailsSheet(state: UiState, vm: MainViewModel) {
     // Given only what it shows: the state comes three times a second while a
     // recording plays, and is not drawn again for that.
-    state.details?.let { DetailsSheet(it, state.folder) { vm.dismissDetails() } }
+    state.details?.let { details ->
+        DetailsSheet(details, state.folder, onClose = { vm.dismissDetails() }, onAllCalls = { vm.showCallsWith(it, details.recording) })
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailsSheet(details: RecordingDetails, folder: String, onClose: () -> Unit) {
+private fun DetailsSheet(details: RecordingDetails, folder: String, onClose: () -> Unit, onAllCalls: (Person) -> Unit) {
     val recording = details.recording
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -66,22 +82,48 @@ private fun DetailsSheet(details: RecordingDetails, folder: String, onClose: () 
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                .padding(bottom = 24.dp),
         ) {
-            Text(
-                whole(detailsTitle(recording)),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            otherNumber(recording)?.let { About(whole(it)) }
-            detailsLine(recording).takeIf { it.isNotEmpty() }?.let { About(it) }
-            Fact(words(R.string.details_length), whole(recording.durationLabel))
-            // A folder that does not give a file's size gives 0.
-            if (recording.sizeBytes > 0) Fact(words(R.string.details_size), whole(recording.sizeLabel))
-            Fact(words(R.string.details_sound), soundWords(details))
-            Fact(words(R.string.details_file), leftToRight(recording.name))
-            Fact(words(R.string.details_folder), folderOf(recording, folder))
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Text(
+                    whole(detailsTitle(recording)),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                otherNumber(recording)?.let { About(whole(it)) }
+                detailsLine(recording).takeIf { it.isNotEmpty() }?.let { About(it) }
+            }
+            details.person?.let { person -> AllCalls(person) { onAllCalls(person) } }
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Fact(words(R.string.details_length), whole(recording.durationLabel))
+                // A folder that does not give a file's size gives 0.
+                if (recording.sizeBytes > 0) Fact(words(R.string.details_size), whole(recording.sizeLabel))
+                Fact(words(R.string.details_sound), soundWords(details))
+                Fact(words(R.string.details_file), leftToRight(recording.name))
+                Fact(words(R.string.details_folder), folderOf(recording, folder))
+            }
         }
+    }
+}
+
+/** "All calls with Olivia Bennett", from edge to edge, its icon under the
+ *  title's first letter. A long name wraps: it is the whole of it here. */
+@Composable
+private fun AllCalls(person: Person, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button) { haptics.tap(); onClick() }
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val tint = MaterialTheme.colorScheme.primary
+        Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(words(R.string.details_all_calls, person.caller), style = MaterialTheme.typography.labelLarge, color = tint)
     }
 }
 

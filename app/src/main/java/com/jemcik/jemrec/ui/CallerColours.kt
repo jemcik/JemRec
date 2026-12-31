@@ -3,10 +3,7 @@ package com.jemcik.jemrec.ui
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
-import com.jemcik.jemrec.calls.CallLogRows
-import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.hex
-import com.jemcik.jemrec.recordings.appCall
 import com.jemcik.jemrec.text.Words
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -51,9 +48,7 @@ internal object CallerColours {
      *  none - "Unknown number", "Viber call": in another language since, it
      *  keeps its colour as a name does. */
     private fun lasting(name: String): String = lasting.getOrPut(name) {
-        val own = listOf<() -> String>({ CallLogRows.UNKNOWN }) +
-            VoipApps.KNOWN.map { it.label }.distinct().map { app -> { appCall(app) } } + { appCall(VoipApps.otherLabel) }
-        own.firstOrNull { it() == name }?.let { Words.inEnglish(it) } ?: name
+        wordsForNobody(name)?.let { Words.inEnglish(it) } ?: name
     }
 
     /** The colour by the name's hash alone: before 0.19 every colour, now

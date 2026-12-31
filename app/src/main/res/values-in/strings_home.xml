@@ -212,6 +212,7 @@
     <string name="share_converting">Mengonversi ke .m4a…</string>
 
     <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_all_calls">Semua panggilan dengan %1$s</string>
     <string name="details_length">Durasi</string>
     <string name="details_size">Ukuran</string>
     <string name="details_sound">Audio</string>

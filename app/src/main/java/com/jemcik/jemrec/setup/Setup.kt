@@ -20,6 +20,7 @@ import com.jemcik.jemrec.capture.DebugNotificationCleaner
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.recorder.BackgroundKill
+import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.NetworkRevive
 import com.jemcik.jemrec.recorder.OffReminder
@@ -301,6 +302,7 @@ object Setup {
     internal fun markPaired(context: Context) {
         Prefs.of(context)
             .edit { putBoolean(KEY_PAIRED, true) }
+        DebugSwitchesOff.notePaired(context)
     }
 
     /**

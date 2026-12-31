@@ -212,6 +212,7 @@
     <string name="share_converting">正在转换为 .m4a…</string>
 
     <!-- The sheet that says what a recording is, from the player's Details button. Each of the next five is a name with what it names under it. -->
+    <string name="details_all_calls">与 %1$s 的所有通话</string>
     <string name="details_length">时长</string>
     <string name="details_size">大小</string>
     <string name="details_sound">音频</string>

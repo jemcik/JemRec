@@ -1050,6 +1050,22 @@ RESETS = (
     (("hide_developer_options", "debugging_off_hidden", "developer_options_read", "off_after_call",
       "refused_grant"),
      "pref", ("setup_dev_options_confirmed", None)),
+    # The rest of what settings_file changes, which a run killed in it left
+    # for every check after, on that AVD, until --wipe (1.23's known gap; the
+    # rules above all, which left most calls not recorded). Not here:
+    # what set_up sets itself, and answer_delay_s, set by every check that
+    # goes by it (answering_on).
+    (("settings_file",), "pref", ("answer_dnd_short", None)),
+    (("answer_strangers", "answer_after_call", "settings_file"), "pref", ("answer_strangers_at_once", None)),
+    (("settings_file", "framework_restart_message", "framework_restart_own_call"), "pref", ("answer_longest_s", None)),
+    (("greeting_file", "settings_file"), "pref", ("answer_beep", None)),
+    (("raise_to_listen", "settings_file"), "pref", ("play_through", None)),
+    (("settings_file",), "pref", ("auto_delete_after_days", None)),
+    (("settings_file",), "pref", ("auto_delete_shorter_than", None)),
+    (("settings_file",), "pref", ("after_call_notice", None)),
+    (("off_reminder", "settings_file"), "pref", ("off_reminder", None)),
+    (("settings_file",), "pref", ("rules_contacts", None)),
+    (("settings_file",), "pref", ("rules_chosen", None)),
     # Its file filling the storage. Before the install too: set_up says why.
     (("early_end",), "su", "rm -f /data/local/tmp/jemrec-fill"),
 )
@@ -1609,6 +1625,63 @@ def after_call_status():
     fault = readings_fault(read, "RECORDED", needs_pending=True)
     assert not fault, f"the call {fault}"
     return "read " + said_readings(read)
+
+
+def quick_redial():
+    """A call back within five seconds of another's recording's end has a
+    file of its own, so until that is saved the Calls tab reads "Recorded, not
+    saved yet", and never the call before's recording as its own. Until 1.30
+    it read RECORDED at once and played the call before (the Android 16 AVD,
+    2026-12-30: CallMatch.upWhileItRan). Then a waiting call, picked up as the
+    first is over: the recorder keeps one file, as a call rings on in it, and
+    the save makes a recording of each (the same AVD) - read the same way, and
+    no less recorded for the rule that says which call a file holds. Read as
+    after_call_status reads its call. One that was not recorded at all, told
+    of, is QuickRedialTest's."""
+    def until_saved(what):
+        """[what], up now: read from before its hang-up to its save."""
+        time.sleep(5)
+        sh("logcat -c")
+        read = calls_tab_readings(since, hang_up, ms=15000)
+        fault = readings_fault(read, "RECORDED", needs_pending=True)
+        assert not fault, f"{what} {fault}"
+        return said_readings(read)
+
+    # Hung up, and they call straight back.
+    rings, answers = count(r"callwatch: ringing"), count(r"off-hook \(incoming\)")
+    dial("5551234", ring_s=2, talk_s=4)
+    since = device_ms() // 1000 * 1000
+    adb("emu", "gsm", "call", CONTACT)
+    wait_more(r"callwatch: ringing", rings, 15, "the call back to ring")
+    time.sleep(1)
+    answer_ring("the call back")
+    wait_more(r"off-hook \(incoming\)", answers, 15, "the call back to be answered")
+    back = until_saved("the call back")
+    # What the first reading was made of, from the op's own log line: the
+    # call, and the newest recording listed - the first call's, not incoming.
+    of = re.search(r"callstatus: \d+ \w+: call at=(\d+) .*?newest \S+ start=(\d+) in=(\w+) ms=(\d+)", log())
+    assert of and of.group(3) == "false", "the call before was not on the list yet, so the reading of the call back said nothing"
+    began, start, ms = int(of.group(1)), int(of.group(2)), int(of.group(4))
+    gap = began - (start + ms)
+    assert 0 < gap <= 5000, f"the call back began {gap} ms after the recording's end, not within the 5 s this is for"
+
+    # A call waiting while the first is up, and picked up once it is over.
+    sh("logcat -c")
+    sh("am start -a android.intent.action.CALL -d tel:5551234")
+    wait_log(r"off-hook \(", 15, "the first call to go off-hook")
+    time.sleep(2)
+    adb("emu", "gsm", "accept", "5551234")
+    time.sleep(4)
+    since = device_ms() // 1000 * 1000
+    adb("emu", "gsm", "call", CONTACT)
+    wait_log(r"callwatch: ringing", 15, "the waiting call to ring")
+    time.sleep(2)
+    adb("emu", "gsm", "cancel", "5551234")
+    time.sleep(3)
+    answer_ring("the waiting call")
+    wait_log(r"off-hook \(incoming\)", 15, "the waiting call to be answered")
+    waited = until_saved("the waiting call")
+    return f"a call back {gap} ms after the recording's end: {back}; a waiting call picked up as the first was over: {waited}"
 
 
 def calls_tab_readings(since, act, until="RECORDED", ms=15000):
@@ -7000,6 +7073,107 @@ def recording_details():
     wait_for(lambda: (media_row(name) or (0, 0))[1] == millis, 20, "Android's media index with the recording's length again")
     PLAYED["call"] = (seconds, name)
     return f"{must['Sound']}, {must['Size']}, from both tabs; the file spoilt: could not be read"
+
+
+# One person's number in the call log two ways, and someone else's that ends
+# in the same seven digits: by those the two were one (tried 2026-12-30).
+THEIRS = "+14155550136"
+THEIRS_AT_HOME = "4155550136"
+SOMEONE_ELSES = "+12125550136"
+
+
+def narrowed_to(dump=None):
+    """What the line under the chips says narrows the list, and its counts:
+    (words, shown, of); None with no such line on screen."""
+    for label in (w for n in re.findall(r"<node [^>]*>", dump if dump is not None else ui()) for w in labels(n)):
+        m = re.fullmatch(r"(.+) \u00b7 (\d+) of (\d+)", " ".join(html.unescape(label).split()))
+        if m:
+            return m.group(1), int(m.group(2)), int(m.group(3))
+    return None
+
+
+def all_calls_with():
+    """All calls with one person, from a recording's Details (1.30), over the
+    phone's own call log and with Android's own number library: Robolectric
+    has a stand-in for the log, and the shrunk build is what R8 could break.
+    Three calls put in the log: one from THEIRS, recorded; one to it as it is
+    dialled at home, recorded too; one more to it that nobody answered. And
+    one from SOMEONE_ELSES, recorded. On the Recordings tab the row in Details leaves
+    two, on the Calls tab three, never someone else's; the player it was
+    asked from stays, and Back brings everyone back with the app still in
+    front. Then the search: THEIRS typed with spaces and no country's code
+    finds the same two."""
+    now = device_ms() // 60_000 * 60_000
+    seconds = 40
+    # Ten minutes apart: a recording is its call's from 30 s before it to 3
+    # minutes into it (CallMatch).
+    calls = [(THEIRS, 1, 1), (THEIRS_AT_HOME, 2, 11), (THEIRS_AT_HOME, 2, 21), (SOMEONE_ELSES, 1, 31)]
+    names = {}
+
+    def rows(dump):
+        """The numbers of the rows on screen, but not of the narrowing line."""
+        said = [digits(w) for n in re.findall(r"<node [^>]*>", dump) for w in labels(n) if " of " not in w and "with" not in w]
+        return {"theirs" if d.endswith(THEIRS_AT_HOME) else "someone else's" for d in said
+                if d.endswith(THEIRS_AT_HOME) or d.endswith(digits(SOMEONE_ELSES)[1:])}
+
+    def only_theirs(count):
+        dump = ui()
+        line = narrowed_to(dump)
+        # The player, open on the row it was asked from, stays on screen.
+        return line if line and line[1] == count and rows(dump) == {"theirs"} and on_screen("Details", dump) else None
+
+    def asked(count, where):
+        """The row in Details, tapped, and the list it leaves."""
+        above = tap_until("Details", details_sheet, 20, f"the details, from {where}")[""]
+        row = re.search(r"All calls with ([^|]+)", above)
+        assert row and digits(row.group(1)).endswith(THEIRS_AT_HOME), f"from {where}, Details has no row for their calls: {above}"
+        assert tap_node(lambda n: any(w.startswith("All calls with ") for w in labels(n))), "the row went before the tap"
+        line = wait_for(lambda: only_theirs(count), 15, f"{count} calls of theirs on {where}, and no one else's")
+        assert digits(line[0]).endswith(THEIRS_AT_HOME) and line[2] > count, f"on {where} the line says {line}"
+        return line
+
+    def everyone(where):
+        sh("input keyevent KEYCODE_BACK")
+        wait_for(lambda: narrowed_to() is None and on_screen("Details"), 10, f"everyone's calls on {where} again after Back")
+
+    try:
+        with tempfile.TemporaryDirectory() as here:
+            write_sound(here, "call.ogg", 48000, 1, "libopus -b:a 8k", (440,) * round((seconds - 1) / NOTE_S))
+            with open(os.path.join(here, "call.ogg"), "rb") as f:
+                sound = base64.b64encode(f.read()).decode()
+        for i, (number, kind, ago) in enumerate(calls):
+            at = now - ago * 60_000
+            recorded = i != 2
+            sh(f"content insert --uri content://call_log/calls --bind number:s:{number} --bind type:i:{kind} "
+               f"--bind date:l:{at} --bind duration:i:{seconds if recorded else 0} --bind new:i:0")
+            if recorded:
+                stamp = sh(f"date -d @{at // 1000} +%Y%m%d_%H%M%S").strip()
+                names[i] = store(f"{stamp}_{'in' if kind == 1 else 'out'}.ogg", recordings=True, data=sound)
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        # By the digits a row has whichever way it is drawn.
+        wait_for(lambda: play_row(THEIRS_AT_HOME, names[0], seconds), 30, "their recording to play from its row")
+        recordings = asked(2, "Recordings")
+        everyone("Recordings")
+        tap_until("Calls", lambda: tab_picked("Calls") and on_screen("Details"), 20, "the Calls tab, the player open on it")
+        in_log = asked(3, "Calls")
+        everyone("Calls")
+        tap_until("Recordings", lambda: tab_picked("Recordings"), 20, "the Recordings tab")
+        tap_until("Search recordings", lambda: "EditText" in ui(), 15, "the search field")
+        sh("input text 415%s555%s0136")
+        found = wait_for(lambda: (line := narrowed_to()) and digits(line[0]) == THEIRS_AT_HOME and line, 15, "the number typed with its spaces")
+        assert found[1] == 2 and rows(ui()) == {"theirs"}, f"searched, the list says {found}"
+    finally:
+        sh(f"am force-stop {PKG}")
+        for number in {number for number, *_ in calls}:
+            quietly(sh, f"content delete --uri content://call_log/calls --where \"number='{number}'\"")
+        for name in names.values():
+            # For good, as opus_valid's: not left for a later check's list.
+            quietly(sh, f"content delete --uri content://media/external/audio/media --where \"_display_name='{name}'\"")
+    return (f"{recordings[1]} of {recordings[2]} recordings and {in_log[1]} of {in_log[2]} calls theirs, {in_log[0]}, none of "
+            f"{SOMEONE_ELSES}'s; Back brought everyone back; searched as {found[0]}: {found[1]}")
 
 
 def reinstall():
@@ -13401,13 +13575,13 @@ def off_reminder():
             quietly(sh, "input keyevent KEYCODE_HOME")
 
 
-CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, succession, caller_id, number_names, self_test,
+CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, quick_redial, rules, succession, caller_id, number_names, self_test,
           answering, greeting_hangup, greeting_hangup_by_user, call_back, message_recorder_lost, answer_rules,
           answer_strangers, answer_after_call, answer_during_voip, mute_after_app_call,
           answer_after_emergency, answer_takeover_ask_first, phone_calls_off, test_call_wifi, greeting_moves, greeting_file, app_call, mode_switch, quiet_side,
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
-          background_playback, both_ears, raise_to_listen, seek_preroll, recording_details, one_window, search_field, process_death, settings_file, language, right_to_left,
+          background_playback, both_ears, raise_to_listen, seek_preroll, recording_details, all_calls_with, one_window, search_field, process_death, settings_file, language, right_to_left,
           recently_deleted, recently_deleted_folder, aftercall_delete_undo, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, off_reminder, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -13482,7 +13656,7 @@ CORE = ("ringing", "unanswered", "incoming", "self_test", "answering", "opus_val
         "process_death", "usb_debugging", "recently_deleted")
 
 TAGS = {
-    "call": ("ringing", "ringing_gap", "unanswered", "incoming", "after_call_status", "rules", "succession", "caller_id",
+    "call": ("ringing", "ringing_gap", "unanswered", "incoming", "after_call_status", "quick_redial", "rules", "succession", "caller_id",
              "number_names", "self_test", "quality", "mono_capture", "side_capture", "app_call", "mode_switch",
              "app_call_in_front", "app_call_ringing", "app_call_not_listed", "stopped_early", "early_end", "doze",
              "audio_server_restart", "stall_told", "power_cut", "framework_restart_reads", "framework_restart_message",
@@ -13519,7 +13693,7 @@ TAGS = {
              "recently_deleted_folder", "aftercall_delete_undo", "folder_lost", "folder_out_of_reach", "folder_of_many", "other_apps_files",
              "killed_mid_save", "recording_details", "reinstall",
              "early_end", "power_cut"),
-    "screens": ("looks", "recording_details", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
+    "screens": ("looks", "recording_details", "all_calls_with", "one_window", "search_field", "process_death", "settings_file", "language", "right_to_left", "notifications_off", "newest_version",
                 "new_messengers", "pairing_card", "folder_out_of_reach", "folder_of_many", "off_reminder"),
     # What only the two language checks read, or read of a file whose own tags are
     # another's: the text, the notifications said again in another language.

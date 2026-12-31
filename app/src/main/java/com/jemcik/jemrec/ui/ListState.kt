@@ -40,9 +40,22 @@ internal fun UiState.revealed(): UiState = copy(
  *  (UiState.reveal): from a list left scrolled down, a notification's Play
  *  played a recording whose player was off the screen, and one past the
  *  window had no row drawn at all. */
-internal fun UiState.revealing(name: String): UiState {
-    val all = revealed()
-    val at = filterRecordings(all.recordings, all.recordingsNarrowing).indexOfFirst { it.name == name }
-    if (at < 0) return all
-    return all.copy(visibleCount = maxOf(all.visibleCount, (at / PAGE + 1) * PAGE), reveal = name)
+internal fun UiState.revealing(name: String): UiState = revealed().bringing(name)
+
+/** The Recordings tab as it is narrowed, with [name]'s row in its window and
+ *  asked into view; as it was where the row is not listed. */
+internal fun UiState.bringing(name: String): UiState {
+    val at = filterRecordings(recordings, recordingsNarrowing).indexOfFirst { it.name == name }
+    if (at < 0) return this
+    return copy(visibleCount = maxOf(visibleCount, (at / PAGE + 1) * PAGE), reveal = name)
 }
+
+/** Whose calls the tab in front is narrowed to, if to one person's - and
+ *  says so: over a list with nothing in it, or the Calls tab's card asking for
+ *  the call log, there is no line to say it (NarrowingHeader), and a Back that
+ *  let the person go changed nothing on screen. */
+internal val UiState.person: Person?
+    get() = when (homeTab) {
+        HomeTab.RECORDINGS -> recordingsNarrowing.person.takeIf { recordings.isNotEmpty() }
+        HomeTab.CALLS -> callsNarrowing.person.takeIf { canReadCallLog && calls.isNotEmpty() }
+    }

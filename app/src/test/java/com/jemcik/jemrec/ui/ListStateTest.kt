@@ -61,4 +61,24 @@ class ListStateTest {
         assertEquals(RecordingsNarrowing(), shown.recordingsNarrowing)
         assertFalse(shown.selecting)
     }
+
+    /** The row "All calls with ..." was asked from, in the list as it is
+     *  narrowed: by its place there, not among every recording's. */
+    @Test fun aRowIsBroughtIntoTheListAsItIsNarrowed() {
+        val olivia = Person("Olivia Bennett")
+        val rows = (0L..299L).map { rec(daysAgo = it).copy(caller = if (it % 3 == 0L) olivia.caller else "Marcus Chen") }
+        val all = UiState(recordings = rows)
+        val theirs = all.copy(recordingsNarrowing = RecordingsNarrowing(person = olivia))
+        // The 100th of hers, the 298th of all.
+        val last = rows[297].name
+        assertEquals((99 / PAGE + 1) * PAGE, theirs.bringing(last).visibleCount)
+        assertEquals((297 / PAGE + 1) * PAGE, all.bringing(last).visibleCount)
+        assertEquals(last, theirs.bringing(last).reveal)
+        assertEquals("the narrowing stays", olivia, theirs.bringing(last).recordingsNarrowing.person)
+        // A window already longer is not cut.
+        assertEquals(1_000, theirs.copy(visibleCount = 1_000).bringing(last).visibleCount)
+        // Not in the narrowed list, and in none: as it was.
+        assertEquals(theirs, theirs.bringing(rows[1].name))
+        assertEquals(theirs, theirs.bringing("gone"))
+    }
 }

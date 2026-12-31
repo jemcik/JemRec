@@ -2,7 +2,6 @@ package com.jemcik.jemrec.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,9 +57,7 @@ import com.jemcik.jemrec.text.leftToRight
 import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import com.jemcik.jemrec.ui.theme.JemRecColors
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The recordings, and nothing else.
@@ -167,12 +162,6 @@ fun HomeScreen(
     }
     val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
 
-    // A notification's Play or Share: its row brought into view, below the
-    // pinned header - from a list left scrolled down, the recording played
-    // with its player off the screen - unless it is in view already. Keyed on
-    // the link alone, and let go however it ends - a touch taking the scroll
-    // over, the row not drawn - or it waited, and a later change to the list
-    // jumped to it while the user was elsewhere.
     val offer = state.offerCallLog && state.recordings.isNotEmpty()
     // Not over a list not read yet: it showed over nothing, at every cold
     // open, before "No recordings yet." (review, 2026-11-18).
@@ -191,41 +180,8 @@ fun HomeScreen(
     // away (review, 2026-11-18).
     val notificationsOff = state.notificationsOff.takeIf { state.enabled }
     val cards = listOf(notificationsOff != null, battery, usbDefault != null, state.folderLost, offer).count { it }
-    val placeOf by rememberUpdatedState { name: String -> placeInList(name, cards, tip, days) }
-    val reveal = state.reveal
-    LaunchedEffect(reveal) {
-        val name = reveal ?: return@LaunchedEffect
-        try {
-            // Drawn - its window was widened with the link - and laid out as
-            // drawn, for the header's height and where the row is now.
-            val at = withTimeoutOrNull(2_000) {
-                snapshotFlow { placeOf(name) }.filterNotNull().first()
-            } ?: return@LaunchedEffect
-            withTimeoutOrNull(2_000) { snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it == at.items } }
-            val laid = listState.layoutInfo
-            val pinned = laid.visibleItemsInfo.firstOrNull { it.index == at.header }?.size ?: 0
-            val row = laid.visibleItemsInfo.firstOrNull { it.key == name }
-            if (row == null || row.offset < pinned || row.offset + row.size > laid.viewportEndOffset) {
-                listState.scrollToItem(at.target, -pinned)
-            }
-            // Its player opens once the session knows the recording's length,
-            // after this: a row at the screen's foot grew past the edge, its
-            // controls below it. Followed as it opens, for a few seconds, and
-            // left to the user the moment they scroll.
-            withTimeoutOrNull(FOLLOW_MS) {
-                snapshotFlow { listState.isScrollInProgress to listState.layoutInfo }.first { (scrolling, info) ->
-                    if (scrolling) return@first true
-                    val grown = info.visibleItemsInfo.firstOrNull { it.key == name } ?: return@first false
-                    val over = grown.offset + grown.size - info.viewportEndOffset
-                    val room = grown.offset - pinned
-                    if (over > 0 && room > 0) listState.scrollBy(minOf(over, room).toFloat())
-                    false
-                }
-            }
-        } finally {
-            vm.onRevealed(name)
-        }
-    }
+    // A notification's Play or Share, or "All calls with ...".
+    RowBroughtIntoView(state.reveal, listState, placeOf = { placeInList(it, cards, tip, days) }, onDone = vm::onRevealed)
 
     // THE LIST IS ITS OWN SCROLL, so its header can PIN. It used to be one item
     // in the page-wide scroll, which meant "Recordings / Select" scrolled away
@@ -556,13 +512,6 @@ private fun SelectTip(onDismiss: () -> Unit) {
     )
 }
 
-/** How long a link's row is followed as its player opens (HomeScreen). */
-private const val FOLLOW_MS = 3_000L
-
-/** A row's place in HomeScreen's list: the item to scroll to, how many
- *  items the list has, and where its header is. */
-private class Place(val target: Int, val items: Int, val header: Int)
-
 /**
  * Where [name]'s row is in HomeScreen's list - or, the first of its day, its
  * day's heading, so both show - counted as the LazyColumn adds its items:
@@ -579,7 +528,7 @@ private fun placeInList(name: String, cards: Int, tip: Boolean, days: List<Pair<
         if (row >= 0 && place == null) place = if (row == 0) at else at + 1 + row
         at += 1 + rows.size
     }
-    return place?.let { Place(it, at, header) }
+    return place?.let { Place(name, it, at, header) }
 }
 
 /** What is off, what that costs, and the way to turn it back on - or put the

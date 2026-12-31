@@ -1,0 +1,7 @@
+1.30: bir kişiyle yaptığınız tüm aramalar bir arada.
+
+Oynatıcıda ⓘ simgesine, ardından “… ile yapılan tüm aramalar” satırına dokunun: listede yalnızca o kişiyle yaptığınız aramalar kalır. “Aramalar” sekmesinde kaydedilmeyenler de görünür. Geri tuşu veya “Tümünü göster” tam listeyi geri getirir.
+
+Arama artık telefon numarasını nasıl yazarsanız yazın bulur: boşluklu veya boşluksuz, ülke koduyla veya kodsuz.
+
+Bir aramanın hemen ardından yapılan arama artık öncekinin kaydını göstermiyor.

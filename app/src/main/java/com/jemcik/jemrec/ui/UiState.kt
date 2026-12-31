@@ -376,7 +376,8 @@ data class UiState(
      *  first such landed the tab said "No calls in the call log yet."
      *  (review, 2026-11-18). Set as [listUnread] is. */
     val callsUnread: Boolean = false,
-    /** A recording a notification's Play or Share asked for: the list
+    /** A recording a notification's Play or Share asked for, or the one
+     *  "All calls with ..." was asked from: the list of the tab in front
      *  brings its row into view, then lets this go (RecordingsList.onRevealed). */
     val reveal: String? = null,
     /** MediaStore wants the user's own say-so, through a system dialog. */

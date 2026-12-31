@@ -156,7 +156,7 @@ class PreferencesInventoryTest {
          *  usb_default_dismissed, usb_default_told_words and usb_default_set_from
          *  (1.7), call_button and call_button_place (1.8), phone_calls_mono
          *  (1.13), answer_messages_ (1.15), answer_strangers_at_once (1.20),
-         *  off_reminder (1.21):
+         *  off_reminder (1.21), developer_options_left_off (1.30):
          *  preference keys, plus the few key-named constants that are file
          *  and extra names, which a rename breaks just the same. */
         val KEYS = listOf(
@@ -166,7 +166,7 @@ class PreferencesInventoryTest {
             "answer_volte_cleared", "auto_delete_after_days",
             "auto_delete_last_run", "auto_delete_shorter_than", "background_kill_warned_ms", "battery_restricted_dismissed_words", "battery_restricted_told", "both_ears", "cable_stopped_adbd", "call_button", "call_button_place",
             "call_ledger", "call_parts", "call_tracking", "caller_banner_dismissed", "calls_covered_since", "coverage_history",
-            "daemon_token", "debug_notification_snoozed", "debug_off_pending", "debug_switched_off",
+            "daemon_token", "debug_notification_snoozed", "debug_off_pending", "debug_switched_off", "developer_options_left_off",
             "emergency_call_at", "emergency_resumed_at", "file_names", "folder_lost_told", "heartbeat_port", "heartbeat_version", "hide_debug_notification",
             "keep_paired_asked", "keep_paired_refused", "keep_paired_wish", "kept_recordings", "light_dark", "link_token", "look", "lost_messages", "message_recordings", "missed_seen_until",
             "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "off_reminder", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",

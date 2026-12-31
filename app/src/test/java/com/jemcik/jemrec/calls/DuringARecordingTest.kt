@@ -21,7 +21,8 @@ import java.util.Date
  * list (the Calls tab, CallHistory.classify) from just after its first
  * millisecond, and of the ledger (the missed-call check, and the Calls tab
  * reading the ledger) from its first millisecond on: two edges, kept as they
- * are. Both reach to the recording's end and SPAN_SLACK_MS past it.
+ * are. Both reach to the recording's end; to 5 s past it, as until 1.30, a
+ * call back was taken for a call in it (QuickRedialTest).
  *
  * The call here went the other way from the recording, so the closest-call
  * rule (CallLogLookup.sameCall), which matches by direction, cannot claim it:
@@ -32,7 +33,7 @@ class DuringARecordingTest {
     private val uri: Uri = Mockito.mock(Uri::class.java)
     private val t = 1_795_000_000_000L
     private val seconds = 120
-    private val end = t + seconds * 1000L + MissedCalls.SPAN_SLACK_MS
+    private val end = t + seconds * 1000L
     private val now = end + MissedCalls.SETTLE_MS + 60 * 60 * 1000L
 
     private fun outgoing(at: Long) = Logged(at, 30, Kind.OUTGOING, "Someone", "+100")

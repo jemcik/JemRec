@@ -17,6 +17,7 @@ import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.CallButtonPill
 import com.jemcik.jemrec.ui.FilePerson
+import com.jemcik.jemrec.ui.Person
 import com.jemcik.jemrec.ui.RecordingDetails
 import com.jemcik.jemrec.ui.Screen
 import com.jemcik.jemrec.ui.SettingsChange
@@ -69,7 +70,7 @@ class HebrewScreenshots : TranslatedScreenshots("he") {
     /** The number, the file and the folder each in their own order. */
     @Test fun details() {
         val dana = playing.recordings[1].copy(number = "+972501234567")
-        drawn(playing.copy(details = RecordingDetails(dana, read = true, sound = SoundFacts(2, 48_000))))
+        drawn(playing.copy(details = RecordingDetails(dana, read = true, sound = SoundFacts(2, 48_000), person = Person(dana.caller!!))))
         snapWithDialog("he-details")
     }
 

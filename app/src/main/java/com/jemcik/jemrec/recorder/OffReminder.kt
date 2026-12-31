@@ -23,6 +23,7 @@ import com.jemcik.jemrec.text.sentences
 import com.jemcik.jemrec.text.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
@@ -74,6 +75,14 @@ object OffReminder {
     /** The group a reminder posted in a call is put in (AfterCall.silenced). */
     private const val SILENT_GROUP = "jemrec.off.silent"
 
+    /** The job whose hour runs now, [NO_HOUR] once an On ended it: an On and
+     *  an Off as the hour ends leave its job running - WorkManager's cancel
+     *  does not stop one that has begun - and JemRec off, so it said "still
+     *  off" of an off a moment old. Null in a process that has seen no switch:
+     *  the job Android started it for is the only one. */
+    @Volatile private var current: UUID? = null
+    private val NO_HOUR = UUID(0, 0)
+
     /** Settings, When JemRec is off, Remind me. On by default: whoever
      *  forgets JemRec is off will not look for a switch that says so. */
     fun enabled(context: Context): Boolean = Prefs.of(context).getBoolean(KEY_ENABLED, true)
@@ -93,6 +102,7 @@ object OffReminder {
      *  the hour begins at an off, and an on ends it. An off saved over an
      *  off does not begin it again. */
     internal fun switched(context: Context, wasOn: Boolean, on: Boolean) {
+        if (on) current = NO_HOUR
         runCatching {
             if (on) WorkManager.getInstance(context).cancelUniqueWork(WORK)
             else if (wasOn) schedule(context)
@@ -102,17 +112,15 @@ object OffReminder {
 
     /** The reminder due in [afterMs], in place of one waiting. */
     internal fun schedule(context: Context, afterMs: Long = AFTER_MS) {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK,
-            ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<OffReminderWork>().setInitialDelay(afterMs, TimeUnit.MILLISECONDS).build(),
-        )
+        val job = OneTimeWorkRequestBuilder<OffReminderWork>().setInitialDelay(afterMs, TimeUnit.MILLISECONDS).build()
+        current = job.id
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, job)
     }
 
-    /** The hour is over: said, if JemRec is still off. Android is asked, and
-     *  the notification built, before the lock (TellOnceLockTest). */
-    internal fun tell(context: Context) {
-        if (!due(context)) {
+    /** [job]'s hour is over: said, if JemRec is still off. Android is asked,
+     *  and the notification built, before the lock (TellOnceLockTest). */
+    internal fun tell(context: Context, job: UUID) {
+        if (!due(context, job)) {
             Log.i(TAG, "offreminder: nothing to say")
             return
         }
@@ -120,20 +128,20 @@ object OffReminder {
             answeringMachine = AnsweringMachine.enabled(context),
             needsWifi = DebugSwitchesOff.recorderGone(context) && !StartWithoutWifi.readyForUser(context),
         )
-        post(context, build(context, text, inCall = CaptureDaemon.callInProgress(context)))
+        post(context, job, build(context, text, inCall = CaptureDaemon.callInProgress(context)))
     }
 
-    /** Off, set up, and wanted. Preferences only. */
-    private fun due(context: Context): Boolean =
-        !RecorderSwitch.isOn(context) && Setup.isComplete(context) && enabled(context)
+    /** Off since [job]'s hour began, set up, and wanted. Preferences only. */
+    private fun due(context: Context, job: UUID): Boolean =
+        !RecorderSwitch.isOn(context) && (current ?: job) == job && Setup.isComplete(context) && enabled(context)
 
     /** Posted, under the lock [takeDown] holds, and only if it is still
      *  [due]: an On saved while it was being built takes nothing down, as
      *  nothing is up yet. */
     @VisibleForTesting
     @Synchronized
-    internal fun post(context: Context, notification: Notification) {
-        if (!due(context)) return
+    internal fun post(context: Context, job: UUID, notification: Notification) {
+        if (!due(context, job)) return
         Log.i(TAG, "offreminder: JemRec is still off, telling the user")
         AfterCall.notifyProblem(context, NOTIFICATION_ID, notification, "offreminder")
     }
@@ -193,7 +201,7 @@ class OffReminderWork(context: Context, params: WorkerParameters) : CoroutineWor
 
     override suspend fun doWork(): Result {
         withContext(Dispatchers.IO) {
-            runCatching { OffReminder.tell(applicationContext) }
+            runCatching { OffReminder.tell(applicationContext, id) }
                 .onFailure { Log.w("JemRec", "offreminder: could not be said", it) }
         }
         return Result.success()

@@ -526,6 +526,16 @@ class MainViewModel @JvmOverloads constructor(
 
     fun dismissDetails() = details.dismiss()
 
+    /** Details' "All calls with ...": the sheet closes, and the list under it
+     *  is theirs (RecordingsList). */
+    fun showCallsWith(person: Person, recording: Recording) {
+        details.dismiss()
+        list.showCallsWith(person, recording)
+    }
+
+    /** Back from one person's calls to every call, as Show all. */
+    fun showEveryone() = if (_state.value.homeTab == HomeTab.CALLS) list.showAllCalls() else list.showAllRecordings()
+
     /** Back out of the trash, as it was (TrashActions). */
     fun restore(recording: Recording) = trash.restore(recording)
 

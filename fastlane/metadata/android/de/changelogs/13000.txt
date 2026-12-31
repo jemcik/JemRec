@@ -1,0 +1,7 @@
+1.30: Alle Anrufe mit einer Person auf einen Blick.
+
+Tippe im Player auf ⓘ und dann auf „Alle Anrufe mit …“: Die Liste zeigt nur noch diese Person, im Tab „Anrufe“ auch die nicht aufgezeichneten Anrufe. Mit „Zurück“ oder „Alle anzeigen“ siehst du wieder alles.
+
+Die Suche findet eine Telefonnummer jetzt in jeder Schreibweise: mit oder ohne Leerzeichen, mit oder ohne Landesvorwahl.
+
+Folgt ein Anruf direkt auf einen anderen, erscheint bei ihm nicht mehr die Aufnahme des vorigen.

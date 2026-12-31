@@ -22,6 +22,7 @@ import com.jemcik.jemrec.recordings.SoundFacts
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.HomeTab
 import com.jemcik.jemrec.ui.MainViewModel
+import com.jemcik.jemrec.ui.Person
 import com.jemcik.jemrec.ui.RecordingDetails
 import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.detailsLine
@@ -55,8 +56,8 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [36], qualifiers = ScreenTest.PHONE)
 class DetailsTest : ScreenTest() {
 
-    // The codec's own name, and the fixture's size.
-    override val given = listOf("Opus.*", "0\\.7 MB")
+    // The codec's own name, the fixture's size, and a long name.
+    override val given = listOf("Opus.*", "0\\.7 MB", "Konstantinos.*")
 
     private val stereo = SoundFacts(channels = 2, sampleRate = 48_000)
     private val olivia get() = Fixtures.recordings().first().copy(number = "+442079460958")
@@ -66,7 +67,8 @@ class DetailsTest : ScreenTest() {
         readSound = asRead
     }
 
-    private fun open(recording: Recording) = Fixtures.playing().copy(details = RecordingDetails(recording, read = true, sound = stereo))
+    private fun open(recording: Recording) =
+        Fixtures.playing().copy(details = RecordingDetails(recording, read = true, sound = stereo, person = recording.caller?.let { Person(it) }))
 
     private fun drawn(state: UiState, look: Look = Look.MEMO, fontScale: Float = 1f) =
         show(fontScale, LookChoice(look)) { AppScaffold(state, viewModel(state)) }
@@ -122,6 +124,12 @@ class DetailsTest : ScreenTest() {
         drawn(open(olivia), fontScale = 2f)
         snapWithDialog("details-large-text")
         compose.onNodeWithText("Recordings/JemRec", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    /** A name longer than a line is all there, and all of the row is a tap's. */
+    @Test fun aLongName() {
+        drawn(open(olivia.copy(caller = "Konstantinos Papadopoulos-Anagnostopoulos (Accounting, Thessaloniki)")))
+        snapWithDialog("details-long-name")
     }
 
     @Config(qualifiers = "w800dp-h360dp-land-hdpi")

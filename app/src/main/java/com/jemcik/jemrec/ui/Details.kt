@@ -25,6 +25,10 @@ data class RecordingDetails(
     val read: Boolean = false,
     /** Null with [read]: the file could not be read, or is not Opus. */
     val sound: SoundFacts? = null,
+    /** Who "All calls with ..." is about: null where it is not offered - the
+     *  row says nobody, or it would leave the list as it is or with this one
+     *  row (worthNarrowing). */
+    val person: Person? = null,
 )
 
 /** Reads a recording's file for its details. A test's stand-in holds one up,
@@ -45,7 +49,8 @@ internal class Details(
 
     fun open(recording: Recording) {
         reading?.cancel()
-        state.update { it.copy(details = RecordingDetails(recording)) }
+        val country = phoneCountry(app)
+        state.update { it.copy(details = RecordingDetails(recording, person = personOf(recording, it, country))) }
         reading = scope.launch {
             // Closed meanwhile, this ends at withContext: its answer is for a
             // sheet no longer there, or for another recording's.
@@ -53,6 +58,16 @@ internal class Details(
             state.update { it.copy(details = it.details?.copy(read = true, sound = sound)) }
         }
     }
+
+    /** Of the tab the player is open on: the Calls tab has the calls not
+     *  recorded, the Recordings tab the messengers'. */
+    private fun personOf(recording: Recording, at: UiState, country: String?): Person? =
+        Person.of(recording.caller, recording.number, country)?.takeIf { person ->
+            when (at.homeTab) {
+                HomeTab.RECORDINGS -> worthNarrowing(at.recordings, person) { it.party() }
+                HomeTab.CALLS -> worthNarrowing(at.calls, person) { it.party() }
+            }
+        }
 
     fun dismiss() {
         reading?.cancel()
