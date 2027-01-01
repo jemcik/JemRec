@@ -49,6 +49,7 @@ this one is - or to check that it does what it says.
   [a call you did not take](#a-call-you-did-not-take-is-a-missed-call) ·
   [the Calls tab](#the-calls-tab) · [whose file it is](#whose-file-it-is) ·
   [reading the lists](#reading-the-lists) ·
+  [how the lists move](#how-the-lists-move) ·
   [playing a recording](#playing-a-recording) ·
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
@@ -6114,6 +6115,122 @@ called and when, and rules for a row whose file was moved or is gone.
 Android's media index knows lengths in a chosen folder as well, in 20 ms for
 500, but only with the audio permission, and not on a memory card it has not
 indexed, in a cloud folder or a hidden one.
+
+## How the lists move
+
+From 1.31 what changes in a list is seen changing: a tapped recording's row
+grows and its player comes in under the name, and folds the same way; a call
+deleted fades and the ones under it move up into its place, the day's heading
+with its last call; one that is restored, or comes in, makes its own room.
+0.3 s, Material's standard easing, no bounce (`RowMotion`; m3.material.io,
+Styles > Motion > Easing and duration). Until then each was a jump: with its
+player a row is 64 dp taller in Memo, 109 in Deck and 63 in Multitrack, and
+the list under a finger was that much further down a frame later.
+
+| What happens | What moves |
+|---|---|
+| A recording tapped, or its player folded | Its row grows or shrinks; what is under it goes with it |
+| Another tapped while one is open | One closes as the other opens |
+| Played from a notification, at the screen's foot | The list follows the row as it grows, as before |
+| Deleted by hand, from a notification or by its age; restored; a new call | The other rows, to their new places; the one that goes fades in 0.1 s |
+| A new call while the list is at its top | It comes in there, the first of a day with its heading |
+| A new call while the list is scrolled down | Nothing on the screen |
+| A chip, the search, "All calls with" | Nothing: what stays is in its place at once, what goes fades in 0.1 s |
+| The app opened, a tab changed, the phone turned, a list read for the first time | Nothing |
+| "Remove animations" on | Nothing: Compose takes Android's animator scale into all of it |
+
+**The rows move by Android's list animation**, `animateItem`
+(developer.android.com, Lists and grids, Item animations), and only in the
+one drawing where the list has other rows than before, compared by their keys
+(`rememberListChanged`). Left on, it takes every new place of a row for a
+move. A player opening moves the rows under it a little at each frame, and
+each of those began a move of its own: the rows came 0.1 s after the card,
+and arrived 0.2 s late. A chip would send every row across the screen. Every
+refresh brings another copy of the same list, so a copy is not a change: it
+was, at first, and a player opened just after a refresh was late the same
+way. A day's heading has the day for its key, not its place in the list, or
+Today's became Yesterday's where it stood.
+
+**Rows that move stand on the list's own ground**, so one that slides over a
+row that goes hides it. Deck's and Multitrack's rows have no ground of their
+own, and two names were read through each other for a tenth of a second. Only
+while rows are on their way, or one that was drawn goes and fades
+(`rememberListMotion`): at rest it painted the whole list twice, in every
+frame of a scroll. What goes is told by the keys the list draws with, not by
+the calls: a call that gets its person's name is another row, and so is a
+day's heading as the day turns. The words that take the last rows' place, "No
+matches" and the empty lists', stand on it too.
+
+**A scroll is as smooth as before.** The list of 2,000 recordings flung 28
+times on the Android 16 emulator, both shrunk builds, by `dumpsys gfxinfo`
+(2026-12-31 and 2027-01-01):
+
+| | Slow frames | A frame, median | The app's own part, 9 in 10 under |
+|---|---|---|---|
+| 1.30, five runs | 0.5 to 1.1% | 28 to 32 ms | 2.1 to 2.6 ms |
+| The ground always there, every row ready to open, two | 5.1 and 8.4% | 47 ms | 3.1 and 3.7 ms |
+| 1.31, four | 0.8 to 1.2% | 28 to 29 ms | 2.6 to 2.9 ms |
+
+The ground was most of it. The rest was a row's parts that open and close,
+made in all of them: a row has them only from its first opening. What is left
+is under half a millisecond of the app's own work in the heavier frames, not
+traced further: slow frames stay at about 1%. The emulator draws without a
+graphics chip ("forcing software rendering", its log), so its whole frame is
+no phone's: only the comparison counts.
+
+On a phone nothing of it shows. An Honor Magic 8 Pro at 120 frames a second,
+its own list of some 50 calls flung 24 times in each look, shrunk builds
+(2027-01-01): 0.04 to 0.35% of the frames late in 1.30, 0.13 to 0.30% in 1.31.
+A player opened and closed twelve times: 0.3 to 0.7% late.
+
+**A row with a player is the same row.** Deck's and Multitrack's were each two
+composables, one taking the other's place, and nothing can move between two.
+Now one draws both and all between: Deck's face comes in from the list's
+sides, Multitrack's clip opens from beside the photo across the lane, its
+player drawn only as far as the clip has come. At rest both are what they
+were, within a pixel, by the screen tests' pictures. Three things that only
+the frames between show, each held by a test that reads them one by one
+(`RowMotionTest`):
+
+- The waveform's line is under the player's corner buttons, not beside them:
+  beside them it was at once narrower by a button or two, and its own Keep
+  and Share jumped aside.
+- Every length on its way is in whole pixels. 7.5 pixels are 8 at rest and 7
+  just before it, and a Multitrack row ended its move 2 pixels low, then
+  jumped.
+- The plain slider is as tall as the waveform that takes its place, 44 dp. It
+  was 48, and a new recording's row jumped by 4 dp as its waveform came.
+
+**The player opens with the tap**, as long as the list says the recording is,
+until the session has opened the file and says so itself (AntennaPod shows
+the length it has stored until then too, `AudioPlayerFragment`, 0c6697b2). It
+waited for the session, which was only a moment, but another recording's
+player began to close in it: the rows under both went up, then down. One
+whose length could not be read still waits. So the player is there to be
+touched before the session is, and three things hold for that:
+
+- The two lengths differ by 6 or 7 ms: Media3's counts the pre-skip. A
+  finger on the waveform or the slider as the second one comes keeps its tap
+  or its drag.
+- A seek, or the earpiece, asked for while the first play since JemRec was
+  opened is still reaching the session waits until that play is on it
+  (`Playback.tooSoon`). Another recording tapped, or the player folded, drops
+  it.
+- Stopped by a headset or a car, the file is closed and the player stays, at
+  0:00, where until 1.31 it folded. A seek opens the file again, as Play does.
+
+**The pinned bar has a height**, its rule's 1 dp, also with its chips beside
+the list on a phone on its side. Android's list passes over an item of no
+height: at its top it took itself for scrolled, the rule showing, and took
+the day's heading for the first thing in it, so the first call of the next day
+came in over it, out of sight. (With one key for whatever heading is first,
+as until 1.31, the call was in sight.)
+
+**A closing player draws what it had and asks for nothing.** The recording is
+let go at once, its place and length with it: the player ran back to 0:00 on
+its way out, and a tap on it then would have sought in another recording.
+Tapped again before it has closed, a row opens a player of its own, not that
+one, which kept where its last seek or drag had been.
 
 ## Playing a recording
 

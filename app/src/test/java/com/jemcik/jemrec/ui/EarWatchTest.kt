@@ -318,6 +318,20 @@ class EarWatchTest {
         assertTrue(darkening())
     }
 
+    /** The button's choice is for the recording playing, not the next: tapped
+     *  while that one plays, the next is named with its output first, before
+     *  the session has answered, and followed it to the earpiece. */
+    @Test fun theNextRecordingStartsWhereSettingsSay() {
+        val w = playing()
+        w.choose(Output.EARPIECE)
+        w.player("a.ogg", wanted = true, output = Output.EARPIECE, heldBack = false)
+        done.clear()
+        w.player("b.ogg", wanted = true, output = Output.EARPIECE, heldBack = false)
+        w.player("b.ogg", wanted = true, output = Output.SPEAKER, heldBack = false)
+        idle()
+        assertFalse("$done", "move EARPIECE" in done)
+    }
+
     @Test fun theButtonMovesItAndBack() {
         val w = playing()
         w.choose(Output.EARPIECE)

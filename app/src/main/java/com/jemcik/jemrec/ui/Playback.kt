@@ -58,6 +58,10 @@ internal class Playback(
     private var controller: MediaController? = null
     private var connecting: ListenableFuture<MediaController>? = null
     private val whenConnected = mutableListOf<(MediaController) -> Unit>()
+
+    /** Asked of the open player while the first play was still reaching the
+     *  session ([tooSoon]): done once that play is on it, and shown. */
+    private val afterPlay = mutableListOf<() -> Unit>()
     private var screenUp = true
     private var ticker: Job? = null
     private var waveformJob: Job? = null
@@ -123,7 +127,22 @@ internal class Playback(
             return
         }
         if (state.value.playingName != recording.name) {
-            state.update { it.copy(playingName = recording.name, playing = false, positionMs = 0, durationMs = 0) }
+            // As long as the list has it, until the session has opened it and
+            // says so itself (lengthOf): the player opens with the tap. It
+            // came once the file was open, and another recording's had begun
+            // to close by then: the rows under both went up, then down.
+            // And at the earpiece where it will open there, or the button
+            // changed under the eye.
+            afterPlay.clear()
+            state.update {
+                it.copy(
+                    playingName = recording.name,
+                    playing = false,
+                    positionMs = 0,
+                    durationMs = recording.durationMillis.toInt(),
+                    earpiece = ear.startsOnEarpiece(),
+                )
+            }
             loadWaveform(recording)
         }
         withController { c ->
@@ -189,7 +208,19 @@ internal class Playback(
             c.addListener(sessionEvents)
             waiting.forEach { it(c) }
             showPlayback()
+            val asked = afterPlay.toList()
+            afterPlay.clear()
+            asked.forEach { it() }
         }, ContextCompat.getMainExecutor(app))
+    }
+
+    /** True while the first play is still reaching the session, and [again]
+     *  kept for when it has: the row's player is open from the tap, and what
+     *  was asked of it then was lost. */
+    private fun tooSoon(again: () -> Unit): Boolean {
+        if (controller != null || connecting == null) return false
+        afterPlay += again
+        return true
     }
 
     /**
@@ -210,7 +241,7 @@ internal class Playback(
                     playingName = name,
                     playing = c.isPlaying,
                     positionMs = positionOf(name, c),
-                    durationMs = c.duration.takeIf { d -> d != C.TIME_UNSET }?.toInt() ?: 0,
+                    durationMs = lengthOf(c) ?: if (it.playingName == name) it.durationMs else 0,
                     earpiece = output == Output.EARPIECE,
                 )
             }
@@ -239,7 +270,13 @@ internal class Playback(
     }
 
     fun seekTo(ms: Int) {
-        controller?.seekTo(ms.toLong())
+        tooSoon { seekTo(ms) }
+        controller?.let {
+            // Stopped by the system's controls, its player still open: opened
+            // again first, as for play(), or the seek reached nothing.
+            if (it.playbackState == Player.STATE_IDLE && it.currentMediaItem != null) it.prepare()
+            it.seekTo(ms.toLong())
+        }
         state.update { it.copy(positionMs = ms) }
     }
 
@@ -253,6 +290,9 @@ internal class Playback(
      *  seek asked for at once - the player has it a moment later. */
     private fun positionOf(name: String, c: MediaController): Int =
         (if (c.isPlaying) soundAt(name) else null) ?: c.currentPosition.toInt()
+
+    /** How long the recording loaded is, once the session has opened it. */
+    private fun lengthOf(c: MediaController): Int? = c.duration.takeIf { it != C.TIME_UNSET }?.toInt()
 
     /** A recording playing, paused: before a greeting take or its preview
      *  (AnswerController's quiet), so the call does not go into the
@@ -282,7 +322,7 @@ internal class Playback(
                     it.copy(
                         playing = true,
                         positionMs = name?.let { n -> positionOf(n, c) } ?: c.currentPosition.toInt(),
-                        durationMs = c.duration.takeIf { d -> d != C.TIME_UNSET }?.toInt() ?: it.durationMs,
+                        durationMs = lengthOf(c) ?: it.durationMs,
                     )
                 }
                 delay(300)
@@ -291,7 +331,9 @@ internal class Playback(
     }
 
     /** The player's button: the earpiece, or back to the speaker. */
-    fun choose(output: Output) = ear.choose(output)
+    fun choose(output: Output) {
+        if (!tooSoon { choose(output) }) ear.choose(output)
+    }
 
     /** In front, or not: listening at the ear only while it is (EarWatch). */
     fun resumed(resumed: Boolean) = ear.screen(resumed)
@@ -352,6 +394,7 @@ internal class Playback(
         ticker?.cancel()
         waveformJob?.cancel()
         whenConnected.clear()
+        afterPlay.clear()
         controller?.run {
             stop()
             clearMediaItems()

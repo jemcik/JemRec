@@ -1,0 +1,7 @@
+1.31: daftar kini bergerak mulus.
+
+Ketuk rekaman dan pemutarnya terbuka mulus di barisnya sendiri, lalu menutup dengan cara yang sama. Saat Anda menghapus panggilan, yang di bawahnya naik mengisi tempatnya; untuk panggilan baru atau yang dipulihkan, yang lain bergeser memberi tempat.
+
+Jika animasi di ponsel Anda dimatikan, semuanya langsung berubah seperti sebelumnya.
+
+Diperbaiki: earpiece yang dipilih untuk satu rekaman tidak lagi terbawa ke rekaman berikutnya.

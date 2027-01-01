@@ -1,0 +1,7 @@
+1.31 : des listes plus fluides.
+
+Touchez un enregistrement : le lecteur s’ouvre en douceur dans sa ligne et se referme de même. Supprimez un appel : ceux du dessous remontent prendre sa place. Pour un appel nouveau ou restauré, les autres s’écartent.
+
+Si les animations de votre téléphone sont désactivées, tout change d’un coup, comme avant.
+
+Corrigé : l’écouteur choisi pour un enregistrement ne s’applique plus au suivant.

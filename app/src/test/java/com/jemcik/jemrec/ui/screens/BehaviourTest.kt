@@ -1686,9 +1686,9 @@ class BehaviourTest : ScreenTest() {
         )
         showApp(vm)
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(120_000f) }
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
         compose.waitForIdle()
-        assertEquals(120_000, vm.state.value.positionMs)
+        assertEquals("half of the call", vm.state.value.durationMs / 2, vm.state.value.positionMs)
     }
 
     /** A whole drag on the plain slider seeks to where the finger let go,
@@ -1704,7 +1704,7 @@ class BehaviourTest : ScreenTest() {
             repeat(10) { moveBy(Offset(width * 0.045f, 0f)) }
         }
         compose.waitForIdle()
-        val held = at()
+        val held = at() * vm.state.value.durationMs
         assertTrue("the thumb follows the finger: $held", held > 50_000f)
         assertEquals("no seek before the finger lifts", 0, vm.state.value.positionMs)
         slider.performTouchInput { up() }
@@ -1734,6 +1734,50 @@ class BehaviourTest : ScreenTest() {
         compose.runOnUiThread { state = state.copy(waveform = Fixtures.waveform()) }
         compose.waitForIdle()
         assertTrue("${vm.state.value.positionMs}", vm.state.value.positionMs in 90_000..160_000)
+    }
+
+    /** ...and so does one the length changes under - the session's, a few
+     *  milliseconds from the list's, as the file opens right after the tap:
+     *  the gestures were made again with it, the drag let go of, and the
+     *  row's clock stood at the finger's last place. On the waveform and on
+     *  the slider before it. */
+    @Test fun aDragTheLengthChangesUnderStillSeeks() {
+        val vm = viewModel(Fixtures.ready())
+        var state by mutableStateOf(Fixtures.playing(positionMs = 0, playing = false))
+        show { AppScaffold(state, vm) }
+        val bar = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        val share = {
+            bar.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].let { it.current / it.range.endInclusive }
+        }
+        fun longer() {
+            state = state.copy(durationMs = state.durationMs + 7)
+            compose.waitForIdle()
+        }
+        for (waveform in listOf(Fixtures.waveform(), null)) {
+            val what = if (waveform != null) "the waveform" else "the slider"
+            vm.seekTo(0)
+            state = Fixtures.playing(positionMs = 0, playing = false, waveform = waveform)
+            compose.waitForIdle()
+            bar.performTouchInput { down(Offset(width * 0.1f, centerY)) }
+            // The finger down, not moved yet; then as it drags.
+            longer()
+            bar.performTouchInput { repeat(5) { moveBy(Offset(width * 0.08f, 0f)) } }
+            compose.waitForIdle()
+            val before = share()
+            assertTrue("$what: a drag begun from that touch: $before", before > 0.3f)
+            longer()
+            assertEquals("$what: no seek while the finger is down", 0, vm.state.value.positionMs)
+            bar.performTouchInput { repeat(5) { moveBy(Offset(width * 0.04f, 0f)) } }
+            compose.waitForIdle()
+            val held = share()
+            assertTrue("$what: the drag goes on, from $before to $held", held > before + 0.05f)
+            bar.performTouchInput { up() }
+            compose.waitForIdle()
+            assertEquals("$what: sought where the finger was", held, vm.state.value.positionMs.toFloat() / state.durationMs, 0.01f)
+            state = state.copy(positionMs = state.durationMs / 5)
+            compose.waitForIdle()
+            assertEquals("$what: the row's clock goes on", 0.2f, share(), 0.001f)
+        }
     }
 
     /** The Calls tab says when its chips and search leave nothing, as the

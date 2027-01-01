@@ -2,11 +2,13 @@ package com.jemcik.jemrec.calls
 
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import com.jemcik.jemrec.calls.CallButton.Event
@@ -27,6 +29,7 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSettings
 import java.time.Duration
+import kotlin.coroutines.ContinuationInterceptor
 
 /** The window Ask first's button is (CallButtonWindow): what Android is asked
  *  to show, when it comes and goes, and whose answer a tap is. */
@@ -41,6 +44,7 @@ class CallButtonWindowTest {
     private val window = CallButtonWindow(context) { ticket, record -> answers += ticket to record }
 
     @Before fun allowed() {
+        composeFreed()
         CallButton.setEnabled(context, true)
         ShadowSettings.setCanDrawOverlays(true)
     }
@@ -51,6 +55,21 @@ class CallButtonWindowTest {
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** What draws the button again as it changes is one object for the whole
+     *  JVM (AndroidUiDispatcher). A test that changes a Compose state after its
+     *  last idle() leaves it a message to run; Robolectric empties the queue
+     *  between tests, and it waits for that message from then on, posting no
+     *  other. The button then stood at Record in one full run in several
+     *  (2026-12-03, 2026-12-31; made to happen by such a test before this
+     *  one). So it runs now what it is waiting for, as Paparazzi does between
+     *  its pictures (forceReleaseComposeReferenceLeaks). */
+    private fun composeFreed() {
+        val dispatcher = AndroidUiDispatcher.Main[ContinuationInterceptor]!!
+        val waiting = dispatcher.javaClass.getDeclaredField("dispatchCallback").apply { isAccessible = true }.get(dispatcher)
+        (waiting as Choreographer.FrameCallback).doFrame(System.nanoTime())
+        idle()
+    }
 
     /** Frames until the button draws [words]. idle() runs what is due now,
      *  and a face is drawn at Robolectric's next frame, which may not be:

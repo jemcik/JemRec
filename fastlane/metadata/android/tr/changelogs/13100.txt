@@ -1,0 +1,7 @@
+1.31: listeler artık daha akıcı.
+
+Bir kayda dokunduğunuzda oynatıcı kendi satırında yumuşakça açılır ve aynı şekilde kapanır. Bir aramayı sildiğinizde alttakiler yukarı kayıp onun yerini alır; yeni gelen veya geri yüklenen aramaya da diğerleri yer açar.
+
+Telefonunuzda animasyonlar kapalıysa her şey eskisi gibi anında değişir.
+
+Düzeltildi: bir kayıt için seçtiğiniz ahize artık sonraki kayıtta da kullanılmıyor.

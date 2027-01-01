@@ -46,6 +46,20 @@ internal fun <T> byDay(items: List<T>, now: Long, at: (T) -> Long?): List<Pair<D
     return runs
 }
 
+/** Each of [days]' headings with a key of its own, for the list: the day's,
+ *  so a heading goes with the last call under it, and comes with the first.
+ *  By its place, as before 1.31, Today's became Yesterday's where it stood and
+ *  the one under it went. A day that comes again (byDay) says which time it is. */
+internal fun dayKeys(days: List<Day>): List<String> {
+    val seen = HashMap<Day, Int>()
+    return days.map { day -> seen.merge(day, 1, Int::plus)!!.let { if (it == 1) "day-$day" else "day-$day#$it" } }
+}
+
+/** Every key of a list in [days], from the top: each day's of [headings]
+ *  (dayKeys), then its rows', by [key]. */
+internal fun <T> listKeys(headings: List<String>, days: List<Pair<Day, List<T>>>, key: (T) -> String): List<String> =
+    days.flatMapIndexed { run, (_, rows) -> listOf(headings[run]) + rows.map(key) }
+
 /** Which calendar day [now] is in, as one number: what a remembered
  *  grouping is keyed on, so it is redone when the day turns, not only when
  *  the list changes. */

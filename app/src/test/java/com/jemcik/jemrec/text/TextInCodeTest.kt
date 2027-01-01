@@ -29,7 +29,7 @@ class TextInCodeTest {
     private val notText = setOf(
         "JemRec",
         // Animations, named for Android Studio's inspector.
-        "avatarFlip", "start", "end", "chase", "chase-at", "scan", "scan-at",
+        "avatarFlip", "start", "end", "chase", "chase-at", "scan", "scan-at", "player", "open", "playing",
     )
 
     private fun literals(code: String): List<String> = shown.flatMap { sink ->

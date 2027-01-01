@@ -134,8 +134,11 @@ internal class EarWatch(
     fun player(recording: String?, wanted: Boolean, output: Output, heldBack: Boolean) {
         // Opened while a recording plays at the earpiece the button chose
         // with this screen gone: it stays there - never to the loudspeaker
-        // because a screen came back.
-        val arrived = recording != null && recording != facts.recording
+        // because a screen came back. Not one that takes another's place: the
+        // controller names it with the other's output until the session has
+        // answered, and the button's choice, the other's alone, went on to it
+        // (1.31's review).
+        val arrived = recording != null && facts.recording == null
         playingOn = output
         this.heldBack = heldBack
         val now = clock()

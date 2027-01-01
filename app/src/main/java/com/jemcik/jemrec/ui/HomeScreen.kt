@@ -133,6 +133,10 @@ fun HomeScreen(
     val filtered = remember(state.recordings, narrowing) { filterRecordings(state.recordings, narrowing) }
     val shown = remember(filtered, state.visibleCount) { filtered.take(state.visibleCount) }
     val days = remember(shown, today) { byDay(shown, now()) { it.startedAtMillis } }
+    val headings = remember(days) { dayKeys(days.map { it.first }) }
+    // Rows move when a recording goes, comes or comes back, not for a chip.
+    val drawn = remember(days) { listKeys(headings, days) { it.name } }
+    val motion = rememberListMotion(state.recordings, drawn) { it.name }
     // A day's count is all of its recordings, not the ones the endless
     // scroll has drawn so far: counted from `shown`, Earlier read 15 beside a
     // tab saying 50, and grew as the list scrolled.
@@ -406,68 +410,72 @@ fun HomeScreen(
                 // recording off nothing starts by itself, the app asks first. The
                 // header already says which mode is on, so this says the one
                 // thing the header cannot: there is nothing here.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp, vertical = 56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Box(
+                Covering(motion) {
+                    Column(
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp, vertical = 56.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Icon(
-                            Icons.Filled.Phone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        words(R.string.home_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    // The exception to saying nothing else, because here the
-                    // list is empty and WRONG: reinstalling leaves the old
-                    // recordings on the phone but unreadable, and a person
-                    // looking at "no recordings" beside a folder full of them
-                    // is owed the reason rather than left to conclude the app
-                    // threw their calls away.
-                    if (!state.canReadAudio) {
-                        // Conditional: on a first install there is nothing from
-                        // before, and saying there is would be false.
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.Phone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
-                            sentences(words(R.string.home_empty_before), AudioAccess.askFor),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
+                            words(R.string.home_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
-                        FilledTonalButton(
-                            onClick = {
-                                haptics.tap()
-                                audioPermission.launch(AudioAccess.PERMISSIONS)
-                            },
-                        ) { Text(words(R.string.home_empty_allow)) }
+                        // The exception to saying nothing else, because here the
+                        // list is empty and WRONG: reinstalling leaves the old
+                        // recordings on the phone but unreadable, and a person
+                        // looking at "no recordings" beside a folder full of them
+                        // is owed the reason rather than left to conclude the app
+                        // threw their calls away.
+                        if (!state.canReadAudio) {
+                            // Conditional: on a first install there is nothing from
+                            // before, and saying there is would be false.
+                            Text(
+                                sentences(words(R.string.home_empty_before), AudioAccess.askFor),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    haptics.tap()
+                                    audioPermission.launch(AudioAccess.PERMISSIONS)
+                                },
+                            ) { Text(words(R.string.home_empty_allow)) }
+                        }
                     }
                 }
             }
         } else if (shown.isEmpty()) {
             item {
-                NoMatches(
-                    if (narrowing.messages) {
-                        words(R.string.home_no_match_messages)
-                    } else if (narrowing.kept) {
-                        words(R.string.home_no_match_kept)
-                    } else if (narrowing.favorites) {
-                        words(R.string.home_no_match_starred)
-                    } else {
-                        words(R.string.home_no_match)
-                    },
-                )
+                Covering(motion) {
+                    NoMatches(
+                        if (narrowing.messages) {
+                            words(R.string.home_no_match_messages)
+                        } else if (narrowing.kept) {
+                            words(R.string.home_no_match_kept)
+                        } else if (narrowing.favorites) {
+                            words(R.string.home_no_match_starred)
+                        } else {
+                            words(R.string.home_no_match)
+                        },
+                    )
+                }
             }
         } else {
             // A one-time nudge toward the way in that has no button: selection
@@ -489,9 +497,11 @@ fun HomeScreen(
             // Under Today, Yesterday and Earlier, as a phone's call history
             // reads, with no rules between rows: the headings do the grouping.
             days.forEachIndexed { run, (day, rows) ->
-                item(key = "day-$run", contentType = "day") { DayHeading(day, dayCounts[day] ?: rows.size) }
+                item(key = headings[run], contentType = "day") {
+                    MovingRow(motion) { DayHeading(day, dayCounts[day] ?: rows.size) }
+                }
                 items(rows, key = { it.name }, contentType = { "recording" }) { recording ->
-                    RecordingRow(recording, day, state, vm)
+                    MovingRow(motion) { RecordingRow(recording, day, state, vm) }
                 }
             }
 

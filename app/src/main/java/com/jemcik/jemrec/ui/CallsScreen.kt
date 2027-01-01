@@ -98,6 +98,10 @@ fun CallsScreen(
     val narrowing = state.callsNarrowing
     val shown = remember(state.calls, narrowing) { filterCalls(state.calls, narrowing) }
     val days = remember(shown, today) { byDay(keyedCalls(shown), now()) { it.call.at } }
+    val headings = remember(days) { dayKeys(days.map { it.first }) }
+    // As on the Recordings tab: rows move when a call comes or goes.
+    val drawn = remember(days) { listKeys(headings, days) { it.key } }
+    val motion = rememberListMotion(state.calls, drawn) { it.at }
     // The row each recording's player opens under: the topmost of the calls
     // that share it (LocalPlayerHere).
     val playerRow = remember(days) {
@@ -140,42 +144,50 @@ fun CallsScreen(
             }
             if (state.calls.isEmpty()) {
                 item {
-                    Text(
-                        words(R.string.calls_tab_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                    )
+                    Covering(motion) {
+                        Text(
+                            words(R.string.calls_tab_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        )
+                    }
                 }
             }
             // The chips and search left nothing: said, as on the Recordings
             // tab, not a blank list under the chips.
             if (state.calls.isNotEmpty() && shown.isEmpty()) {
                 item {
-                    NoMatches(
-                        when {
-                            narrowing.notRecorded -> words(R.string.calls_no_match_unrecorded)
-                            narrowing.messages -> words(R.string.calls_no_match_messages)
-                            narrowing.kept -> words(R.string.calls_no_match_kept)
-                            narrowing.favorites -> words(R.string.calls_no_match_favourites)
-                            else -> words(R.string.calls_no_match)
-                        },
-                    )
+                    Covering(motion) {
+                        NoMatches(
+                            when {
+                                narrowing.notRecorded -> words(R.string.calls_no_match_unrecorded)
+                                narrowing.messages -> words(R.string.calls_no_match_messages)
+                                narrowing.kept -> words(R.string.calls_no_match_kept)
+                                narrowing.favorites -> words(R.string.calls_no_match_favourites)
+                                else -> words(R.string.calls_no_match)
+                            },
+                        )
+                    }
                 }
             }
             // Under Today, Yesterday and Earlier, as on the Recordings tab, with
             // how many each holds.
             days.forEachIndexed { run, (day, rows) ->
-                item(key = "day-$run", contentType = "day") { DayHeading(day, rows.size, calls = true) }
+                item(key = headings[run], contentType = "day") {
+                    MovingRow(motion) { DayHeading(day, rows.size, calls = true) }
+                }
                 items(rows, key = { it.key }, contentType = { "call" }) { (key, call) ->
                     val recording = call.recording
-                    if (recording != null) {
-                        CompositionLocalProvider(LocalPlayerHere provides (playerRow[recording.name] == key)) {
-                            RecordingRow(recording.forCall(call), day, state, vm)
+                    MovingRow(motion) {
+                        if (recording != null) {
+                            CompositionLocalProvider(LocalPlayerHere provides (playerRow[recording.name] == key)) {
+                                RecordingRow(recording.forCall(call), day, state, vm)
+                            }
+                        } else {
+                            CallRow(call, day)
                         }
-                    } else {
-                        CallRow(call, day)
                     }
                 }
             }

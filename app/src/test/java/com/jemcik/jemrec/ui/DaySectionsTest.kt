@@ -39,6 +39,15 @@ class DaySectionsTest {
         assertEquals(times, runs.flatMap { it.second })
     }
 
+    /** A heading is the day's, wherever it stands - Today's going with its
+     *  last call must not become Yesterday's - and none is used twice, which
+     *  the list throws on. */
+    @Test fun aHeadingIsKeyedByItsDay() {
+        assertEquals(listOf("day-TODAY", "day-YESTERDAY", "day-EARLIER"), dayKeys(listOf(Day.TODAY, Day.YESTERDAY, Day.EARLIER)))
+        assertEquals("day-YESTERDAY", dayKeys(listOf(Day.YESTERDAY, Day.EARLIER)).first())
+        assertEquals(listOf("day-TODAY", "day-EARLIER", "day-TODAY#2"), dayKeys(listOf(Day.TODAY, Day.EARLIER, Day.TODAY)))
+    }
+
     @Test fun aDayIsKeyedByItsYearAndItsDayOfTheYear() {
         // 21 October 2026 is the 294th day of 2026.
         assertEquals(2026 * 1000 + 294, dayStamp(at(21, 12)))

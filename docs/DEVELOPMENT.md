@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4738 JVM tests, no device needed - 3760 for the app, 966 for the daemon and
+4769 JVM tests, no device needed - 3791 for the app, 966 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -175,7 +175,10 @@ as Material 3 asks of a list item ("Limit supporting text to one to three
 lines", m3.material.io/components/lists/guidelines); one that runs longer
 fails with the line, which then needs fewer words (1.14). The screen tests
 see only the states they draw, so `SettingsLinesTest` draws every way each
-longer line can read. A few more tests check what the screens do rather
+longer line can read. How the lists move is read frame by frame on a clock
+the test holds (`RowMotionTest`, 1.31): where each row's words stand after
+every frame of a player opening or a call deleted, and that nothing moves
+where nothing should. A few more tests check what the screens do rather
 than how they look: Back from each screen of Settings,
 Settings keeping its place, what a screen reader is told about the choices
 and switches, a disabled row ignoring taps. The people on the screens do not

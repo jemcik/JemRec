@@ -44,8 +44,9 @@ internal fun RowBroughtIntoView(name: String?, listState: LazyListState, placeOf
             if (row == null || row.offset < pinned || row.offset + row.size > laid.viewportEndOffset) {
                 listState.scrollToItem(at.target, -pinned)
             }
-            // Its player opens once the session knows the recording's length,
-            // after this: a row at the screen's foot grew past the edge, its
+            // Its player opens over a third of a second (RowMotion) - and only
+            // once the session knows the recording's length, where the list
+            // does not: a row at the screen's foot grew past the edge, its
             // controls below it. Followed as it opens, for a few seconds, and
             // left to the user the moment they scroll.
             withTimeoutOrNull(FOLLOW_MS) {
