@@ -1,0 +1,7 @@
+1.31: Bewegung in den Listen.
+
+Tippst du auf eine Aufnahme, öffnet sich der Player sanft in ihrer Zeile und klappt genauso wieder zu. Löschst du einen Anruf, rücken die darunter nach; für einen neuen oder zurückgeholten machen die anderen Platz.
+
+Sind Animationen auf deinem Smartphone ausgeschaltet, ändert sich alles wie bisher sofort.
+
+Behoben: Die für eine Aufnahme gewählte Hörmuschel gilt nicht mehr auch für die nächste.

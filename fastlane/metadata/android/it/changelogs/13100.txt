@@ -1,0 +1,7 @@
+1.31: elenchi più fluidi.
+
+Tocca una registrazione: il player si apre con dolcezza nella sua riga e si richiude allo stesso modo. Se elimini una chiamata, quelle sotto salgono a prenderne il posto; una nuova o ripristinata si fa spazio tra le altre.
+
+Se sul telefono le animazioni sono disattivate, tutto cambia all’istante, come prima.
+
+Corretto: l’auricolare del telefono scelto per una registrazione non resta più attivo per la successiva.

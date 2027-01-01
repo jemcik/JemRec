@@ -295,6 +295,145 @@ class PlaybackAndShareTest : ScreenTest() {
         assertNull(s.waveform)
     }
 
+    /** A tap opens the row's player at once, as long as the list says the
+     *  recording is: it waited for the session to open the file, and another
+     *  recording's player had begun to close by then. The session's own word
+     *  once it has one; with neither, the player waits. */
+    @Test fun thePlayerOpensWithTheTapAsLongAsTheListSays() {
+        val known = olivia.copy(durationMillis = 62_000)
+        val session = org.mockito.Mockito.mock(androidx.media3.session.MediaController::class.java)
+        org.mockito.Mockito.`when`(session.audioAttributes).thenReturn(androidx.media3.common.AudioAttributes.DEFAULT)
+        org.mockito.Mockito.`when`(session.currentMediaItem)
+            .thenReturn(androidx.media3.common.MediaItem.Builder().setMediaId(known.name).build())
+        org.mockito.Mockito.`when`(session.duration).thenReturn(androidx.media3.common.C.TIME_UNSET)
+        val connecting = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>()
+        val vm = viewModel(
+            UiState(recordings = listOf(known, marcus), playingName = marcus.name, playing = true, positionMs = 30_000, durationMs = 60_000),
+            connectSession = { connecting },
+        )
+        vm.play(known)
+        assertEquals("with the tap", 62_000, vm.state.value.durationMs)
+        assertEquals(0, vm.state.value.positionMs)
+        connecting.set(session)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("the file not open yet", 62_000, vm.state.value.durationMs)
+        org.mockito.Mockito.`when`(session.duration).thenReturn(62_013L)
+        val events = org.mockito.ArgumentCaptor.forClass(androidx.media3.common.Player.Listener::class.java)
+        org.mockito.Mockito.verify(session).addListener(events.capture())
+        events.value.onEvents(session, androidx.media3.common.Player.Events(androidx.media3.common.FlagSet.Builder().build()))
+        assertEquals("open", 62_013, vm.state.value.durationMs)
+        // Another the session went on to by itself: not this one's length.
+        org.mockito.Mockito.`when`(session.duration).thenReturn(androidx.media3.common.C.TIME_UNSET)
+        org.mockito.Mockito.`when`(session.currentMediaItem)
+            .thenReturn(androidx.media3.common.MediaItem.Builder().setMediaId(marcus.name).build())
+        events.value.onEvents(session, androidx.media3.common.Player.Events(androidx.media3.common.FlagSet.Builder().build()))
+        assertEquals(marcus.name to 0, vm.state.value.playingName to vm.state.value.durationMs)
+    }
+
+    /** What is asked of the open player while the session is still being
+     *  reached is done after the play that reaches it, not lost - and not at
+     *  all once the player is folded. */
+    @Test fun aSeekBeforeTheSessionIsReachedFollowsThePlay() {
+        val session = org.mockito.Mockito.mock(androidx.media3.session.MediaController::class.java)
+        org.mockito.Mockito.`when`(session.audioAttributes).thenReturn(androidx.media3.common.AudioAttributes.DEFAULT)
+        val first = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>()
+        val vm = viewModel(UiState(recordings = listOf(olivia)), connectSession = { first })
+        vm.play(olivia)
+        vm.seekTo(42_000)
+        assertEquals(42_000, vm.state.value.positionMs)
+        first.set(session)
+        shadowOf(Looper.getMainLooper()).idle()
+        val order = org.mockito.Mockito.inOrder(session)
+        order.verify(session).prepare()
+        order.verify(session).play()
+        order.verify(session).seekTo(42_000L)
+
+        val folded = org.mockito.Mockito.mock(androidx.media3.session.MediaController::class.java)
+        org.mockito.Mockito.`when`(folded.audioAttributes).thenReturn(androidx.media3.common.AudioAttributes.DEFAULT)
+        val second = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>()
+        val other = viewModel(UiState(recordings = listOf(olivia)), connectSession = { second })
+        other.play(olivia)
+        other.seekTo(42_000)
+        other.stopPlaying()
+        second.set(folded)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.mockito.Mockito.verify(folded, org.mockito.Mockito.never()).seekTo(org.mockito.Mockito.anyLong())
+        org.mockito.Mockito.verify(folded, org.mockito.Mockito.never()).play()
+    }
+
+    /** The player's earpiece button, tapped before the session is reached:
+     *  the recording is moved there once it is on it. It went on out loud. */
+    @Test fun theEarpieceChosenBeforeTheSessionIsReachedIsKept() {
+        shadowOf(app.getSystemService(AudioManager::class.java)).setOutputDevices(
+            listOf(
+                org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder()
+                    .setType(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE).build(),
+            ),
+        )
+        val earpiece = com.jemcik.jemrec.playback.SessionPlayer.attributes(com.jemcik.jemrec.playback.Output.EARPIECE)
+        val given = java.util.concurrent.atomic.AtomicReference<androidx.media3.common.MediaItem?>()
+        fun session() = org.mockito.Mockito.mock(androidx.media3.session.MediaController::class.java).also { session ->
+            org.mockito.Mockito.`when`(session.audioAttributes).thenReturn(androidx.media3.common.AudioAttributes.DEFAULT)
+            org.mockito.Mockito.doAnswer { given.set(it.getArgument(0)); null }.`when`(session).setMediaItem(org.mockito.Mockito.any())
+            org.mockito.Mockito.`when`(session.currentMediaItem).thenAnswer { given.get() }
+        }
+        val session = session()
+        val connecting = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>()
+        val vm = viewModel(UiState(recordings = listOf(olivia)), connectSession = { connecting })
+        vm.screenResumed(true)
+        vm.play(olivia)
+        vm.chooseOutput(com.jemcik.jemrec.playback.Output.EARPIECE)
+        connecting.set(session)
+        shadowOf(Looper.getMainLooper()).idle()
+        val order = org.mockito.Mockito.inOrder(session)
+        order.verify(session).play()
+        order.verify(session).setAudioAttributes(earpiece, false)
+
+        // Another recording tapped since: what was asked was the first one's.
+        given.set(null)
+        val later = session()
+        val second = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaController>()
+        val other = viewModel(UiState(recordings = listOf(olivia, marcus)), connectSession = { second })
+        other.screenResumed(true)
+        other.play(olivia)
+        other.seekTo(42_000)
+        other.chooseOutput(com.jemcik.jemrec.playback.Output.EARPIECE)
+        other.play(marcus)
+        second.set(later)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(marcus.name, given.get()?.mediaId)
+        org.mockito.Mockito.verify(later, org.mockito.Mockito.never()).seekTo(org.mockito.Mockito.anyLong())
+        org.mockito.Mockito.verify(later, org.mockito.Mockito.never()).setAudioAttributes(earpiece, false)
+    }
+
+    /** Stopped by a headset or a car, the recording's player stays open, at
+     *  its start: a seek opens the file again, as Play does, and goes there.
+     *  With nothing open the session let it pass. */
+    @Test fun aSeekAfterAStopOpensTheRecordingAgain() {
+        val session = org.mockito.Mockito.mock(androidx.media3.session.MediaController::class.java)
+        org.mockito.Mockito.`when`(session.audioAttributes).thenReturn(androidx.media3.common.AudioAttributes.DEFAULT)
+        org.mockito.Mockito.`when`(session.currentMediaItem)
+            .thenReturn(androidx.media3.common.MediaItem.Builder().setMediaId(olivia.name).build())
+        org.mockito.Mockito.`when`(session.duration).thenReturn(60_000L)
+        org.mockito.Mockito.`when`(session.playbackState).thenReturn(androidx.media3.common.Player.STATE_READY)
+        val vm = viewModel(UiState(recordings = listOf(olivia)), connectSession = { Futures.immediateFuture(session) })
+        vm.play(olivia)
+        shadowOf(Looper.getMainLooper()).idle()
+        vm.seekTo(10_000)
+        org.mockito.Mockito.verify(session, org.mockito.Mockito.never()).prepare()
+
+        org.mockito.Mockito.`when`(session.duration).thenReturn(androidx.media3.common.C.TIME_UNSET)
+        org.mockito.Mockito.`when`(session.playbackState).thenReturn(androidx.media3.common.Player.STATE_IDLE)
+        val events = org.mockito.ArgumentCaptor.forClass(androidx.media3.common.Player.Listener::class.java)
+        org.mockito.Mockito.verify(session).addListener(events.capture())
+        events.value.onEvents(session, androidx.media3.common.Player.Events(androidx.media3.common.FlagSet.Builder().build()))
+        assertEquals("still open", olivia.name to 60_000, vm.state.value.playingName to vm.state.value.durationMs)
+        vm.seekTo(42_000)
+        val order = org.mockito.Mockito.inOrder(session)
+        order.verify(session).prepare()
+        order.verify(session).seekTo(42_000L)
+    }
+
     /** The playhead reads where the sound is from the player itself, and
      *  only for the recording loaded (SoundPosition). */
     @Test fun thePlayheadReadsTheSoundOfTheRecordingLoaded() {

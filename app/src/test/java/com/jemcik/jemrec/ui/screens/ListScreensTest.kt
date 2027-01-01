@@ -506,11 +506,16 @@ class ListScreensTest : ScreenTest() {
     }
 
     /** A row at the screen's foot, played from its notification: as its
-     *  player opens - once the session knows the recording's length - the
-     *  row is kept in view. Measured before, it grew past the edge, its
-     *  controls below it. */
-    @Test fun aRowWhosePlayerOpensAtTheFootIsKeptInView() {
-        val many = twoDays()
+     *  player opens, the row is kept in view. Measured before, it grew past
+     *  the edge, its controls below it. */
+    @Test fun aRowWhosePlayerOpensAtTheFootIsKeptInView() = aRowAtTheFootIsKeptInView(twoDays())
+
+    /** The same where the list has no length for it: its player opens later,
+     *  once the session knows. */
+    @Test fun aRowWhosePlayerOpensLateAtTheFootIsKeptInView() =
+        aRowAtTheFootIsKeptInView(twoDays().map { it.copy(durationMillis = 0) }, late = true)
+
+    private fun aRowAtTheFootIsKeptInView(many: List<Recording>, late: Boolean = false) {
         Recordings.override = { many }
         com.jemcik.jemrec.recordings.Waveforms.override = { name -> Fixtures.waveform(name.hashCode().toLong()) }
         com.jemcik.jemrec.calls.CallLogLookup.dismissBanner(app)
@@ -543,8 +548,10 @@ class ListScreensTest : ScreenTest() {
             val foot = last - 1
             vm.open(com.jemcik.jemrec.DeepLink.Link(com.jemcik.jemrec.DeepLink.Kind.PLAY, many[foot].name))
             awaitMain("playing") { vm.state.value.playingName == many[foot].name }
-            compose.waitForIdle()
-            assertEquals("in view, not moved", 0f, listScrolled())
+            if (late) {
+                compose.waitForIdle()
+                assertEquals("in view, not moved", 0f, listScrolled())
+            }
             connecting.set(session)
             val until = System.currentTimeMillis() + 10_000
             while (vm.state.value.reveal != null) {

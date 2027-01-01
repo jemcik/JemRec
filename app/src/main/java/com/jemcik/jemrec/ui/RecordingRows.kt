@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,9 +49,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -62,6 +67,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -81,6 +87,7 @@ import com.jemcik.jemrec.ui.theme.deckColors
 import com.jemcik.jemrec.ui.theme.memoColors
 import com.jemcik.jemrec.ui.theme.multitrackColors
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * What a recording's row can ask for: playing it, seeking and stopping,
@@ -507,6 +514,10 @@ private fun EarpieceButton(earpiece: Boolean, events: RowEvents, tint: Color, on
     }
 }
 
+/** [recording] is the one loaded, playing or paused - not while selecting,
+ *  which stops it and has a tint of its own. */
+private fun isCurrent(recording: Recording, state: UiState) = !state.selecting && state.playingName == recording.name
+
 /** Whether [recording]'s player shows under this row: it is loaded, known
  *  long, the list is not selecting - where the row's taps pick instead -
  *  and the player opens here (LocalPlayerHere). */
@@ -525,7 +536,7 @@ internal fun RowHead(
     avatar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     gap: Dp = 12.dp,
-    trailing: (@Composable () -> Unit)? = null,
+    apart: Dp = LINES_APART,
     lines: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
@@ -534,9 +545,36 @@ internal fun RowHead(
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         avatar()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = lines)
-        trailing?.invoke()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(apart), content = lines)
     }
+}
+
+/** Between a row's lines. */
+internal val LINES_APART = 2.dp
+
+/**
+ * A recording's lines in a row's head: [name] and [meta], and under them
+ * [line] while the player is not open - or, open, [corner] beside them. The
+ * line is under the corner, not beside it: as the corner came, the line was
+ * at once that much narrower, its buttons a thumb's width to the side.
+ */
+@Composable
+private fun Lines(
+    player: PlayerOpening,
+    name: @Composable () -> Unit,
+    meta: @Composable () -> Unit,
+    corner: @Composable () -> Unit,
+    gap: Dp = 12.dp,
+    line: @Composable () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LINES_APART)) {
+            name()
+            meta()
+        }
+        player.Corner { Box(Modifier.padding(start = gap)) { corner() } }
+    }
+    player.Line(line)
 }
 
 /**
@@ -608,32 +646,37 @@ private fun Seeker(
         // reading that, a tap never sought.
         val pending = remember { mutableStateOf<Int?>(null) }
         val drag by rememberUpdatedState(onDrag)
+        val asked by rememberUpdatedState(events)
         // The waveform can arrive mid-drag and take the slider's place; the
         // drag then never ends here, and the row's dragging stayed set - the
         // clock frozen, the seek lost. It ends as the slider goes instead.
         DisposableEffect(Unit) {
             onDispose {
                 pending.value?.let {
-                    events.seekTo(it)
+                    asked.seekTo(it)
                     pending.value = null
                     drag(null)
                 }
             }
         }
         // What material3 1.5's deprecated value overload does inside (its
-        // bytecode): a state remembered per range, given the value each
-        // composition, and the change passed straight on - the drag comes
-        // back as [dragging].
-        val range = 0f..state.durationMs.toFloat()
-        val value = (dragging ?: state.positionMs).toFloat().coerceIn(range)
-        val slider = remember(range) { SliderState(value, 0, range) }
-        slider.value = value
+        // bytecode): a state given the value each composition, and the change
+        // passed straight on - the drag comes back as [dragging]. Its value is
+        // a share of the recording: with a range in milliseconds the state was
+        // made again as the length changed, the session's after the list's
+        // (Playback.play), and let go of a finger already on it.
+        val length by rememberUpdatedState(state.durationMs)
+        val slider = remember { SliderState(0f, 0, 0f..1f) }
+        slider.value = if (length > 0) ((dragging ?: state.positionMs).toFloat() / length).coerceIn(0f, 1f) else 0f
         LeftToRight {
+            // As tall as the waveform that takes its place: 4dp taller, it
+            // moved the row's controls and every row under them as it went.
             Slider(
                 state = slider,
-                onValueChange = {
-                    pending.value = it.toInt()
-                    onDrag(it.toInt())
+                onValueChange = { share ->
+                    val at = (share * length).roundToInt()
+                    pending.value = at
+                    onDrag(at)
                 },
                 onValueChangeFinished = {
                     pending.value?.let { events.seekTo(it) }
@@ -641,7 +684,7 @@ private fun Seeker(
                     onDrag(null)
                 },
                 colors = SliderDefaults.colors(thumbColor = head, activeTrackColor = played, inactiveTrackColor = rest),
-                modifier = modifier,
+                modifier = modifier.height(SeekerHeight),
             )
         }
     }
@@ -740,18 +783,27 @@ internal fun Modifier.memoCard(ground: Color, edge: Color): Modifier =
 internal fun Modifier.memoHead(taps: Modifier = Modifier, bottom: Dp = 4.dp): Modifier =
     then(taps).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = bottom)
 
-/** Deck's track, on [ground] - the playing one's tint - with [taps] inside
- *  the ground and outside the padding. */
-internal fun Modifier.deckTrack(ground: Color = Color.Transparent, taps: Modifier = Modifier): Modifier =
-    heightIn(min = 64.dp).background(ground).then(taps).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
+/** A row is at least this tall. */
+private val RowHeight = 64.dp
+
+/** Deck's track: the photo 16dp in, [taps] over all of it. The frame of a
+ *  player's row too, on its way from this to the open one's: [least] high,
+ *  [bottom] over the player, on a face [inset] from the list's sides. */
+internal fun Modifier.deckTrack(taps: Modifier = Modifier, least: Dp = RowHeight, inset: Dp = 0.dp, bottom: Dp = 4.dp): Modifier =
+    heightIn(min = least).then(taps).padding(start = 16.dp - inset, end = 8.dp - inset, top = 8.dp, bottom = bottom)
 
 /** Multitrack's lane: [ground] - the playing one's - on the line under it. */
 internal fun Modifier.multitrackLane(c: MultitrackColors, ground: Color = Color.Transparent): Modifier =
     background(ground).lineUnder(c.lane)
 
-/** A lane's row: the photo 12dp in, then its clip; [taps] as Deck's. */
-internal fun Modifier.multitrackRow(c: MultitrackColors, ground: Color = Color.Transparent, taps: Modifier = Modifier): Modifier =
-    heightIn(min = 64.dp).multitrackLane(c, ground).then(taps).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+/** A lane's row: the photo 12dp in, then its clip; [taps] over all of it. */
+internal fun Modifier.multitrackRow(taps: Modifier = Modifier): Modifier =
+    heightIn(min = RowHeight).then(taps).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+
+/** The same row with its player open, or on its way: the clip is under all of
+ *  it, and [taps] are inside the clip. */
+private fun Modifier.multitrackOpenRow(taps: Modifier, least: Dp, top: Dp, bottom: Dp): Modifier =
+    heightIn(min = least).padding(start = 12.dp, end = 8.dp, top = top).then(taps).padding(bottom = bottom)
 
 /** Inside a lane's clip, the name, details and third line, 9dp in. */
 internal val MultitrackClipPadding = PaddingValues(start = 9.dp, end = 2.dp, top = 5.dp, bottom = 1.dp)
@@ -762,22 +814,22 @@ internal val MultitrackClipPadding = PaddingValues(start = 9.dp, end = 2.dp, top
 private fun MemoRow(recording: Recording, day: Day, state: UiState, events: RowEvents) {
     val c = memoColors()
     val scheme = MaterialTheme.colorScheme
-    val current = !state.selecting && state.playingName == recording.name
-    val shows = playerShows(recording, state)
+    val lit = playingShare(isCurrent(recording, state))
+    val player = rememberPlayerOpening(playerShows(recording, state), state, events)
     Column(
-        Modifier.memoCard(
-            ground = if (current) c.cardPlaying else c.card,
-            edge = if (current) c.cardPlayingEdge else c.cardEdge,
-        ),
+        Modifier.memoCard(ground = mixed(c.card, c.cardPlaying, lit), edge = mixed(c.cardEdge, c.cardPlayingEdge, lit)),
     ) {
         RowHead(
-            modifier = Modifier.memoHead(taps = Modifier.rowTaps(recording, state, events), bottom = if (shows) 6.dp else 4.dp),
+            modifier = Modifier.memoHead(taps = Modifier.rowTaps(recording, state, events), bottom = player.between(4.dp, 6.dp)),
             avatar = { RowAvatar(recording, state, events) },
-            trailing = if (shows) ({ PlayerCorner(recording, state, events, tint = scheme.secondary, on = scheme.primary) }) else null,
+            apart = 0.dp,
         ) {
-            RowName(recording, MaterialTheme.typography.bodyLarge)
-            RowMeta(recording, day, MaterialTheme.typography.bodySmall, scheme.onSurfaceVariant)
-            if (!shows) {
+            Lines(
+                player,
+                name = { RowName(recording, MaterialTheme.typography.bodyLarge) },
+                meta = { RowMeta(recording, day, MaterialTheme.typography.bodySmall, scheme.onSurfaceVariant) },
+                corner = { PlayerCorner(recording, player.state, player.events, tint = scheme.secondary, on = scheme.primary) },
+            ) {
                 WaveLine(recording, state, events, c.strip, tint = scheme.secondary, kept = scheme.primary) {
                     Box(
                         Modifier
@@ -796,7 +848,8 @@ private fun MemoRow(recording: Recording, day: Day, state: UiState, events: RowE
                 }
             }
         }
-        if (shows) {
+        player.Player {
+            val (state, events) = player.state to player.events
             var dragging by remember { mutableStateOf<Int?>(null) }
             // The key 48x36 (it was 56x40, large beside the photo on the
             // Honor), 12dp from the card's edge below as beside it - the bar
@@ -833,29 +886,68 @@ private fun MemoRow(recording: Recording, day: Day, state: UiState, events: RowE
 
 // DECK: a recorder's track; playing, one aluminium card with the LCD.
 
+/**
+ * A track, or - its recording playing - one piece of the recorder: its line,
+ * the photo where the other tracks have theirs, the name - then the LCD
+ * across the whole card, with where it is, what is left and the waveform to
+ * seek in, and under it the keys: play and pause, Keep, Share and the fold.
+ * The row's own small waveform and length are not drawn twice.
+ *
+ * One row in both states since 1.31, its player opening in it: they were two,
+ * and one took the other's place in a frame.
+ */
 @Composable
 private fun DeckRow(recording: Recording, day: Day, state: UiState, events: RowEvents) {
-    if (playerShows(recording, state)) {
-        DeckPlaying(recording, day, state, events, deckColors())
-        return
-    }
     val c = deckColors()
     val scheme = MaterialTheme.colorScheme
-    val current = !state.selecting && state.playingName == recording.name
+    val current = isCurrent(recording, state)
+    val player = rememberPlayerOpening(playerShows(recording, state), state, events)
+    val open = player.share
     val mono = deckMono
-    RowHead(
-        modifier = Modifier.deckTrack(ground = if (current) c.rowPlaying else Color.Transparent, taps = Modifier.rowTaps(recording, state, events)),
-        avatar = { RowAvatar(recording, state, events) },
+    // Open, the face is inset by 6dp; the paddings inside make up the rest, so
+    // the photo and the buttons sit where the other tracks' do, 16dp in and
+    // 8dp from the end. (The edge is drawn over the padding, not beside it.)
+    val inset = player.between(0.dp, 6.dp)
+    val shape = RoundedCornerShape(18.dp * open)
+    val ground = mixed(mixed(Color.Transparent, c.rowPlaying, playingShare(current)), c.face, open)
+    Column(
+        Modifier
+            .padding(horizontal = inset, vertical = player.between(0.dp, 4.dp))
+            .fillMaxWidth()
+            .then(
+                if (open > 0f) {
+                    Modifier.clip(shape).background(ground).border(1.dp, mixed(Color.Transparent, c.faceEdge, open), shape)
+                } else {
+                    Modifier.background(ground)
+                },
+            ),
     ) {
-        RowName(recording, MaterialTheme.typography.bodyLarge)
-        RowMeta(recording, day, mono, scheme.onSurfaceVariant)
-        WaveLine(
-            recording, state, events,
-            wave = if (current) c.wavePlaying else c.wave,
-            tint = scheme.secondary, kept = scheme.onSurface,
+        RowHead(
+            modifier = Modifier.deckTrack(
+                taps = Modifier.rowTaps(recording, state, events),
+                least = player.between(RowHeight, 0.dp),
+                inset = inset,
+                bottom = player.between(4.dp, 6.dp),
+            ),
+            avatar = { RowAvatar(recording, state, events) },
+            apart = 0.dp,
         ) {
-            PlayLength(recording, state, mono.copy(fontSize = 14.sp), tint = scheme.onSurface)
+            Lines(
+                player,
+                name = { RowName(recording, MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface)) },
+                meta = { RowMeta(recording, day, mono, mixed(scheme.onSurfaceVariant, c.label, open)) },
+                corner = { PlayerCorner(recording, player.state, player.events, tint = scheme.secondary, on = scheme.onSurface) },
+            ) {
+                WaveLine(
+                    recording, state, events,
+                    wave = if (current) c.wavePlaying else c.wave,
+                    tint = scheme.secondary, kept = scheme.onSurface,
+                ) {
+                    PlayLength(recording, state, mono.copy(fontSize = 14.sp), tint = scheme.onSurface)
+                }
+            }
         }
+        player.Player { DeckPlayer(recording, player.state, player.events, c, inset) }
     }
 }
 
@@ -885,46 +977,19 @@ private fun DeckClock(ms: Int, style: TextStyle, ink: Color, modifier: Modifier 
     }
 }
 
-/**
- * The track that is playing, as one piece of the recorder: its line - the
- * photo where the other tracks have theirs, the name - then the LCD across
- * the whole card, with where it is, what is left and the waveform to seek
- * in, and under it the keys: play and pause, Keep, Share and the fold. The
- * row's own small waveform and length are not drawn twice.
- */
+/** The open track's LCD and keys, on a face [inset] from the list's sides. */
 @Composable
-private fun DeckPlaying(recording: Recording, day: Day, state: UiState, events: RowEvents, c: DeckColors) {
+private fun DeckPlayer(recording: Recording, state: UiState, events: RowEvents, c: DeckColors, inset: Dp) {
     val scheme = MaterialTheme.colorScheme
     var dragging by remember { mutableStateOf<Int?>(null) }
     val position = dragging ?: state.positionMs
     val glow = deckGlow(c)
     val lcdText = TextStyle(fontFamily = LookFonts.lcd, fontWeight = FontWeight.Black, fontSize = 17.sp, color = c.ink, shadow = glow)
-    val faceShape = RoundedCornerShape(18.dp)
     val lcdShape = RoundedCornerShape(10.dp)
-    // Inset by 6dp; the padding makes up the rest, so the photo and the
-    // buttons sit where the other tracks' do, 16dp in and 8dp from the end.
-    // (The edge is drawn over the padding, not beside it.)
-    Column(
-        Modifier
-            .padding(horizontal = 6.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .clip(faceShape)
-            .background(c.face)
-            .border(1.dp, c.faceEdge, faceShape),
-    ) {
-        RowHead(
-            modifier = Modifier
-                .rowTaps(recording, state, events)
-                .padding(start = 10.dp, end = 2.dp, top = 8.dp, bottom = 6.dp),
-            avatar = { RowAvatar(recording, state, events) },
-            trailing = { PlayerCorner(recording, state, events, tint = scheme.secondary, on = scheme.onSurface) },
-        ) {
-            RowName(recording, MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface))
-            RowMeta(recording, day, deckMono, c.label)
-        }
+    Column {
         Column(
             Modifier
-                .padding(horizontal = 10.dp)
+                .padding(horizontal = 16.dp - inset)
                 .fillMaxWidth()
                 .clip(lcdShape)
                 .background(c.lcd)
@@ -947,7 +1012,7 @@ private fun DeckPlaying(recording: Recording, day: Day, state: UiState, events: 
         }
         // 10dp under the key to the face's edge, as beside it; the key's
         // corners are the face's less that 10dp.
-        Box(Modifier.padding(start = 10.dp, end = 2.dp, top = 6.dp, bottom = 8.dp)) {
+        Box(Modifier.padding(start = 16.dp - inset, end = 8.dp - inset, top = 6.dp, bottom = 8.dp)) {
             TransportBar(
                 // The rows' Keep and Share grey, not the face's darker icon
                 // grey: the same buttons, one grey.
@@ -997,45 +1062,97 @@ internal val multitrackName =
 
 internal val multitrackMono = TextStyle(fontFamily = LookFonts.mono, fontSize = 11.sp, letterSpacing = 0.04.em)
 
+/**
+ * A lane, its clip beside the photo - or, its recording playing, the clip
+ * opened up across the lane, holding the photo and the name, the waveform to
+ * seek in, and the transport: the play key, the timecode, Keep, Share and the
+ * fold. The open clip starts 4dp in and the photo inside it sits where the
+ * other lanes' do, 12dp in. One row in both states since 1.31, as Deck's.
+ */
 @Composable
 private fun MultitrackRow(recording: Recording, day: Day, state: UiState, events: RowEvents) {
     val c = multitrackColors()
     val hue = hueOf(recording, c)
-    if (playerShows(recording, state)) {
-        MultitrackPlaying(recording, day, state, events, c, hue)
-        return
+    val player = rememberPlayerOpening(playerShows(recording, state), state, events)
+    val open = player.share
+    // The lines' place in the clip, none of it once the clip is round the
+    // whole row.
+    val inside = with(MultitrackClipPadding) {
+        PaddingValues(
+            start = player.between(calculateStartPadding(LayoutDirection.Ltr), 0.dp),
+            end = player.between(calculateEndPadding(LayoutDirection.Ltr), 0.dp),
+            top = player.between(calculateTopPadding(), 0.dp),
+            bottom = player.between(calculateBottomPadding(), 0.dp),
+        )
     }
-    val current = !state.selecting && state.playingName == recording.name
-    val clip = RoundedCornerShape(8.dp)
-    RowHead(
-        modifier = Modifier.multitrackRow(c, ground = if (current) c.lanePlaying else Color.Transparent, taps = Modifier.rowTaps(recording, state, events)),
-        avatar = {
-            RowAvatar(recording, state, events, container = hue.copy(alpha = c.tint), content = hue, edge = hue.copy(alpha = c.edge))
-        },
-        gap = 10.dp,
-    ) {
-        // The clip: every one the lane's whole width.
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(clip)
-                .background(hue.copy(alpha = c.tint))
-                .border(1.dp, hue.copy(alpha = c.edge), clip)
-                .padding(MultitrackClipPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            RowName(recording, multitrackName.copy(color = c.text))
-            RowMeta(recording, day, multitrackMono, c.muted)
-            WaveLine(
-                recording, state, events,
-                wave = hue.copy(alpha = 0.85f),
-                tint = c.control, kept = MaterialTheme.colorScheme.primary,
+    val shape = RoundedCornerShape(8.dp)
+    val clip = Modifier.clip(shape).background(hue.copy(alpha = c.tint)).border(1.dp, hue.copy(alpha = c.edge), shape)
+    val ground = mixed(mixed(Color.Transparent, c.lanePlaying, playingShare(isCurrent(recording, state))), c.lanePlaying, open)
+    Box(Modifier.fillMaxWidth().multitrackLane(c, ground)) {
+        // The clip on its way across the lane: under the row, which stays
+        // where it is, from beside the photo to 4dp from the lane's sides.
+        val from = player.between(12.dp + RowPhoto + PHOTO_TO_CLIP, 4.dp)
+        val to = player.between(8.dp, 4.dp)
+        if (open > 0f) {
+            Box(Modifier.matchParentSize().padding(start = from, end = to, top = 6.dp, bottom = 6.dp).then(clip))
+        }
+        Column {
+            val taps = Modifier.rowTaps(recording, state, events)
+            RowHead(
+                modifier = if (open > 0f) {
+                    Modifier.multitrackOpenRow(
+                        taps,
+                        least = player.between(RowHeight, 0.dp),
+                        top = player.between(6.dp, 12.dp),
+                        bottom = player.between(6.dp, 0.dp),
+                    )
+                } else {
+                    Modifier.multitrackRow(taps)
+                },
+                avatar = {
+                    val tint = hue.copy(alpha = c.tint)
+                    RowAvatar(recording, state, events, container = mixed(tint, c.panel, open), content = hue, edge = hue.copy(alpha = c.edge))
+                },
+                gap = PHOTO_TO_CLIP,
             ) {
-                PlayLength(recording, state, multitrackMono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), tint = hue, mark = hue)
+                // The clip: every one the lane's whole width.
+                Column(Modifier.fillMaxWidth().then(if (open > 0f) Modifier else clip).padding(inside)) {
+                    Lines(
+                        player,
+                        name = { RowName(recording, multitrackName.copy(color = c.text)) },
+                        meta = { RowMeta(recording, day, multitrackMono, c.muted) },
+                        corner = {
+                            PlayerCorner(recording, player.state, player.events, tint = c.control, on = MaterialTheme.colorScheme.primary)
+                        },
+                        gap = PHOTO_TO_CLIP,
+                    ) {
+                        WaveLine(
+                            recording, state, events,
+                            wave = hue.copy(alpha = 0.85f),
+                            tint = c.control, kept = MaterialTheme.colorScheme.primary,
+                        ) {
+                            PlayLength(recording, state, multitrackMono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), tint = hue, mark = hue)
+                        }
+                    }
+                }
             }
+            // Only as far as the clip has come, and the clip's own distance
+            // from the lane's foot under it: the key and the waveform stood
+            // out over the clip's edges on the way.
+            player.Player { MultitrackPlayer(recording, player.state, player.events, c, hue, Modifier.within(from, to)) }
+            Spacer(Modifier.height(player.between(0.dp, 6.dp)))
         }
     }
 }
+
+/** Drawn only from [start] to [end] in from its sides, in the language's order. */
+private fun Modifier.within(start: Dp, end: Dp): Modifier = drawWithContent {
+    val (left, right) = if (layoutDirection == LayoutDirection.Ltr) start to end else end to start
+    clipRect(left = left.toPx(), right = size.width - right.toPx()) { this@drawWithContent.drawContent() }
+}
+
+/** Between a lane's photo and its clip. */
+private val PHOTO_TO_CLIP = 10.dp
 
 /** Hours, minutes and seconds, as an editor's timecode: 00:01:43. */
 private fun timecode(ms: Int): String {
@@ -1043,69 +1160,46 @@ private fun timecode(ms: Int): String {
     return "%02d:%02d:%02d".format(Locale.US, s / 3600, s / 60 % 60, s % 60)
 }
 
-/**
- * The lane that is playing: its clip opened up across the lane, holding
- * the photo and the name, the waveform to seek in, and the transport - the
- * play key, the timecode, Keep, Share and the fold. The clip starts 4dp in
- * and its padding makes up the rest, so the photo inside it sits where the
- * other lanes' do, 12dp in - in whole pixels (3 and 9 rounded a pixel
- * apart at 1.5x).
- */
+/** The open clip's waveform and transport. */
 @Composable
-private fun MultitrackPlaying(recording: Recording, day: Day, state: UiState, events: RowEvents, c: MultitrackColors, hue: Color) {
+private fun MultitrackPlayer(
+    recording: Recording,
+    state: UiState,
+    events: RowEvents,
+    c: MultitrackColors,
+    hue: Color,
+    modifier: Modifier = Modifier,
+) {
     var dragging by remember { mutableStateOf<Int?>(null) }
-    val clip = RoundedCornerShape(8.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .multitrackLane(c, c.lanePlaying)
-            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(clip)
-                .background(hue.copy(alpha = c.tint))
-                .border(1.dp, hue.copy(alpha = c.edge), clip)
-                // 8dp under the key to the clip's edge, as beside it.
-                .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
-        ) {
-            RowHead(
-                modifier = Modifier.rowTaps(recording, state, events),
-                avatar = { RowAvatar(recording, state, events, container = c.panel, content = hue, edge = hue.copy(alpha = c.edge)) },
-                gap = 10.dp,
-                trailing = { PlayerCorner(recording, state, events, tint = c.control, on = MaterialTheme.colorScheme.primary) },
-            ) {
-                RowName(recording, multitrackName.copy(color = c.text))
-                RowMeta(recording, day, multitrackMono, c.muted)
-            }
-            Seeker(
-                state, events, dragging, { dragging = it },
-                played = hue, rest = hue.copy(alpha = 0.3f), head = c.text,
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
-            )
-            TransportBar(
-                recording, events, tint = c.control, kept = MaterialTheme.colorScheme.primary,
-                // The clip's 8dp corners less the 8dp to its edge would leave
-                // none, and a square key looked wrong (the user, 2026-10-23):
-                // 4dp, never square.
-                key = {
-                    PlayKey(
-                        state, recording, events, 44.dp, 32.dp,
-                        ink = c.keyInk,
-                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(c.key),
-                    )
-                },
-            ) {
-                Text(
-                    whole(timecode(dragging ?: state.positionMs) + " / " + timecode(state.durationMs)),
-                    fontFamily = LookFonts.mono,
-                    fontSize = 12.sp,
-                    color = c.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    // 8dp under the key to the clip's edge, as beside it: the bar is 40dp
+    // tall, the key 32.
+    Column(modifier.padding(start = 12.dp, end = 8.dp, bottom = 4.dp)) {
+        Seeker(
+            state, events, dragging, { dragging = it },
+            played = hue, rest = hue.copy(alpha = 0.3f), head = c.text,
+            modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+        )
+        TransportBar(
+            recording, events, tint = c.control, kept = MaterialTheme.colorScheme.primary,
+            // The clip's 8dp corners less the 8dp to its edge would leave
+            // none, and a square key looked wrong (the user, 2026-10-23):
+            // 4dp, never square.
+            key = {
+                PlayKey(
+                    state, recording, events, 44.dp, 32.dp,
+                    ink = c.keyInk,
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(c.key),
                 )
-            }
+            },
+        ) {
+            Text(
+                whole(timecode(dragging ?: state.positionMs) + " / " + timecode(state.durationMs)),
+                fontFamily = LookFonts.mono,
+                fontSize = 12.sp,
+                color = c.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

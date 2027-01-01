@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,6 +46,8 @@ import com.jemcik.jemrec.text.words
 fun TrashScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     if (state.confirmingEmptyTrash) EmptyTrashDialog(state.trashed.size, vm)
+    val drawn = remember(state.trashed) { state.trashed.map { it.uri.toString() } }
+    val motion = rememberListMotion(state.trashed, drawn) { it.uri }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -80,46 +83,50 @@ fun TrashScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier
         }
         // By its uri: two copies of one name are two rows here.
         itemsIndexed(state.trashed, key = { _, recording -> recording.uri.toString() }) { index, recording ->
-            if (index > 0) HorizontalDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                CallerAvatar(caller = recording.caller, photo = recording.callerPhoto)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        whole(recording.caller ?: recording.whenLabel),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        dotted(
-                            listOfNotNull(
-                                recording.whenLabel.takeIf { recording.caller != null },
-                                recording.durationLabel,
-                                goesIn(recording),
-                            ),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // Three lines: on one, at 360 dp, "goes in 14 days" -
-                        // what this screen is for - was cut to "goes in 14 d...";
-                        // on two, in Multitrack and for a call of over an
-                        // hour, so were Spanish, Italian, Portuguese and
-                        // Ukrainian (OneLineTest, 2026-12-25).
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            MovingRow(motion) {
+                Column {
+                    if (index > 0) HorizontalDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 64.dp)
+                            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CallerAvatar(caller = recording.caller, photo = recording.callerPhoto)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                whole(recording.caller ?: recording.whenLabel),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                dotted(
+                                    listOfNotNull(
+                                        recording.whenLabel.takeIf { recording.caller != null },
+                                        recording.durationLabel,
+                                        goesIn(recording),
+                                    ),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Three lines: on one, at 360 dp, "goes in 14 days" -
+                                // what this screen is for - was cut to "goes in 14 d...";
+                                // on two, in Multitrack and for a call of over an
+                                // hour, so were Spanish, Italian, Portuguese and
+                                // Ukrainian (OneLineTest, 2026-12-25).
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        TextButton(
+                            onClick = { haptics.tap(); vm.restore(recording) },
+                            enabled = !state.busy,
+                        ) { Text(words(R.string.trash_restore)) }
+                    }
                 }
-                TextButton(
-                    onClick = { haptics.tap(); vm.restore(recording) },
-                    enabled = !state.busy,
-                ) { Text(words(R.string.trash_restore)) }
             }
         }
     }

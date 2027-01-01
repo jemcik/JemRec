@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -387,7 +388,13 @@ internal fun NarrowingHeader(
     toolbar: @Composable () -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
-    Column(Modifier.keepsItsPlace().background(MaterialTheme.colorScheme.surface)) {
+    // Never of no height, as it was with the chips aside: the list passes over
+    // such an item, so at its top it took itself for scrolled - the rule showed
+    // - and for its first item the day's heading, over which the first call of
+    // the next day came in unseen (1.31). The rule's height, which takes no
+    // more as it comes.
+    val least = if (listed) DividerDefaults.Thickness else 0.dp
+    Column(Modifier.keepsItsPlace().heightIn(min = least).background(MaterialTheme.colorScheme.surface)) {
         toolbar()
         if (listed && !aside) {
             if (chipsShown) {

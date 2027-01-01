@@ -1,0 +1,7 @@
+1.31: listas com movimento suave.
+
+Toque em uma gravação e o player se abre suavemente na própria linha; na hora de fechar, é igual. Quando você exclui uma chamada, as de baixo sobem para o lugar dela; para uma nova ou restaurada, as outras abrem espaço.
+
+Se as animações do celular estiverem desativadas, tudo muda na hora, como antes.
+
+Corrigido: o fone do aparelho escolhido para uma gravação não continua mais valendo para a próxima.

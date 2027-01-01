@@ -1,0 +1,7 @@
+1.31: las listas se mueven con suavidad.
+
+Al tocar una grabación, el reproductor se abre con suavidad en su propia fila y se cierra igual. Si eliminas una llamada, las de abajo suben a ocupar su sitio; una nueva o restaurada se hace hueco.
+
+Si tienes desactivadas las animaciones del teléfono, todo cambia al instante, como antes.
+
+Corregido: si eliges el auricular del teléfono para una grabación, ya no se queda puesto en la siguiente.

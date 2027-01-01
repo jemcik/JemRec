@@ -5802,7 +5802,8 @@ def raise_to_listen():
     it goes back to the loudspeaker and plays on. A call answered, JemRec
     off the screen and the phone raised, moves it to the earpiece while it
     waits, and it plays on there. The player's button moves
-    it too; and with Earpiece in Settings, a recording opens there. An
+    it too, that recording alone: the next one tapped plays on the
+    loudspeaker (1.31); and with Earpiece in Settings, a recording opens there. An
     emulator has no earpiece: the debug build acts as if it had one (the
     `earpiece` diag op), so what is checked is all but the sound."""
     fresh = fresh_audio_server()
@@ -5924,6 +5925,23 @@ def raise_to_listen():
         # Every move opens a new audio track - at the ear, as voice-call
         # audio - and none ran short in all of them (review, 2026-11-18).
         no_underrun("moved between the loudspeaker and the earpiece")
+        # The button's choice is the playing recording's alone: at the
+        # earpiece by it, another tapped over it plays on the loudspeaker. The
+        # screen's controller names the new one with the old one's output
+        # until the session answers, and it was moved to the earpiece a moment
+        # after it began (until 1.31), so it is read 2 s in. The first one
+        # paused: it is near its end by now.
+        sh("input keyevent KEYCODE_MEDIA_PAUSE")
+        wait_for(lambda: session_is("PAUSED"), 10, "the media key to pause it before the next one")
+        tap_until("Playing through the loudspeaker - tap for the earpiece",
+                  "Playing through the earpiece - tap for the loudspeaker", 15, "the button, before the next recording")
+        wait_for(lambda: any(u == "USAGE_VOICE_COMMUNICATION" for _, u in players(uid)), 10,
+                 "the button to move it to the earpiece again")
+        wait_for(lambda: play_row(STRANGER_IN, call_name, call_seconds), 20, "the call's recording to play over it")
+        time.sleep(2)
+        next_one = players(uid)
+        assert ("started", "USAGE_MEDIA") in next_one and ("started", "USAGE_VOICE_COMMUNICATION") not in next_one, (
+            f"the earpiece chosen for the recording before went on to the next: {next_one}")
         # Earpiece in Settings: the next recording opens there. The screen
         # reads the setting as it opens: opened again after.
         diag("pref", "--es", "key", "play_through", "--es", "value", "EARPIECE")

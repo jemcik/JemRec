@@ -1,0 +1,7 @@
+1.31: the lists move.
+
+Tap a recording and its player opens smoothly in its own row, then folds away the same way. Delete a call and the ones below slide up into its place; a new or restored one makes its own room.
+
+If animations are turned off on your phone, everything changes at once, as before.
+
+Fixed: the earpiece you pick for one recording no longer carries over to the next.

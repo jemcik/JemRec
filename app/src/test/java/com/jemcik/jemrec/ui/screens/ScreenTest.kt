@@ -73,6 +73,8 @@ import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.ceil
 
 /**
@@ -90,7 +92,11 @@ import kotlin.math.ceil
  * log or touches the disk. AppScaffold is what MainScreen draws, without
  * MainScreen's reaching out to the device.
  */
-abstract class ScreenTest {
+abstract class ScreenTest(
+    /** What the drawing runs in beside the test's clock: the phone's animator
+     *  scale (MotionDurationScale), for a phone with its animations off. */
+    effects: CoroutineContext = EmptyCoroutineContext,
+) {
 
     // An empty activity to draw into. Declaring one in the app's manifest
     // would put it in the debug APK - the build that runs on phones - so it
@@ -102,7 +108,7 @@ abstract class ScreenTest {
         }
     }
 
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>(effectContext = effects)
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(emptyActivity).around(compose)

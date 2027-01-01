@@ -197,7 +197,7 @@ private fun MultitrackCallRow(call: CallHistory.Call, day: Day) {
     val c = multitrackColors()
     val hue = hueFor(call.label, c)
     RowHead(
-        modifier = Modifier.multitrackRow(c),
+        modifier = Modifier.multitrackLane(c).multitrackRow(),
         avatar = {
             CallerAvatar(call.label, call.photo, size = RowPhoto, container = hue.copy(alpha = c.tint), content = hue, edge = hue.copy(alpha = c.edge))
         },
