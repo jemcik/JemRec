@@ -44,7 +44,7 @@ jobs:
         with:
           cache-cleanup: never
 
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: java-kotlin
           # Manual, not autobuild: the daemon is compiled by shellserver/build.sh
@@ -94,7 +94,7 @@ jobs:
       # `A.B` for spaces, and the useless null checks in the recorder that
       # NullAway asks for (the tool's docstring says what goes with them,
       # 2026-12-28).
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: /language:java-kotlin
           output: sarif
@@ -103,7 +103,7 @@ jobs:
       - name: Leave out the vendored ADB client's results, the Kotlin compiler's own variables and two queries out of place
         run: python3 tools/sarif_without.py sarif libadb/
 
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: sarif
           category: /language:java-kotlin
