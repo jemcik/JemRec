@@ -1,0 +1,7 @@
+1.32: escucha más rápido.
+
+Toca 1x en el reproductor para elegir la velocidad, de 0,75 a 2 veces. Las voces no cambian de tono.
+
+Ahí mismo está «Saltar silencios»: de cada pausa larga solo oyes un segundo. La música de espera y las líneas con ruido suenan enteras.
+
+Las dos opciones se quedan como las dejes. La grabación no cambia.

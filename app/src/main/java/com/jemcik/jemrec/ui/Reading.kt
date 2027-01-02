@@ -16,7 +16,9 @@ import com.jemcik.jemrec.calls.CallButton
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
+import com.jemcik.jemrec.playback.PlaySpeedSetting
 import com.jemcik.jemrec.playback.PlayThroughSetting
+import com.jemcik.jemrec.playback.SkipSilenceSetting
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.NetworkRevive
@@ -99,6 +101,8 @@ internal fun asSaved(app: Application, state: UiState): UiState = state.copy(
     afterCallNotice = AfterCall.enabled(app),
     playThrough = PlayThroughSetting.of(app),
     bothEars = BothEarsSetting.of(app),
+    playSpeed = PlaySpeedSetting.of(app),
+    skipSilence = SkipSilenceSetting.of(app),
     offMode = DebugSwitchesOff.mode(app),
     offReminder = OffReminder.enabled(app),
     startWithoutWifi = StartWithoutWifi.enabled(app),

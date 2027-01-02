@@ -25,6 +25,32 @@ class PlayheadGlideTest {
         assertEquals((0L..5_000L step 16).map { 10_000f + it }, heads)
     }
 
+    @Test fun atAnotherSpeedItGoesAsFastAsTheSound() {
+        for (speed in listOf(0.75f, 1.25f, 1.5f, 2f)) {
+            val glide = PlayheadGlide(10_000)
+            val heads = (0L..5_000L step 16).map { t -> glide.frame(t, 10_000 + (t * speed).toInt(), long, speed) }
+            heads.forEachIndexed { i, head -> assertEquals("$speed, frame $i", 10_000 + i * 16 * speed, head, 1.5f) }
+        }
+    }
+
+    @Test fun atTwiceTheSpeedACorrectionIsStillMadeUpATenthFaster() {
+        // The sound 180 ms late on its way out: 360 ms of the recording.
+        val glide = PlayheadGlide(0)
+        val heads = (0L..6_000L step 16).map { t -> glide.frame(t, 2 * t.toInt() + if (t >= 1_008) 360 else 0, long, 2f) }
+        val steps = heads.zipWithNext { a, b -> b - a }
+        assertTrue("${steps.max()}", steps.all { it <= 32 * PlayheadGlide.FASTER + 0.01f })
+        assertTrue(neverBack(heads))
+        assertEquals(2 * 5_984f + 360, heads[5_984 / 16], 0f)
+    }
+
+    @Test fun aLongPauseIsGoneOver() {
+        val glide = PlayheadGlide(0)
+        val heads = frames(glide, 0, 2_000) { t -> t.toInt() + if (t >= 1_008) 29_000 else 0 }
+        assertEquals(992f, heads[992 / 16], 0f)
+        assertEquals(30_008f, heads[1_008 / 16], 0f)
+        assertEquals(31_000f, heads.last(), 0f)
+    }
+
     @Test fun beforeTheSoundStartsItStays() {
         // The Honor with an earbud, 2026-11-17: the sound started 672 ms
         // after Play, and the player said 0 until then.
@@ -89,6 +115,17 @@ class PlayheadGlideTest {
         glide.place(0)
         val heads = frames(glide, 0, 500) { t -> t.toInt() }
         assertEquals(500f, heads.last(), 16f)
+    }
+
+    @Test fun playedFromWhereItWasPlacedItGoesWhereverTheSoundGoes() {
+        // Paused, a place inside a long pause tapped, then Play: the player
+        // goes over the pause before the first frame (Skip silence).
+        val glide = PlayheadGlide(10_000)
+        glide.soughtTo(100_000)
+        glide.place(100_000)
+        val heads = frames(glide, 0, 500) { t -> 200_000 + t.toInt() }
+        assertEquals(200_000f, heads.first(), 0f)
+        assertEquals(200_500f, heads.last(), 16f)
     }
 
     @Test fun pausedThenPlayedItGoesOnFromThePause() {

@@ -158,6 +158,8 @@ class ReadingTest : ScreenTest() {
         com.jemcik.jemrec.recordings.Retention.setMaxAgeDays(app, 30)
         com.jemcik.jemrec.recordings.QualitySetting.set(app, com.jemcik.jemrec.recordings.RecordingQuality.SMALLEST)
         com.jemcik.jemrec.playback.BothEarsSetting.set(app, false)
+        com.jemcik.jemrec.playback.PlaySpeedSetting.set(app, com.jemcik.jemrec.playback.PlaySpeed.TWICE)
+        com.jemcik.jemrec.playback.SkipSilenceSetting.set(app, true)
         val stale = UiState()
         val landed = com.jemcik.jemrec.ui.asSaved(app, stale)
         assertEquals(com.jemcik.jemrec.playback.PlayThrough.EARPIECE, landed.playThrough)
@@ -168,6 +170,8 @@ class ReadingTest : ScreenTest() {
         assertEquals(30, landed.autoDeleteAfterDays)
         assertEquals(com.jemcik.jemrec.recordings.RecordingQuality.SMALLEST, landed.quality)
         assertFalse(landed.bothEars)
+        assertEquals(com.jemcik.jemrec.playback.PlaySpeed.TWICE, landed.playSpeed)
+        assertTrue(landed.skipSilence)
     }
 
     /** The tile's answer, the tip seen and the call-log offer dismissed are

@@ -24,8 +24,11 @@ import com.jemcik.jemrec.capture.DebugNotificationCleaner
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
+import com.jemcik.jemrec.playback.PlaySpeed
+import com.jemcik.jemrec.playback.PlaySpeedSetting
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.playback.PlayThroughSetting
+import com.jemcik.jemrec.playback.SkipSilenceSetting
 import com.jemcik.jemrec.recorder.DaemonClient
 import com.jemcik.jemrec.recorder.SettingsSync
 import com.jemcik.jemrec.recordings.FileNames
@@ -309,6 +312,19 @@ internal class SettingsActions(
     fun setBothEars(on: Boolean) {
         BothEarsSetting.set(app, on)
         state.update { it.copy(bothEars = on) }
+    }
+
+    /** The player's speed, for every recording from now on. What plays
+     *  follows at once: PlaybackService watches the setting, and the next. */
+    fun setPlaySpeed(speed: PlaySpeed) {
+        PlaySpeedSetting.set(app, speed)
+        state.update { it.copy(playSpeed = speed) }
+    }
+
+    /** The player's "Skip silence", likewise. */
+    fun setSkipSilence(on: Boolean) {
+        SkipSilenceSetting.set(app, on)
+        state.update { it.copy(skipSilence = on) }
     }
 
     /** Settings' "Play recordings". */

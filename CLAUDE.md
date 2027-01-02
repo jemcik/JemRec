@@ -13,7 +13,7 @@ Wireless debugging and starts a recorder that runs as the shell user
 - The daemon's decisions live in plain Java (`AnswerMachine`, `CallStates`,
   `Checks`, ...) so they can be tested off the phone: keep Android out of them.
 - Screen tests compare against `app/src/test/screenshots`. After a meant change:
-  `./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true`,
+  `./gradlew :app:testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true`,
   then look at every PNG that changed.
 - Emulator checks, every change that reaches the APK or a check: `python3
   tools/emulator_checks.py --changed`. Docs, the site, README, the store's

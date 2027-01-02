@@ -255,6 +255,11 @@
     <string name="row_keep">Захистити від автовидалення</string>
     <string name="row_share">Поділитися</string>
     <string name="row_details">Деталі</string>
+    <string name="row_speed">Швидкість відтворення: %1$s</string>
+    <string name="row_speed_skipping">Швидкість відтворення: %1$s, тиша пропускається</string>
+    <string name="speed_title">Швидкість відтворення</string>
+    <string name="speed_skip_title">Пропускати тишу</string>
+    <string name="speed_skip_about">Довгі паузи скорочуються до секунди. Сам запис не змінюється.</string>
     <string name="row_on_earpiece">Звук у розмовному динаміку – торкніться, щоб увімкнути гучномовець</string>
     <string name="row_on_speaker">Звук через гучномовець – торкніться, щоб увімкнути розмовний динамік</string>
     <string name="row_collapse">Згорнути програвач</string>

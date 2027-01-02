@@ -58,6 +58,15 @@ class SettingsFileTest {
         assertEquals("on both lists", emptySet<String>(), travels.toSet() intersect STAYS.toSet())
     }
 
+    /** The emulator's check moves every one that travels, but the messenger
+     *  apps and the chosen people, which it has of its own: a setting it did
+     *  not know failed it only there, hours into a run (2027-01-01). */
+    @Test fun theEmulatorsCheckMovesEveryOne() {
+        val table = Repo.text("tools/emulator_checks.py").substringAfter("\nMOVED_SETTINGS = {\n").substringBefore("\n}\n")
+        val moved = Regex(""""(\w+)": """).findAll(table).map { it.groupValues[1] }.toSortedSet()
+        assertEquals((travels - setOf("voip_apps", "rules_chosen")).toSortedSet(), moved)
+    }
+
     /** Nothing but the list is written, whatever the preferences hold. */
     @Test fun nothingElseIsInTheFile() {
         Prefs.of(context).edit { STAYS.forEach { if (it !in TYPED) putString(it, "SECRET-$it") } }

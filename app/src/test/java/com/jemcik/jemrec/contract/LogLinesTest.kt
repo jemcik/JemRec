@@ -329,6 +329,8 @@ class LogLinesTest {
                 "recorder true, allowed true" to listOf(": recorder \$answer, allowed \${"),
                 "recorder true, allowed false" to listOf(": recorder \$answer, allowed \${"),
                 "pressed Record" to listOf("\"pressed \$label on \$title\""),
+                // The player's line as it opens, with the speed it opens at.
+                "2.0 times as fast" to listOf("\", \${playedAs.speed} times as fast\""),
                 // A connect's one line (AdbTransport.Attempt.line): its
                 // outcome's name, then the port (mdns_silent).
                 "autoConnect: CONNECTED on" to listOf("\"autoConnect: \${attempt.line()}\"", "CONNECTED,", "append(\" on \")"),

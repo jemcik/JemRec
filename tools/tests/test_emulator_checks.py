@@ -3837,7 +3837,7 @@ class Resets(unittest.TestCase):
     SAID = {"RUN_ANY_IN_BACKGROUND": "RUN_ANY_IN_BACKGROUND", "set-standby-bucket": "set-standby-bucket",
             "dumpsys battery": "dumpsys battery", "deviceidle": "deviceidle",
             "USE_FULL_SCREEN_INTENT": "USE_FULL_SCREEN_INTENT", "SYSTEM_ALERT_WINDOW": "SYSTEM_ALERT_WINDOW",
-            "jemrec-fill": "jemrec-fill"}
+            "jemrec-fill": "jemrec-fill", "trash": "trash"}
 
     def test_a_line_names_every_check_that_changes_what_it_puts_back(self):
         source = self.source()
@@ -3866,6 +3866,16 @@ class Resets(unittest.TestCase):
                 says = lambda text: key in text
             changing = {name for name, texts in said.items() if any(says(t) for t in texts)}
             self.assertEqual(sorted(checks), sorted(n for n in NAMES if ec._reach(uses, n) & changing), what)
+
+    def test_every_setting_settings_file_changes_is_put_back(self):
+        # Two of 1.32's were on neither list: a run killed in settings_file
+        # would have left every recording of the next played at 2x.
+        by_line = {what[0] for checks, how, what, *_ in ec.RESETS if how == "pref" and "settings_file" in checks}
+        by_set_up = {word.arg for n in ast.walk(ast.parse(inspect.getsource(ec.set_up))) if isinstance(n, ast.Call)
+                     and isinstance(n.func, ast.Name) and n.func.id == "set_prefs" for word in n.keywords}
+        # Set by every check that goes by it (answering_on).
+        by_each = {"answer_delay_s"}
+        self.assertEqual({*ec.MOVED_SETTINGS, "rules_chosen"} - by_line - by_set_up - by_each, set())
 
     def test_set_up_puts_them_back_in_order_and_the_new_ones_from_their_level(self):
         for sdk, full_screen in ((33, False), (34, True)):

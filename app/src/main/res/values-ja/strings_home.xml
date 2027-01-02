@@ -240,6 +240,11 @@
     <string name="row_keep">保護して、自動削除されないようにする</string>
     <string name="row_share">共有</string>
     <string name="row_details">詳細</string>
+    <string name="row_speed">再生速度：%1$s</string>
+    <string name="row_speed_skipping">再生速度：%1$s、無音部分をスキップ中</string>
+    <string name="speed_title">再生速度</string>
+    <string name="speed_skip_title">無音部分をスキップ</string>
+    <string name="speed_skip_about">長い無音を1秒に縮めて再生します。録音は変わりません。</string>
     <string name="row_on_earpiece">受話口で再生中。タップでスピーカーに切り替え</string>
     <string name="row_on_speaker">スピーカーで再生中。タップで受話口に切り替え</string>
     <string name="row_collapse">プレーヤーを折りたたむ</string>

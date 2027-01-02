@@ -707,7 +707,9 @@ internal fun <T> ChoiceDialog(
  * It stays on one line and spans its container (m3.material.io, Button
  * groups). Chips were here before and wrapped, so the last choice sat alone on
  * a second row. The selected button turns fully round and filled, the others
- * keep their inner corners square-ish - shape and colour both say which.
+ * keep their inner corners square-ish - shape and colour both say which. So
+ * [tick] may go where five choices leave it no room: the speed chosen was the
+ * smallest word of them (SpeedSheet).
  */
 @Composable
 internal fun <T> ConnectedChoices(
@@ -717,6 +719,7 @@ internal fun <T> ConnectedChoices(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    tick: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
@@ -758,7 +761,7 @@ internal fun <T> ConnectedChoices(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (isSelected) {
+                    if (isSelected && tick) {
                         Icon(Icons.Filled.Check, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
                     }
                     Text(

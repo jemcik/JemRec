@@ -45,8 +45,12 @@ package com.jemcik.jemrec.playback
  * from the player's word, once that has caught up and is further on. A stall
  * or the end ([stopped]) keeps the player's word: there the sound stopped
  * before anything here was told.
+ *
+ * AT ANOTHER SPEED it goes [speed] of the recording's milliseconds in one of
+ * the phone's, for as long as the player is open: another speed opens another
+ * (SessionPlayer.settingChanged).
  */
-internal class PlayClock {
+internal class PlayClock(private val speed: Float = 1f) {
 
     /** Where the sound starts from: the position it was started or sent to. */
     private var fromMs = 0L
@@ -215,8 +219,8 @@ internal class PlayClock {
             return reportedMs
         }
         if (atMs < 0) return maxOf(fromMs, reportedMs)
-        val clocked = fromMs + (nowMs - atMs)
-        if (clocked < reportedMs || clocked > reportedMs + MOST_AHEAD_MS) {
+        val clocked = fromMs + ((nowMs - atMs) * speed).toLong()
+        if (clocked < reportedMs || clocked > reportedMs + MOST_AHEAD_MS * maxOf(1f, speed)) {
             fromMs = reportedMs
             atMs = nowMs
             return reportedMs
@@ -235,7 +239,8 @@ internal class PlayClock {
          *  sound truly stopped under a player that says it plays - rare, for a
          *  file on the phone - is found within it once it stops for longer
          *  than that; a shorter stop the audio track says itself
-         *  ([underrun]). */
+         *  ([underrun]). Faster, each step of the word is as much longer, and
+         *  so is this. */
         const val MOST_AHEAD_MS = 1_000L
     }
 }

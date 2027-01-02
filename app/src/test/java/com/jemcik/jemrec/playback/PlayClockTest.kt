@@ -27,6 +27,20 @@ class PlayClockTest {
         assertEquals(10_300, clock.position(10_256, playing = true, nowMs = 5_300, durationMs = 60_000))
     }
 
+    @Test fun atAnotherSpeedItGoesAsFast() {
+        for (speed in listOf(0.75f, 1.25f, 1.5f, 2f)) {
+            val clock = PlayClock(speed)
+            clock.startsFrom(10_000)
+            clock.underWay(atMs = 5_000)
+            val at = 10_000 + (4_000 * speed).toLong()
+            // The player's word a step behind: as much longer a step.
+            val word = at - (250 * speed).toLong()
+            assertEquals("$speed", at, clock.position(word, playing = true, nowMs = 9_000, durationMs = 60_000))
+            clock.pausedAt(word, nowMs = 9_000, durationMs = 60_000)
+            assertEquals("$speed, paused", at, clock.position(word, playing = false, nowMs = 20_000, durationMs = 60_000))
+        }
+    }
+
     @Test fun stoppedOtherwiseThePlayerSaysWhere() {
         // Stalled or ended: the sound stopped before the clock was told.
         clock.startsFrom(10_000)

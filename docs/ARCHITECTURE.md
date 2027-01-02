@@ -54,6 +54,7 @@ this one is - or to check that it does what it says.
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
   [both sides in both ears](#both-sides-in-both-ears) ·
+  [speed and long pauses](#speed-and-long-pauses) ·
   [a recording's details](#a-recordings-details) · [three looks](#three-looks) ·
   [the language](#the-language) ·
   [a tap while it checks](#a-tap-while-the-app-is-checking) · [one window](#one-window) ·
@@ -6306,8 +6307,8 @@ every sample past its renderer offset of 1e12 us (Media3 1.11.1
 `MediaPeriodQueue`). A fresh decoder is fed from the packet that holds its
 place, and its sound began past it - 8 to 28 ms on a reopen, 13.5 on a seek
 before the decoder had decoded - so it is sent 30 ms early. A file opened
-again where it was - a move to the earpiece, Both sides in both ears - is
-opened there, on a fresh decoder, not opened and then sent: on the 17
+again where it was - a move to the earpiece, Both sides in both ears, another
+speed - is opened there, on a fresh decoder, not opened and then sent: on the 17
 emulator one reopen of three in a run lost 74 ms so, its decoder up before
 the seek came. At 0 there is nothing before: a replay from the start begins
 13.5 ms in on both emulators, while a file opened at 0 begins at 0. Only
@@ -6631,6 +6632,67 @@ in one earpiece and the interlocutor in the other".
   app, mixed. The emulator check `both_ears` holds the wiring - the recording
   opening mixed, apart when switched off while it plays and on from where it
   was, and back; what the ears hear, an emulator cannot say.
+
+## Speed and long pauses
+
+The playing card's corner shows the speed - *1x* - and a tap on it opens a
+sheet: 0.75, 1, 1.25, 1.5 or 2 times as recorded, and **Skip silence** under
+it. Both hold for every recording until changed (`PlayedAs`), so the button is
+always there and is lit while either is on: a voice that hurries explains
+itself. Asked for in discussion #194 (1.32). Apple's Voice Memos and Samsung's
+recorder have the two together; CallVault's button steps through the speeds,
+and bcr-gui added one on request (its issue 198).
+
+- **The speed** is Media3's (`SonicAudioProcessor`), which keeps the voices'
+  pitch; the time, the length and the waveform stay the recording's own, and
+  the file and Share's copies are not touched. Changed while it plays, the
+  recording opens again at the new speed from where the sound was, as Both sides in
+  both ears does. ExoPlayer can change it on the way, but with up to half a
+  second of the old speed still to be heard, and AntennaPod's users met squeals
+  there (its issue 7203).
+- **The clock goes as fast.** The place shown comes from `PlayClock`, which
+  counted a second of sound in a second; it and the playhead's glide
+  (`PlayheadGlide`) now count the speed's. The session says it to the system,
+  whose bar on the lock screen moves by it.
+- **Skip silence is a jump, not a cut in the sound.** The recording is read
+  ahead by the waveforms' decoder, its pauses noted as they are found
+  (`Pauses`), and the player sent over each as the sound comes to it, as a tap
+  on the waveform would send it. The app Tubular goes over SponsorBlock's segments
+  so, on the same player. Until the reading has got somewhere - a recording of
+  5 min 42 s took it 1.7 to 3.3 s on the emulators, half an hour 6.9 s on the
+  Honor (2026-10-23) - and if the file cannot be read, it plays as recorded.
+- **What counts as a pause:** neither side over -40 dBFS, a click or a breath
+  included, for 1.25 s or more. A second of it is left, half at each end, so no
+  word loses its edge; a shorter one is played whole, and talk keeps its
+  rhythm. At twice the speed it takes 1.5 s: the jump is silent itself, for
+  about a tenth of a second on the emulators and 0.2 to 0.3 s on the Honor, at any
+  speed, and is made where it takes out a quarter of a second or more. Music on
+  hold is sound, and so is a line that hisses: those are not skipped.
+- **Why not Media3's own skipping.** With its own numbers it would have cut
+  inside talk about 2,100 times an hour in 49 recordings of one phone
+  (2026-12-31); AntennaPod's users call that abrupt (its issue 4229). With
+  these it was built first, and a pause of five minutes stopped the recording
+  for good on the Android 12 and 17 emulators (2027-01-01, Media3 1.11.1):
+  ExoPlayer loads 50 s past the place being heard, the skipper took all of them
+  in and gave nothing out, and the place, standing still, had no more loaded. A
+  pause of 30 s took 0.7 to 0.8 s to read through with half a second of sound
+  in hand, and the sound ran dry. It also says the sound is further on than it
+  is just before a cut (androidx/media issue 3472, fixed in 1.12).
+- **Measured** on those two emulators the same day, the recorded second and the
+  jump together: a pause of 30 s and one of 5 minutes were each heard for 1.09
+  to 1.13 s at 1x and 0.57 to 0.62 s at 2x, one of 0.7 s whole; six seconds
+  lasted 8.03 to 8.05 s at 0.75x and 3.02 to 3.05 s at 2x. On the Honor
+  (Android 17, 2027-01-02, the debug build) the two long pauses were heard for
+  1.23 and 1.26 s at 1x, 0.88 to 0.96 s at 1.5x and 0.78 to 0.79 s at 2x, and the
+  six seconds lasted 8.01 s, 4.81 s at 1.25x and 3.03 s. By ear there, a made-up
+  talk with pauses of 20, 8 and 30 s lost no word at 1x or at 1.5x, nor did the
+  user's own calls at 1.5x. The release check `speed_and_pauses` holds the times,
+  and the button, its sheet and the session's speed.
+- **The button's room** is the name's: the gap between them is 2 dp, as the
+  earpiece's icon has 10 dp of nothing round it, and 8 dp with headphones in,
+  where the speed comes first and its words fill their button. With 12 dp,
+  "Olivia Bennett", with a favourite's star, was cut in Memo on the Honor, whose
+  font is wider than Android's own.
 
 ## A recording's details
 
@@ -7367,7 +7429,7 @@ recorder's token, the debugging port and setup's state. The backup would put a
 copy on Google Drive, too; a file goes only where the user puts it.
 
 **What travels is a list** (`SettingsFile.SETTINGS`, and the rules on whose
-calls to record): 22 settings, each under its preference's own name, with how
+calls to record): 24 settings, each under its preference's own name, with how
 it is read, checked, worded and saved. Nothing off the list is written, and
 any other setting in a file is left out and counted: "2 settings in the file are
 not ones this version of JemRec can use". `SettingsFileTest` holds every

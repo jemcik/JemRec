@@ -12,8 +12,11 @@ import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
+import com.jemcik.jemrec.playback.PlaySpeed
+import com.jemcik.jemrec.playback.PlaySpeedSetting
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.playback.PlayThroughSetting
+import com.jemcik.jemrec.playback.SkipSilenceSetting
 import com.jemcik.jemrec.recorder.DebugSwitch
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
@@ -93,6 +96,7 @@ class PreferencesInventoryTest {
         assertEquals(listOf("WORKS", "LIKELY", "FAILS", "INCONCLUSIVE"), AnswerDiagnostics.Verdict.entries.map { it.name })
         assertEquals(listOf("VOLTE", "ROUTES"), AnswerDiagnostics.Cleared.entries.map { it.name })
         assertEquals(listOf("LOUDSPEAKER", "LOUDSPEAKER_AND_EAR", "EARPIECE"), PlayThrough.entries.map { it.name })
+        assertEquals(listOf("SLOWER", "AS_RECORDED", "FASTER", "FAST", "TWICE"), PlaySpeed.entries.map { it.name })
         assertEquals(listOf("SMALLEST", "STANDARD", "HIGH", "HIGHEST"), RecordingQuality.entries.map { it.name })
     }
 
@@ -120,6 +124,8 @@ class PreferencesInventoryTest {
         assertTrue("after-call notice on", AfterCall.enabled(context))
         assertEquals(PlayThrough.LOUDSPEAKER_AND_EAR, PlayThroughSetting.of(context))
         assertTrue("both sides in both ears", BothEarsSetting.of(context))
+        assertEquals(PlaySpeed.AS_RECORDED, PlaySpeedSetting.of(context))
+        assertEquals(false, SkipSilenceSetting.of(context))
         assertEquals(false, VoipCallNotes.enabled(context))
         assertEquals(false, StartWithoutWifi.enabled(context))
         assertEquals(0, Retention.maxAgeDays(context))
@@ -156,7 +162,8 @@ class PreferencesInventoryTest {
          *  usb_default_dismissed, usb_default_told_words and usb_default_set_from
          *  (1.7), call_button and call_button_place (1.8), phone_calls_mono
          *  (1.13), answer_messages_ (1.15), answer_strangers_at_once (1.20),
-         *  off_reminder (1.21), developer_options_left_off (1.30):
+         *  off_reminder (1.21), developer_options_left_off (1.30),
+         *  play_speed and skip_silence (1.32):
          *  preference keys, plus the few key-named constants that are file
          *  and extra names, which a rename breaks just the same. */
         val KEYS = listOf(
@@ -170,10 +177,10 @@ class PreferencesInventoryTest {
             "emergency_call_at", "emergency_resumed_at", "file_names", "folder_lost_told", "heartbeat_port", "heartbeat_version", "hide_debug_notification",
             "keep_paired_asked", "keep_paired_refused", "keep_paired_wish", "kept_recordings", "light_dark", "link_token", "look", "lost_messages", "message_recordings", "missed_seen_until",
             "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "off_reminder", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",
-            "part_recordings", "phone_calls_mono", "port_failed_boot", "port_opened_boot", "prompt_ticket", "play_through", "qs_tile_added", "record_phone_calls", "recorder_down_alerted",
+            "part_recordings", "phone_calls_mono", "port_failed_boot", "port_opened_boot", "prompt_ticket", "play_speed", "play_through", "qs_tile_added", "record_phone_calls", "recorder_down_alerted",
             "recorder_down_cause", "recorder_down_since", "recorder_enabled", "recording_mode", "recording_quality",
             "recordings_tree_uri", "rules_chosen", "rules_contacts", "rules_other_numbers", "save_failing", "save_journal", "save_write_failed",
-            "select_hint_seen", "setup_background_asked", "setup_complete", "setup_dev_options_confirmed", "setup_paired",
+            "select_hint_seen", "setup_background_asked", "setup_complete", "setup_dev_options_confirmed", "setup_paired", "skip_silence",
             "start_without_wifi", "tracked_calls", "usb_default_dismissed", "usb_default_functions", "usb_default_set_from",
             "usb_default_told_words", "voip_apps", "voip_call_notes", "voip_names",
             "wireless_debugging_refused_on", "wireless_debugging_switched_on",

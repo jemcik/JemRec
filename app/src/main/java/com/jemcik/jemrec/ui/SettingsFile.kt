@@ -15,8 +15,11 @@ import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.PhoneCallsSetting
 import com.jemcik.jemrec.capture.RecordingMode
 import com.jemcik.jemrec.playback.BothEarsSetting
+import com.jemcik.jemrec.playback.PlaySpeed
+import com.jemcik.jemrec.playback.PlaySpeedSetting
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.playback.PlayThroughSetting
+import com.jemcik.jemrec.playback.SkipSilenceSetting
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.OffMode
 import com.jemcik.jemrec.recorder.OffReminder
@@ -361,6 +364,8 @@ internal object SettingsFile {
             },
         ) { settings.setPlayThrough(it) },
         switch("both_ears", R.string.file_both_ears, BothEarsSetting::of) { settings.setBothEars(it) },
+        choice<PlaySpeed>("play_speed", R.string.speed_title, PlaySpeedSetting::of, { _, speed -> speedLabel(speed) }) { settings.setPlaySpeed(it) },
+        switch("skip_silence", R.string.speed_skip_title, SkipSilenceSetting::of) { settings.setSkipSilence(it) },
         choice<FileNames.Format>(
             "file_names", R.string.file_names, FileNames::format, { _, format -> fileNamesLabel(format) },
             notHere = { context, format ->

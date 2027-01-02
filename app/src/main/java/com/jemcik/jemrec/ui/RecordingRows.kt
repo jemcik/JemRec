@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +61,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -73,6 +76,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.playback.Output
+import com.jemcik.jemrec.playback.PlaySpeed
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.appCall
 import com.jemcik.jemrec.text.whole
@@ -107,6 +111,9 @@ interface RowEvents {
 
     /** The player's button: the earpiece, or back to the speaker. */
     fun chooseOutput(output: Output)
+
+    /** The player's speed button (SpeedSheet). */
+    fun chooseSpeed()
     fun toggleKept(recording: Recording)
     fun share(recording: Recording)
 
@@ -121,6 +128,7 @@ interface RowEvents {
         override fun seekTo(ms: Int) = Unit
         override fun stopPlaying() = Unit
         override fun chooseOutput(output: Output) = Unit
+        override fun chooseSpeed() = Unit
         override fun toggleKept(recording: Recording) = Unit
         override fun share(recording: Recording) = Unit
         override fun details(recording: Recording) = Unit
@@ -475,15 +483,19 @@ internal fun RowActions(recording: Recording, events: RowEvents, tint: Color, ke
 /**
  * The playing card's corner, at the end of its name and details - the
  * player's own bar has no room left at 360dp: the earpiece button, offered
- * while the phone has an earpiece and no headphones are in (EarWatch), and
- * Details. Details is last, as it is always there: headphones going in or
- * out then move nothing.
+ * while the phone has an earpiece and no headphones are in (EarWatch), the
+ * speed, and Details. The earpiece is first, as the others are always there:
+ * headphones going in or out then move nothing. After the name, as little as
+ * can be: an icon has 10dp of nothing round it in its button, where "1.25x"
+ * has none. With 12dp here in front of those ten, "Olivia Bennett" and its
+ * star were cut for the speed's button (the Honor in Memo, 2027-01-02).
  */
 @Composable
 private fun PlayerCorner(recording: Recording, state: UiState, events: RowEvents, tint: Color, on: Color) {
     val haptics = LocalHapticFeedback.current
-    Row {
+    Row(Modifier.padding(start = if (state.earpieceOffered) 2.dp else 8.dp)) {
         if (state.earpieceOffered) EarpieceButton(state.earpiece, events, tint, on)
+        SpeedButton(state.playSpeed, state.skipSilence, events, tint, on)
         SmallIconButton({ haptics.tap(); events.details(recording) }, 40.dp) {
             Icon(Icons.Outlined.Info, contentDescription = words(R.string.row_details), tint = tint, modifier = Modifier.size(20.dp))
         }
@@ -510,6 +522,39 @@ private fun EarpieceButton(earpiece: Boolean, events: RowEvents, tint: Color, on
             },
             tint = if (earpiece) on else tint,
             modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/**
+ * How fast it plays, as "1.5x": a tap opens SpeedSheet. In [tint] when as
+ * recorded; in [on] when not - faster, slower, or its long pauses skipped,
+ * which 1x alone would not say. Forty dp as its neighbours, and wider for a
+ * larger font rather than cut.
+ */
+@Composable
+private fun SpeedButton(speed: PlaySpeed, skipSilence: Boolean, events: RowEvents, tint: Color, on: Color) {
+    val haptics = LocalHapticFeedback.current
+    val label = speedLabel(speed)
+    val says = if (skipSilence) words(R.string.row_speed_skipping, label) else words(R.string.row_speed, label)
+    Box(
+        Modifier
+            .defaultMinSize(40.dp, 40.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button) { haptics.tap(); events.chooseSpeed() }
+            .clearAndSetSemantics { contentDescription = says; role = Role.Button; onClick { events.chooseSpeed(); true } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = when (LocalLook.current) {
+                Look.MEMO -> MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+                Look.DECK -> deckMono.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Look.MULTITRACK -> multitrackMono.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+            },
+            color = if (speed == PlaySpeed.AS_RECORDED && !skipSilence) tint else on,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -564,7 +609,6 @@ private fun Lines(
     name: @Composable () -> Unit,
     meta: @Composable () -> Unit,
     corner: @Composable () -> Unit,
-    gap: Dp = 12.dp,
     line: @Composable () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -572,7 +616,7 @@ private fun Lines(
             name()
             meta()
         }
-        player.Corner { Box(Modifier.padding(start = gap)) { corner() } }
+        player.Corner(corner)
     }
     player.Line(line)
 }
@@ -638,6 +682,7 @@ private fun Seeker(
             head = head,
             playing = state.playing && dragging == null,
             positionNow = events::positionNow,
+            speed = state.playSpeed.times,
         )
     } else {
         // Where the drag is, read when it ends. A tap, and TalkBack's adjust,
@@ -1124,7 +1169,6 @@ private fun MultitrackRow(recording: Recording, day: Day, state: UiState, events
                         corner = {
                             PlayerCorner(recording, player.state, player.events, tint = c.control, on = MaterialTheme.colorScheme.primary)
                         },
-                        gap = PHOTO_TO_CLIP,
                     ) {
                         WaveLine(
                             recording, state, events,

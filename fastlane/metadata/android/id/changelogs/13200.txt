@@ -1,0 +1,7 @@
+1.32: dengarkan lebih cepat.
+
+Ketuk 1x di pemutar untuk memilih kecepatan, dari 0,75 sampai 2 kali. Nada suara tidak berubah.
+
+Di tempat yang sama ada “Lewati hening”: dari setiap jeda panjang, Anda hanya mendengar satu detik. Musik tunggu dan saluran yang berisik tetap diputar penuh.
+
+Keduanya tetap seperti pilihan Anda sampai diubah. Rekamannya sendiri tidak berubah.

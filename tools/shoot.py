@@ -146,8 +146,7 @@ TIP = "select_hint_seen"
 
 
 def tip_dismissed() -> bool:
-    prefs = shell(f"run-as {PKG} cat shared_prefs/jemrec.xml")
-    return f'name="{TIP}" value="true"' in prefs
+    return f'name="{TIP}" value="true"' in settings()
 
 
 def dismiss_tip(on: bool) -> None:
@@ -159,6 +158,7 @@ def dismiss_tip(on: bool) -> None:
     """
     old, new = ("false", "true") if on else ("true", "false")
     shell(f"am force-stop {PKG}")
+    settings()  # put right first, if the stop left half of it
     shell(
         f"run-as {PKG} sed -i "
         f"'s/name=\"{TIP}\" value=\"{old}\"/name=\"{TIP}\" value=\"{new}\"/' "
@@ -175,6 +175,26 @@ def dismiss_tip(on: bool) -> None:
 LOOK_KEYS = ("look", "light_dark")
 
 
+def settings() -> str:
+    """JemRec's settings file, whole. A process stopped while it writes the
+    file leaves half of it, and the whole one beside it, which Android puts
+    back as the app next starts: so that is what is done here. Just after an
+    install Android started JemRec four times in three seconds, each stopped
+    by this script (the Honor, 2027-01-02): the file was read in halves, the
+    look was not written, and light/home.png was shot dark."""
+    prefs = ""
+    for attempt in range(4):
+        if attempt:
+            shell(f"am start -n {PKG}/.MainActivity")
+            time.sleep(3)
+            shell(f"am force-stop {PKG}")
+            time.sleep(1)
+        prefs = shell(f"run-as {PKG} cat shared_prefs/jemrec.xml")
+        if "</map>" in prefs:
+            break
+    return prefs
+
+
 def set_look(look: str, light_dark: str = "PHONE") -> None:
     """Write the look's two settings, with the app stopped: replaced where
     the owner has them, added where they have never been written - Deck
@@ -182,7 +202,7 @@ def set_look(look: str, light_dark: str = "PHONE") -> None:
     file holds every setting the owner has made, so it is read whole and
     written back with only these two changed."""
     shell(f"am force-stop {PKG}")
-    prefs = shell(f"run-as {PKG} cat shared_prefs/jemrec.xml")
+    prefs = settings()
     if "</map>" not in prefs:
         print("    !! no settings file to write the look into")
         return
@@ -193,19 +213,22 @@ def set_look(look: str, light_dark: str = "PHONE") -> None:
         else:
             prefs = prefs.replace("</map>", f"    {line}\n</map>")
     subprocess.run(
+        # The copy Android keeps while it writes goes too: left by a stop, it
+        # would be put back over this as the app starts.
         ["adb", "-s", DEV, "shell",
-         f"run-as {PKG} sh -c 'cat > shared_prefs/jemrec.xml'"],
+         f"run-as {PKG} sh -c 'cat > shared_prefs/jemrec.xml && rm -f shared_prefs/jemrec.xml.bak'"],
         input=prefs, text=True, check=True,
     )
 
 
 def look_is(look: str) -> bool:
-    """Whether the settings file says [look] now - checked with the app
+    """Whether the settings file says [look] now, following the phone's light
+    or dark - checked with the app
     stopped, just before it starts: a process started between set_look's
     read and write (the keep-alive job, a call) could write its own copy of
     the file back over it."""
     prefs = shell(f"run-as {PKG} cat shared_prefs/jemrec.xml")
-    return f'<string name="look">{look}</string>' in prefs
+    return all(f'<string name="{key}">{value}</string>' in prefs for key, value in zip(LOOK_KEYS, (look, "PHONE")))
 
 
 def night_mode() -> str:
@@ -218,7 +241,7 @@ def night_mode() -> str:
 
 def owners_look() -> dict:
     """The look and light or dark the phone's owner keeps, to put back."""
-    prefs = shell(f"run-as {PKG} cat shared_prefs/jemrec.xml")
+    prefs = settings()
     was = {}
     for key in LOOK_KEYS:
         found = re.search(rf'name="{key}">([A-Z_]+)<', prefs)
@@ -279,6 +302,11 @@ def selected(label: str) -> bool:
     return False
 
 
+# Android's names for it: their icons, one dropping in, and the panel of them
+# pulled down.
+NO_NOTIFICATIONS = ("notification-icons", "notification-peek", "statusbar-expansion")
+
+
 def status_bar(clean: bool) -> None:
     """A fixed clock and full bars, so the shots do not date themselves.
 
@@ -286,11 +314,13 @@ def status_bar(clean: bool) -> None:
     cosmetic problem, not a reason to stop. MagicOS does, so the icons of the
     phone's own notifications are hidden with Android's switch for it, which
     leaves the notifications be: Gmail's was in every shot of 2026-12-22.
+    With the same switch the notifications cannot be pulled down over a shot,
+    nor one drop in from the top: see grab().
     """
-    flag = "cmd statusbar send-disable-flag " + ("notification-icons" if clean else "none")
+    flag = "cmd statusbar send-disable-flag " + (" ".join(NO_NOTIFICATIONS) if clean else "none")
     sent = subprocess.run(["adb", "-s", DEV, "shell", flag], capture_output=True).returncode == 0
     if not clean and not sent:
-        print(f"  !! the phone's notification icons are still hidden; with it connected: adb shell {flag}")
+        print(f"  !! the phone's notifications are still held back; with it connected: adb shell {flag}")
     if clean:
         shell("settings put global sysui_demo_allowed 1")
         for command in (
@@ -306,11 +336,29 @@ def status_bar(clean: bool) -> None:
         shell("am broadcast -a com.android.systemui.demo -e command exit")
 
 
+# The shots not taken, said again at the end.
+MISSED = []
+
+
+def in_front() -> bool:
+    """Whether the window on top is JemRec's own."""
+    return f" {PKG}/" in shell("dumpsys window | grep mCurrentFocus")
+
+
 def grab(path: pathlib.Path) -> None:
+    """The screen into [path], only with JemRec on top before and after. The
+    phone's notifications were down over one shot (2027-01-02), with a real
+    person's name and photo, and it went into the README's copy and F-Droid's
+    too; only looking at it caught that, before it was committed."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    ours = in_front()
     png = subprocess.run(
         ["adb", "-s", DEV, "exec-out", "screencap", "-p"], capture_output=True
-    ).stdout
+    ).stdout if ours else b""
+    if not ours or not in_front():
+        MISSED.append(str(path.relative_to(ROOT)))
+        print(f"    !! JemRec was not on top; {MISSED[-1]} is unchanged")
+        return
     path.write_bytes(png)
     print(f"    {path.relative_to(ROOT)}  {len(png) // 1024} kB")
 
@@ -417,6 +465,10 @@ def shoot(look: str, theme: str, wanted: set) -> None:
     if not look_is(LOOKS[look]):
         print(f"    the look was written over; writing {look} again")
         set_look(LOOKS[look])
+        if not look_is(LOOKS[look]):
+            MISSED.append(f"{look} {theme}")
+            print("    !! the look was not written; nothing shot in it")
+            return
     shell(f"am start -n {PKG}/.MainActivity")
     time.sleep(4)
 
@@ -590,4 +642,6 @@ if __name__ == "__main__":
         set_look(looked.get("look", "MEMO"), looked.get("light_dark", "PHONE"))
     thumbnails()
     listing()
+    if MISSED:
+        sys.exit(f"not shot: {', '.join(MISSED)}")
     print("done")

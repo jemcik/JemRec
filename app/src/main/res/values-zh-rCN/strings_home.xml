@@ -240,6 +240,11 @@
     <string name="row_keep">保留：不会自动删除</string>
     <string name="row_share">分享</string>
     <string name="row_details">详情</string>
+    <string name="row_speed">播放速度：%1$s</string>
+    <string name="row_speed_skipping">播放速度：%1$s，正在跳过静音</string>
+    <string name="speed_title">播放速度</string>
+    <string name="speed_skip_title">跳过静音</string>
+    <string name="speed_skip_about">较长的停顿会缩短为一秒，录音本身不变。</string>
     <string name="row_on_earpiece">正在用听筒播放，点按切换到扬声器</string>
     <string name="row_on_speaker">正在用扬声器播放，点按切换到听筒</string>
     <string name="row_collapse">收起播放器</string>

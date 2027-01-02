@@ -245,6 +245,11 @@
     <string name="row_keep">संभालकर रखें: कभी अपने-आप नहीं मिटेगी</string>
     <string name="row_share">शेयर करें</string>
     <string name="row_details">जानकारी</string>
+    <string name="row_speed">चलाने की रफ़्तार: %1$s</string>
+    <string name="row_speed_skipping">चलाने की रफ़्तार: %1$s, ख़ामोशी छोड़कर</string>
+    <string name="speed_title">चलाने की रफ़्तार</string>
+    <string name="speed_skip_title">ख़ामोशी छोड़ें</string>
+    <string name="speed_skip_about">लंबी ख़ामोशी एक सेकंड में निकल जाती है। रिकॉर्डिंग में कोई बदलाव नहीं होता।</string>
     <string name="row_on_earpiece">ईयरपीस पर चल रही है - स्पीकर के लिए टैप करें</string>
     <string name="row_on_speaker">स्पीकर पर चल रही है - ईयरपीस के लिए टैप करें</string>
     <string name="row_collapse">प्लेयर छोटा करें</string>

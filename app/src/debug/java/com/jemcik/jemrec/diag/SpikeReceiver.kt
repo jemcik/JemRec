@@ -54,6 +54,7 @@ import com.jemcik.jemrec.diag.ops.ReviveLaterOp
 import com.jemcik.jemrec.diag.ops.SelfTestOp
 import com.jemcik.jemrec.diag.ops.TakeOp
 import com.jemcik.jemrec.diag.ops.SettingsOp
+import com.jemcik.jemrec.diag.ops.SpeedCheckOp
 import com.jemcik.jemrec.diag.ops.StatusOp
 import com.jemcik.jemrec.diag.ops.StoreOp
 import com.jemcik.jemrec.diag.ops.SwitchOp
@@ -186,6 +187,7 @@ class SpikeReceiver : BroadcastReceiver() {
                     "clearnotes" -> ClearNotesOp.run(appContext, intent)
                     "take" -> TakeOp.run(appContext, intent)
                     "seekcheck" -> SeekCheckOp.run(appContext, intent)
+                    "speedcheck" -> SpeedCheckOp.run(appContext, intent)
                     "decoderpause" -> DecoderPauseOp.run(appContext, intent)
                     "codecroom" -> CodecRoomOp.run(appContext, intent)
                     "m4ahash" -> M4aHashOp.run(appContext, intent)

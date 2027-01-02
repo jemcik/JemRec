@@ -1,0 +1,7 @@
+1.32: écoutez plus vite.
+
+Touchez 1x dans le lecteur pour choisir la vitesse, de 0,75 à 2 fois. Les voix gardent leur hauteur.
+
+Au même endroit, « Passer les silences » saute les longues pauses : vous n’en entendez qu’une seconde. La musique d’attente et les lignes bruyantes restent entières.
+
+Ces deux réglages restent tels quels jusqu’à ce que vous les changiez. L’enregistrement ne change pas.

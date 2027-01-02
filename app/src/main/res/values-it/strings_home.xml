@@ -250,6 +250,11 @@
     <string name="row_keep">Conserva: non verrà eliminata automaticamente</string>
     <string name="row_share">Condividi</string>
     <string name="row_details">Dettagli</string>
+    <string name="row_speed">Velocità di riproduzione: %1$s</string>
+    <string name="row_speed_skipping">Velocità di riproduzione: %1$s, silenzi saltati</string>
+    <string name="speed_title">Velocità di riproduzione</string>
+    <string name="speed_skip_title">Salta i silenzi</string>
+    <string name="speed_skip_about">Le pause lunghe si riducono a un secondo. La registrazione non cambia.</string>
     <string name="row_on_earpiece">Si sente dall’auricolare del telefono: tocca per passare all’altoparlante</string>
     <string name="row_on_speaker">Si sente dall’altoparlante: tocca per passare all’auricolare del telefono</string>
     <string name="row_collapse">Riduci il lettore</string>

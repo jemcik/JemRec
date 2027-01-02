@@ -149,7 +149,7 @@ both.
 
 ## Tests
 
-4769 JVM tests, no device needed - 3791 for the app, 966 for the daemon and
+4809 JVM tests, no device needed - 3831 for the app, 966 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -188,7 +188,7 @@ state draws the same pixels on any machine on any day.
 After a change to a screen that was meant, draw the references again, look at
 every PNG that changed before committing it, and commit them with the change:
 
-    ./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true
+    ./gradlew :app:testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true
 
 Two of the logic tests hold the parts where 0.14 went wrong:
 - **What becomes of a recording** (`SavePlan`): which calls it holds, who
@@ -535,7 +535,7 @@ The script's own decisions are tested off any emulator, in CI too:
 
     python3 -m unittest discover -s tools/tests
 
-Those 397 tests cover the picks it would have made for releases on main (1.10
+Those 406 tests cover the picks it would have made for releases on main (1.10
 on two AVDs, 1.13.1 on all six, 1.3 and 1.12 everything), nothing
 for a change that reaches neither the APK nor a check, 1.16.1's
 change to the runner taking every check, each check's code key moved by its
@@ -589,6 +589,9 @@ screen is there already, and Android's folder picker or permission question
 a failure left open closed wherever it is (1.14); and nothing imported once
 the script runs, its own or what Python's modules import at first use: a
 Homebrew upgrade of Python in the middle of a run failed it there (1.17.2).
+`tools/shoot.py`'s guards are among them: a picture is taken only with JemRec's
+own window on top, the phone's notifications are held back while it shoots, and
+a settings file read half written is read again (1.32).
 
 The same command runs `test_store_text.py`: the store's texts within
 F-Droid's limits - the title 50 characters, the short description 80, the
@@ -1107,7 +1110,15 @@ sound matched against a straight decode from 20 ms in, between 45 ms before
 its place and the place itself, a seek to 0 at most 15 ms after it (before
 1.4 the sound began up to 93 ms after the place on the Android 12 and 17
 AVDs, 2026-11-20, Android's decoder dropping its 80 ms pre-roll from the
-place; before 1.14 a replay from the start lost 87 ms; `seek_preroll`);
+place; before 1.14 a replay from the start lost 87 ms; `seek_preroll`); a
+recording with pauses of 30 s, 0.7 s and five minutes played through by the
+app's own player with the long ones skipped, each of those heard for a second
+of it and no more than 0.4 s over, at 1x, 1.5x and 2x, and six seconds of it
+lasting as long as 0.75x and 2x say, the place shown with the sound
+throughout, and played from inside a pause it goes on at the next word; then
+the player's speed button and its sheet used on a recording:
+the session going at 2x, and the recording opened again with its long pauses
+skipped (`speed_and_pauses`, 1.32);
 JemRec
 as one window -
 begun by its own way in, as from a notification, the same way in again and

@@ -1,0 +1,7 @@
+1.32: schneller anhören.
+
+Tippe im Player auf 1x und wähle ein Tempo von 0,75- bis 2-fach. Die Stimmen klingen dabei nicht höher.
+
+An derselben Stelle gibt es „Stille überspringen“: Von langen Pausen hörst du nur eine Sekunde. Wartemusik und rauschende Leitungen werden weiter ganz abgespielt.
+
+Beides bleibt so, bis du es änderst. Die Aufnahme selbst bleibt unverändert.

@@ -250,6 +250,11 @@
     <string name="row_keep">Conserver\u00A0: ne sera jamais supprimé automatiquement</string>
     <string name="row_share">Partager</string>
     <string name="row_details">Détails</string>
+    <string name="row_speed">Vitesse de lecture\u00A0: %1$s</string>
+    <string name="row_speed_skipping">Vitesse de lecture\u00A0: %1$s, sans les silences</string>
+    <string name="speed_title">Vitesse de lecture</string>
+    <string name="speed_skip_title">Passer les silences</string>
+    <string name="speed_skip_about">Les longues pauses sont réduites à une seconde. L’enregistrement ne change pas.</string>
     <string name="row_on_earpiece">Lecture dans l’écouteur\u00A0: appuyez pour passer au haut-parleur</string>
     <string name="row_on_speaker">Lecture sur le haut-parleur\u00A0: appuyez pour passer à l’écouteur</string>
     <string name="row_collapse">Réduire le lecteur</string>
