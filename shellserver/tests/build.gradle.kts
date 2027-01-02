@@ -108,7 +108,7 @@ dependencies {
 val errorprone: Configuration = configurations.create("errorprone")
 
 dependencies {
-    errorprone("com.google.errorprone:error_prone_core:2.53.0")
+    errorprone("com.google.errorprone:error_prone_core:2.54.0")
     errorprone("com.uber.nullaway:nullaway:0.14.4")
 }
 
@@ -201,7 +201,7 @@ if (providers.gradleProperty("coverage").isPresent) {
 val pitest: Configuration = configurations.create("pitest")
 
 dependencies {
-    pitest("org.pitest:pitest-command-line:1.30.2")
+    pitest("org.pitest:pitest-command-line:1.31.1")
 }
 
 tasks.register<JavaExec>("pitest") {
