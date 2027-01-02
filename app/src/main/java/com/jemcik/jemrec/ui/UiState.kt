@@ -5,6 +5,7 @@ import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.VoipApps
+import com.jemcik.jemrec.playback.PlaySpeed
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.recorder.OffMode
 import com.jemcik.jemrec.recordings.FileNames
@@ -214,6 +215,9 @@ data class UiState(
 
     /** Settings' "Both sides in both ears" (BothEarsSetting). */
     val bothEars: Boolean = true,
+    /** The player's speed, and its "Skip silence" (PlayedAs). */
+    val playSpeed: PlaySpeed = PlaySpeed.AS_RECORDED,
+    val skipSilence: Boolean = false,
     /** The phone has an earpiece, so Settings offers "Play recordings"
      *  (EarWatch.hasEarpiece). */
     val earpieceAvailable: Boolean = false,
@@ -399,6 +403,8 @@ data class UiState(
     val shareChoice: Recording? = null,
     /** The recording whose details are open, if the sheet is. */
     val details: RecordingDetails? = null,
+    /** The player's speed being chosen: SpeedSheet is up. */
+    val choosingSpeed: Boolean = false,
     /** True while a recording is being transcoded to .m4a for sharing - the
      *  spinner the user waits on before the share sheet appears. */
     val converting: Boolean = false,

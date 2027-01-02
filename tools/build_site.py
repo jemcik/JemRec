@@ -2247,6 +2247,16 @@ SETUP = [
           "phone whose sensor a hand keeps setting off; the loudspeaker with the "
           "earpiece at your ear, as above; or the earpiece, never switched to "
           "the loudspeaker by itself."),
+    ("p", "**Faster, and without the silences.** The **1x** at the top right of "
+          "the player opens the speeds: 0.75, 1, 1.25, 1.5 and 2 times as fast, "
+          "the voices at their own pitch. **Skip silence**, under them, goes "
+          "over every long pause after a second of it - someone looking "
+          "something up, a call left open. A pause is where neither side makes "
+          "a sound: music on hold is not skipped, nor is a noisy line. Both stay "
+          "as you set them, for every recording, until you change them; the "
+          "button is lit while either is on. The times shown stay the "
+          "recording's own, and the file and the copies you share are not "
+          "changed."),
     ("p", "**What a recording is.** The ⓘ in the player's top right corner, on "
           "either tab, opens its details: who the call was with and when, which "
           "way it went, how long the recording is, its size, its sound, and the "
@@ -3000,7 +3010,7 @@ SETUP = [
          "Your recordings, and where they are saved"],
         ["The answering machine's choices",
          "The answering machine on or off, and the greeting"],
-        ["Theme; Play recordings; Both sides in both ears",
+        ["Theme; Play recordings; Both sides in both ears; Playback speed; Skip silence",
          "Record button over calls; Show who called for messenger calls; Start without Wi-Fi"],
         ["File names; Quality; both Auto-delete rules",
          "Phone calls in mono, which only some phones need"],
@@ -3873,7 +3883,8 @@ FEATURES = [
      "A call plays as its waveform, to see where people talk, with both sides "
      "in both ears &mdash; one earbud is enough &mdash; and plays on with "
      "the screen off, under the phone&rsquo;s media controls; held to your ear, "
-     "it moves to the earpiece and the screen goes dark, as in a call. The "
+     "it moves to the earpiece and the screen goes dark, as in a call. Play "
+     "it from 0.75 to 2 times as fast, and skip long silences. The "
      "player&rsquo;s &#9432; says what a recording is: who and when, its "
      "length, size, sound, file and folder. A keep "
      "mark, a 30-day Recently deleted, and auto-delete for old or very short "
@@ -4801,7 +4812,8 @@ PRIVACY_DATA = [
      "what turning JemRec off switches off besides, whether Start without "
      "Wi-Fi is on and the number of its debugging port, the recordings&rsquo; "
      "quality, whether both sides play in "
-     "both ears, which recordings you marked to keep (by file name), which "
+     "both ears, how fast recordings play and whether long silences are skipped, "
+     "which recordings you marked to keep (by file name), which "
      "folders JemRec has gone through to mend recordings made before 1.2 "
      "(the folder&rsquo;s address Android gave JemRec), whether JemRec "
      "switched Wireless debugging on, to switch it off again, whether "

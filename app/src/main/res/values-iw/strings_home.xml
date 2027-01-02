@@ -250,6 +250,11 @@
     <string name="row_keep">הגנה מפני מחיקה אוטומטית</string>
     <string name="row_share">שיתוף</string>
     <string name="row_details">פרטים</string>
+    <string name="row_speed">מהירות ההשמעה: %1$s</string>
+    <string name="row_speed_skipping">מהירות ההשמעה: %1$s, עם דילוג על שתיקות</string>
+    <string name="speed_title">מהירות ההשמעה</string>
+    <string name="speed_skip_title">דילוג על שתיקות</string>
+    <string name="speed_skip_about">הפסקות ארוכות מתקצרות לשנייה. ההקלטה עצמה לא משתנה.</string>
     <string name="row_on_earpiece">מושמעת באפרכסת - לחיצה למעבר לרמקול</string>
     <string name="row_on_speaker">מושמעת ברמקול - לחיצה למעבר לאפרכסת</string>
     <string name="row_collapse">כיווץ הנגן</string>

@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
@@ -50,9 +51,9 @@ internal class SessionPlayer(
     looper: Looper,
     private val engine: PlaybackEngine,
     private val focus: FocusHolder,
-    /** Settings' "Both sides in both ears" (BothEarsSetting), read at each
-     *  open: a change while one plays comes through [bothEarsChanged]. */
-    private val bothEars: () -> Boolean,
+    /** How the user has recordings played, read at each open: a change
+     *  while one plays comes through [settingChanged]. */
+    private val playedAs: () -> PlayedAs,
     /** False while a greeting's take may have the microphone (Greeting.takeListening).
      *  The session's Play then does nothing - the notification has no word to
      *  give; the app's own Play says why (Playback.play). */
@@ -79,6 +80,10 @@ internal class SessionPlayer(
      *  Each recording starts on the speaker. */
     private var output = Output.SPEAKER
 
+    /** The speed the one open was opened with: the system's controls move
+     *  their bar at it. */
+    private var speed = 1f
+
     /** The engine's news is to reach the controllers as a jump in position:
      *  see [changed]. */
     private var putRight = false
@@ -95,6 +100,7 @@ internal class SessionPlayer(
         val state = State.Builder()
             .setAvailableCommands(COMMANDS)
             .setAudioAttributes(attributes(output))
+            .setPlaybackParameters(PlaybackParameters(speed))
             .setPlayWhenReady(playing.wanted, why)
             .setPlaybackSuppressionReason(
                 if (playing.heldBack) Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
@@ -158,8 +164,8 @@ internal class SessionPlayer(
      * emulator a raise so skipped 390 to 460 ms (2026-11-18). Stopping the
      * player and preparing it again first cost what opening it again does
      * (a new decoder, the file read again), so the one way, opening again,
-     * is kept for both: a move and Both sides in both ears (review,
-     * 2026-11-18).
+     * is kept for all: a move, and a change of how it is played
+     * ([settingChanged]; review, 2026-11-18).
      */
     override fun handleSetAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean): ListenableFuture<*> {
         val wanted = outputOf(audioAttributes)
@@ -169,25 +175,30 @@ internal class SessionPlayer(
         return done()
     }
 
-    /** Settings' "Both sides in both ears" changed: what plays is opened
-     *  again, mixed or not, and goes on from where it was - and, not being
-     *  one of the player's own handlers, says so itself: a reopen that
-     *  failed reached nobody. */
-    fun bothEarsChanged() {
+    /** How recordings are played changed - both sides in both ears, the
+     *  speed, skipping silence: what plays is opened again so, and goes on
+     *  from where it was - and, not being one of the player's own handlers,
+     *  says so itself: a reopen that failed reached nobody.
+     *
+     * The speed too, though Media3 takes one as it plays: then up to half a
+     * second at the old speed is heard first, and its processors are drained
+     * and set again under the sound, which is where AntennaPod's squeals at a
+     * change of speed (#7203, still met in 2026). Opened again, the new speed
+     * is heard from the tap. */
+    fun settingChanged() {
         if (!opened) return
         reopen()
         invalidateState()
     }
 
     /** Opened again - for the other output (handleSetAudioAttributes), or
-     *  the other mix of the two sides (the mix is part of how the player is
-     *  built) - going on from where the sound was: the playhead's clock
-     *  (PlayClock). The clock
-     *  follows the sound: paused, it had 227,149 ms where the player went on
-     *  from 227,159, and ExoPlayer's own word was 227,047 (the Honor,
-     *  2026-11-17). Until the review of 2026-11-18 this took ExoPlayer's
-     *  word, which trails the sound, and went back up to a quarter of a
-     *  second. */
+     *  played another way ([settingChanged]: the mix is part of how the
+     *  player is built) - going on from where the sound was: the playhead's
+     *  clock (PlayClock). The clock follows the sound: paused, it had
+     *  227,149 ms where the player went on from 227,159, and ExoPlayer's own
+     *  word was 227,047 (the Honor, 2026-11-17). Until the review of
+     *  2026-11-18 this took ExoPlayer's word, which trails the sound, and
+     *  went back up to a quarter of a second. */
     private fun reopen() {
         val uri = item?.localConfiguration?.uri ?: return
         val at = engine.positionMs
@@ -198,7 +209,7 @@ internal class SessionPlayer(
         Log.i("JemRec", "player: opened again at $at ms, elapsed ${SystemClock.elapsedRealtime()}")
         // Opened there, not opened and then sent: a seek meeting a decoder
         // already up dropped 80 ms after it (RecordingPlayer.open).
-        opened = engine.open(uri, output, bothEars(), onChanged = ::changed, onFinished = ::finished, onFailed = ::failed, fromMs = at)
+        opened = engine.open(uri, output, asSet(), onChanged = ::changed, onFinished = ::finished, onFailed = ::failed, fromMs = at)
         if (!opened) {
             error = PlaybackException("could not open ${item?.mediaId}", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
             playing = PlaybackRules.Playing(wanted = false)
@@ -208,13 +219,16 @@ internal class SessionPlayer(
         if (playing.sounding) sound()
     }
 
+    /** How to open one now. */
+    private fun asSet(): PlayedAs = playedAs().also { speed = it.speed }
+
     override fun handlePrepare(): ListenableFuture<*> {
         val item = item ?: return done()
         // Prepared again after a failure, it starts clean: left set, the
         // error kept the state IDLE over a recording playing.
         error = null
         val uri = item.localConfiguration?.uri
-        opened = uri != null && engine.open(uri, output, bothEars(), onChanged = ::changed, onFinished = ::finished, onFailed = ::failed)
+        opened = uri != null && engine.open(uri, output, asSet(), onChanged = ::changed, onFinished = ::finished, onFailed = ::failed)
         if (!opened) {
             error = PlaybackException("could not open ${item.mediaId}", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
             playing = PlaybackRules.Playing(wanted = false)
@@ -301,7 +315,8 @@ internal class SessionPlayer(
 
     /**
      * The engine has news of its own - the recording's length, known as it
-     * opens, its sound under way, or its audio track run dry, the place it is
+     * opens, its sound under way, sent over a long pause, or its audio track
+     * run dry, the place it is
      * said to be at put back. A controller works the position out from
      * when it was told it plays, which is Play's tap: the sound comes about
      * 0.1 s later, and the session's next word was three seconds on, when the

@@ -240,6 +240,11 @@
     <string name="row_keep">Simpan permanen: tidak dihapus otomatis</string>
     <string name="row_share">Bagikan</string>
     <string name="row_details">Detail</string>
+    <string name="row_speed">Kecepatan putar: %1$s</string>
+    <string name="row_speed_skipping">Kecepatan putar: %1$s, bagian hening dilewati</string>
+    <string name="speed_title">Kecepatan putar</string>
+    <string name="speed_skip_title">Lewati hening</string>
+    <string name="speed_skip_about">Jeda panjang dipotong jadi satu detik. Rekamannya tidak berubah.</string>
     <string name="row_on_earpiece">Diputar lewat earpiece - ketuk untuk pindah ke speaker</string>
     <string name="row_on_speaker">Diputar lewat speaker - ketuk untuk pindah ke earpiece</string>
     <string name="row_collapse">Ciutkan pemutar</string>

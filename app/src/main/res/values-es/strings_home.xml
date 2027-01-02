@@ -250,6 +250,11 @@
     <string name="row_keep">Conservar: no se eliminará automáticamente</string>
     <string name="row_share">Compartir</string>
     <string name="row_details">Detalles</string>
+    <string name="row_speed">Velocidad de reproducción: %1$s</string>
+    <string name="row_speed_skipping">Velocidad de reproducción: %1$s, saltando silencios</string>
+    <string name="speed_title">Velocidad de reproducción</string>
+    <string name="speed_skip_title">Saltar silencios</string>
+    <string name="speed_skip_about">Las pausas largas se quedan en un segundo. La grabación no cambia.</string>
     <string name="row_on_earpiece">Suena por el auricular: toca para usar el altavoz</string>
     <string name="row_on_speaker">Suena por el altavoz: toca para usar el auricular</string>
     <string name="row_collapse">Contraer el reproductor</string>

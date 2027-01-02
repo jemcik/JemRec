@@ -1,0 +1,7 @@
+1.32: ouça mais rápido.
+
+Toque em 1x no player para escolher a velocidade, de 0,75 a 2 vezes. As vozes não mudam de tom.
+
+No mesmo lugar fica “Pular silêncios”: de cada pausa longa você ouve só um segundo. Música de espera e linhas com ruído tocam por inteiro.
+
+As duas opções ficam como você deixar. A gravação em si não muda.

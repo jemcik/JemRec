@@ -245,6 +245,11 @@
     <string name="row_keep">Sakla: otomatik silinmez</string>
     <string name="row_share">Paylaş</string>
     <string name="row_details">Ayrıntılar</string>
+    <string name="row_speed">Oynatma hızı: %1$s</string>
+    <string name="row_speed_skipping">Oynatma hızı: %1$s, sessizlikler atlanıyor</string>
+    <string name="speed_title">Oynatma hızı</string>
+    <string name="speed_skip_title">Sessizliği atla</string>
+    <string name="speed_skip_about">Uzun sessizlikler bir saniyeye iner. Kayıt değişmez.</string>
     <string name="row_on_earpiece">Ses ahizeden geliyor. Hoparlöre geçmek için dokunun</string>
     <string name="row_on_speaker">Ses hoparlörden geliyor. Ahizeye geçmek için dokunun</string>
     <string name="row_collapse">Oynatıcıyı daralt</string>

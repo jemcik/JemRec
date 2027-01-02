@@ -1,0 +1,7 @@
+1.32: daha hızlı dinleyin.
+
+Oynatıcıda 1x’e dokunup hızı seçin: 0,75 ile 2 kat arası. Seslerin tonu değişmez.
+
+Aynı yerdeki “Sessizliği atla”, uzun sessizliklerin yalnızca bir saniyesini çalar. Bekletme müziği ve gürültülü hatlar tam çalınır.
+
+İkisi de siz değiştirene kadar öyle kalır. Kaydın kendisi değişmez.

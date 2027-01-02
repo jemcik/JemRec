@@ -250,6 +250,11 @@
     <string name="row_keep">Proteger da exclusão automática</string>
     <string name="row_share">Compartilhar</string>
     <string name="row_details">Detalhes</string>
+    <string name="row_speed">Velocidade de reprodução: %1$s</string>
+    <string name="row_speed_skipping">Velocidade de reprodução: %1$s, pulando silêncios</string>
+    <string name="speed_title">Velocidade de reprodução</string>
+    <string name="speed_skip_title">Pular silêncios</string>
+    <string name="speed_skip_about">As pausas longas caem para um segundo. A gravação não muda.</string>
     <string name="row_on_earpiece">O som sai pelo fone do aparelho: toque para usar o alto-falante</string>
     <string name="row_on_speaker">O som sai pelo alto-falante: toque para usar o fone do aparelho</string>
     <string name="row_collapse">Recolher o player</string>

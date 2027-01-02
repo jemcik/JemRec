@@ -3,11 +3,13 @@ package com.jemcik.jemrec.playback
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
@@ -31,11 +33,12 @@ import androidx.media3.extractor.ogg.OggExtractor
 /** What SessionPlayer plays a recording with: RecordingPlayer on the phone,
  *  a stand-in in the tests. */
 internal interface PlaybackEngine {
-    /** Opens [uri] for [output], with both sides in both ears or not
-     *  ([bothEars]), ready to start from [fromMs]; false if it will not
+    /** Opens [uri] for [output], played as [playedAs] says, ready to start
+     *  from [fromMs]; false if it will not
      *  open. [onChanged] when what it says changes by itself - its length
      *  known, its sound under way after a start or a seek, its audio track
-     *  run dry (PlayClock.underrun), playing or paused - [onFinished] at
+     *  run dry (PlayClock.underrun), sent over a long pause (Pauses),
+     *  playing or paused - [onFinished] at
      *  its end, [onFailed] on an error, opening included, which may come
      *  after this returns. Opened there, not opened and then sent: a seek
      *  that met a decoder already up flushed it, and Android's Opus decoder
@@ -45,7 +48,7 @@ internal interface PlaybackEngine {
     fun open(
         uri: Uri,
         output: Output,
-        bothEars: Boolean,
+        playedAs: PlayedAs,
         onChanged: () -> Unit,
         onFinished: () -> Unit,
         onFailed: () -> Unit,
@@ -141,7 +144,21 @@ internal interface PlaybackEngine {
 internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
 
     private var player: ExoPlayer? = null
-    private val clock = PlayClock()
+
+    /** The open player's: it runs at the speed that player plays at. */
+    private var clock = PlayClock()
+    private var speed = 1f
+
+    /** The recording's long pauses, while they are to be gone over, and when
+     *  to look at them next ([overPauses]): on the thread it is used on. */
+    private var reading: PauseReading? = null
+    private val later by lazy { Handler(Looper.myLooper() ?: Looper.getMainLooper()) }
+    private val over = Runnable { overPauses() }
+
+    /** How a recording is read for them: a test's stand in, as the codec off
+     *  a phone hands on no sound, and the release check's hears when one has
+     *  been read (SpeedCheckOp, the debug build). Set before [open]. */
+    internal var readForPauses: (Uri, PauseFinder, () -> Boolean) -> Unit = PauseReading.decoding(context)
 
     /** The open player's audio renderer, which knows its decoder (OpusRenderer). */
     private var renderer: OpusRenderer? = null
@@ -191,18 +208,21 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
     override fun open(
         uri: Uri,
         output: Output,
-        bothEars: Boolean,
+        playedAs: PlayedAs,
         onChanged: () -> Unit,
         onFinished: () -> Unit,
         onFailed: () -> Unit,
         fromMs: Int,
     ): Boolean {
-        close()
+        letGo()
         return runCatching {
             context.contentResolver.openInputStream(uri).use { check(it != null && it.read() >= 0) { "nothing to read" } }
-            val (made, audio) = build(output, bothEars)
+            val (made, audio) = build(output, playedAs.bothEars)
             player = made
             renderer = audio
+            clock = PlayClock(playedAs.speed)
+            speed = playedAs.speed
+            look(uri.takeIf { playedAs.skipSilence })
             // Shown where it opens, the player a little before it, on a fresh
             // decoder (OpusPreRoll.fresh): as a seek is.
             clock.sentTo(fromMs.toLong())
@@ -216,6 +236,7 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
                     // runs on elapsedRealtime, which a clock change leaves be.
                     clock.underWay(time.elapsedRealtime() - (time.currentTimeMillis() - playoutStartSystemTimeMs))
                     onChanged()
+                    overPauses()
                 }
 
                 override fun onAudioUnderrun(
@@ -256,7 +277,16 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (player !== made || isPlaying) return
+                    if (player !== made) return
+                    if (isPlaying) {
+                        // Played from inside a long pause, it goes over it at
+                        // once: the sound under way is said only later - 2 s
+                        // after Play on an earbud (SoundPosition) - and the
+                        // pause was heard until then. Once this is done: Play
+                        // is not answered yet.
+                        later.post(over)
+                        return
+                    }
                     clock.stopped()
                     // Stopped by itself - buffering - not paused: the session
                     // told, or it said playing on until its next word, three
@@ -271,8 +301,16 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
                 }
             })
             made.setMediaItem(MediaItem.fromUri(uri), OpusPreRoll.fresh(fromMs.toLong()))
+            // Before anything is prepared: the sound starts so, and is never
+            // changed on the way (SessionPlayer.settingChanged).
+            made.playbackParameters = PlaybackParameters(playedAs.speed)
             made.prepare()
-            Log.i(TAG, if (bothEars) "player: open, both sides in both ears" else "player: open, each side in its own ear")
+            Log.i(
+                TAG,
+                (if (playedAs.bothEars) "player: open, both sides in both ears" else "player: open, each side in its own ear") +
+                    (if (playedAs.speed != 1f) ", ${playedAs.speed} times as fast" else "") +
+                    if (playedAs.skipSilence) ", long pauses skipped" else "",
+            )
             true
         }.getOrElse {
             Log.e(TAG, "player: could not play $uri", it)
@@ -315,16 +353,62 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
     }
 
     override fun close() {
+        letGo()
+        look(null)
+    }
+
+    /** The open player let go, for another or for good. */
+    private fun letGo() {
         val made = player ?: return
         player = null
         renderer = null
+        later.removeCallbacks(over)
         made.release()
+    }
+
+    /** [uri] read for its long pauses, or nothing: one opened again - at
+     *  another speed, for the earpiece - is read on. */
+    private fun look(uri: Uri?) {
+        if (reading?.uri == uri) return
+        reading?.stop()
+        // The handler taken here, on the player's own thread: one is told of
+        // pauses on another.
+        val thread = later
+        reading = uri?.let { PauseReading(it, readForPauses) { thread.post(over) } }
+    }
+
+    /**
+     * Over the long pause the sound has come to, with Skip silence on: sent
+     * half a second before the next word, as a tap there would send it. Not
+     * there yet, this comes again when it will be, and it is asked again
+     * whenever that may have changed: playing, and the sound under way -
+     * after a start, a seek, this - and a pause found. Nothing is counted on
+     * to the ms: there is half a second of silence on either side.
+     */
+    private fun overPauses() {
+        later.removeCallbacks(over)
+        val made = player ?: return
+        val pauses = reading?.pauses ?: return
+        if (!made.isPlaying) return
+        val at = positionMs.toLong()
+        val next = pauses.next(at, speed) ?: return
+        if (at >= next.fromMs) {
+            // Told as any seek is, by the stop it makes (onIsPlayingChanged).
+            seekTo(next.untilMs.toInt())
+            return
+        }
+        // Not under way - sent somewhere, or its audio run dry - when it will
+        // be there is not known, and no word comes of a clock that goes on
+        // after running dry (PlayClock.underrun).
+        later.postDelayed(over, if (clock.underWay) ((next.fromMs - at) / speed).toLong() + 1 else AGAIN_MS)
     }
 
     /** An ExoPlayer for a recording: Ogg in, one audio renderer out, the
      *  two sides mixed into both ears at [BothEars.GAIN] each when
      *  [bothEars]. Any other number of channels plays as it is: the mixer
-     *  refuses a count it has no matrix for, and the file would not play. */
+     *  refuses a count it has no matrix for, and the file would not play.
+     *  Media3 adds its own speed change after these, which keeps the voices'
+     *  pitch (Sonic), and does nothing at 1x. */
     private fun build(output: Output, bothEars: Boolean): Pair<ExoPlayer, OpusRenderer> {
         val processors: Array<AudioProcessor> = if (bothEars) {
             arrayOf(
@@ -367,6 +451,10 @@ internal class RecordingPlayer(private val context: Context) : PlaybackEngine {
 
     private companion object {
         const val TAG = "JemRec"
+
+        /** How soon a pause is looked at again while the sound is not under
+         *  way: half of what is left before one is gone over. */
+        const val AGAIN_MS = 250L
 
         /** Ogg Opus's surround mapping, family 1, goes up to 8 channels
          *  (RFC 7845, 5.1.1.2). JemRec records two. */

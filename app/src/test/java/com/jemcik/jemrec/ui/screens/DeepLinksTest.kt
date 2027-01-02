@@ -261,7 +261,7 @@ class DeepLinksTest : ScreenTest() {
             UiState(
                 step = SetupStep.READY, screen = Screen.SETTINGS, confirmingReset = true, confirmingEmptyTrash = true,
                 confirmingDeleteSelected = true, askingToTurnOff = true, shareChoice = olivia,
-                details = RecordingDetails(olivia),
+                details = RecordingDetails(olivia), choosingSpeed = true,
             ),
         )
         vm.open(DeepLink.Link(DeepLink.Kind.HOME, null))
@@ -273,6 +273,7 @@ class DeepLinksTest : ScreenTest() {
         assertFalse(s.askingToTurnOff)
         assertNull(s.shareChoice)
         assertNull(s.details)
+        assertFalse(s.choosingSpeed)
     }
 
     /** Pair again: home, on the pairing step's way back. */

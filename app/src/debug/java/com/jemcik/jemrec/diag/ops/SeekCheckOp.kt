@@ -2,11 +2,7 @@ package com.jemcik.jemrec.diag.ops
 
 import android.content.Context
 import android.content.Intent
-import android.media.MediaCodec
-import android.media.MediaFormat
 import android.net.Uri
-import android.os.Handler
-import android.os.HandlerThread
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -14,14 +10,12 @@ import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import com.jemcik.jemrec.audio.OpusOggWriter
 import com.jemcik.jemrec.audio.PcmDecoder
 import com.jemcik.jemrec.playback.Output
+import com.jemcik.jemrec.playback.PlayedAs
 import com.jemcik.jemrec.playback.RecordingPlayer
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.math.sqrt
 
 // Where the sound after a seek begins, against where it was sent: the
@@ -67,7 +61,10 @@ internal object SeekCheckOp : DiagOp {
 
     override suspend fun run(appContext: Context, intent: Intent) {
         val file = File(appContext.cacheDir, "seekcheck.ogg")
-        encodeNoise(file)
+        val random = java.util.Random(SystemClock.elapsedRealtimeNanos())
+        EncodedSound.write(file, SECONDS * RATE) { noise, _ ->
+            for (i in noise.indices) noise[i] = (random.nextGaussian() * 4_000).toInt().coerceIn(-32_000, 32_000).toShort()
+        }
         val reference = decodeLeft(appContext, Uri.fromFile(file))
         val lines = StringBuilder("file ${file.length()} bytes, reference ${reference.size} frames\n")
         val match = Matcher(reference)
@@ -116,64 +113,6 @@ internal object SeekCheckOp : DiagOp {
             }
         }
         report(appContext, "seekcheck", lines.append("seekcheck: done").toString())
-    }
-
-    /** [SECONDS] of stereo noise through Android's Opus encoder (64 kbps, 20 ms
-     *  packets), written by OpusOggWriter. */
-    private fun encodeNoise(file: File) {
-        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, RATE, 2).apply {
-            setInteger(MediaFormat.KEY_BIT_RATE, 64_000)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 960 * 4)
-        }
-        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS)
-        val random = java.util.Random(SystemClock.elapsedRealtimeNanos())
-        val head = ByteBuffer.allocate(19).order(ByteOrder.LITTLE_ENDIAN)
-            .put("OpusHead".toByteArray()).put(1).put(2).putShort(312).putInt(RATE).putShort(0).put(0).array()
-        try {
-            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            encoder.start()
-            FileOutputStream(file).use { out ->
-                val writer = OpusOggWriter(out.fd, head)
-                val info = MediaCodec.BufferInfo()
-                val frames = SECONDS * RATE
-                val noise = ShortArray(960 * 2)
-                var fed = 0
-                var inputDone = false
-                var outputDone = false
-                while (!outputDone) {
-                    if (!inputDone) {
-                        val index = encoder.dequeueInputBuffer(10_000)
-                        if (index >= 0) {
-                            val chunk = minOf(960, frames - fed)
-                            if (chunk <= 0) {
-                                encoder.queueInputBuffer(index, 0, 0, fed * 1_000_000L / RATE, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                                inputDone = true
-                            } else {
-                                // Drawn first, then put in one copy: the encoder's
-                                // buffer held for that alone (audio/CodecBuffers.kt).
-                                repeat(chunk * 2) { noise[it] = (random.nextGaussian() * 4_000).toInt().coerceIn(-32_000, 32_000).toShort() }
-                                checkNotNull(encoder.getInputBuffer(index)).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(noise, 0, chunk * 2)
-                                encoder.queueInputBuffer(index, 0, chunk * 4, fed * 1_000_000L / RATE, 0)
-                                fed += chunk
-                            }
-                        }
-                    }
-                    val index = encoder.dequeueOutputBuffer(info, 10_000)
-                    if (index >= 0) {
-                        if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0) {
-                            val bytes = ByteArray(info.size)
-                            checkNotNull(encoder.getOutputBuffer(index)).apply { position(info.offset) }.get(bytes)
-                            writer.write(bytes, info.presentationTimeUs)
-                        }
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
-                        encoder.releaseOutputBuffer(index, false)
-                    }
-                }
-                check(writer.finish()) { "the test file was not finished" }
-            }
-        } finally {
-            encoder.release()
-        }
     }
 
     /** The left channel, decoded straight through from the start. */
@@ -251,10 +190,9 @@ internal object SeekCheckOp : DiagOp {
     private class Probe(context: Context, uri: Uri, fromMs: Long = 0) : AutoCloseable {
         private val lock = Any()
         private val segments = mutableListOf<ByteArrayOutputStream>()
-        private val thread = HandlerThread("seekcheck").apply { start() }
-        private val handler = Handler(thread.looper)
+        private val thread = OwnThread("seekcheck")
 
-        private val player: RecordingPlayer = on {
+        private val player: RecordingPlayer = thread.on {
             RecordingPlayer(context).apply {
                 tee = TeeAudioProcessor(object : TeeAudioProcessor.AudioBufferSink {
                     override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
@@ -269,40 +207,29 @@ internal object SeekCheckOp : DiagOp {
                 })
                 // Each side in its own ear: the left channel as recorded,
                 // to match against the left of the straight decode.
-                check(open(uri, Output.SPEAKER, bothEars = false, onChanged = {}, onFinished = {}, onFailed = {}, fromMs = fromMs.toInt())) {
+                check(open(uri, Output.SPEAKER, PlayedAs(bothEars = false), onChanged = {}, onFinished = {}, onFailed = {}, fromMs = fromMs.toInt())) {
                     "the player did not open"
                 }
             }
-        }
-
-        private fun <T> on(block: () -> T): T {
-            var result: Result<T>? = null
-            val done = CountDownLatch(1)
-            handler.post {
-                result = runCatching(block)
-                done.countDown()
-            }
-            check(done.await(10, TimeUnit.SECONDS)) { "the player's thread did not answer" }
-            return result!!.getOrThrow()
         }
 
         /** Played from the start, and on long enough to be well under way. */
         fun start() {
             play()
             val began = SystemClock.elapsedRealtime()
-            while (on { player.positionMs } < 300 && SystemClock.elapsedRealtime() - began < 10_000) Thread.sleep(50)
+            while (thread.on { player.positionMs } < 300 && SystemClock.elapsedRealtime() - began < 10_000) Thread.sleep(50)
             Thread.sleep(1_200)
         }
 
-        fun play() = on { check(player.start()) { "the player would not start" } }
+        fun play() = thread.on { check(player.start()) { "the player would not start" } }
 
-        fun pause() = on { player.pause() }
+        fun pause() = thread.on { player.pause() }
 
         /** Sent to [targetMs] as the app sends it; the segments that were
          *  before it, for [after]. */
         fun seek(targetMs: Long): Int {
             val before = synchronized(lock) { segments.size }
-            on { player.seekTo(targetMs.toInt()) }
+            thread.on { player.seekTo(targetMs.toInt()) }
             return before
         }
 
@@ -319,8 +246,8 @@ internal object SeekCheckOp : DiagOp {
         }
 
         override fun close() {
-            runCatching { on { player.close() } }
-            thread.quitSafely()
+            runCatching { thread.on { player.close() } }
+            thread.close()
         }
     }
 }

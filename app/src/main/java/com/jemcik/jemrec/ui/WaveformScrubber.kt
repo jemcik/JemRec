@@ -70,8 +70,11 @@ internal fun WaveformScrubber(
     playing: Boolean,
     modifier: Modifier = Modifier,
     positionNow: () -> Int? = { null },
+    // How fast it plays, times as recorded: the playhead goes as fast.
+    speed: Float = 1f,
 ) {
     val duration by rememberUpdatedState(durationMs)
+    val pace by rememberUpdatedState(speed)
     val drag by rememberUpdatedState(onDrag)
     val seek by rememberUpdatedState(onSeek)
     // Where a drag is, for its end: read by the gestures, never drawn.
@@ -109,7 +112,7 @@ internal fun WaveformScrubber(
         if (!playing) return@LaunchedEffect
         while (true) {
             withInfiniteAnimationFrameMillis { frameMs ->
-                val at = glide.frame(frameMs, now() ?: reading, duration)
+                val at = glide.frame(frameMs, now() ?: reading, duration, pace)
                 // Drawn again once the head reaches another pixel, not every
                 // frame: on a phone-wide scrubber a minute-long call's moves
                 // a pixel in several frames, a half-hour one's in dozens, and
@@ -228,8 +231,11 @@ private const val NOT_DRAGGING = -1
  *   made the range of the head's pace an empty one, which crashed the app,
  *   and with the word still it drew the head a step back;
  * - [AHEAD_SNAP_MS] or more ahead, or [BACK_MS] or more behind, the sound
- *   was sent there - a seek made elsewhere (the system's controls) - and it
- *   goes there;
+ *   was sent there - a seek made elsewhere (the system's controls), a long
+ *   pause gone over (Pauses; a shorter one is caught up with) - and it goes
+ *   there;
+ * - played faster or slower than recorded, the head's pace is as much more of
+ *   the recording, or less; faster, so are those two;
  * - after a seek from the scrubber ([soughtTo]), a reading away from where it
  *   was sent is from before the player got there, and is not believed - for
  *   [STALE_MS] at most.
@@ -244,15 +250,17 @@ internal class PlayheadGlide(start: Int) {
     private var frameAt = NONE
     private var lastReading = start
 
-    /** Not playing: the head is at [ms], the player's or the finger's. Away
-     *  from a seek's target, the seek is over: tapped just before the end,
-     *  the recording finished and went back to 0:00 before the player said
-     *  where it was sent. */
+    /** Not playing: the head is at [ms], the player's or the finger's, and a
+     *  seek before it is over. Away from its target: tapped just before the
+     *  end, the recording finished and went back to 0:00 before the player
+     *  said where it was sent. And at it: played from there, inside a long
+     *  pause, the player goes over the pause at once (Pauses), and the head
+     *  took that for a word from before the seek and stood for [STALE_MS]. */
     fun place(ms: Int) {
         head = ms.toFloat()
         lastReading = ms
         frameAt = NONE
-        if (sought != NOT_DRAGGING && abs(ms - sought) > LANDED_MS) sought = NOT_DRAGGING
+        sought = NOT_DRAGGING
     }
 
     /** The scrubber sent the player to [ms]. */
@@ -264,12 +272,17 @@ internal class PlayheadGlide(start: Int) {
         soughtAt = NONE
     }
 
-    /** A frame at [now] (milliseconds), the sound being at [reading]: where
-     *  to draw the head. */
-    fun frame(now: Long, reading: Int, durationMs: Int): Float {
+    /** A frame at [now] (milliseconds), the sound being at [reading] and
+     *  going at [speed] times as recorded: where to draw the head. */
+    fun frame(now: Long, reading: Int, durationMs: Int, speed: Float = 1f): Float {
         // Never before the last frame's: no time has passed, then.
         val time = maxOf(now, frameAt)
         val elapsed = if (frameAt == NONE) 0f else (time - frameAt).toFloat()
+        // What the sound goes over in that time.
+        val step = elapsed * speed
+        // The sound's lateness on its way out is the phone's own, whatever
+        // the speed: at twice, its correction is twice as much recording.
+        val wide = maxOf(1f, speed)
         frameAt = time
         if (sought != NOT_DRAGGING) {
             if (soughtAt == NONE) soughtAt = time
@@ -280,15 +293,15 @@ internal class PlayheadGlide(start: Int) {
         val goingOn = reading > lastReading
         lastReading = reading
         head = when {
-            at - head >= AHEAD_SNAP_MS || head - at >= BACK_MS -> at
+            at - head >= AHEAD_SNAP_MS * wide || head - at >= BACK_MS * wide -> at
             // A frame that came late: the pace says nothing over it - where
             // the sound is, never back.
             elapsed > LONG_FRAME_MS -> maxOf(head, at)
             // The sound going on: so does the head, at its pace give or take
             // a tenth, towards where it is - never a short step on the way.
-            goingOn -> head + (at - head).coerceIn(elapsed * SLOWER, elapsed * FASTER)
+            goingOn -> head + (at - head).coerceIn(step * SLOWER, step * FASTER)
             // The word still but ahead - it moves on in steps: caught up.
-            at > head -> minOf(at, head + elapsed * FASTER)
+            at > head -> minOf(at, head + step * FASTER)
             // Still, and not ahead: waited for.
             else -> head
         }.coerceIn(0f, max(0, durationMs).toFloat())

@@ -326,10 +326,12 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                 }
             },
         ) { padding ->
-            // Share's sheet and Details', over whichever tab asked for it.
+            // Share's sheet, Details' and the player's speed, over whichever
+            // tab asked for it.
             if (ready) {
                 ShareSheets(state, vm)
                 DetailsSheet(state, vm)
+                SpeedSheet(state, vm)
             }
             // Settings keeps its place while a screen opened from it is up -
             // Recently deleted included, which is drawn by a different branch

@@ -24,6 +24,14 @@ class ScreenWordsTest {
         "Wait",
     )
 
+    /** Words the app puts together as it shows them, and what of: the
+     *  player's speed button says the speed it is at. */
+    private val built = mapOf(
+        "Playback speed: 1x" to listOf("Playback speed: %1\$s", "%1\$sx"),
+        "Playback speed: 2x" to listOf("Playback speed: %1\$s", "%1\$sx"),
+        "Playback speed: 2x, skipping silence" to listOf("Playback speed: %1\$s, skipping silence", "%1\$sx"),
+    )
+
     /** How the checks find words whole: a node of a screen's dump, its text
      *  or content description, or a notification's. */
     private val asANode = listOf(
@@ -101,12 +109,12 @@ class ScreenWordsTest {
     @Test fun everyWordTheChecksWaitForIsStillWritten() {
         val words = waitedFor()
         assertTrue("found none: the patterns no longer match the script", words.size >= 15)
-        val missing = words - androids - words.filter { it in written }.toSet()
+        val missing = words - androids - words.filter { word -> built[word]?.all { it in written } ?: (word in written) }.toSet()
         assertTrue("The emulator checks wait for words the app no longer writes: $missing", missing.isEmpty())
     }
 
     @Test fun androidsOwnWordsAreStillWaitedFor() {
-        val stale = androids - waitedFor()
-        assertTrue("Listed as Android's, waited for by no check any more: $stale", stale.isEmpty())
+        val stale = androids + built.keys - waitedFor()
+        assertTrue("Listed as Android's or as built, waited for by no check any more: $stale", stale.isEmpty())
     }
 }

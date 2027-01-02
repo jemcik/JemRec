@@ -59,6 +59,10 @@ class EarpieceTest : ScreenTest() {
             asked += "output $output"
         }
 
+        override fun chooseSpeed() {
+            asked += "speed"
+        }
+
         override fun toggleKept(recording: Recording) {
             asked += "keep"
         }

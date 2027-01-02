@@ -1,0 +1,7 @@
+1.32: listen faster.
+
+Tap 1x in the player to choose a speed, from 0.75 to 2 times as fast. Voices keep their pitch.
+
+Skip silence, in the same place, goes over long pauses: you hear a second of each. Music on hold and noisy lines still play in full.
+
+Both stay as you set them until you change them. The recording itself does not change.

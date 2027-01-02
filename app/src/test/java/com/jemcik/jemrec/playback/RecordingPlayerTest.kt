@@ -63,7 +63,8 @@ class RecordingPlayerTest {
     /** [seconds] of 20 ms Opus packets, each page at where its packet ends
      *  and the last marked the stream's end (RFC 7845), after the headers of
      *  a recording the Honor saved (pre-skip 312). The bytes after each TOC
-     *  are made up: the stand-in codec passes them through. */
+     *  are made up: the stand-in codec hands on none of them, only their times
+     *  (RecordingPlayerSoundTest's hands them on). */
     private fun recording(seconds: Int): Uri {
         val headers = OggSamples.honorHeaders
         val serial = ByteBuffer.wrap(headers, 14, 4).order(ByteOrder.LITTLE_ENDIAN).int
@@ -78,7 +79,7 @@ class RecordingPlayerTest {
     }
 
     private fun open(uri: Uri, bothEars: Boolean = true, fromMs: Int = 0) = player.open(
-        uri, Output.SPEAKER, bothEars,
+        uri, Output.SPEAKER, PlayedAs(bothEars),
         onChanged = { changed++ }, onFinished = { finished++ }, onFailed = { failed++ }, fromMs = fromMs,
     )
 
@@ -198,8 +199,6 @@ class RecordingPlayerTest {
         assertEquals("into the first 90 ms: a fresh one", 3, made())
     }
 
-    /** A file with nothing in it is refused from open() itself, before
-     *  anything takes the audio focus for it. */
     /** Ended, a start plays it again from its start (ExoPlayer would stay
      *  set to play at its end). */
     @Test fun aStartAfterItsEndPlaysItAgain() {
@@ -213,6 +212,8 @@ class RecordingPlayerTest {
         assertEquals("played again to its end", 2, finished)
     }
 
+    /** A file with nothing in it is refused from open() itself, before
+     *  anything takes the audio focus for it. */
     @Test fun aFileWithNothingInItIsRefused() {
         val empty = File(context.cacheDir, "empty.ogg").apply { writeBytes(ByteArray(0)) }
         assertFalse(open(Uri.fromFile(empty)))

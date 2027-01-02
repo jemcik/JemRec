@@ -25,6 +25,7 @@ import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.LastCallReport
 import com.jemcik.jemrec.capture.PlaybackService
 import com.jemcik.jemrec.playback.Output
+import com.jemcik.jemrec.playback.PlaySpeed
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.OffMode
@@ -304,7 +305,7 @@ class MainViewModel @JvmOverloads constructor(
         _state.update {
             it.copy(
                 confirmingReset = false, confirmingEmptyTrash = false, confirmingDeleteSelected = false,
-                askingToTurnOff = false, shareChoice = null,
+                askingToTurnOff = false, shareChoice = null, choosingSpeed = false,
             )
         }
         details.dismiss()
@@ -499,6 +500,16 @@ class MainViewModel @JvmOverloads constructor(
         settings.setPlayThrough(playThrough)
         playback.playThrough(playThrough)
     }
+
+    /** The player's speed button: its sheet (SpeedSheet), and what is chosen
+     *  there. What plays follows by itself (PlaybackService). */
+    override fun chooseSpeed() = _state.update { it.copy(choosingSpeed = true) }
+
+    fun dismissSpeed() = _state.update { it.copy(choosingSpeed = false) }
+
+    fun setPlaySpeed(speed: PlaySpeed) = settings.setPlaySpeed(speed)
+
+    fun setSkipSilence(on: Boolean) = settings.setSkipSilence(on)
 
     /** Play or pause a recording (Playback). */
     override fun play(recording: Recording) = playback.play(recording)

@@ -25,9 +25,9 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
-import com.jemcik.jemrec.playback.BothEarsSetting
 import com.jemcik.jemrec.playback.FocusHolder
 import com.jemcik.jemrec.playback.PlaybackRules
+import com.jemcik.jemrec.playback.PlayedAs
 import com.jemcik.jemrec.playback.RecordingPlayer
 import com.jemcik.jemrec.playback.SessionPlayer
 import com.jemcik.jemrec.playback.SoundPosition
@@ -68,9 +68,9 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private var player: SessionPlayer? = null
 
-    /** Stops the watch on Settings' "Both sides in both ears", which moves
-     *  what plays at once (SessionPlayer.bothEarsChanged). */
-    private var stopWatchingBothEars: () -> Unit = {}
+    /** Stops the watch on how recordings are played (PlayedAs), which moves
+     *  what plays at once (SessionPlayer.settingChanged). */
+    private var stopWatching: List<() -> Unit> = emptyList()
 
     /** What system_server sends: the screen going off and coming on, and
      *  headphones coming out. */
@@ -107,8 +107,8 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         running = true
         val focus = AndroidAudioFocus(this)
-        val player = SessionPlayer(mainLooper, RecordingPlayer(this), focus, bothEars = { BothEarsSetting.of(this) })
-        stopWatchingBothEars = Prefs.watch(this, BothEarsSetting.KEY) { this.player?.bothEarsChanged() }
+        val player = SessionPlayer(mainLooper, RecordingPlayer(this), focus, playedAs = { PlayedAs.of(this) })
+        stopWatching = PlayedAs.KEYS.map { key -> Prefs.watch(this, key) { this.player?.settingChanged() } }
         focus.listener = player::onFocusChange
         player.locked = keyguard().isKeyguardLocked
         this.player = player
@@ -151,7 +151,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onDestroy() {
-        stopWatchingBothEars()
+        stopWatching.forEach { it() }
         SoundPosition.source = null
         runCatching { unregisterReceiver(events) }
         runCatching { unregisterReceiver(unlocked) }

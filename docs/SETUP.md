@@ -660,6 +660,15 @@ Play recordings** chooses: the loudspeaker alone, for a phone whose sensor a
 hand keeps setting off; the loudspeaker with the earpiece at your ear, as
 above; or the earpiece, never switched to the loudspeaker by itself.
 
+**Faster, and without the silences.** The **1x** at the top right of the player
+opens the speeds: 0.75, 1, 1.25, 1.5 and 2 times as fast, the voices at their
+own pitch. **Skip silence**, under them, goes over every long pause after a
+second of it - someone looking something up, a call left open. A pause is where
+neither side makes a sound: music on hold is not skipped, nor is a noisy line.
+Both stay as you set them, for every recording, until you change them; the
+button is lit while either is on. The times shown stay the recording's own, and
+the file and the copies you share are not changed.
+
 **What a recording is.** The ⓘ in the player's top right corner, on either tab,
 opens its details: who the call was with and when, which way it went, how long
 the recording is, its size, its sound, and the names of its file and folder.
@@ -1268,7 +1277,7 @@ out, and JemRec says how many.
 |---|---|
 | Automatic recording; Phone calls; Whose calls to record, with the people chosen; Messenger calls; Exact call tracking | Your recordings, and where they are saved |
 | The answering machine's choices | The answering machine on or off, and the greeting |
-| Theme; Play recordings; Both sides in both ears | Record button over calls; Show who called for messenger calls; Start without Wi-Fi |
+| Theme; Play recordings; Both sides in both ears; Playback speed; Skip silence | Record button over calls; Show who called for messenger calls; Start without Wi-Fi |
 | File names; Quality; both Auto-delete rules | Phone calls in mono, which only some phones need |
 | Show each call when it ends; When JemRec is off, and Remind me | JemRec on or off, its pairing, its language, and the two questions in step 1 |
 

@@ -42,8 +42,9 @@ class SessionPlayerTest {
         var fail: () -> Unit = {}
         private var position = 0
 
-        /** Whether the last open asked for both sides in both ears. */
-        var bothEars: Boolean? = null
+        /** How the last open asked for it to be played. */
+        var playedAs: PlayedAs? = null
+        val bothEars: Boolean? get() = playedAs?.bothEars
 
         /** Ready only when the test says (ready()), as ExoPlayer prepares
          *  as it plays; ready at once otherwise. */
@@ -59,7 +60,7 @@ class SessionPlayerTest {
         override fun open(
             uri: Uri,
             output: Output,
-            bothEars: Boolean,
+            playedAs: PlayedAs,
             onChanged: () -> Unit,
             onFinished: () -> Unit,
             onFailed: () -> Unit,
@@ -72,7 +73,7 @@ class SessionPlayerTest {
             opened = uri
             openedFrom = fromMs
             this.output = output
-            this.bothEars = bothEars
+            this.playedAs = playedAs
             this.onChanged = onChanged
             isReady = !readyLater
             // As the real clock: from the seek, with no lead until the sound
@@ -130,7 +131,9 @@ class SessionPlayerTest {
     private val engine = Engine()
     private val focus = Focus()
     private var bothEars = true
-    private val player = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars })
+    private var speed = 1f
+    private var skipSilence = false
+    private val player = SessionPlayer(Looper.getMainLooper(), engine, focus, playedAs = { PlayedAs(bothEars, speed, skipSilence) })
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -200,7 +203,7 @@ class SessionPlayerTest {
      *  notification's Play included - as over the loudspeaker it would go into
      *  the greeting; and the audio is not even asked for. */
     @Test fun whileAGreetingIsRecordedItDoesNotPlay() {
-        val taking = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars }, mayPlay = { false })
+        val taking = SessionPlayer(Looper.getMainLooper(), engine, focus, playedAs = { PlayedAs(bothEars, speed, skipSilence) }, mayPlay = { false })
         taking.setMediaItem(
             MediaItem.Builder().setMediaId("a.ogg").setUri("file:///recordings/a.ogg").build(),
         )
@@ -424,7 +427,7 @@ class SessionPlayerTest {
         idle()
         engine.ahead = 120
         bothEars = false
-        player.bothEarsChanged()
+        player.settingChanged()
         idle()
         assertEquals(2, engine.opens)
         assertEquals(false, engine.bothEars)
@@ -489,7 +492,7 @@ class SessionPlayerTest {
         player.seekTo(12_000)
         idle()
         bothEars = false
-        player.bothEarsChanged()
+        player.settingChanged()
         idle()
         assertEquals(2, engine.opens)
         assertEquals(false, engine.bothEars)
@@ -499,12 +502,40 @@ class SessionPlayerTest {
         assertTrue(focus.held)
     }
 
+    /** The speed and the skipping: each recording opens with them as set, and
+     *  a change while one plays goes on from where it was - and the session
+     *  says the speed, or the system's controls move their bar at the pace
+     *  of the recording. */
+    @Test fun theSpeedAsSetReachesThePlayerAndTheSystemsControls() {
+        speed = 1.5f
+        play()
+        assertEquals(PlayedAs(bothEars = true, speed = 1.5f, skipSilence = false), engine.playedAs)
+        assertEquals(1.5f, player.playbackParameters.speed)
+        player.seekTo(12_000)
+        idle()
+        speed = 2f
+        skipSilence = true
+        player.settingChanged()
+        idle()
+        assertEquals(PlayedAs(bothEars = true, speed = 2f, skipSilence = true), engine.playedAs)
+        assertEquals(12_000, engine.openedFrom)
+        assertEquals(2f, player.playbackParameters.speed)
+        assertTrue(engine.sounding)
+    }
+
+    /** It is the player's own sheet that changes it, kept for every
+     *  recording: no controller sets one of its own. */
+    @Test fun noControllerSetsASpeed() {
+        assertFalse(SessionPlayer.COMMANDS.contains(Player.COMMAND_SET_SPEED_AND_PITCH))
+        assertFalse(SessionPlayer.TRANSPORT.contains(Player.COMMAND_SET_SPEED_AND_PITCH))
+    }
+
     @Test fun aChangeWhilePausedStaysPaused() {
         play()
         player.pause()
         idle()
         bothEars = false
-        player.bothEarsChanged()
+        player.settingChanged()
         idle()
         assertEquals(2, engine.opens)
         assertFalse(engine.sounding)
@@ -515,7 +546,7 @@ class SessionPlayerTest {
         play()
         engine.opensFail = true
         bothEars = false
-        player.bothEarsChanged()
+        player.settingChanged()
         idle()
         assertNotNull(player.playerError)
         assertFalse(player.isPlaying)
@@ -524,7 +555,7 @@ class SessionPlayerTest {
 
     @Test fun aChangeWithNothingOpenOpensNothing() {
         bothEars = false
-        player.bothEarsChanged()
+        player.settingChanged()
         idle()
         assertEquals(0, engine.opens)
     }
